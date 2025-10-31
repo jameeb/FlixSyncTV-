@@ -1,15 +1,18 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Header
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from typing import List, Optional, Literal
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+from passlib.context import CryptContext
+from jose import JWTError, jwt
+import stripe
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,54 +22,633 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# Security
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+SECRET_KEY = os.environ.get('JWT_SECRET_KEY', 'dev-secret-key-change-in-production')
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days
 
-# Create a router with the /api prefix
+# Stripe
+stripe.api_key = os.environ.get('STRIPE_SECRET_KEY', '')
+
+security = HTTPBearer()
+
+app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
+# ============ Models ============
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    email: EmailStr
+    role: Literal["creator", "viewer", "admin"] = "viewer"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    subscription_tier: Literal["free", "basic", "plus", "premium"] = "free"
+    billing_status: Literal["active", "grace_period", "suspended"] = "active"
+    grace_period_start: Optional[datetime] = None
+    stripe_customer_id: Optional[str] = None
+    stripe_subscription_id: Optional[str] = None
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+    role: Literal["creator", "viewer"] = "viewer"
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: User
+
+class Project(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    creator_id: str
+    title: str
+    description: str = ""
+    status: Literal["private", "published"] = "private"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    published_at: Optional[datetime] = None
+    thumbnail_url: Optional[str] = None
+
+class ProjectCreate(BaseModel):
+    title: str
+    description: str = ""
+
+class Season(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    project_id: str
+    season_number: int
+    title: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class SeasonCreate(BaseModel):
+    season_number: int
+    title: str
+
+class Episode(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    season_id: str
+    episode_number: int
+    title: str
+    script: str = ""
+    duration_seconds: int = 0
+    video_url: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class EpisodeCreate(BaseModel):
+    episode_number: int
+    title: str
+    script: str = ""
+
+class Character(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    project_id: str
+    name: str
+    description: str = ""
+    design_data: dict = {}
+    image_url: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class CharacterCreate(BaseModel):
+    name: str
+    description: str = ""
+    design_data: dict = {}
+
+class AIJob(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    job_type: str
+    status: Literal["pending", "processing", "completed", "failed"] = "pending"
+    input_data: dict = {}
+    output_data: dict = {}
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    completed_at: Optional[datetime] = None
+
+class AIJobCreate(BaseModel):
+    job_type: str
+    input_data: dict = {}
+
+class VODContent(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    project_id: str
+    title: str
+    description: str
+    thumbnail_url: Optional[str]
+    published_at: datetime
+    views: int = 0
+    rating: float = 0.0
+    creator_email: str
+
+class Watchlist(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    content_id: str
+    added_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class WatchProgress(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    content_id: str
+    progress_seconds: int = 0
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# ============ Auth Utils ============
+
+def verify_password(plain_password, hashed_password):
+    return pwd_context.verify(plain_password, hashed_password)
+
+def get_password_hash(password):
+    return pwd_context.hash(password)
+
+def create_access_token(data: dict):
+    to_encode = data.copy()
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode.update({"exp": expire})
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> User:
+    token = credentials.credentials
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
     
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
+    user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if user_doc is None:
+        raise HTTPException(status_code=401, detail="User not found")
     
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    if isinstance(user_doc.get('created_at'), str):
+        user_doc['created_at'] = datetime.fromisoformat(user_doc['created_at'])
+    if user_doc.get('grace_period_start') and isinstance(user_doc['grace_period_start'], str):
+        user_doc['grace_period_start'] = datetime.fromisoformat(user_doc['grace_period_start'])
+    
+    return User(**user_doc)
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+async def get_current_creator(current_user: User = Depends(get_current_user)) -> User:
+    if current_user.role != "creator":
+        raise HTTPException(status_code=403, detail="Creator access required")
+    return current_user
 
-# Include the router in the main app
+# ============ Auth Routes ============
+
+@api_router.post("/auth/register", response_model=Token)
+async def register(user_create: UserCreate):
+    existing = await db.users.find_one({"email": user_create.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    user = User(
+        email=user_create.email,
+        role=user_create.role
+    )
+    
+    user_dict = user.model_dump()
+    user_dict['password_hash'] = get_password_hash(user_create.password)
+    user_dict['created_at'] = user_dict['created_at'].isoformat()
+    
+    await db.users.insert_one(user_dict)
+    
+    access_token = create_access_token(data={"sub": user.id})
+    return Token(access_token=access_token, user=user)
+
+@api_router.post("/auth/login", response_model=Token)
+async def login(user_login: UserLogin):
+    user_doc = await db.users.find_one({"email": user_login.email}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    if not verify_password(user_login.password, user_doc['password_hash']):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    if isinstance(user_doc['created_at'], str):
+        user_doc['created_at'] = datetime.fromisoformat(user_doc['created_at'])
+    if user_doc.get('grace_period_start') and isinstance(user_doc['grace_period_start'], str):
+        user_doc['grace_period_start'] = datetime.fromisoformat(user_doc['grace_period_start'])
+    
+    user = User(**user_doc)
+    access_token = create_access_token(data={"sub": user.id})
+    return Token(access_token=access_token, user=user)
+
+@api_router.get("/auth/me", response_model=User)
+async def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+# ============ CreatorHub - Projects ============
+
+@api_router.post("/creator/projects", response_model=Project)
+async def create_project(project_create: ProjectCreate, current_user: User = Depends(get_current_creator)):
+    project = Project(
+        creator_id=current_user.id,
+        title=project_create.title,
+        description=project_create.description
+    )
+    
+    project_dict = project.model_dump()
+    project_dict['created_at'] = project_dict['created_at'].isoformat()
+    
+    await db.projects.insert_one(project_dict)
+    return project
+
+@api_router.get("/creator/projects", response_model=List[Project])
+async def get_my_projects(current_user: User = Depends(get_current_creator)):
+    projects = await db.projects.find({"creator_id": current_user.id}, {"_id": 0}).to_list(1000)
+    for p in projects:
+        if isinstance(p['created_at'], str):
+            p['created_at'] = datetime.fromisoformat(p['created_at'])
+        if p.get('published_at') and isinstance(p['published_at'], str):
+            p['published_at'] = datetime.fromisoformat(p['published_at'])
+    return projects
+
+@api_router.get("/creator/projects/{project_id}", response_model=Project)
+async def get_project(project_id: str, current_user: User = Depends(get_current_creator)):
+    project = await db.projects.find_one({"id": project_id, "creator_id": current_user.id}, {"_id": 0})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    if isinstance(project['created_at'], str):
+        project['created_at'] = datetime.fromisoformat(project['created_at'])
+    if project.get('published_at') and isinstance(project['published_at'], str):
+        project['published_at'] = datetime.fromisoformat(project['published_at'])
+    
+    return Project(**project)
+
+@api_router.put("/creator/projects/{project_id}", response_model=Project)
+async def update_project(project_id: str, project_update: ProjectCreate, current_user: User = Depends(get_current_creator)):
+    result = await db.projects.update_one(
+        {"id": project_id, "creator_id": current_user.id},
+        {"$set": project_update.model_dump()}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    updated = await db.projects.find_one({"id": project_id}, {"_id": 0})
+    if isinstance(updated['created_at'], str):
+        updated['created_at'] = datetime.fromisoformat(updated['created_at'])
+    if updated.get('published_at') and isinstance(updated['published_at'], str):
+        updated['published_at'] = datetime.fromisoformat(updated['published_at'])
+    
+    return Project(**updated)
+
+@api_router.post("/creator/projects/{project_id}/publish", response_model=Project)
+async def publish_project(project_id: str, current_user: User = Depends(get_current_creator)):
+    result = await db.projects.update_one(
+        {"id": project_id, "creator_id": current_user.id},
+        {"$set": {"status": "published", "published_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    updated = await db.projects.find_one({"id": project_id}, {"_id": 0})
+    if isinstance(updated['created_at'], str):
+        updated['created_at'] = datetime.fromisoformat(updated['created_at'])
+    if updated.get('published_at') and isinstance(updated['published_at'], str):
+        updated['published_at'] = datetime.fromisoformat(updated['published_at'])
+    
+    return Project(**updated)
+
+@api_router.delete("/creator/projects/{project_id}")
+async def delete_project(project_id: str, current_user: User = Depends(get_current_creator)):
+    result = await db.projects.delete_one({"id": project_id, "creator_id": current_user.id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return {"message": "Project deleted"}
+
+# ============ CreatorHub - Seasons ============
+
+@api_router.post("/creator/projects/{project_id}/seasons", response_model=Season)
+async def create_season(project_id: str, season_create: SeasonCreate, current_user: User = Depends(get_current_creator)):
+    project = await db.projects.find_one({"id": project_id, "creator_id": current_user.id})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    season = Season(
+        project_id=project_id,
+        season_number=season_create.season_number,
+        title=season_create.title
+    )
+    
+    season_dict = season.model_dump()
+    season_dict['created_at'] = season_dict['created_at'].isoformat()
+    
+    await db.seasons.insert_one(season_dict)
+    return season
+
+@api_router.get("/creator/projects/{project_id}/seasons", response_model=List[Season])
+async def get_seasons(project_id: str, current_user: User = Depends(get_current_creator)):
+    project = await db.projects.find_one({"id": project_id, "creator_id": current_user.id})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    seasons = await db.seasons.find({"project_id": project_id}, {"_id": 0}).to_list(1000)
+    for s in seasons:
+        if isinstance(s['created_at'], str):
+            s['created_at'] = datetime.fromisoformat(s['created_at'])
+    return seasons
+
+# ============ CreatorHub - Episodes ============
+
+@api_router.post("/creator/seasons/{season_id}/episodes", response_model=Episode)
+async def create_episode(season_id: str, episode_create: EpisodeCreate, current_user: User = Depends(get_current_creator)):
+    season = await db.seasons.find_one({"id": season_id})
+    if not season:
+        raise HTTPException(status_code=404, detail="Season not found")
+    
+    project = await db.projects.find_one({"id": season['project_id'], "creator_id": current_user.id})
+    if not project:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    episode = Episode(
+        season_id=season_id,
+        episode_number=episode_create.episode_number,
+        title=episode_create.title,
+        script=episode_create.script
+    )
+    
+    episode_dict = episode.model_dump()
+    episode_dict['created_at'] = episode_dict['created_at'].isoformat()
+    
+    await db.episodes.insert_one(episode_dict)
+    return episode
+
+@api_router.get("/creator/seasons/{season_id}/episodes", response_model=List[Episode])
+async def get_episodes(season_id: str, current_user: User = Depends(get_current_creator)):
+    episodes = await db.episodes.find({"season_id": season_id}, {"_id": 0}).to_list(1000)
+    for e in episodes:
+        if isinstance(e['created_at'], str):
+            e['created_at'] = datetime.fromisoformat(e['created_at'])
+    return episodes
+
+@api_router.put("/creator/episodes/{episode_id}", response_model=Episode)
+async def update_episode(episode_id: str, episode_update: EpisodeCreate, current_user: User = Depends(get_current_creator)):
+    result = await db.episodes.update_one(
+        {"id": episode_id},
+        {"$set": episode_update.model_dump()}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    
+    updated = await db.episodes.find_one({"id": episode_id}, {"_id": 0})
+    if isinstance(updated['created_at'], str):
+        updated['created_at'] = datetime.fromisoformat(updated['created_at'])
+    
+    return Episode(**updated)
+
+# ============ CreatorHub - Characters ============
+
+@api_router.post("/creator/projects/{project_id}/characters", response_model=Character)
+async def create_character(project_id: str, character_create: CharacterCreate, current_user: User = Depends(get_current_creator)):
+    project = await db.projects.find_one({"id": project_id, "creator_id": current_user.id})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    character = Character(
+        project_id=project_id,
+        name=character_create.name,
+        description=character_create.description,
+        design_data=character_create.design_data
+    )
+    
+    character_dict = character.model_dump()
+    character_dict['created_at'] = character_dict['created_at'].isoformat()
+    
+    await db.characters.insert_one(character_dict)
+    return character
+
+@api_router.get("/creator/projects/{project_id}/characters", response_model=List[Character])
+async def get_characters(project_id: str, current_user: User = Depends(get_current_creator)):
+    project = await db.projects.find_one({"id": project_id, "creator_id": current_user.id})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    characters = await db.characters.find({"project_id": project_id}, {"_id": 0}).to_list(1000)
+    for c in characters:
+        if isinstance(c['created_at'], str):
+            c['created_at'] = datetime.fromisoformat(c['created_at'])
+    return characters
+
+# ============ CreatorHub - AI Jobs (Mocked) ============
+
+@api_router.post("/creator/ai-jobs", response_model=AIJob)
+async def create_ai_job(job_create: AIJobCreate, current_user: User = Depends(get_current_creator)):
+    job = AIJob(
+        user_id=current_user.id,
+        job_type=job_create.job_type,
+        input_data=job_create.input_data,
+        status="processing"
+    )
+    
+    job_dict = job.model_dump()
+    job_dict['created_at'] = job_dict['created_at'].isoformat()
+    
+    await db.ai_jobs.insert_one(job_dict)
+    
+    # Mock completion after creation
+    await db.ai_jobs.update_one(
+        {"id": job.id},
+        {"$set": {
+            "status": "completed",
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "output_data": {"result": f"Mock output for {job_create.job_type}", "url": "https://via.placeholder.com/800x450"}
+        }}
+    )
+    
+    return job
+
+@api_router.get("/creator/ai-jobs", response_model=List[AIJob])
+async def get_ai_jobs(current_user: User = Depends(get_current_creator)):
+    jobs = await db.ai_jobs.find({"user_id": current_user.id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    for j in jobs:
+        if isinstance(j['created_at'], str):
+            j['created_at'] = datetime.fromisoformat(j['created_at'])
+        if j.get('completed_at') and isinstance(j['completed_at'], str):
+            j['completed_at'] = datetime.fromisoformat(j['completed_at'])
+    return jobs
+
+@api_router.get("/creator/ai-jobs/{job_id}", response_model=AIJob)
+async def get_ai_job(job_id: str, current_user: User = Depends(get_current_creator)):
+    job = await db.ai_jobs.find_one({"id": job_id, "user_id": current_user.id}, {"_id": 0})
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    if isinstance(job['created_at'], str):
+        job['created_at'] = datetime.fromisoformat(job['created_at'])
+    if job.get('completed_at') and isinstance(job['completed_at'], str):
+        job['completed_at'] = datetime.fromisoformat(job['completed_at'])
+    
+    return AIJob(**job)
+
+# ============ FlixSyncTV - VOD Catalog ============
+
+@api_router.get("/vod/content", response_model=List[VODContent])
+async def get_vod_content(current_user: User = Depends(get_current_user)):
+    projects = await db.projects.find({"status": "published"}, {"_id": 0}).to_list(1000)
+    
+    vod_items = []
+    for p in projects:
+        creator = await db.users.find_one({"id": p['creator_id']}, {"_id": 0})
+        vod_items.append(VODContent(
+            id=p['id'],
+            project_id=p['id'],
+            title=p['title'],
+            description=p['description'],
+            thumbnail_url=p.get('thumbnail_url'),
+            published_at=datetime.fromisoformat(p['published_at']) if isinstance(p['published_at'], str) else p['published_at'],
+            creator_email=creator['email'] if creator else "Unknown"
+        ))
+    
+    return vod_items
+
+@api_router.get("/vod/content/{content_id}", response_model=VODContent)
+async def get_vod_item(content_id: str, current_user: User = Depends(get_current_user)):
+    project = await db.projects.find_one({"id": content_id, "status": "published"}, {"_id": 0})
+    if not project:
+        raise HTTPException(status_code=404, detail="Content not found")
+    
+    creator = await db.users.find_one({"id": project['creator_id']}, {"_id": 0})
+    
+    return VODContent(
+        id=project['id'],
+        project_id=project['id'],
+        title=project['title'],
+        description=project['description'],
+        thumbnail_url=project.get('thumbnail_url'),
+        published_at=datetime.fromisoformat(project['published_at']) if isinstance(project['published_at'], str) else project['published_at'],
+        creator_email=creator['email'] if creator else "Unknown"
+    )
+
+# ============ FlixSyncTV - Watchlist ============
+
+@api_router.post("/vod/watchlist/{content_id}")
+async def add_to_watchlist(content_id: str, current_user: User = Depends(get_current_user)):
+    existing = await db.watchlist.find_one({"user_id": current_user.id, "content_id": content_id})
+    if existing:
+        return {"message": "Already in watchlist"}
+    
+    watchlist_item = Watchlist(
+        user_id=current_user.id,
+        content_id=content_id
+    )
+    
+    watchlist_dict = watchlist_item.model_dump()
+    watchlist_dict['added_at'] = watchlist_dict['added_at'].isoformat()
+    
+    await db.watchlist.insert_one(watchlist_dict)
+    return {"message": "Added to watchlist"}
+
+@api_router.delete("/vod/watchlist/{content_id}")
+async def remove_from_watchlist(content_id: str, current_user: User = Depends(get_current_user)):
+    result = await db.watchlist.delete_one({"user_id": current_user.id, "content_id": content_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Not in watchlist")
+    return {"message": "Removed from watchlist"}
+
+@api_router.get("/vod/watchlist", response_model=List[VODContent])
+async def get_watchlist(current_user: User = Depends(get_current_user)):
+    watchlist_items = await db.watchlist.find({"user_id": current_user.id}, {"_id": 0}).to_list(1000)
+    
+    vod_items = []
+    for item in watchlist_items:
+        project = await db.projects.find_one({"id": item['content_id'], "status": "published"}, {"_id": 0})
+        if project:
+            creator = await db.users.find_one({"id": project['creator_id']}, {"_id": 0})
+            vod_items.append(VODContent(
+                id=project['id'],
+                project_id=project['id'],
+                title=project['title'],
+                description=project['description'],
+                thumbnail_url=project.get('thumbnail_url'),
+                published_at=datetime.fromisoformat(project['published_at']) if isinstance(project['published_at'], str) else project['published_at'],
+                creator_email=creator['email'] if creator else "Unknown"
+            ))
+    
+    return vod_items
+
+# ============ FlixSyncTV - Watch Progress ============
+
+@api_router.post("/vod/progress/{content_id}")
+async def update_progress(content_id: str, progress_seconds: int, current_user: User = Depends(get_current_user)):
+    existing = await db.watch_progress.find_one({"user_id": current_user.id, "content_id": content_id})
+    
+    if existing:
+        await db.watch_progress.update_one(
+            {"user_id": current_user.id, "content_id": content_id},
+            {"$set": {"progress_seconds": progress_seconds, "updated_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    else:
+        progress = WatchProgress(
+            user_id=current_user.id,
+            content_id=content_id,
+            progress_seconds=progress_seconds
+        )
+        progress_dict = progress.model_dump()
+        progress_dict['updated_at'] = progress_dict['updated_at'].isoformat()
+        await db.watch_progress.insert_one(progress_dict)
+    
+    return {"message": "Progress updated"}
+
+@api_router.get("/vod/continue-watching", response_model=List[VODContent])
+async def get_continue_watching(current_user: User = Depends(get_current_user)):
+    progress_items = await db.watch_progress.find({"user_id": current_user.id}, {"_id": 0}).sort("updated_at", -1).to_list(20)
+    
+    vod_items = []
+    for item in progress_items:
+        project = await db.projects.find_one({"id": item['content_id'], "status": "published"}, {"_id": 0})
+        if project:
+            creator = await db.users.find_one({"id": project['creator_id']}, {"_id": 0})
+            vod_items.append(VODContent(
+                id=project['id'],
+                project_id=project['id'],
+                title=project['title'],
+                description=project['description'],
+                thumbnail_url=project.get('thumbnail_url'),
+                published_at=datetime.fromisoformat(project['published_at']) if isinstance(project['published_at'], str) else project['published_at'],
+                creator_email=creator['email'] if creator else "Unknown"
+            ))
+    
+    return vod_items
+
+# ============ Subscription & Billing ============
+
+@api_router.post("/billing/create-checkout")
+async def create_checkout(tier: Literal["basic", "plus", "premium"], current_user: User = Depends(get_current_user)):
+    # Mock Stripe integration
+    return {
+        "message": "Stripe checkout session created (mocked)",
+        "tier": tier,
+        "checkout_url": "https://stripe.com/checkout/mock"
+    }
+
+@api_router.post("/billing/manage-subscription")
+async def manage_subscription(current_user: User = Depends(get_current_user)):
+    return {
+        "message": "Subscription management portal (mocked)",
+        "portal_url": "https://stripe.com/portal/mock"
+    }
+
+@api_router.get("/billing/subscription")
+async def get_subscription(current_user: User = Depends(get_current_user)):
+    return {
+        "tier": current_user.subscription_tier,
+        "status": current_user.billing_status,
+        "grace_period_days_remaining": 0 if not current_user.grace_period_start else max(0, 14 - (datetime.now(timezone.utc) - current_user.grace_period_start).days)
+    }
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -77,7 +659,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
