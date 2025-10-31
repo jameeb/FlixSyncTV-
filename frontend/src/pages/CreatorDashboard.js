@@ -1,0 +1,179 @@
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/App';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Plus, Film, LogOut, User, Sparkles, FolderOpen } from 'lucide-react';
+import { toast } from 'sonner';
+
+const CreatorDashboard = () => {
+  const { user, logout, api } = useAuth();
+  const navigate = useNavigate();
+  const [projects, setProjects] = useState([]);
+  const [showNewProject, setShowNewProject] = useState(false);
+  const [newProject, setNewProject] = useState({ title: '', description: '' });
+
+  useEffect(() => {
+    loadProjects();
+  }, []);
+
+  const loadProjects = async () => {
+    try {
+      const res = await api.get('/creator/projects');
+      setProjects(res.data);
+    } catch (err) {
+      toast.error('Failed to load projects');
+    }
+  };
+
+  const handleCreateProject = async (e) => {
+    e.preventDefault();
+    try {
+      await api.post('/creator/projects', newProject);
+      toast.success('Project created!');
+      setShowNewProject(false);
+      setNewProject({ title: '', description: '' });
+      loadProjects();
+    } catch (err) {
+      toast.error('Failed to create project');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950">
+      {/* Header */}
+      <header className="border-b border-slate-800 bg-slate-900/50 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-7 h-7 text-purple-400" />
+            <span className="text-2xl font-bold text-white">CreatorHub</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <Button 
+              variant="ghost" 
+              onClick={() => navigate('/flixsync')}
+              data-testid="view-flixsync-btn"
+            >
+              <Film className="w-4 h-4 mr-2" />
+              FlixSyncTV
+            </Button>
+            <Button 
+              variant="ghost" 
+              onClick={() => navigate('/account')}
+              data-testid="account-btn"
+            >
+              <User className="w-4 h-4 mr-2" />
+              Account
+            </Button>
+            <Button variant="ghost" onClick={logout} data-testid="logout-btn">
+              <LogOut className="w-4 h-4 mr-2" />
+              Logout
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-6 py-12">
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-4xl font-bold text-white mb-2">My Projects</h1>
+            <p className="text-gray-400">Create and manage your cinematic productions</p>
+          </div>
+          <Button 
+            onClick={() => setShowNewProject(true)} 
+            className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+            data-testid="new-project-btn"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            New Project
+          </Button>
+        </div>
+
+        {projects.length === 0 ? (
+          <div className="text-center py-20" data-testid="empty-projects">
+            <FolderOpen className="w-20 h-20 text-gray-600 mx-auto mb-4" />
+            <h3 className="text-2xl font-semibold text-gray-400 mb-2">No projects yet</h3>
+            <p className="text-gray-500 mb-6">Create your first project to get started</p>
+            <Button 
+              onClick={() => setShowNewProject(true)}
+              className="bg-gradient-to-r from-purple-600 to-blue-600"
+              data-testid="create-first-project-btn"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Create Project
+            </Button>
+          </div>
+        ) : (
+          <div className="content-grid" data-testid="projects-grid">
+            {projects.map((project) => (
+              <div 
+                key={project.id} 
+                className="card cursor-pointer"
+                onClick={() => navigate(`/creator/project/${project.id}`)}
+                data-testid={`project-card-${project.id}`}
+              >
+                <div className="aspect-video bg-gradient-to-br from-purple-900/40 to-blue-900/40 rounded-lg mb-4 flex items-center justify-center">
+                  <Film className="w-12 h-12 text-purple-300" />
+                </div>
+                <h3 className="text-xl font-semibold text-white mb-2">{project.title}</h3>
+                <p className="text-gray-400 text-sm mb-3 line-clamp-2">{project.description}</p>
+                <div className="flex items-center justify-between">
+                  <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                    project.status === 'published' 
+                      ? 'bg-green-900/40 text-green-300 border border-green-700' 
+                      : 'bg-slate-800 text-gray-400 border border-slate-700'
+                  }`}>
+                    {project.status === 'published' ? 'Published' : 'Private'}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
+
+      {/* New Project Modal */}
+      <Dialog open={showNewProject} onOpenChange={setShowNewProject}>
+        <DialogContent className="bg-slate-900 border-slate-700" data-testid="new-project-modal">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold text-white">Create New Project</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreateProject} className="space-y-4">
+            <div>
+              <Label htmlFor="title" className="text-gray-300">Project Title</Label>
+              <Input
+                id="title"
+                placeholder="My Awesome Series"
+                value={newProject.title}
+                onChange={(e) => setNewProject({...newProject, title: e.target.value})}
+                className="bg-slate-800 border-slate-700 text-white"
+                required
+                data-testid="project-title-input"
+              />
+            </div>
+            <div>
+              <Label htmlFor="description" className="text-gray-300">Description</Label>
+              <Textarea
+                id="description"
+                placeholder="Describe your project..."
+                value={newProject.description}
+                onChange={(e) => setNewProject({...newProject, description: e.target.value})}
+                className="bg-slate-800 border-slate-700 text-white min-h-[100px]"
+                data-testid="project-description-input"
+              />
+            </div>
+            <Button type="submit" className="w-full" data-testid="create-project-submit-btn">
+              Create Project
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default CreatorDashboard;

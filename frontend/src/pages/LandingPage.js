@@ -1,0 +1,328 @@
+import { useState } from 'react';
+import { useAuth } from '@/App';
+import { useNavigate } from 'react-router-dom';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Film, Sparkles, Users, TrendingUp, Play, MessageCircle } from 'lucide-react';
+
+const LandingPage = () => {
+  const { user, login, register } = useAuth();
+  const navigate = useNavigate();
+  const [showAuth, setShowAuth] = useState(false);
+  const [authRole, setAuthRole] = useState('viewer');
+  
+  const [loginData, setLoginData] = useState({ email: '', password: '' });
+  const [registerData, setRegisterData] = useState({ email: '', password: '', confirmPassword: '' });
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    try {
+      const userData = await login(loginData.email, loginData.password);
+      setShowAuth(false);
+      if (userData.role === 'creator') {
+        navigate('/creator');
+      } else {
+        navigate('/flixsync');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    if (registerData.password !== registerData.confirmPassword) {
+      alert('Passwords do not match');
+      return;
+    }
+    try {
+      const userData = await register(registerData.email, registerData.password, authRole);
+      setShowAuth(false);
+      if (userData.role === 'creator') {
+        navigate('/creator');
+      } else {
+        navigate('/flixsync');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const openAuth = (role) => {
+    setAuthRole(role);
+    setShowAuth(true);
+  };
+
+  if (user) {
+    if (user.role === 'creator') {
+      navigate('/creator');
+    } else {
+      navigate('/flixsync');
+    }
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 text-white">
+      {/* Hero Section */}
+      <div className="relative overflow-hidden">
+        {/* Animated background elements */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-purple-600/20 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute bottom-20 right-10 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl animate-pulse" style={{animationDelay: '1s'}}></div>
+        </div>
+
+        {/* Navigation */}
+        <nav className="relative z-10 px-6 py-6 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <Film className="w-8 h-8 text-purple-400" />
+            <span className="text-2xl font-bold gradient-text">FlixSync</span>
+          </div>
+          <Button onClick={() => setShowAuth(true)} variant="outline" className="rounded-full" data-testid="nav-signin-btn">
+            Sign In
+          </Button>
+        </nav>
+
+        {/* Hero Content */}
+        <div className="relative z-10 max-w-6xl mx-auto px-6 py-20 text-center">
+          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
+            Create & Stream
+            <span className="block gradient-text">AI-Powered Content</span>
+          </h1>
+          <p className="text-lg sm:text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
+            Build cinematic stories with cutting-edge AI tools in CreatorHub, then publish to FlixSyncTV for the world to enjoy.
+          </p>
+          
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <Button 
+              onClick={() => openAuth('creator')} 
+              size="lg" 
+              className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+              data-testid="become-creator-btn"
+            >
+              <Sparkles className="w-5 h-5 mr-2" />
+              Become a Creator
+            </Button>
+            <Button 
+              onClick={() => openAuth('viewer')} 
+              size="lg" 
+              variant="outline" 
+              className="rounded-full px-8 py-6 text-lg border-2"
+              data-testid="start-watching-btn"
+            >
+              <Play className="w-5 h-5 mr-2" />
+              Start Watching
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Features Section */}
+      <div className="relative z-10 max-w-6xl mx-auto px-6 py-20">
+        <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">Two Powerful Platforms</h2>
+        
+        <div className="grid md:grid-cols-2 gap-8">
+          {/* CreatorHub */}
+          <div className="card p-8">
+            <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-blue-600 rounded-2xl flex items-center justify-center mb-6">
+              <Sparkles className="w-8 h-8" />
+            </div>
+            <h3 className="text-2xl font-bold mb-4">CreatorHub</h3>
+            <p className="text-gray-400 mb-6">
+              Professional creation studio with AI-powered tools for video generation, character design, script writing, and more.
+            </p>
+            <ul className="space-y-3 text-gray-300">
+              <li className="flex items-start gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-2"></div>
+                <span>MiniMax Agent M2 orchestration</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-2"></div>
+                <span>Season & episode management</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-2"></div>
+                <span>AI character design & animation</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-2"></div>
+                <span>Filmhub-ready exports</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* FlixSyncTV */}
+          <div className="card p-8">
+            <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-cyan-600 rounded-2xl flex items-center justify-center mb-6">
+              <Film className="w-8 h-8" />
+            </div>
+            <h3 className="text-2xl font-bold mb-4">FlixSyncTV</h3>
+            <p className="text-gray-400 mb-6">
+              Premium streaming platform for discovering and watching high-quality creator content.
+            </p>
+            <ul className="space-y-3 text-gray-300">
+              <li className="flex items-start gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2"></div>
+                <span>Netflix-style VOD catalog</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2"></div>
+                <span>Personalized recommendations</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2"></div>
+                <span>Watchlist & continue watching</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2"></div>
+                <span>Multiple subscription tiers</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Section */}
+      <div className="relative z-10 max-w-6xl mx-auto px-6 py-20">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div className="text-center">
+            <div className="text-4xl font-bold gradient-text mb-2">15+</div>
+            <div className="text-gray-400">AI Tools</div>
+          </div>
+          <div className="text-center">
+            <div className="text-4xl font-bold gradient-text mb-2">4K</div>
+            <div className="text-gray-400">Export Quality</div>
+          </div>
+          <div className="text-center">
+            <div className="text-4xl font-bold gradient-text mb-2">100%</div>
+            <div className="text-gray-400">Open Source</div>
+          </div>
+          <div className="text-center">
+            <div className="text-4xl font-bold gradient-text mb-2">∞</div>
+            <div className="text-gray-400">Creativity</div>
+          </div>
+        </div>
+      </div>
+
+      {/* CTA Section */}
+      <div className="relative z-10 max-w-4xl mx-auto px-6 py-20 text-center">
+        <h2 className="text-3xl sm:text-4xl font-bold mb-6">Ready to Start Your Journey?</h2>
+        <p className="text-lg text-gray-300 mb-8">
+          Join creators and viewers building the future of entertainment
+        </p>
+        <Button 
+          onClick={() => openAuth('creator')} 
+          size="lg" 
+          className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+          data-testid="cta-signup-btn"
+        >
+          Get Started Free
+        </Button>
+      </div>
+
+      {/* Auth Modal */}
+      <Dialog open={showAuth} onOpenChange={setShowAuth}>
+        <DialogContent className="bg-slate-900 border-slate-700" data-testid="auth-modal">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold text-white">
+              {authRole === 'creator' ? 'Creator Account' : 'Viewer Account'}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <Tabs defaultValue="login" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 bg-slate-800">
+              <TabsTrigger value="login" data-testid="login-tab">Login</TabsTrigger>
+              <TabsTrigger value="register" data-testid="register-tab">Register</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="login">
+              <form onSubmit={handleLogin} className="space-y-4" data-testid="login-form">
+                <div>
+                  <Label htmlFor="login-email" className="text-gray-300">Email</Label>
+                  <Input
+                    id="login-email"
+                    type="email"
+                    placeholder="your@email.com"
+                    value={loginData.email}
+                    onChange={(e) => setLoginData({...loginData, email: e.target.value})}
+                    className="bg-slate-800 border-slate-700 text-white"
+                    required
+                    data-testid="login-email-input"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="login-password" className="text-gray-300">Password</Label>
+                  <Input
+                    id="login-password"
+                    type="password"
+                    placeholder="••••••••"
+                    value={loginData.password}
+                    onChange={(e) => setLoginData({...loginData, password: e.target.value})}
+                    className="bg-slate-800 border-slate-700 text-white"
+                    required
+                    data-testid="login-password-input"
+                  />
+                </div>
+                <Button type="submit" className="w-full" data-testid="login-submit-btn">
+                  Login
+                </Button>
+              </form>
+            </TabsContent>
+            
+            <TabsContent value="register">
+              <form onSubmit={handleRegister} className="space-y-4" data-testid="register-form">
+                <div>
+                  <Label htmlFor="register-email" className="text-gray-300">Email</Label>
+                  <Input
+                    id="register-email"
+                    type="email"
+                    placeholder="your@email.com"
+                    value={registerData.email}
+                    onChange={(e) => setRegisterData({...registerData, email: e.target.value})}
+                    className="bg-slate-800 border-slate-700 text-white"
+                    required
+                    data-testid="register-email-input"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="register-password" className="text-gray-300">Password</Label>
+                  <Input
+                    id="register-password"
+                    type="password"
+                    placeholder="••••••••"
+                    value={registerData.password}
+                    onChange={(e) => setRegisterData({...registerData, password: e.target.value})}
+                    className="bg-slate-800 border-slate-700 text-white"
+                    required
+                    data-testid="register-password-input"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="confirm-password" className="text-gray-300">Confirm Password</Label>
+                  <Input
+                    id="confirm-password"
+                    type="password"
+                    placeholder="••••••••"
+                    value={registerData.confirmPassword}
+                    onChange={(e) => setRegisterData({...registerData, confirmPassword: e.target.value})}
+                    className="bg-slate-800 border-slate-700 text-white"
+                    required
+                    data-testid="register-confirm-password-input"
+                  />
+                </div>
+                <Button type="submit" className="w-full" data-testid="register-submit-btn">
+                  Create Account
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default LandingPage;
