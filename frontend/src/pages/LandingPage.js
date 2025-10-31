@@ -57,7 +57,7 @@ const LandingPage = () => {
   };
 
   if (user) {
-    if (user.role === 'creator') {
+    if (user.role === 'creator' || user.role === 'admin') {
       navigate('/creator');
     } else {
       navigate('/flixsync');
