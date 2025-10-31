@@ -106,7 +106,7 @@ function App() {
             <Route path="/" element={<LandingPage />} />
             <Route 
               path="/creator/*" 
-              element={user?.role === 'creator' ? <CreatorRoutes /> : <Navigate to="/" />} 
+              element={user?.role === 'creator' || user?.role === 'admin' ? <CreatorRoutes /> : <Navigate to="/" />} 
             />
             <Route 
               path="/flixsync/*" 
