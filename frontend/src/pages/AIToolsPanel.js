@@ -42,6 +42,23 @@ const AIToolsPanel = () => {
   const [sceneDescription, setSceneDescription] = useState('');
   const [characters, setCharacters] = useState('');
   const [dialogueTone, setDialogueTone] = useState('natural');
+  
+  // Image Generation State
+  const [imagePrompt, setImagePrompt] = useState('');
+  const [imageNegativePrompt, setImageNegativePrompt] = useState('');
+  const [imageWidth, setImageWidth] = useState(512);
+  const [imageHeight, setImageHeight] = useState(512);
+  const [imageSteps, setImageSteps] = useState(20);
+  const [imageGuidance, setImageGuidance] = useState(7.5);
+  
+  // Character Design State
+  const [characterDescription, setCharacterDescription] = useState('');
+  const [characterStyle, setCharacterStyle] = useState('anime');
+  
+  // Video Generation State
+  const [videoPrompt, setVideoPrompt] = useState('');
+  const [videoDuration, setVideoDuration] = useState(3);
+  const [videoFps, setVideoFps] = useState(8);
 
   useEffect(() => {
     checkAgentStatus();
