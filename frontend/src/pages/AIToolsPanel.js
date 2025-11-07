@@ -784,6 +784,285 @@ const AIToolsPanel = () => {
               </Card>
             </div>
           </TabsContent>
+
+          {/* Image Generation Tab */}
+          <TabsContent value="image">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card className="bg-slate-900/50 border-slate-800">
+                <CardHeader>
+                  <CardTitle className="text-white">Image Generation</CardTitle>
+                  <CardDescription className="text-gray-400">
+                    Stable Diffusion - Local GPU rendering
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleImageGeneration} className="space-y-4">
+                    <div>
+                      <Label className="text-gray-300">Prompt</Label>
+                      <Textarea
+                        value={imagePrompt}
+                        onChange={(e) => setImagePrompt(e.target.value)}
+                        placeholder="a beautiful landscape with mountains and lake, sunset, highly detailed, 4k"
+                        className="bg-slate-800 border-slate-700 text-white min-h-[100px]"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-gray-300">Negative Prompt</Label>
+                      <Textarea
+                        value={imageNegativePrompt}
+                        onChange={(e) => setImageNegativePrompt(e.target.value)}
+                        placeholder="blurry, low quality, distorted"
+                        className="bg-slate-800 border-slate-700 text-white min-h-[80px]"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label className="text-gray-300">Width</Label>
+                        <Select value={imageWidth.toString()} onValueChange={(v) => setImageWidth(parseInt(v))}>
+                          <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="256">256px</SelectItem>
+                            <SelectItem value="512">512px (Standard)</SelectItem>
+                            <SelectItem value="768">768px</SelectItem>
+                            <SelectItem value="1024">1024px (Requires more VRAM)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label className="text-gray-300">Height</Label>
+                        <Select value={imageHeight.toString()} onValueChange={(v) => setImageHeight(parseInt(v))}>
+                          <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="256">256px</SelectItem>
+                            <SelectItem value="512">512px (Standard)</SelectItem>
+                            <SelectItem value="768">768px</SelectItem>
+                            <SelectItem value="1024">1024px (Requires more VRAM)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label className="text-gray-300">Steps: {imageSteps}</Label>
+                        <Input
+                          type="range"
+                          min="10"
+                          max="50"
+                          value={imageSteps}
+                          onChange={(e) => setImageSteps(parseInt(e.target.value))}
+                          className="bg-slate-800 border-slate-700"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">More steps = better quality, slower</p>
+                      </div>
+                      <div>
+                        <Label className="text-gray-300">Guidance: {imageGuidance}</Label>
+                        <Input
+                          type="range"
+                          min="1"
+                          max="20"
+                          step="0.5"
+                          value={imageGuidance}
+                          onChange={(e) => setImageGuidance(parseFloat(e.target.value))}
+                          className="bg-slate-800 border-slate-700"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">Higher = more prompt adherence</p>
+                      </div>
+                    </div>
+                    <Button 
+                      type="submit" 
+                      className="w-full bg-gradient-to-r from-purple-600 to-pink-600"
+                      disabled={loading || !agentStatus?.cuda_available}
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Generating Image...
+                        </>
+                      ) : (
+                        <>
+                          <Image className="w-4 h-4 mr-2" />
+                          Generate Image
+                        </>
+                      )}
+                    </Button>
+                    {!agentStatus?.cuda_available && (
+                      <p className="text-yellow-400 text-sm text-center">
+                        ⚠️ GPU recommended for image generation
+                      </p>
+                    )}
+                  </form>
+                </CardContent>
+              </Card>
+
+              {/* Image Results Panel */}
+              <Card className="bg-slate-900/50 border-slate-800">
+                <CardHeader>
+                  <CardTitle className="text-white">Generated Image</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {generationResult ? (
+                    generationResult.success ? (
+                      <div className="space-y-4">
+                        <div className="bg-slate-800 rounded-lg p-2">
+                          <img 
+                            src={`${process.env.REACT_APP_BACKEND_URL}${generationResult.image_url}`}
+                            alt="Generated"
+                            className="w-full h-auto rounded"
+                          />
+                        </div>
+                        <div className="text-xs text-gray-400">
+                          <p>ID: {generationResult.image_id}</p>
+                          <p>Size: {generationResult.width}×{generationResult.height}</p>
+                          <p>Model: {generationResult.model}</p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => window.open(`${process.env.REACT_APP_BACKEND_URL}${generationResult.image_url}`, '_blank')}
+                        >
+                          Download Image
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="p-4 bg-red-900/20 border border-red-800 rounded-lg">
+                        <p className="text-red-400">{generationResult.error}</p>
+                      </div>
+                    )
+                  ) : (
+                    <div className="text-center py-12 text-gray-500">
+                      <Image className="w-12 h-12 mx-auto mb-3 text-gray-600" />
+                      <p>Your generated image will appear here</p>
+                      <p className="text-xs mt-2">First generation will download Stable Diffusion (~4GB)</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Video Generation Tab */}
+          <TabsContent value="video">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card className="bg-slate-900/50 border-slate-800">
+                <CardHeader>
+                  <CardTitle className="text-white">Video Generation</CardTitle>
+                  <CardDescription className="text-gray-400">
+                    Text-to-Video - Requires 12GB+ VRAM
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleVideoGeneration} className="space-y-4">
+                    <div>
+                      <Label className="text-gray-300">Video Prompt</Label>
+                      <Textarea
+                        value={videoPrompt}
+                        onChange={(e) => setVideoPrompt(e.target.value)}
+                        placeholder="a person walking on a beach at sunset, cinematic, smooth motion"
+                        className="bg-slate-800 border-slate-700 text-white min-h-[100px]"
+                        required
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label className="text-gray-300">Duration (seconds)</Label>
+                        <Select value={videoDuration.toString()} onValueChange={(v) => setVideoDuration(parseInt(v))}>
+                          <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="2">2 seconds</SelectItem>
+                            <SelectItem value="3">3 seconds</SelectItem>
+                            <SelectItem value="5">5 seconds</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label className="text-gray-300">FPS</Label>
+                        <Select value={videoFps.toString()} onValueChange={(v) => setVideoFps(parseInt(v))}>
+                          <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="8">8 FPS (Faster)</SelectItem>
+                            <SelectItem value="16">16 FPS</SelectItem>
+                            <SelectItem value="24">24 FPS (Standard)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    
+                    <div className="p-4 bg-yellow-900/20 border border-yellow-800 rounded-lg">
+                      <p className="text-yellow-400 text-sm">
+                        ⚠️ Video generation requires substantial GPU memory (12GB+)
+                      </p>
+                      <p className="text-gray-400 text-xs mt-2">
+                        Alternative: Generate key frame images, then use external tools to animate
+                      </p>
+                    </div>
+
+                    <Button 
+                      type="submit" 
+                      className="w-full bg-gradient-to-r from-purple-600 to-blue-600"
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Generating Video...
+                        </>
+                      ) : (
+                        <>
+                          <Video className="w-4 h-4 mr-2" />
+                          Generate Video
+                        </>
+                      )}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              {/* Video Results Panel */}
+              <Card className="bg-slate-900/50 border-slate-800">
+                <CardHeader>
+                  <CardTitle className="text-white">Generated Video</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {generationResult ? (
+                    generationResult.success ? (
+                      <div className="space-y-4">
+                        <div className="p-4 bg-green-900/20 border border-green-800 rounded-lg">
+                          <p className="text-green-400">{generationResult.message}</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-4 bg-red-900/20 border border-red-800 rounded-lg">
+                        <p className="text-red-400 font-semibold mb-2">Video Generation Unavailable</p>
+                        <p className="text-gray-300 text-sm">{generationResult.error}</p>
+                        {generationResult.alternative && (
+                          <p className="text-blue-400 text-sm mt-3">
+                            💡 {generationResult.alternative}
+                          </p>
+                        )}
+                      </div>
+                    )
+                  ) : (
+                    <div className="text-center py-12 text-gray-500">
+                      <Video className="w-12 h-12 mx-auto mb-3 text-gray-600" />
+                      <p>Your generated video will appear here</p>
+                      <p className="text-xs mt-2 text-yellow-400">
+                        Requires high-end GPU (RTX 4090 or better)
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
         </Tabs>
       </main>
     </div>
