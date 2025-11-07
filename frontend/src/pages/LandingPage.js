@@ -200,6 +200,29 @@ const LandingPage = () => {
 
       {/* Features Section */}
       <div className="relative z-10 max-w-6xl mx-auto px-6 py-20">
+        <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">Featured Content Preview</h2>
+        
+        <div className="grid md:grid-cols-3 gap-6 mb-16">
+          {featuredContent.map((content, idx) => (
+            <div key={idx} className="card overflow-hidden" data-testid={`featured-${content.type}`}>
+              <div className="aspect-video relative">
+                <iframe
+                  src={content.video}
+                  className="w-full h-full"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  title={content.title}
+                ></iframe>
+              </div>
+              <div className="p-4">
+                <h3 className="text-lg font-semibold text-white">{content.title}</h3>
+                <p className="text-sm text-gray-400 capitalize">{content.type.replace('-', ' ')}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
         <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">Two Powerful Platforms</h2>
         
         <div className="grid md:grid-cols-2 gap-8">
