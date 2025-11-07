@@ -16,6 +16,7 @@ const AccountPage = () => {
 
   useEffect(() => {
     loadSubscription();
+    loadComplianceStatus();
   }, []);
 
   const loadSubscription = async () => {
