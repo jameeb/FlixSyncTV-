@@ -311,6 +311,12 @@ const FlixSyncTV = () => {
           )}
         </section>
       </main>
+
+      <ReportDialog
+        open={showReportDialog}
+        onOpenChange={setShowReportDialog}
+        content={reportContent}
+      />
     </div>
   );
 };
