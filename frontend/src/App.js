@@ -135,6 +135,7 @@ function CreatorRoutes() {
   return (
     <Routes>
       <Route path="/" element={<CreatorDashboard />} />
+      <Route path="/season-maker" element={<SeasonMaker />} />
       <Route path="/project/:projectId" element={<ProjectEditor />} />
       <Route path="/project/:projectId/season/:seasonId" element={<SeasonEditor />} />
       <Route path="/ai-tools" element={<AIToolsPanel />} />
