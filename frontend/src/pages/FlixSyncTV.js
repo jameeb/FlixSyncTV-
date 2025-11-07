@@ -296,7 +296,7 @@ const FlixSyncTV = () => {
   );
 };
 
-const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist }) => {
+const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExternal = false }) => {
   return (
     <div 
       className="card group relative"
@@ -304,34 +304,81 @@ const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist }) => {
     >
       <div 
         className="aspect-video bg-gradient-to-br from-blue-900/40 to-purple-900/40 rounded-lg mb-4 flex items-center justify-center cursor-pointer overflow-hidden relative"
-        onClick={() => navigate(`/flixsync/watch/${item.id}`)}
+        onClick={() => !isExternal && navigate(`/flixsync/watch/${item.id}`)}
       >
-        <Film className="w-12 h-12 text-blue-300" />
+        {item.thumbnail ? (
+          <img src={item.thumbnail} alt={item.title} className="w-full h-full object-cover" />
+        ) : (
+          <Film className="w-12 h-12 text-blue-300" />
+        )}
+        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+          <Play className="w-16 h-16 text-white" />
+        </div>
+        {isExternal && (
+          <div className="absolute top-2 left-2 px-2 py-1 bg-green-600 text-white text-xs font-semibold rounded">
+            {item.source || 'Public Domain'}
+          </div>
+        )}
+        {item.imdb_rating && (
+          <div className="absolute bottom-2 left-2 px-2 py-1 bg-yellow-600 text-white text-xs font-semibold rounded flex items-center gap-1">
+            <span>⭐</span>
+            <span>{item.imdb_rating}</span>
+          </div>
+        )}
+      </div>
+      
+      {!isExternal && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleWatchlist();
+          }}
+          className="absolute top-2 right-2 p-2 rounded-full bg-slate-900/80 hover:bg-slate-800 transition"
+          data-testid={`watchlist-btn-${item.id}`}
+        >
+          {isInWatchlist ? (
+            <Check className="w-5 h-5 text-green-400" />
+          ) : (
+            <Plus className="w-5 h-5 text-white" />
+          )}
+        </button>
+      )}
+      
+      <h3 className="text-xl font-semibold text-white mb-2">{item.title}</h3>
+      <p className="text-gray-400 text-sm mb-3 line-clamp-2">{item.description}</p>
+      <div className="flex items-center justify-between text-xs text-gray-500">
+        <span>{isExternal ? `${item.year || ''}` : `By ${item.creator_email}`}</span>
+        <span>{item.views || 0} views</span>
+      </div>
+    </div>
+  );
+};
+
+const ChannelCard = ({ channel }) => {
+  return (
+    <div 
+      className="card group relative"
+      data-testid={`channel-card-${channel.id}`}
+    >
+      <div className="aspect-video bg-gradient-to-br from-purple-900/40 to-pink-900/40 rounded-lg mb-4 flex items-center justify-center overflow-hidden relative">
+        {channel.thumbnail ? (
+          <img src={channel.thumbnail} alt={channel.name} className="w-full h-full object-cover" />
+        ) : (
+          <Film className="w-12 h-12 text-purple-300" />
+        )}
+        <div className="absolute top-2 left-2 px-2 py-1 bg-red-600 text-white text-xs font-semibold rounded animate-pulse">
+          LIVE
+        </div>
         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
           <Play className="w-16 h-16 text-white" />
         </div>
       </div>
       
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggleWatchlist();
-        }}
-        className="absolute top-2 right-2 p-2 rounded-full bg-slate-900/80 hover:bg-slate-800 transition"
-        data-testid={`watchlist-btn-${item.id}`}
-      >
-        {isInWatchlist ? (
-          <Check className="w-5 h-5 text-green-400" />
-        ) : (
-          <Plus className="w-5 h-5 text-white" />
-        )}
-      </button>
-      
-      <h3 className="text-xl font-semibold text-white mb-2">{item.title}</h3>
-      <p className="text-gray-400 text-sm mb-3 line-clamp-2">{item.description}</p>
+      <h3 className="text-xl font-semibold text-white mb-2">{channel.name}</h3>
+      <p className="text-gray-400 text-sm mb-3 line-clamp-2">{channel.description}</p>
       <div className="flex items-center justify-between text-xs text-gray-500">
-        <span>By {item.creator_email}</span>
-        <span>{item.views || 0} views</span>
+        <span className="capitalize">{channel.category}</span>
+        <span className="text-green-400">• {channel.source}</span>
       </div>
     </div>
   );
