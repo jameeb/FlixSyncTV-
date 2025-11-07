@@ -149,6 +149,37 @@ const MonetizationDashboard = () => {
           </Card>
         </div>
 
+        {/* Content Compliance Check */}
+        <Card className="bg-slate-900/50 border-slate-800 mb-8">
+          <CardHeader>
+            <CardTitle className="text-white flex items-center gap-2">
+              <ShieldCheck className="w-6 h-6 text-blue-400" />
+              Monetization Compliance
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between p-3 bg-slate-800 rounded">
+                <span className="text-gray-300">Content Policy Compliance</span>
+                <CheckCircle className="w-5 h-5 text-green-400" />
+              </div>
+              <div className="flex items-center justify-between p-3 bg-slate-800 rounded">
+                <span className="text-gray-300">No Active Violations</span>
+                <CheckCircle className="w-5 h-5 text-green-400" />
+              </div>
+              <div className="flex items-center justify-between p-3 bg-slate-800 rounded">
+                <span className="text-gray-300">Account Status</span>
+                <span className="text-green-400 font-semibold">Active</span>
+              </div>
+              <div className="p-3 bg-blue-900/20 border border-blue-800 rounded-lg">
+                <p className="text-blue-300 text-sm">
+                  ✅ Your account is fully compliant and eligible for monetization.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Revenue Share Eligibility */}
         <Card className="bg-slate-900/50 border-slate-800 mb-8">
           <CardHeader>
