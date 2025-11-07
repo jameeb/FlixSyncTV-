@@ -86,6 +86,14 @@ const CreatorDashboard = () => {
             </Button>
             <Button 
               variant="ghost" 
+              onClick={() => navigate('/creator/ai-tools')}
+              data-testid="ai-tools-nav-btn"
+            >
+              <Wand2 className="w-4 h-4 mr-2" />
+              AI Tools
+            </Button>
+            <Button 
+              variant="ghost" 
               onClick={() => navigate('/account')}
               data-testid="account-btn"
             >
