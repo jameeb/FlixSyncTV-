@@ -282,10 +282,15 @@ async def get_available_models():
         ),
     ]
     
+    # Get GPU status
+    gpu_msg = ltx_info['gpu_message']
+    
     return {
         "models": models,
         "total_count": len(models),
-        "gpu_status": "No GPU detected (ROCm required for local processing)"
+        "gpu_status": gpu_msg,
+        "gpu_available": ltx_info['gpu_available'],
+        "memory_info": ltx_info['memory_info']
     }
 
 @router.post("/ltx-studio")
