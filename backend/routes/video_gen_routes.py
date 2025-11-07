@@ -538,22 +538,37 @@ async def generate_lucy_edit(request: LucyEditRequest, background_tasks: Backgro
 async def get_job_status(job_id: str):
     """Get status of video generation job"""
     try:
-        # TODO: Implement actual job status tracking
-        # For now, return mock status
+        queue = get_video_gen_queue()
+        job = queue.get_job(job_id)
+        
+        if not job:
+            raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+        
+        # Convert output paths to URLs if available
+        video_url = None
+        thumbnail_url = None
+        
+        if job.output_path:
+            # TODO: Generate proper URL for video download
+            video_url = f"/api/videogen/download/{job_id}"
+        
+        if job.thumbnail_path:
+            thumbnail_url = f"/api/videogen/thumbnail/{job_id}"
+        
         return VideoStatusResponse(
-            job_id=job_id,
-            status="queued",
-            progress=0.0,
-            video_url=None,
-            thumbnail_url=None,
-            error_message=None,
-            created_at=datetime.utcnow(),
-            started_at=None,
-            completed_at=None,
-            metadata={
-                "message": "Job is queued. Models not yet installed. Please set up ROCm and download models."
-            }
+            job_id=job.job_id,
+            status=job.status.value,
+            progress=job.progress,
+            video_url=video_url,
+            thumbnail_url=thumbnail_url,
+            error_message=job.error_message,
+            created_at=job.created_at,
+            started_at=job.started_at,
+            completed_at=job.completed_at,
+            metadata=job.metadata
         )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Status check failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
