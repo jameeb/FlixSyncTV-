@@ -8,6 +8,7 @@ import '@/App.css';
 import LandingPage from '@/pages/LandingPage';
 import CreatorDashboard from '@/pages/CreatorDashboard';
 import ProjectEditor from '@/pages/ProjectEditor';
+import SeasonEditor from '@/pages/SeasonEditor';
 import LiveStreaming from '@/pages/LiveStreaming';
 import ExportCenter from '@/pages/ExportCenter';
 import ContentUpload from '@/pages/ContentUpload';
