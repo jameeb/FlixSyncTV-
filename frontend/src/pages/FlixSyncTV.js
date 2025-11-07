@@ -34,6 +34,24 @@ const FlixSyncTV = () => {
     }
   };
 
+  const loadExternalContent = async () => {
+    try {
+      const res = await api.get('/stremio/content?min_rating=6.0');
+      setExternalContent(res.data);
+    } catch (err) {
+      console.error('Failed to load external content:', err);
+    }
+  };
+
+  const loadExternalChannels = async () => {
+    try {
+      const res = await api.get('/stremio/channels');
+      setExternalChannels(res.data);
+    } catch (err) {
+      console.error('Failed to load external channels:', err);
+    }
+  };
+
   const loadWatchlist = async () => {
     try {
       const res = await api.get('/vod/watchlist');
