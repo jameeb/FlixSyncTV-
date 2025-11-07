@@ -9,6 +9,7 @@ import LandingPage from '@/pages/LandingPage';
 import CreatorDashboard from '@/pages/CreatorDashboard';
 import ProjectEditor from '@/pages/ProjectEditor';
 import LiveStreaming from '@/pages/LiveStreaming';
+import ExportCenter from '@/pages/ExportCenter';
 import FlixSyncTV from '@/pages/FlixSyncTV';
 import ContentPlayer from '@/pages/ContentPlayer';
 import AccountPage from '@/pages/AccountPage';
