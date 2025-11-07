@@ -130,6 +130,7 @@ function CreatorRoutes() {
     <Routes>
       <Route path="/" element={<CreatorDashboard />} />
       <Route path="/project/:projectId" element={<ProjectEditor />} />
+      <Route path="/live" element={<LiveStreaming />} />
     </Routes>
   );
 }
