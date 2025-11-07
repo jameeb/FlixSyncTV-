@@ -10,9 +10,12 @@ const FlixSyncTV = () => {
   const { user, logout, api } = useAuth();
   const navigate = useNavigate();
   const [content, setContent] = useState([]);
+  const [externalContent, setExternalContent] = useState([]);
+  const [externalChannels, setExternalChannels] = useState([]);
   const [watchlist, setWatchlist] = useState([]);
   const [continueWatching, setContinueWatching] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTab, setSelectedTab] = useState('all'); // 'all', 'user', 'external', 'channels'
 
   useEffect(() => {
     loadContent();
