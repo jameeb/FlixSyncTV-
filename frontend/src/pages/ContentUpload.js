@@ -212,6 +212,89 @@ const ContentUpload = () => {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 py-12">
+        {/* Content Policy & Compliance */}
+        <Card className="bg-slate-900/50 border-slate-800 mb-8">
+          <CardHeader>
+            <CardTitle className="text-white flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-blue-400" />
+              Content Policy & Compliance
+            </CardTitle>
+            <CardDescription className="text-gray-400">
+              Required information for all uploads
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <Label className="text-gray-300 mb-2 block">Content Rating *</Label>
+                <Select value={contentRating} onValueChange={setContentRating}>
+                  <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="G">G - General Audiences</SelectItem>
+                    <SelectItem value="PG">PG - Parental Guidance</SelectItem>
+                    <SelectItem value="PG-13">PG-13 - Parents Cautioned (13+)</SelectItem>
+                    <SelectItem value="R">R - Restricted (17+)</SelectItem>
+                    <SelectItem value="NC-17">NC-17 - Adults Only (18+)</SelectItem>
+                    <SelectItem value="NSFW/18+">NSFW/18+ - Adult Content</SelectItem>
+                  </SelectContent>
+                </Select>
+                {['NC-17', 'NSFW/18+'].includes(contentRating) && !userVerified18 && (
+                  <p className="text-yellow-400 text-xs mt-1">
+                    ⚠️ Age verification required for this rating
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-start space-x-2">
+                  <Checkbox
+                    id="owns-rights"
+                    checked={ownsRights}
+                    onCheckedChange={setOwnsRights}
+                  />
+                  <label htmlFor="owns-rights" className="text-sm text-white cursor-pointer">
+                    I own all rights to this content and have permission to upload it
+                  </label>
+                </div>
+
+                <div className="flex items-start space-x-2">
+                  <Checkbox
+                    id="policy-accepted"
+                    checked={policyAccepted}
+                    onCheckedChange={setPolicyAccepted}
+                  />
+                  <label htmlFor="policy-accepted" className="text-sm text-white cursor-pointer">
+                    I agree to the{' '}
+                    <span
+                      className="text-blue-400 hover:underline cursor-pointer"
+                      onClick={() => setShowPolicyModal(true)}
+                    >
+                      Content Policy & Guidelines
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {!ownsRights || !policyAccepted ? (
+              <div className="p-3 bg-yellow-900/20 border border-yellow-800 rounded-lg">
+                <p className="text-yellow-400 text-sm">
+                  ⚠️ Please complete all required compliance checks before uploading
+                </p>
+              </div>
+            ) : (
+              <div className="p-3 bg-green-900/20 border border-green-800 rounded-lg">
+                <p className="text-green-400 text-sm flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4" />
+                  Compliance verified - Ready to upload
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Upload Limits */}
         {uploadLimits && (
           <Card className="bg-slate-900/50 border-slate-800 mb-8">
