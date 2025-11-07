@@ -244,30 +244,51 @@ const FlixSyncTV = () => {
         {/* All Content */}
         <section>
           <h2 className="text-2xl font-bold text-white mb-4">
-            {searchQuery ? 'Search Results' : 'Browse Content'}
+            {searchQuery ? 'Search Results' : 
+             selectedTab === 'channels' ? 'Live Channels' :
+             selectedTab === 'external' ? 'Public Domain Movies' :
+             selectedTab === 'user' ? 'Creator Content' : 'Browse Content'}
           </h2>
-          {filteredContent.length === 0 ? (
-            <div className="text-center py-20" data-testid="empty-content">
-              <Film className="w-20 h-20 text-gray-600 mx-auto mb-4" />
-              <h3 className="text-2xl font-semibold text-gray-400 mb-2">
-                {searchQuery ? 'No results found' : 'No content available yet'}
-              </h3>
-              <p className="text-gray-500">
-                {searchQuery ? 'Try a different search term' : 'Check back soon for new content'}
-              </p>
-            </div>
+          
+          {selectedTab === 'channels' ? (
+            externalChannels.length === 0 ? (
+              <div className="text-center py-20" data-testid="empty-channels">
+                <Film className="w-20 h-20 text-gray-600 mx-auto mb-4" />
+                <h3 className="text-2xl font-semibold text-gray-400 mb-2">No channels available yet</h3>
+                <p className="text-gray-500">Live channels will appear here once synced</p>
+              </div>
+            ) : (
+              <div className="content-grid" data-testid="channels-grid">
+                {externalChannels.map((channel) => (
+                  <ChannelCard key={channel.id} channel={channel} />
+                ))}
+              </div>
+            )
           ) : (
-            <div className="content-grid" data-testid="content-grid">
-              {filteredContent.map((item) => (
-                <ContentCard 
-                  key={item.id} 
-                  item={item} 
-                  navigate={navigate}
-                  isInWatchlist={isInWatchlist(item.id)}
-                  onToggleWatchlist={() => toggleWatchlist(item.id)}
-                />
-              ))}
-            </div>
+            allContent.length === 0 ? (
+              <div className="text-center py-20" data-testid="empty-content">
+                <Film className="w-20 h-20 text-gray-600 mx-auto mb-4" />
+                <h3 className="text-2xl font-semibold text-gray-400 mb-2">
+                  {searchQuery ? 'No results found' : 'No content available yet'}
+                </h3>
+                <p className="text-gray-500">
+                  {searchQuery ? 'Try a different search term' : 'Check back soon for new content'}
+                </p>
+              </div>
+            ) : (
+              <div className="content-grid" data-testid="content-grid">
+                {allContent.map((item) => (
+                  <ContentCard 
+                    key={item.id} 
+                    item={item} 
+                    navigate={navigate}
+                    isInWatchlist={isInWatchlist(item.id)}
+                    onToggleWatchlist={() => toggleWatchlist(item.id)}
+                    isExternal={item.source !== undefined}
+                  />
+                ))}
+              </div>
+            )
           )}
         </section>
       </main>
