@@ -104,8 +104,10 @@
 
 user_problem_statement: |
   Build CreativeSync platform with CreatorHub and FlixSyncTV. 
-  User reported not seeing CreatorHub features after backend upload and monetization routes were added.
-  Task: Implement frontend UI for Content Upload and Monetization Dashboard pages.
+  Phase 2: Implement comprehensive video generation suite with 11 open-source models.
+  All models require AMD GPU/ROCm support and local processing (no external APIs).
+  Models: LTX Studio, WAN 2.2, UniAnimate-DiT, HoloCine, SkyReels, OVI Video, 
+  Stable Video Infinite, MoCha, FramePack, Lynx, Lucy Edit.
 
 backend:
   - task: "Content Upload API - Video/Audio/Image/Animation"
