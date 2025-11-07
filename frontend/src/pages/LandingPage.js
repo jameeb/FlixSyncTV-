@@ -56,14 +56,7 @@ const LandingPage = () => {
     setShowAuth(true);
   };
 
-  if (user) {
-    if (user.role === 'creator' || user.role === 'admin') {
-      navigate('/creator');
-    } else {
-      navigate('/flixsync');
-    }
-    return null;
-  }
+  // Show homepage for both logged-in and logged-out users
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 text-white">
