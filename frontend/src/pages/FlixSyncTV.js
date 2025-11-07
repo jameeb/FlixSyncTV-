@@ -115,6 +115,14 @@ const FlixSyncTV = () => {
             <span className="text-2xl font-bold text-white">FlixSyncTV</span>
           </div>
           <div className="flex items-center gap-4">
+            <Button 
+              variant="ghost" 
+              onClick={() => navigate('/')}
+              data-testid="home-btn"
+            >
+              <Film className="w-4 h-4 mr-2" />
+              Home
+            </Button>
             {user?.role === 'creator' && (
               <Button 
                 variant="ghost" 
