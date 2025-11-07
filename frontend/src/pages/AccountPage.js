@@ -28,6 +28,16 @@ const AccountPage = () => {
     }
   };
 
+  const loadComplianceStatus = async () => {
+    try {
+      // Get user strikes and status
+      const res = await api.get(`/moderation/user-strikes/${user.id}`);
+      setComplianceStatus(res.data);
+    } catch (err) {
+      console.error('Failed to load compliance status');
+    }
+  };
+
   const handleUpgrade = async (tier) => {
     try {
       const res = await api.post('/billing/create-checkout', null, { params: { tier } });
