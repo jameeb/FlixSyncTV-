@@ -1,0 +1,120 @@
+# Kubernetes Deployment for CreativeSync AI Pipeline
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: creativeai-inference
+  namespace: production
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: creativeai-inference
+  template:
+    metadata:
+      labels:
+        app: creativeai-inference
+    spec:
+      nodeSelector:
+        gpu: amd-rocm
+      containers:
+      - name: inference
+        image: creativeai/inference:latest
+        resources:
+          requests:
+            amd.com/gpu: 1
+            memory: "32Gi"
+            cpu: "8"
+          limits:
+            amd.com/gpu: 1
+            memory: "64Gi"
+            cpu: "16"
+        env:
+        - name: ROCM_VERSION
+          value: "5.7"
+        - name: PYTORCH_ROCM_ARCH
+          value: "gfx90a;gfx908"
+        - name: HSA_OVERRIDE_GFX_VERSION
+          value: "9.0.0"
+        - name: VAULT_ADDR
+          valueFrom:
+            secretKeyRef:
+              name: vault-config
+              key: address
+        volumeMounts:
+        - name: models
+          mountPath: /models
+          readOnly: true
+        - name: cache
+          mountPath: /cache
+        - name: vault-token
+          mountPath: /vault/secrets
+          readOnly: true
+        securityContext:
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 1000
+          seccompProfile:
+            type: RuntimeDefault
+      volumes:
+      - name: models
+        persistentVolumeClaim:
+          claimName: models-pvc
+      - name: cache
+        emptyDir:
+          sizeLimit: 50Gi
+      - name: vault-token
+        secret:
+          secretName: vault-token
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: creativeai-inference
+  namespace: production
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8080
+    targetPort: 8080
+    name: http
+  - port: 9090
+    targetPort: 9090
+    name: metrics
+  selector:
+    app: creativeai-inference
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: creativeai-inference-hpa
+  namespace: production
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: creativeai-inference
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+  - type: Pods
+    pods:
+      metric:
+        name: gpu_utilization
+      target:
+        type: AverageValue
+        averageValue: "80"
