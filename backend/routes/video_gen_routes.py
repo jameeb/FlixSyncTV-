@@ -296,19 +296,49 @@ async def get_available_models():
 @router.post("/ltx-studio")
 async def generate_ltx_studio(request: LTXStudioRequest, background_tasks: BackgroundTasks):
     """Generate video using LTX Studio"""
-    job_id = str(uuid.uuid4())
-    
     try:
-        # TODO: Implement actual LTX Studio integration
-        # For now, return mock response
-        logger.info(f"LTX Studio generation requested: {job_id}")
+        queue = get_video_gen_queue()
+        
+        # Prepare parameters
+        params = {
+            "prompt": request.prompt,
+            "negative_prompt": request.negative_prompt,
+            "image_url": request.image_url,
+            "num_frames": request.num_frames,
+            "resolution": request.resolution,
+            "fps": request.fps,
+            "guidance_scale": request.guidance_scale,
+            "num_inference_steps": request.num_inference_steps,
+            "seed": request.seed
+        }
+        
+        # Create job
+        job_id = await queue.create_job("LTX Studio", params)
+        
+        # Estimate generation time
+        estimated_time = ltx_service.estimate_generation_time(
+            request.resolution,
+            request.num_frames,
+            request.num_inference_steps
+        )
+        
+        logger.info(f"LTX Studio generation queued: {job_id}")
+        
+        # Check if model is installed
+        service_info = ltx_service.get_service_info()
+        if not service_info['model_installed']:
+            message = "Video generation queued. LTX Studio model not yet installed. Install ROCm and download model from HuggingFace: Lightricks/LTX-Video"
+        elif not service_info['gpu_available']:
+            message = f"Video generation queued. Warning: {service_info['gpu_message']}"
+        else:
+            message = "Video generation queued and will begin processing shortly."
         
         return VideoGenerationResponse(
             job_id=job_id,
             status="queued",
-            message="Video generation queued. LTX Studio model not yet installed. Install ROCm and download model from HuggingFace: Lightricks/LTX-Video",
+            message=message,
             created_at=datetime.utcnow(),
-            estimated_time_seconds=180
+            estimated_time_seconds=int(estimated_time)
         )
     except Exception as e:
         logger.error(f"LTX Studio generation failed: {str(e)}")
