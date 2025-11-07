@@ -36,6 +36,20 @@ const ExportCenter = () => {
     style_preset: ''
   });
 
+  // Metadata state
+  const [metadata, setMetadata] = useState({
+    title: '',
+    description: '',
+    genre: '',
+    language: 'English',
+    year: new Date().getFullYear(),
+    director: '',
+    cast: '',
+    keywords: '',
+    rating: '',
+    runtime: ''
+  });
+
   useEffect(() => {
     loadExportJobs();
     loadExportPacks();
