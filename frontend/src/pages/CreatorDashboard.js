@@ -58,12 +58,19 @@ const CreatorDashboard = () => {
               data-testid="live-streaming-btn"
             >
               <Radio className="w-4 h-4 mr-2" />
-              Live Streaming
+              Live
             </Button>
             <Button 
               variant="ghost" 
-              onClick={() => navigate('/flixsync')
-}
+              onClick={() => navigate('/creator/export')}
+              data-testid="export-btn"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export
+            </Button>
+            <Button 
+              variant="ghost" 
+              onClick={() => navigate('/flixsync')}
               data-testid="view-flixsync-btn"
             >
               <Film className="w-4 h-4 mr-2" />
