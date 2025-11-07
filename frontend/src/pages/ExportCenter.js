@@ -253,111 +253,406 @@ const ExportCenter = () => {
         </div>
       </main>
 
-      {/* New Export Modal */}
+      {/* New Export Modal - Enhanced */}
       <Dialog open={showNewExport} onOpenChange={setShowNewExport}>
-        <DialogContent className="bg-slate-900 border-slate-700 max-w-2xl" data-testid="new-export-modal">
+        <DialogContent className="bg-slate-900 border-slate-700 max-w-4xl max-h-[90vh] overflow-y-auto" data-testid="new-export-modal">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold text-white">Create Export</DialogTitle>
+            <DialogTitle className="text-2xl font-bold text-white flex items-center gap-2">
+              <Download className="w-6 h-6 text-emerald-400" />
+              Create Filmhub-Ready Export
+            </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleCreateExport} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="text-gray-300">Resolution</Label>
-                <Select value={exportConfig.resolution} onValueChange={(v) => setExportConfig({...exportConfig, resolution: v})}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700 text-white" data-testid="resolution-select">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1080p">1080p Full HD</SelectItem>
-                    <SelectItem value="4K">4K Ultra HD</SelectItem>
-                  </SelectContent>
-                </Select>
+          
+          <Tabs defaultValue="format" className="w-full">
+            <TabsList className="bg-slate-800 border border-slate-700 grid grid-cols-3 mb-6">
+              <TabsTrigger value="format" className="data-[state=active]:bg-emerald-600">
+                <Settings className="w-4 h-4 mr-2" />
+                Format & Quality
+              </TabsTrigger>
+              <TabsTrigger value="metadata" className="data-[state=active]:bg-emerald-600">
+                <FileText className="w-4 h-4 mr-2" />
+                Metadata
+              </TabsTrigger>
+              <TabsTrigger value="advanced" className="data-[state=active]:bg-emerald-600">
+                <Sparkles className="w-4 h-4 mr-2" />
+                Advanced
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Format & Quality Tab */}
+            <TabsContent value="format">
+              <form onSubmit={handleCreateExport} className="space-y-6">
+                {/* Video Settings */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                    <Film className="w-5 h-5 text-emerald-400" />
+                    Video Settings
+                  </h3>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-gray-300">Resolution</Label>
+                      <Select value={exportConfig.resolution} onValueChange={(v) => setExportConfig({...exportConfig, resolution: v})}>
+                        <SelectTrigger className="bg-slate-800 border-slate-700 text-white" data-testid="resolution-select">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1080p">
+                            <div className="flex flex-col">
+                              <span className="font-semibold">1080p Full HD</span>
+                              <span className="text-xs text-gray-400">1920×1080 • Standard</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="4K">
+                            <div className="flex flex-col">
+                              <span className="font-semibold">4K Ultra HD</span>
+                              <span className="text-xs text-gray-400">3840×2160 • Premium</span>
+                            </div>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label className="text-gray-300">Video Codec</Label>
+                      <Select value={exportConfig.video_codec} onValueChange={(v) => setExportConfig({...exportConfig, video_codec: v})}>
+                        <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="h264">
+                            <div className="flex flex-col">
+                              <span className="font-semibold">H.264</span>
+                              <span className="text-xs text-gray-400">Standard • Smaller file size</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="prores_hq">
+                            <div className="flex flex-col">
+                              <span className="font-semibold">ProRes 422 HQ</span>
+                              <span className="text-xs text-gray-400">Professional • Filmhub preferred</span>
+                            </div>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Audio Settings */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-white">Audio Settings</h3>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-gray-300">Audio Format</Label>
+                      <Select value={exportConfig.audio_codec} onValueChange={(v) => setExportConfig({...exportConfig, audio_codec: v})}>
+                        <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="aac_stereo">
+                            <div className="flex flex-col">
+                              <span className="font-semibold">AAC Stereo</span>
+                              <span className="text-xs text-gray-400">2 channels • Standard</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="aac_5.1">
+                            <div className="flex flex-col">
+                              <span className="font-semibold">AAC 5.1 Surround</span>
+                              <span className="text-xs text-gray-400">6 channels • Cinema</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="pcm_stereo">
+                            <div className="flex flex-col">
+                              <span className="font-semibold">PCM Stereo</span>
+                              <span className="text-xs text-gray-400">Uncompressed • Highest quality</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="pcm_5.1">
+                            <div className="flex flex-col">
+                              <span className="font-semibold">PCM 5.1 Surround</span>
+                              <span className="text-xs text-gray-400">Uncompressed • Cinema quality</span>
+                            </div>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label className="text-gray-300">Subtitle Format</Label>
+                      <Select value={exportConfig.subtitle_format} onValueChange={(v) => setExportConfig({...exportConfig, subtitle_format: v})}>
+                        <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="srt">
+                            <div className="flex flex-col">
+                              <span className="font-semibold">SRT (SubRip)</span>
+                              <span className="text-xs text-gray-400">Universal support</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="vtt">
+                            <div className="flex flex-col">
+                              <span className="font-semibold">VTT (WebVTT)</span>
+                              <span className="text-xs text-gray-400">Web standard</span>
+                            </div>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2 p-3 bg-slate-800 rounded-lg border border-slate-700">
+                    <Checkbox 
+                      id="subtitles" 
+                      checked={exportConfig.include_subtitles}
+                      onCheckedChange={(checked) => setExportConfig({...exportConfig, include_subtitles: checked})}
+                    />
+                    <label htmlFor="subtitles" className="text-white text-sm cursor-pointer">
+                      Auto-sync subtitles (Filmhub requirement)
+                    </label>
+                  </div>
+                </div>
+
+                <Button type="submit" className="w-full bg-gradient-to-r from-emerald-600 to-teal-600" data-testid="create-export-submit-btn">
+                  <Download className="w-4 h-4 mr-2" />
+                  Continue to Metadata
+                </Button>
+              </form>
+            </TabsContent>
+
+            {/* Metadata Tab */}
+            <TabsContent value="metadata">
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-emerald-400" />
+                  Filmhub Metadata (Auto-filled)
+                </h3>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-gray-300">Title *</Label>
+                    <Input
+                      value={metadata.title}
+                      onChange={(e) => setMetadata({...metadata, title: e.target.value})}
+                      placeholder="Your content title"
+                      className="bg-slate-800 border-slate-700 text-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-gray-300">Year *</Label>
+                    <Input
+                      type="number"
+                      value={metadata.year}
+                      onChange={(e) => setMetadata({...metadata, year: e.target.value})}
+                      className="bg-slate-800 border-slate-700 text-white"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-gray-300">Description *</Label>
+                  <Textarea
+                    value={metadata.description}
+                    onChange={(e) => setMetadata({...metadata, description: e.target.value})}
+                    placeholder="Compelling synopsis for distributors..."
+                    className="bg-slate-800 border-slate-700 text-white min-h-[100px]"
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-gray-300">Genre *</Label>
+                    <Select value={metadata.genre} onValueChange={(v) => setMetadata({...metadata, genre: v})}>
+                      <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                        <SelectValue placeholder="Select genre" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="drama">Drama</SelectItem>
+                        <SelectItem value="comedy">Comedy</SelectItem>
+                        <SelectItem value="action">Action</SelectItem>
+                        <SelectItem value="thriller">Thriller</SelectItem>
+                        <SelectItem value="horror">Horror</SelectItem>
+                        <SelectItem value="sci-fi">Sci-Fi</SelectItem>
+                        <SelectItem value="documentary">Documentary</SelectItem>
+                        <SelectItem value="animation">Animation</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label className="text-gray-300">Language *</Label>
+                    <Select value={metadata.language} onValueChange={(v) => setMetadata({...metadata, language: v})}>
+                      <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="English">English</SelectItem>
+                        <SelectItem value="Spanish">Spanish</SelectItem>
+                        <SelectItem value="French">French</SelectItem>
+                        <SelectItem value="German">German</SelectItem>
+                        <SelectItem value="Japanese">Japanese</SelectItem>
+                        <SelectItem value="Korean">Korean</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-gray-300">Director(s)</Label>
+                  <Input
+                    value={metadata.director}
+                    onChange={(e) => setMetadata({...metadata, director: e.target.value})}
+                    placeholder="John Doe"
+                    className="bg-slate-800 border-slate-700 text-white"
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-gray-300">Cast (comma-separated)</Label>
+                  <Input
+                    value={metadata.cast}
+                    onChange={(e) => setMetadata({...metadata, cast: e.target.value})}
+                    placeholder="Actor 1, Actor 2, Actor 3"
+                    className="bg-slate-800 border-slate-700 text-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-gray-300">Rating</Label>
+                    <Select value={metadata.rating} onValueChange={(v) => setMetadata({...metadata, rating: v})}>
+                      <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                        <SelectValue placeholder="Select rating" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="G">G - General Audiences</SelectItem>
+                        <SelectItem value="PG">PG - Parental Guidance</SelectItem>
+                        <SelectItem value="PG-13">PG-13</SelectItem>
+                        <SelectItem value="R">R - Restricted</SelectItem>
+                        <SelectItem value="NC-17">NC-17</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label className="text-gray-300">Runtime (minutes)</Label>
+                    <Input
+                      type="number"
+                      value={metadata.runtime}
+                      onChange={(e) => setMetadata({...metadata, runtime: e.target.value})}
+                      placeholder="90"
+                      className="bg-slate-800 border-slate-700 text-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-gray-300">Keywords (comma-separated)</Label>
+                  <Input
+                    value={metadata.keywords}
+                    onChange={(e) => setMetadata({...metadata, keywords: e.target.value})}
+                    placeholder="keyword1, keyword2, keyword3"
+                    className="bg-slate-800 border-slate-700 text-white"
+                  />
+                </div>
+
+                <div className="p-4 bg-blue-900/20 border border-blue-800 rounded-lg">
+                  <p className="text-blue-300 text-sm">
+                    ℹ️ All metadata fields are auto-filled from your project settings. 
+                    Edit here to customize for this export.
+                  </p>
+                </div>
               </div>
+            </TabsContent>
 
-              <div>
-                <Label className="text-gray-300">Video Codec</Label>
-                <Select value={exportConfig.video_codec} onValueChange={(v) => setExportConfig({...exportConfig, video_codec: v})}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="h264">H.264 (Standard)</SelectItem>
-                    <SelectItem value="prores_hq">ProRes 422 HQ</SelectItem>
-                  </SelectContent>
-                </Select>
+            {/* Advanced Tab */}
+            <TabsContent value="advanced">
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-emerald-400" />
+                  Advanced Options
+                </h3>
+
+                <div>
+                  <Label className="text-gray-300">Style Preset (Optional)</Label>
+                  <Select value={exportConfig.style_preset} onValueChange={(v) => setExportConfig({...exportConfig, style_preset: v})}>
+                    <SelectTrigger className="bg-slate-800 border-slate-700 text-white" data-testid="style-preset-select">
+                      <SelectValue placeholder="None - Use original style" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">None</SelectItem>
+                      <div className="px-2 py-1.5 text-xs font-semibold text-gray-400">Anime Styles</div>
+                      {animeStyles.map(([key, style]) => (
+                        <SelectItem key={key} value={key}>{style.name}</SelectItem>
+                      ))}
+                      <div className="px-2 py-1.5 text-xs font-semibold text-gray-400 mt-2">Realistic Styles</div>
+                      {realisticStyles.map(([key, style]) => (
+                        <SelectItem key={key} value={key}>{style.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex items-center space-x-2 p-4 bg-gradient-to-r from-purple-900/20 to-blue-900/20 border border-purple-800 rounded-lg">
+                  <Checkbox 
+                    id="mocha" 
+                    checked={exportConfig.apply_mocha_transfer}
+                    onCheckedChange={(checked) => setExportConfig({...exportConfig, apply_mocha_transfer: checked})}
+                    data-testid="mocha-transfer-checkbox"
+                  />
+                  <div className="flex-1">
+                    <label htmlFor="mocha" className="text-white font-semibold cursor-pointer flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-purple-400" />
+                      Apply Mocha Transfer
+                    </label>
+                    <p className="text-xs text-gray-400 mt-1">
+                      Auto-retarget character motion and facial performance using Mocha Pro technology
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-slate-800 rounded-lg space-y-3">
+                  <h4 className="text-white font-semibold">Export Summary</h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-gray-400">Format:</span>
+                      <span className="text-white ml-2 font-medium">
+                        {exportConfig.resolution} • {exportConfig.video_codec.toUpperCase()}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-400">Audio:</span>
+                      <span className="text-white ml-2 font-medium">{exportConfig.audio_codec}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-400">Subtitles:</span>
+                      <span className="text-white ml-2 font-medium">
+                        {exportConfig.subtitle_format.toUpperCase()} {exportConfig.include_subtitles ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-400">Credits Required:</span>
+                      <span className="text-emerald-400 ml-2 font-medium">1× {exportConfig.resolution}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <Button 
+                  onClick={handleCreateExport}
+                  className="w-full bg-gradient-to-r from-emerald-600 to-teal-600" 
+                  data-testid="create-export-final-btn"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Create Export Job
+                </Button>
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="text-gray-300">Audio</Label>
-                <Select value={exportConfig.audio_codec} onValueChange={(v) => setExportConfig({...exportConfig, audio_codec: v})}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="aac_stereo">AAC Stereo</SelectItem>
-                    <SelectItem value="aac_5.1">AAC 5.1</SelectItem>
-                    <SelectItem value="pcm_stereo">PCM Stereo</SelectItem>
-                    <SelectItem value="pcm_5.1">PCM 5.1</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label className="text-gray-300">Subtitles</Label>
-                <Select value={exportConfig.subtitle_format} onValueChange={(v) => setExportConfig({...exportConfig, subtitle_format: v})}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="srt">SRT</SelectItem>
-                    <SelectItem value="vtt">VTT (WebVTT)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div>
-              <Label className="text-gray-300">Style Preset</Label>
-              <Select value={exportConfig.style_preset} onValueChange={(v) => setExportConfig({...exportConfig, style_preset: v})}>
-                <SelectTrigger className="bg-slate-800 border-slate-700 text-white" data-testid="style-preset-select">
-                  <SelectValue placeholder="Select style..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <div className="px-2 py-1.5 text-xs font-semibold text-gray-400">Anime Styles</div>
-                  {animeStyles.map(([key, style]) => (
-                    <SelectItem key={key} value={key}>{style.name}</SelectItem>
-                  ))}
-                  <div className="px-2 py-1.5 text-xs font-semibold text-gray-400 mt-2">Realistic Styles</div>
-                  {realisticStyles.map(([key, style]) => (
-                    <SelectItem key={key} value={key}>{style.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex items-center space-x-2 p-4 bg-slate-800 rounded-lg">
-              <Checkbox 
-                id="mocha" 
-                checked={exportConfig.apply_mocha_transfer}
-                onCheckedChange={(checked) => setExportConfig({...exportConfig, apply_mocha_transfer: checked})}
-                data-testid="mocha-transfer-checkbox"
-              />
-              <div className="flex-1">
-                <label htmlFor="mocha" className="text-white font-semibold cursor-pointer flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-purple-400" />
-                  Apply Mocha Transfer
-                </label>
-                <p className="text-xs text-gray-400">Auto-retarget character motion and facial performance</p>
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full" data-testid="create-export-submit-btn">
-              <Download className="w-4 h-4 mr-2" />
-              Create Export
-            </Button>
-          </form>
+            </TabsContent>
+          </Tabs>
         </DialogContent>
       </Dialog>
 
