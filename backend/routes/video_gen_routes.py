@@ -5,9 +5,16 @@ import logging
 import uuid
 from datetime import datetime
 
+from services.video_gen_queue import get_video_gen_queue, JobStatus
+from services.video_gen_base import VideoGenBaseService
+from services.ltx_studio_service import LTXStudioService
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/videogen", tags=["Video Generation Suite"])
+
+# Initialize services
+ltx_service = LTXStudioService()
 
 # ============ Request Models ============
 
