@@ -24,10 +24,6 @@ const LandingPage = () => {
     { title: 'Live Action Thriller', video: 'https://www.youtube.com/embed/pU8-7BX9uxs?autoplay=1&mute=1&loop=1&playlist=pU8-7BX9uxs', type: 'live-action' },
     { title: 'VFX Inspiration', video: 'https://www.youtube.com/embed/eN1trwnxBhU?autoplay=1&mute=1&loop=1&playlist=eN1trwnxBhU', type: 'vfx' },
   ];
-
-const LandingPage = () => {
-  const { user, login, register } = useAuth();
-  const navigate = useNavigate();
   const [showAuth, setShowAuth] = useState(false);
   const [authRole, setAuthRole] = useState('viewer');
   
