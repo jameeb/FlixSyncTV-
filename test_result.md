@@ -119,6 +119,9 @@ backend:
       - working: true
         agent: "main"
         comment: "Backend routes registered and available at /api/upload/*"
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED - All upload endpoints working correctly. Tested: GET /api/upload/limits (returns tier-based limits), POST /api/upload/video, POST /api/upload/audio, POST /api/upload/image, POST /api/upload/animation. All file uploads successful with proper response structure (file_id, filename, file_type, size_bytes, url)."
   
   - task: "Monetization API - Revenue/Payouts/Subscribers/Analytics"
     implemented: true
@@ -131,6 +134,9 @@ backend:
       - working: true
         agent: "main"
         comment: "Backend routes registered and available at /api/monetization/*"
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED - All monetization endpoints working correctly. Tested: GET /api/monetization/revenue (returns revenue stats with eligibility logic: 500 subs OR 10 episodes with 1k+ views), GET /api/monetization/payouts (returns empty list - no payouts yet), GET /api/monetization/subscribers (returns empty list - no subscribers yet), GET /api/monetization/analytics (returns all required analytics fields). All endpoints return proper data structures."
 
 frontend:
   - task: "Content Upload Page UI"
