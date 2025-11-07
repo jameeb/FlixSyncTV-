@@ -157,6 +157,15 @@ const CreatorDashboard = () => {
             <span>AI Tools</span>
           </Button>
           <Button 
+            onClick={() => navigate('/creator/video-gen')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-blue-500/50 hover:border-blue-500"
+            data-testid="quick-video-gen"
+          >
+            <Film className="w-6 h-6 text-blue-400" />
+            <span>Video Gen</span>
+          </Button>
+          <Button 
             onClick={() => navigate('/creator/live')}
             variant="outline"
             className="h-24 flex flex-col gap-2"
