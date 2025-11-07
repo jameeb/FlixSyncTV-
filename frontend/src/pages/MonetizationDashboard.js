@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { TrendingUp, DollarSign, Users, Eye, Home, Film, CheckCircle, XCircle, Clock, BarChart3 } from 'lucide-react';
+import { TrendingUp, DollarSign, Users, Eye, Home, Film, CheckCircle, XCircle, Clock, BarChart3, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
 const MonetizationDashboard = () => {
