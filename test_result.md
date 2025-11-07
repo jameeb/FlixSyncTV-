@@ -212,8 +212,8 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Content Upload Page UI"
-    - "Monetization Dashboard UI"
+    - "Video Generation Suite API - 11 Open-Source Models"
+    - "Video Generation Panel UI"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
