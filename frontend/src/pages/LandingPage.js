@@ -367,45 +367,11 @@ const LandingPage = () => {
             </DialogTitle>
           </DialogHeader>
           
-          <Tabs defaultValue="login" className="w-full">
+          <Tabs defaultValue="register" className="w-full">
             <TabsList className="grid w-full grid-cols-2 bg-slate-800">
-              <TabsTrigger value="login" data-testid="login-tab">Login</TabsTrigger>
               <TabsTrigger value="register" data-testid="register-tab">Register</TabsTrigger>
+              <TabsTrigger value="login" data-testid="login-tab">Login</TabsTrigger>
             </TabsList>
-            
-            <TabsContent value="login">
-              <form onSubmit={handleLogin} className="space-y-4" data-testid="login-form">
-                <div>
-                  <Label htmlFor="login-email" className="text-gray-300">Email</Label>
-                  <Input
-                    id="login-email"
-                    type="email"
-                    placeholder="your@email.com"
-                    value={loginData.email}
-                    onChange={(e) => setLoginData({...loginData, email: e.target.value})}
-                    className="bg-slate-800 border-slate-700 text-white"
-                    required
-                    data-testid="login-email-input"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="login-password" className="text-gray-300">Password</Label>
-                  <Input
-                    id="login-password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={loginData.password}
-                    onChange={(e) => setLoginData({...loginData, password: e.target.value})}
-                    className="bg-slate-800 border-slate-700 text-white"
-                    required
-                    data-testid="login-password-input"
-                  />
-                </div>
-                <Button type="submit" className="w-full" data-testid="login-submit-btn">
-                  Login
-                </Button>
-              </form>
-            </TabsContent>
             
             <TabsContent value="register">
               <form onSubmit={handleRegister} className="space-y-4" data-testid="register-form">
@@ -453,9 +419,93 @@ const LandingPage = () => {
                 </Button>
               </form>
             </TabsContent>
+            
+            <TabsContent value="login">
+              <form onSubmit={handleLogin} className="space-y-4" data-testid="login-form">
+                <div>
+                  <Label htmlFor="login-email" className="text-gray-300">Email</Label>
+                  <Input
+                    id="login-email"
+                    type="email"
+                    placeholder="your@email.com"
+                    value={loginData.email}
+                    onChange={(e) => setLoginData({...loginData, email: e.target.value})}
+                    className="bg-slate-800 border-slate-700 text-white"
+                    required
+                    data-testid="login-email-input"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="login-password" className="text-gray-300">Password</Label>
+                  <Input
+                    id="login-password"
+                    type="password"
+                    placeholder="••••••••"
+                    value={loginData.password}
+                    onChange={(e) => setLoginData({...loginData, password: e.target.value})}
+                    className="bg-slate-800 border-slate-700 text-white"
+                    required
+                    data-testid="login-password-input"
+                  />
+                </div>
+                <Button type="submit" className="w-full" data-testid="login-submit-btn">
+                  Login
+                </Button>
+              </form>
+            </TabsContent>
           </Tabs>
         </DialogContent>
       </Dialog>
+
+      {/* AI Support Chat */}
+      <div className="fixed bottom-6 right-6 z-50">
+        {showChat ? (
+          <div className="bg-slate-900 border-2 border-purple-500 rounded-2xl shadow-2xl w-96 h-[500px] flex flex-col" data-testid="chat-widget">
+            <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-4 rounded-t-xl flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MessageCircle className="w-5 h-5" />
+                <span className="font-semibold">AI Support</span>
+              </div>
+              <button 
+                onClick={() => setShowChat(false)} 
+                className="hover:bg-white/20 p-1 rounded-lg transition-colors"
+                data-testid="close-chat-btn"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 p-4 overflow-y-auto">
+              <div className="space-y-4">
+                <div className="bg-slate-800 p-3 rounded-lg">
+                  <p className="text-sm text-gray-300">Hello! 👋 I'm your AI assistant. How can I help you today?</p>
+                </div>
+                <div className="text-xs text-gray-500 text-center">
+                  Ask me about CreatorHub features, FlixSyncTV subscriptions, or getting started!
+                </div>
+              </div>
+            </div>
+            <div className="p-4 border-t border-slate-700">
+              <div className="flex gap-2">
+                <Input 
+                  placeholder="Type your message..." 
+                  className="bg-slate-800 border-slate-700 text-white"
+                  data-testid="chat-input"
+                />
+                <Button size="sm" data-testid="send-chat-btn">Send</Button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <Button 
+            onClick={() => setShowChat(true)}
+            size="lg"
+            className="rounded-full w-16 h-16 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-2xl"
+            data-testid="open-chat-btn"
+          >
+            <MessageCircle className="w-6 h-6" />
+          </Button>
+        )}
+      </div>
     </div>
   );
 };
