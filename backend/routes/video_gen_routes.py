@@ -177,6 +177,9 @@ class ModelInfo(BaseModel):
 @router.get("/models")
 async def get_available_models():
     """Get list of all available video generation models"""
+    # Get service info for LTX Studio
+    ltx_info = ltx_service.get_service_info()
+    
     models = [
         ModelInfo(
             name="LTX Studio",
