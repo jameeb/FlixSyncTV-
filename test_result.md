@@ -215,7 +215,6 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Video Generation Suite API - 11 Open-Source Models"
     - "Video Generation Panel UI"
   stuck_tasks: []
   test_all: false
