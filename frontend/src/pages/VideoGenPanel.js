@@ -1,0 +1,975 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/App';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { 
+  Video, Loader2, Play, Sparkles, Settings, Info, 
+  Cpu, HardDrive, Clock, Zap, Film, Wand2, Edit3
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+const VideoGenPanel = () => {
+  const { api } = useAuth();
+  
+  const [models, setModels] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedModel, setSelectedModel] = useState('ltx-studio');
+  const [jobStatus, setJobStatus] = useState(null);
+  
+  // Common states
+  const [prompt, setPrompt] = useState('');
+  const [negativePrompt, setNegativePrompt] = useState('');
+  const [resolution, setResolution] = useState('720p');
+  const [fps, setFps] = useState(24);
+  const [numFrames, setNumFrames] = useState(121);
+  const [guidanceScale, setGuidanceScale] = useState(7.5);
+  const [numSteps, setNumSteps] = useState(25);
+  const [seed, setSeed] = useState('');
+  
+  // Model-specific states
+  const [imageUrl, setImageUrl] = useState('');
+  const [endImageUrl, setEndImageUrl] = useState('');
+  const [audioUrl, setAudioUrl] = useState('');
+  const [sourceVideoUrl, setSourceVideoUrl] = useState('');
+  const [sourceMaskUrl, setSourceMaskUrl] = useState('');
+  const [referenceImageUrl, setReferenceImageUrl] = useState('');
+  const [referenceImage2Url, setReferenceImage2Url] = useState('');
+  const [poseSequenceUrl, setPoseSequenceUrl] = useState('');
+  const [audioDriven, setAudioDriven] = useState(false);
+  const [numShots, setNumShots] = useState(4);
+  const [shotDuration, setShotDuration] = useState(3.0);
+  const [cameraMovement, setCameraMovement] = useState(true);
+  const [facialExpression, setFacialExpression] = useState('');
+  const [headMotion, setHeadMotion] = useState('');
+  const [syncQuality, setSyncQuality] = useState('high');
+  const [loopSeamlessly, setLoopSeamlessly] = useState(true);
+  const [motionIntensity, setMotionIntensity] = useState('medium');
+  const [identityStrength, setIdentityStrength] = useState(0.8);
+  const [editType, setEditType] = useState('change');
+  const [editStrength, setEditStrength] = useState(0.75);
+  const [style, setStyle] = useState('cinematic');
+
+  useEffect(() => {
+    fetchModels();
+  }, []);
+
+  const fetchModels = async () => {
+    try {
+      const res = await api.get('/videogen/models');
+      setModels(res.data.models || []);
+    } catch (err) {
+      console.error('Failed to fetch models:', err);
+      toast.error('Failed to load video generation models');
+    }
+  };
+
+  const getModelInfo = () => {
+    return models.find(m => m.name.toLowerCase().replace(/\s+/g, '-').includes(selectedModel)) || {};
+  };
+
+  const handleGenerate = async () => {
+    if (!prompt && selectedModel !== 'mocha' && selectedModel !== 'ovi' && selectedModel !== 'lucy-edit') {
+      toast.error('Please enter a prompt');
+      return;
+    }
+
+    setLoading(true);
+    setJobStatus(null);
+
+    try {
+      let endpoint = '';
+      let payload = {};
+
+      switch (selectedModel) {
+        case 'ltx-studio':
+          endpoint = '/videogen/ltx-studio';
+          payload = {
+            prompt,
+            negative_prompt: negativePrompt,
+            image_url: imageUrl || null,
+            num_frames: parseInt(numFrames),
+            resolution,
+            fps: parseInt(fps),
+            guidance_scale: parseFloat(guidanceScale),
+            num_inference_steps: parseInt(numSteps),
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        case 'wan':
+          endpoint = '/videogen/wan';
+          payload = {
+            prompt,
+            negative_prompt: negativePrompt,
+            image_url: imageUrl || null,
+            end_image_url: endImageUrl || null,
+            num_frames: parseInt(numFrames),
+            resolution,
+            fps: parseInt(fps),
+            guidance_scale: parseFloat(guidanceScale),
+            num_inference_steps: parseInt(numSteps),
+            audio_driven: audioDriven,
+            audio_url: audioDriven ? audioUrl : null,
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        case 'unianimate':
+          endpoint = '/videogen/unianimate';
+          payload = {
+            prompt,
+            reference_image_url: referenceImageUrl,
+            pose_sequence_url: poseSequenceUrl || null,
+            num_frames: parseInt(numFrames),
+            resolution,
+            fps: parseInt(fps),
+            guidance_scale: parseFloat(guidanceScale),
+            num_inference_steps: parseInt(numSteps),
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        case 'holocine':
+          endpoint = '/videogen/holocine';
+          payload = {
+            prompt,
+            negative_prompt: negativePrompt,
+            num_shots: parseInt(numShots),
+            shot_duration: parseFloat(shotDuration),
+            resolution,
+            style,
+            camera_movement: cameraMovement,
+            guidance_scale: parseFloat(guidanceScale),
+            num_inference_steps: parseInt(numSteps),
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        case 'skyreels':
+          endpoint = '/videogen/skyreels';
+          payload = {
+            prompt,
+            reference_image_url: referenceImageUrl,
+            num_frames: parseInt(numFrames),
+            resolution,
+            fps: parseInt(fps),
+            facial_expression: facialExpression || null,
+            head_motion: headMotion || null,
+            guidance_scale: parseFloat(guidanceScale),
+            num_inference_steps: parseInt(numSteps),
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        case 'ovi':
+          endpoint = '/videogen/ovi';
+          payload = {
+            audio_url: audioUrl,
+            reference_image_url: referenceImageUrl || null,
+            prompt: prompt || null,
+            resolution,
+            fps: parseInt(fps),
+            sync_quality: syncQuality,
+            guidance_scale: parseFloat(guidanceScale),
+            num_inference_steps: parseInt(numSteps),
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        case 'stable-video-infinite':
+          endpoint = '/videogen/stable-video-infinite';
+          payload = {
+            prompt,
+            initial_image_url: imageUrl || null,
+            num_frames: parseInt(numFrames),
+            resolution,
+            fps: parseInt(fps),
+            loop_seamlessly: loopSeamlessly,
+            guidance_scale: parseFloat(guidanceScale),
+            num_inference_steps: parseInt(numSteps),
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        case 'mocha':
+          endpoint = '/videogen/mocha';
+          payload = {
+            source_video_url: sourceVideoUrl,
+            source_mask_url: sourceMaskUrl,
+            reference_image_1_url: referenceImageUrl,
+            reference_image_2_url: referenceImage2Url || null,
+            prompt: prompt || null,
+            num_inference_steps: parseInt(numSteps),
+            guidance_scale: parseFloat(guidanceScale),
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        case 'framepack':
+          endpoint = '/videogen/framepack';
+          payload = {
+            input_image_url: imageUrl,
+            prompt,
+            num_frames: parseInt(numFrames),
+            resolution,
+            fps: parseInt(fps),
+            motion_intensity: motionIntensity,
+            guidance_scale: parseFloat(guidanceScale),
+            num_inference_steps: parseInt(numSteps),
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        case 'lynx':
+          endpoint = '/videogen/lynx';
+          payload = {
+            prompt,
+            reference_image_url: referenceImageUrl,
+            negative_prompt: negativePrompt,
+            num_frames: parseInt(numFrames),
+            resolution,
+            fps: parseInt(fps),
+            identity_strength: parseFloat(identityStrength),
+            guidance_scale: parseFloat(guidanceScale),
+            num_inference_steps: parseInt(numSteps),
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        case 'lucy-edit':
+          endpoint = '/videogen/lucy-edit';
+          payload = {
+            source_video_url: sourceVideoUrl,
+            edit_prompt: prompt,
+            edit_type: editType,
+            strength: parseFloat(editStrength),
+            guidance_scale: parseFloat(guidanceScale),
+            num_inference_steps: parseInt(numSteps),
+            seed: seed ? parseInt(seed) : null
+          };
+          break;
+
+        default:
+          toast.error('Unknown model selected');
+          setLoading(false);
+          return;
+      }
+
+      const res = await api.post(endpoint, payload);
+      setJobStatus(res.data);
+      toast.success(res.data.message || 'Video generation started!');
+      
+      // Poll for status if job was queued
+      if (res.data.job_id) {
+        pollJobStatus(res.data.job_id);
+      }
+    } catch (err) {
+      console.error('Generation failed:', err);
+      toast.error(err.response?.data?.detail || 'Failed to start video generation');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const pollJobStatus = async (jobId) => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await api.get(`/videogen/status/${jobId}`);
+        setJobStatus(res.data);
+        
+        if (res.data.status === 'completed' || res.data.status === 'failed') {
+          clearInterval(interval);
+          if (res.data.status === 'completed') {
+            toast.success('Video generation completed!');
+          } else {
+            toast.error(res.data.error_message || 'Video generation failed');
+          }
+        }
+      } catch (err) {
+        console.error('Status poll failed:', err);
+        clearInterval(interval);
+      }
+    }, 3000);
+  };
+
+  const renderModelSpecificFields = () => {
+    const modelInfo = getModelInfo();
+
+    switch (selectedModel) {
+      case 'ltx-studio':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="imageUrl">Initial Image URL (Optional)</Label>
+              <Input
+                id="imageUrl"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="https://example.com/image.jpg"
+              />
+              <p className="text-sm text-gray-500 mt-1">Leave empty for text-to-video</p>
+            </div>
+            <div>
+              <Label htmlFor="resolution">Resolution</Label>
+              <Select value={resolution} onValueChange={setResolution}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="480p">480p</SelectItem>
+                  <SelectItem value="720p">720p</SelectItem>
+                  <SelectItem value="1080p">1080p</SelectItem>
+                  <SelectItem value="4K">4K</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        );
+
+      case 'wan':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="imageUrl">Start Image URL (Optional)</Label>
+              <Input
+                id="imageUrl"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="https://example.com/start.jpg"
+              />
+            </div>
+            <div>
+              <Label htmlFor="endImageUrl">End Image URL (Optional)</Label>
+              <Input
+                id="endImageUrl"
+                value={endImageUrl}
+                onChange={(e) => setEndImageUrl(e.target.value)}
+                placeholder="https://example.com/end.jpg"
+              />
+            </div>
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="audioDriven"
+                checked={audioDriven}
+                onChange={(e) => setAudioDriven(e.target.checked)}
+                className="rounded"
+              />
+              <Label htmlFor="audioDriven">Audio-Driven (WAN S2V)</Label>
+            </div>
+            {audioDriven && (
+              <div>
+                <Label htmlFor="audioUrl">Audio File URL</Label>
+                <Input
+                  id="audioUrl"
+                  value={audioUrl}
+                  onChange={(e) => setAudioUrl(e.target.value)}
+                  placeholder="https://example.com/audio.mp3"
+                />
+              </div>
+            )}
+          </div>
+        );
+
+      case 'unianimate':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="referenceImageUrl">Reference Image URL *</Label>
+              <Input
+                id="referenceImageUrl"
+                value={referenceImageUrl}
+                onChange={(e) => setReferenceImageUrl(e.target.value)}
+                placeholder="https://example.com/person.jpg"
+                required
+              />
+              <p className="text-sm text-gray-500 mt-1">Image of the person to animate</p>
+            </div>
+            <div>
+              <Label htmlFor="poseSequenceUrl">Pose Sequence URL (Optional)</Label>
+              <Input
+                id="poseSequenceUrl"
+                value={poseSequenceUrl}
+                onChange={(e) => setPoseSequenceUrl(e.target.value)}
+                placeholder="https://example.com/poses.json"
+              />
+              <p className="text-sm text-gray-500 mt-1">JSON file with pose keypoints</p>
+            </div>
+          </div>
+        );
+
+      case 'holocine':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="numShots">Number of Shots</Label>
+              <Input
+                type="number"
+                id="numShots"
+                value={numShots}
+                onChange={(e) => setNumShots(e.target.value)}
+                min="1"
+                max="8"
+              />
+            </div>
+            <div>
+              <Label htmlFor="shotDuration">Shot Duration (seconds)</Label>
+              <Input
+                type="number"
+                step="0.5"
+                id="shotDuration"
+                value={shotDuration}
+                onChange={(e) => setShotDuration(e.target.value)}
+                min="1.0"
+                max="10.0"
+              />
+            </div>
+            <div>
+              <Label htmlFor="style">Style</Label>
+              <Select value={style} onValueChange={setStyle}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cinematic">Cinematic</SelectItem>
+                  <SelectItem value="documentary">Documentary</SelectItem>
+                  <SelectItem value="animation">Animation</SelectItem>
+                  <SelectItem value="action">Action</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="cameraMovement"
+                checked={cameraMovement}
+                onChange={(e) => setCameraMovement(e.target.checked)}
+                className="rounded"
+              />
+              <Label htmlFor="cameraMovement">Enable Camera Movement</Label>
+            </div>
+          </div>
+        );
+
+      case 'skyreels':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="referenceImageUrl">Reference Image URL *</Label>
+              <Input
+                id="referenceImageUrl"
+                value={referenceImageUrl}
+                onChange={(e) => setReferenceImageUrl(e.target.value)}
+                placeholder="https://example.com/person.jpg"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="facialExpression">Facial Expression (Optional)</Label>
+              <Input
+                id="facialExpression"
+                value={facialExpression}
+                onChange={(e) => setFacialExpression(e.target.value)}
+                placeholder="smiling, surprised, angry, etc."
+              />
+              <p className="text-sm text-gray-500 mt-1">33 expressions available</p>
+            </div>
+            <div>
+              <Label htmlFor="headMotion">Head Motion (Optional)</Label>
+              <Input
+                id="headMotion"
+                value={headMotion}
+                onChange={(e) => setHeadMotion(e.target.value)}
+                placeholder="nodding, shaking, tilting, etc."
+              />
+            </div>
+          </div>
+        );
+
+      case 'ovi':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="audioUrl">Audio File URL *</Label>
+              <Input
+                id="audioUrl"
+                value={audioUrl}
+                onChange={(e) => setAudioUrl(e.target.value)}
+                placeholder="https://example.com/audio.mp3"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="referenceImageUrl">Reference Image URL (Optional)</Label>
+              <Input
+                id="referenceImageUrl"
+                value={referenceImageUrl}
+                onChange={(e) => setReferenceImageUrl(e.target.value)}
+                placeholder="https://example.com/person.jpg"
+              />
+            </div>
+            <div>
+              <Label htmlFor="syncQuality">Sync Quality</Label>
+              <Select value={syncQuality} onValueChange={setSyncQuality}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low (Fast)</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High (Best)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        );
+
+      case 'stable-video-infinite':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="imageUrl">Initial Image URL (Optional)</Label>
+              <Input
+                id="imageUrl"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="https://example.com/image.jpg"
+              />
+            </div>
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="loopSeamlessly"
+                checked={loopSeamlessly}
+                onChange={(e) => setLoopSeamlessly(e.target.checked)}
+                className="rounded"
+              />
+              <Label htmlFor="loopSeamlessly">Loop Seamlessly</Label>
+            </div>
+            <p className="text-sm text-gray-500">
+              Generates infinite-length video using error recycling technique
+            </p>
+          </div>
+        );
+
+      case 'mocha':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="sourceVideoUrl">Source Video URL *</Label>
+              <Input
+                id="sourceVideoUrl"
+                value={sourceVideoUrl}
+                onChange={(e) => setSourceVideoUrl(e.target.value)}
+                placeholder="https://example.com/video.mp4"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="sourceMaskUrl">Source Mask URL *</Label>
+              <Input
+                id="sourceMaskUrl"
+                value={sourceMaskUrl}
+                onChange={(e) => setSourceMaskUrl(e.target.value)}
+                placeholder="https://example.com/mask.png"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="referenceImageUrl">Reference Image 1 *</Label>
+              <Input
+                id="referenceImageUrl"
+                value={referenceImageUrl}
+                onChange={(e) => setReferenceImageUrl(e.target.value)}
+                placeholder="https://example.com/new-character.jpg"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="referenceImage2Url">Reference Image 2 (Optional)</Label>
+              <Input
+                id="referenceImage2Url"
+                value={referenceImage2Url}
+                onChange={(e) => setReferenceImage2Url(e.target.value)}
+                placeholder="https://example.com/new-character-2.jpg"
+              />
+            </div>
+          </div>
+        );
+
+      case 'framepack':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="imageUrl">Input Image URL *</Label>
+              <Input
+                id="imageUrl"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="https://example.com/image.jpg"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="motionIntensity">Motion Intensity</Label>
+              <Select value={motionIntensity} onValueChange={setMotionIntensity}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        );
+
+      case 'lynx':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="referenceImageUrl">Reference Image URL *</Label>
+              <Input
+                id="referenceImageUrl"
+                value={referenceImageUrl}
+                onChange={(e) => setReferenceImageUrl(e.target.value)}
+                placeholder="https://example.com/person.jpg"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="identityStrength">Identity Strength</Label>
+              <Input
+                type="number"
+                step="0.1"
+                id="identityStrength"
+                value={identityStrength}
+                onChange={(e) => setIdentityStrength(e.target.value)}
+                min="0.0"
+                max="1.0"
+              />
+              <p className="text-sm text-gray-500 mt-1">0.0 = weak, 1.0 = strong identity preservation</p>
+            </div>
+          </div>
+        );
+
+      case 'lucy-edit':
+        return (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="sourceVideoUrl">Source Video URL *</Label>
+              <Input
+                id="sourceVideoUrl"
+                value={sourceVideoUrl}
+                onChange={(e) => setSourceVideoUrl(e.target.value)}
+                placeholder="https://example.com/video.mp4"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="editType">Edit Type</Label>
+              <Select value={editType} onValueChange={setEditType}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="change">Change</SelectItem>
+                  <SelectItem value="add">Add</SelectItem>
+                  <SelectItem value="replace">Replace</SelectItem>
+                  <SelectItem value="transform">Transform</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="editStrength">Edit Strength</Label>
+              <Input
+                type="number"
+                step="0.05"
+                id="editStrength"
+                value={editStrength}
+                onChange={(e) => setEditStrength(e.target.value)}
+                min="0.0"
+                max="1.0"
+              />
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  const modelInfo = getModelInfo();
+
+  return (
+    <div className="container mx-auto py-8 px-4">
+      <div className="mb-8">
+        <h1 className="text-4xl font-bold mb-2 flex items-center gap-2">
+          <Video className="h-8 w-8" />
+          Video Generation Suite
+        </h1>
+        <p className="text-gray-600">
+          Generate videos using open-source AI models with AMD GPU/ROCm support
+        </p>
+      </div>
+
+      {/* Model Selection */}
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5" />
+            Select Video Generation Model
+          </CardTitle>
+          <CardDescription>
+            Choose from 11 open-source models. All require ROCm and local model installation.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {models.map((model) => {
+              const modelKey = model.name.toLowerCase().replace(/\s+/g, '-');
+              const isSelected = selectedModel === modelKey;
+              
+              return (
+                <button
+                  key={modelKey}
+                  onClick={() => setSelectedModel(modelKey)}
+                  className={`p-4 border rounded-lg text-left transition-all ${
+                    isSelected 
+                      ? 'border-blue-500 bg-blue-50 shadow-md' 
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="font-semibold text-lg">{model.name}</h3>
+                    <Badge variant={model.status === 'available' ? 'default' : 'secondary'}>
+                      {model.status === 'available' ? 'Ready' : 'Not Installed'}
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-3">{model.description}</p>
+                  <div className="space-y-1 text-xs text-gray-500">
+                    <div className="flex items-center gap-1">
+                      <Cpu className="h-3 w-3" />
+                      {model.parameters}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <HardDrive className="h-3 w-3" />
+                      {model.vram_required}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      {model.typical_generation_time}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Generation Form */}
+      {selectedModel && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Generate with {modelInfo.name || 'Selected Model'}
+            </CardTitle>
+            <CardDescription>
+              Configure parameters and start video generation
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              {/* Common Fields */}
+              {selectedModel !== 'mocha' && selectedModel !== 'ovi' && (
+                <div>
+                  <Label htmlFor="prompt">Prompt *</Label>
+                  <Textarea
+                    id="prompt"
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    placeholder={`Describe the video you want to generate${selectedModel === 'lucy-edit' ? ' (edit instructions)' : ''}...`}
+                    rows={4}
+                    className="resize-none"
+                  />
+                </div>
+              )}
+
+              {selectedModel !== 'mocha' && selectedModel !== 'ovi' && selectedModel !== 'lucy-edit' && (
+                <div>
+                  <Label htmlFor="negativePrompt">Negative Prompt (Optional)</Label>
+                  <Textarea
+                    id="negativePrompt"
+                    value={negativePrompt}
+                    onChange={(e) => setNegativePrompt(e.target.value)}
+                    placeholder="What to avoid in the generation..."
+                    rows={2}
+                    className="resize-none"
+                  />
+                </div>
+              )}
+
+              {/* Model-Specific Fields */}
+              {renderModelSpecificFields()}
+
+              {/* Common Generation Parameters */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {selectedModel !== 'holocine' && selectedModel !== 'mocha' && (
+                  <div>
+                    <Label htmlFor="numFrames">Number of Frames</Label>
+                    <Input
+                      type="number"
+                      id="numFrames"
+                      value={numFrames}
+                      onChange={(e) => setNumFrames(e.target.value)}
+                      min="24"
+                      max="600"
+                    />
+                  </div>
+                )}
+
+                {selectedModel !== 'holocine' && (
+                  <div>
+                    <Label htmlFor="fps">FPS</Label>
+                    <Input
+                      type="number"
+                      id="fps"
+                      value={fps}
+                      onChange={(e) => setFps(e.target.value)}
+                      min="8"
+                      max="60"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <Label htmlFor="guidanceScale">Guidance Scale</Label>
+                  <Input
+                    type="number"
+                    step="0.5"
+                    id="guidanceScale"
+                    value={guidanceScale}
+                    onChange={(e) => setGuidanceScale(e.target.value)}
+                    min="1.0"
+                    max="20.0"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="numSteps">Inference Steps</Label>
+                  <Input
+                    type="number"
+                    id="numSteps"
+                    value={numSteps}
+                    onChange={(e) => setNumSteps(e.target.value)}
+                    min="10"
+                    max="100"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="seed">Seed (Optional)</Label>
+                  <Input
+                    type="number"
+                    id="seed"
+                    value={seed}
+                    onChange={(e) => setSeed(e.target.value)}
+                    placeholder="Random if empty"
+                  />
+                </div>
+              </div>
+
+              {/* Generate Button */}
+              <Button
+                onClick={handleGenerate}
+                disabled={loading}
+                className="w-full"
+                size="lg"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Play className="mr-2 h-5 w-5" />
+                    Generate Video
+                  </>
+                )}
+              </Button>
+
+              {/* Job Status */}
+              {jobStatus && (
+                <Card className="bg-blue-50 border-blue-200">
+                  <CardContent className="pt-4">
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className="font-semibold">Status:</span>
+                        <Badge>{jobStatus.status}</Badge>
+                      </div>
+                      {jobStatus.job_id && (
+                        <div className="flex justify-between items-center text-sm">
+                          <span>Job ID:</span>
+                          <code className="text-xs bg-white px-2 py-1 rounded">{jobStatus.job_id}</code>
+                        </div>
+                      )}
+                      {jobStatus.message && (
+                        <p className="text-sm text-gray-600 mt-2">{jobStatus.message}</p>
+                      )}
+                      {jobStatus.video_url && (
+                        <a
+                          href={jobStatus.video_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:underline text-sm"
+                        >
+                          Download Video
+                        </a>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Installation Notice */}
+              <Card className="bg-amber-50 border-amber-200">
+                <CardContent className="pt-4">
+                  <div className="flex gap-2">
+                    <Info className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <div className="text-sm text-amber-800">
+                      <p className="font-semibold mb-1">Model Installation Required</p>
+                      <p>These models require:</p>
+                      <ul className="list-disc list-inside mt-1 space-y-1">
+                        <li>AMD GPU with ROCm 6.2+ installed</li>
+                        <li>PyTorch 2.5+ with ROCm support</li>
+                        <li>Model weights downloaded from HuggingFace</li>
+                        <li>24-80GB VRAM depending on model</li>
+                      </ul>
+                      <p className="mt-2">
+                        Check the documentation for detailed installation instructions.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+export default VideoGenPanel;
