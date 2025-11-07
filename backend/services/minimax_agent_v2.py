@@ -58,7 +58,14 @@ class MinimaxAgentM2:
             "script_writer": self.write_script,
             "story_generator": self.generate_story,
             "dialogue_generator": self.generate_dialogue,
+            "image_generation": self.generate_image,
+            "character_design": self.design_character,
+            "video_generation": self.generate_video,
         }
+        
+        # Image/Video models (lazy loaded)
+        self.image_pipeline = None
+        self.video_pipeline = None
         
         logger.info(f"MiniMax Agent M2 initialized on device: {self.config['device']}")
         logger.info(f"CUDA available: {torch.cuda.is_available()}")
