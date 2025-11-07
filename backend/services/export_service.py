@@ -181,7 +181,9 @@ class ExportService:
             "expires_at": None  # No expiration
         }
         
-        await self.db.export_purchases.insert_one(purchase)
+        # Insert without _id in response
+        purchase_copy = purchase.copy()
+        await self.db.export_purchases.insert_one(purchase_copy)
         
         logger.info(f"Creator {creator_id} purchased export pack {pack_id}")
         return purchase
