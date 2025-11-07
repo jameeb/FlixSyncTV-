@@ -189,6 +189,68 @@ async def check_for_updates():
         logger.error(f"Update check failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.post("/image")
+async def generate_image(request: ImageGenerationRequest):
+    """
+    Generate image using Stable Diffusion (local GPU)
+    """
+    try:
+        from services.minimax_agent_v2 import get_minimax_agent
+        agent = await get_minimax_agent()
+        
+        result = await agent.generate_image(
+            prompt=request.prompt,
+            negative_prompt=request.negative_prompt,
+            width=request.width,
+            height=request.height,
+            steps=request.steps,
+            guidance_scale=request.guidance_scale
+        )
+        
+        return result
+    except Exception as e:
+        logger.error(f"Image generation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/character")
+async def design_character(request: CharacterDesignRequest):
+    """
+    Generate character design
+    """
+    try:
+        from services.minimax_agent_v2 import get_minimax_agent
+        agent = await get_minimax_agent()
+        
+        result = await agent.design_character(
+            description=request.description,
+            style=request.style
+        )
+        
+        return result
+    except Exception as e:
+        logger.error(f"Character design failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/video")
+async def generate_video(request: VideoGenerationRequest):
+    """
+    Generate video (requires 12GB+ VRAM)
+    """
+    try:
+        from services.minimax_agent_v2 import get_minimax_agent
+        agent = await get_minimax_agent()
+        
+        result = await agent.generate_video(
+            prompt=request.prompt,
+            duration=request.duration,
+            fps=request.fps
+        )
+        
+        return result
+    except Exception as e:
+        logger.error(f"Video generation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.post("/update-model")
 async def update_model(background_tasks: BackgroundTasks, model_name: str):
     """
