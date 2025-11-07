@@ -667,6 +667,10 @@ async def get_subscription(current_user: User = Depends(get_current_user)):
 
 app.include_router(api_router)
 
+# Include Stremio routes
+from routes.stremio_routes import router as stremio_router
+app.include_router(stremio_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
