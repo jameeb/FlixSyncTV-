@@ -452,6 +452,22 @@ const ContentUpload = () => {
           </Card>
         )}
       </main>
+
+      {/* Age Verification Modal */}
+      <AgeVerificationModal
+        open={showAgeVerification}
+        onOpenChange={setShowAgeVerification}
+        onVerified={() => setUserVerified18(true)}
+        api={api}
+      />
+
+      {/* Content Policy Modal */}
+      <ContentPolicyModal
+        open={showPolicyModal}
+        onOpenChange={setShowPolicyModal}
+        onAccept={() => setPolicyAccepted(true)}
+        api={api}
+      />
     </div>
   );
 };
