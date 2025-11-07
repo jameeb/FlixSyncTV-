@@ -94,6 +94,17 @@ const FlixSyncTV = () => {
     item.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const filteredExternalContent = externalContent.filter(item =>
+    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.description.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const allContent = selectedTab === 'all' 
+    ? [...filteredContent, ...filteredExternalContent]
+    : selectedTab === 'user'
+    ? filteredContent
+    : filteredExternalContent;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-950">
       {/* Header */}
