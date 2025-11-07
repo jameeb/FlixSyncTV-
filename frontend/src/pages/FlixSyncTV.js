@@ -303,6 +303,7 @@ const FlixSyncTV = () => {
                     isInWatchlist={isInWatchlist(item.id)}
                     onToggleWatchlist={() => toggleWatchlist(item.id)}
                     isExternal={item.source !== undefined}
+                    onReport={handleReport}
                   />
                 ))}
               </div>
