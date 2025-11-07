@@ -173,6 +173,109 @@ const AccountPage = () => {
           </div>
         </div>
 
+        {/* Account Compliance & Safety */}
+        <Card className="p-8 bg-slate-900/50 border-slate-700">
+          <div className="flex items-center gap-3 mb-6">
+            <ShieldCheck className="w-6 h-6 text-blue-400" />
+            <h2 className="text-2xl font-bold text-white">Account Compliance & Safety</h2>
+          </div>
+
+          <div className="space-y-6">
+            {/* Age Verification Status */}
+            <div className="flex items-start justify-between p-4 bg-slate-800 rounded-lg">
+              <div className="flex items-start gap-3">
+                {user?.age_verified ? (
+                  <CheckCircle className="w-5 h-5 text-green-400 mt-1" />
+                ) : (
+                  <AlertTriangle className="w-5 h-5 text-yellow-400 mt-1" />
+                )}
+                <div>
+                  <h3 className="text-white font-semibold mb-1">Age Verification (18+)</h3>
+                  <p className="text-sm text-gray-400">
+                    {user?.age_verified 
+                      ? 'Verified - You can access NSFW/Adult content'
+                      : 'Not verified - Required for NC-17 and NSFW content'}
+                  </p>
+                </div>
+              </div>
+              {!user?.age_verified && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAgeVerification(true)}
+                  className="bg-yellow-600 hover:bg-yellow-700"
+                >
+                  Verify Now
+                </Button>
+              )}
+            </div>
+
+            {/* Account Status */}
+            {complianceStatus && (
+              <div className="flex items-start justify-between p-4 bg-slate-800 rounded-lg">
+                <div className="flex items-start gap-3">
+                  {complianceStatus.account_status === 'active' ? (
+                    <CheckCircle className="w-5 h-5 text-green-400 mt-1" />
+                  ) : (
+                    <AlertTriangle className="w-5 h-5 text-red-400 mt-1" />
+                  )}
+                  <div>
+                    <h3 className="text-white font-semibold mb-1">Account Status</h3>
+                    <p className={`text-sm font-medium ${
+                      complianceStatus.account_status === 'active' ? 'text-green-400' :
+                      complianceStatus.account_status === 'warned' ? 'text-yellow-400' :
+                      complianceStatus.account_status === 'suspended' ? 'text-orange-400' :
+                      'text-red-400'
+                    }`}>
+                      {complianceStatus.account_status.toUpperCase()}
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm text-gray-400">Strikes</p>
+                  <p className={`text-2xl font-bold ${
+                    complianceStatus.strikes === 0 ? 'text-green-400' :
+                    complianceStatus.strikes === 1 ? 'text-yellow-400' :
+                    complianceStatus.strikes === 2 ? 'text-orange-400' :
+                    'text-red-400'
+                  }`}>
+                    {complianceStatus.strikes} / 3
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Strike History */}
+            {complianceStatus?.strike_history && complianceStatus.strike_history.length > 0 && (
+              <div className="p-4 bg-slate-800 rounded-lg">
+                <h3 className="text-white font-semibold mb-3">Strike History</h3>
+                <div className="space-y-2">
+                  {complianceStatus.strike_history.map((strike, idx) => (
+                    <div key={idx} className="p-3 bg-slate-700 rounded text-sm">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-red-400 font-semibold">{strike.type}</span>
+                        <span className="text-gray-500 text-xs">{strike.issued_at}</span>
+                      </div>
+                      <p className="text-gray-400">{strike.reason}</p>
+                      {strike.notes && (
+                        <p className="text-gray-500 text-xs mt-1">{strike.notes}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Policy Info */}
+            <div className="p-4 bg-blue-900/20 border border-blue-800 rounded-lg">
+              <p className="text-blue-300 text-sm">
+                ℹ️ Maintaining a clean compliance record is important for monetization and platform privileges.
+                Review our <span className="text-blue-400 hover:underline cursor-pointer">Content Policy</span> to stay compliant.
+              </p>
+            </div>
+          </div>
+        </Card>
+
         {/* Billing Info */}
         {user?.role === 'creator' && (
           <Card className="p-8 bg-slate-900/50 border-slate-700">
@@ -189,6 +292,17 @@ const AccountPage = () => {
           </Card>
         )}
       </main>
+
+      {/* Age Verification Modal */}
+      <AgeVerificationModal
+        open={showAgeVerification}
+        onOpenChange={setShowAgeVerification}
+        onVerified={() => {
+          setShowAgeVerification(false);
+          loadComplianceStatus();
+        }}
+        api={api}
+      />
     </div>
   );
 };
