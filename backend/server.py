@@ -122,19 +122,34 @@ class CharacterCreate(BaseModel):
     description: str = ""
     design_data: dict = {}
 
+class AIModelType(str, Enum):
+    LTX_STUDIO = "ltx-studio"
+    LTX_2 = "ltx-2"
+    HOLOCINE = "holocine"
+    SKYREEL = "skyreel"
+    LONGLIVE = "longlive"
+    CHARACTER_DESIGN = "character-design"
+    OMNIPAINT = "omnipaint"
+    WAN_22 = "wan-2.2"
+    WAN_ANIMATE = "wan-animate"
+    VOICE_TTS = "voice-tts"
+    MOCHA_TRANSFER = "mocha-transfer"
+
 class AIJob(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: str
-    job_type: str
+    job_type: AIModelType
     status: Literal["pending", "processing", "completed", "failed"] = "pending"
     input_data: dict = {}
     output_data: dict = {}
+    progress: float = 0.0
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     completed_at: Optional[datetime] = None
+    error_message: Optional[str] = None
 
 class AIJobCreate(BaseModel):
-    job_type: str
+    job_type: AIModelType
     input_data: dict = {}
 
 class VODContent(BaseModel):
