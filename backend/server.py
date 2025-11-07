@@ -673,6 +673,10 @@ app.include_router(api_router)
 from routes.stremio_routes import router as stremio_router
 app.include_router(stremio_router)
 
+# Include Live Streaming routes
+from routes.live_routes import router as live_router
+app.include_router(live_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
