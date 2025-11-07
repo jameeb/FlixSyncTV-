@@ -184,6 +184,86 @@ const AIToolsPanel = () => {
     }
   };
 
+  const handleImageGeneration = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setGenerationResult(null);
+    
+    try {
+      const res = await api.post('/minimax/image', {
+        prompt: imagePrompt,
+        negative_prompt: imageNegativePrompt,
+        width: parseInt(imageWidth),
+        height: parseInt(imageHeight),
+        steps: parseInt(imageSteps),
+        guidance_scale: parseFloat(imageGuidance)
+      });
+      
+      setGenerationResult(res.data);
+      if (res.data.success) {
+        toast.success('Image generated successfully!');
+      } else {
+        toast.error(res.data.error || 'Generation failed');
+      }
+    } catch (err) {
+      toast.error('Failed to generate image: ' + (err.response?.data?.detail || err.message));
+      setGenerationResult({ success: false, error: err.message });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCharacterDesign = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setGenerationResult(null);
+    
+    try {
+      const res = await api.post('/minimax/character', {
+        description: characterDescription,
+        style: characterStyle
+      });
+      
+      setGenerationResult(res.data);
+      if (res.data.success) {
+        toast.success('Character design generated!');
+      } else {
+        toast.error(res.data.error || 'Generation failed');
+      }
+    } catch (err) {
+      toast.error('Failed to design character: ' + (err.response?.data?.detail || err.message));
+      setGenerationResult({ success: false, error: err.message });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVideoGeneration = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setGenerationResult(null);
+    
+    try {
+      const res = await api.post('/minimax/video', {
+        prompt: videoPrompt,
+        duration: parseInt(videoDuration),
+        fps: parseInt(videoFps)
+      });
+      
+      setGenerationResult(res.data);
+      if (res.data.success) {
+        toast.success('Video generation started!');
+      } else {
+        toast.error(res.data.error || 'Generation failed');
+      }
+    } catch (err) {
+      toast.error('Failed to generate video: ' + (err.response?.data?.detail || err.message));
+      setGenerationResult({ success: false, error: err.message });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950">
       {/* Header */}
