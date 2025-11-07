@@ -709,6 +709,10 @@ app.include_router(upload_router)
 from routes.monetization_routes import router as monetization_router
 app.include_router(monetization_router)
 
+# Include MiniMax Agent M2 routes
+from routes.minimax_routes import router as minimax_router
+app.include_router(minimax_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
