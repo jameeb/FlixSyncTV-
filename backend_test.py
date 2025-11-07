@@ -10,7 +10,7 @@ import os
 from io import BytesIO
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://creativesync-3.preview.emergentagent.com/api"
+BACKEND_URL = "https://creatorhub-89.preview.emergentagent.com/api"
 
 # Test credentials
 TEST_EMAIL = "creator@test.com"
