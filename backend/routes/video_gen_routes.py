@@ -188,7 +188,7 @@ async def get_available_models():
             vram_required="24GB (FP16) / 40GB (FP32)",
             typical_generation_time="2-5 minutes for 5 seconds @ 720p",
             supported_features=["text-to-video", "image-to-video", "4K output", "50 FPS"],
-            status="not_installed"
+            status="available" if ltx_info['model_installed'] else "not_installed"
         ),
         ModelInfo(
             name="WAN 2.2",
