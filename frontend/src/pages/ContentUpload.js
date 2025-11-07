@@ -20,6 +20,14 @@ const ContentUpload = () => {
   const [uploadProgress, setUploadProgress] = useState({});
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const [dragActive, setDragActive] = useState(false);
+  
+  // Content Policy & Compliance
+  const [contentRating, setContentRating] = useState('PG');
+  const [ownsRights, setOwnsRights] = useState(false);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [showAgeVerification, setShowAgeVerification] = useState(false);
+  const [userVerified18, setUserVerified18] = useState(false);
 
   useEffect(() => {
     loadUploadLimits();
