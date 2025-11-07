@@ -157,6 +157,54 @@ const FlixSyncTV = () => {
           </div>
         </div>
 
+        {/* Content Type Tabs */}
+        <div className="mb-8 flex gap-4 border-b border-slate-700">
+          <button
+            onClick={() => setSelectedTab('all')}
+            className={`px-6 py-3 font-semibold transition-colors ${
+              selectedTab === 'all'
+                ? 'text-blue-400 border-b-2 border-blue-400'
+                : 'text-gray-400 hover:text-white'
+            }`}
+            data-testid="tab-all"
+          >
+            All Content
+          </button>
+          <button
+            onClick={() => setSelectedTab('user')}
+            className={`px-6 py-3 font-semibold transition-colors ${
+              selectedTab === 'user'
+                ? 'text-blue-400 border-b-2 border-blue-400'
+                : 'text-gray-400 hover:text-white'
+            }`}
+            data-testid="tab-user"
+          >
+            Creator Content ({content.length})
+          </button>
+          <button
+            onClick={() => setSelectedTab('external')}
+            className={`px-6 py-3 font-semibold transition-colors ${
+              selectedTab === 'external'
+                ? 'text-blue-400 border-b-2 border-blue-400'
+                : 'text-gray-400 hover:text-white'
+            }`}
+            data-testid="tab-external"
+          >
+            Public Domain ({externalContent.length})
+          </button>
+          <button
+            onClick={() => setSelectedTab('channels')}
+            className={`px-6 py-3 font-semibold transition-colors ${
+              selectedTab === 'channels'
+                ? 'text-blue-400 border-b-2 border-blue-400'
+                : 'text-gray-400 hover:text-white'
+            }`}
+            data-testid="tab-channels"
+          >
+            Live Channels ({externalChannels.length})
+          </button>
+        </div>
+
         {/* Continue Watching */}
         {continueWatching.length > 0 && (
           <section className="mb-12">
