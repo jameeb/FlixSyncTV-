@@ -335,22 +335,34 @@ const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExter
         )}
       </div>
       
-      {!isExternal && (
+      <div className="absolute top-2 right-2 flex gap-2">
+        {!isExternal && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleWatchlist();
+            }}
+            className="p-2 rounded-full bg-slate-900/80 hover:bg-slate-800 transition"
+            data-testid={`watchlist-btn-${item.id}`}
+          >
+            {isInWatchlist ? (
+              <Check className="w-5 h-5 text-green-400" />
+            ) : (
+              <Plus className="w-5 h-5 text-white" />
+            )}
+          </button>
+        )}
         <button
           onClick={(e) => {
             e.stopPropagation();
-            onToggleWatchlist();
+            onReport && onReport(item);
           }}
-          className="absolute top-2 right-2 p-2 rounded-full bg-slate-900/80 hover:bg-slate-800 transition"
-          data-testid={`watchlist-btn-${item.id}`}
+          className="p-2 rounded-full bg-slate-900/80 hover:bg-red-900/80 transition"
+          title="Report content"
         >
-          {isInWatchlist ? (
-            <Check className="w-5 h-5 text-green-400" />
-          ) : (
-            <Plus className="w-5 h-5 text-white" />
-          )}
+          <Flag className="w-5 h-5 text-gray-400 hover:text-red-400" />
         </button>
-      )}
+      </div>
       
       <h3 className="text-xl font-semibold text-white mb-2">{item.title}</h3>
       <p className="text-gray-400 text-sm mb-3 line-clamp-2">{item.description}</p>
