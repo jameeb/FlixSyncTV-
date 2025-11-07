@@ -35,13 +35,9 @@ const LandingPage = () => {
       return;
     }
     try {
-      const userData = await register(registerData.email, registerData.password, authRole);
+      await register(registerData.email, registerData.password, authRole);
       setShowAuth(false);
-      if (userData.role === 'creator') {
-        navigate('/creator');
-      } else {
-        navigate('/flixsync');
-      }
+      // Stay on homepage after registration - user can choose where to go
     } catch (err) {
       console.error(err);
     }
