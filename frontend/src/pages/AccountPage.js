@@ -39,25 +39,25 @@ const AccountPage = () => {
       id: 'free', 
       name: 'Free', 
       price: '$0', 
-      features: ['Limited content', 'SD quality', '1 device'] 
+      features: ['1080p quality', 'Ad-supported', '1 device', 'Public content only'] 
     },
     { 
       id: 'basic', 
       name: 'Basic', 
-      price: '$9.99', 
-      features: ['Full catalog access', 'HD quality', '2 devices', 'Download 5 titles'] 
+      price: '$5.99', 
+      features: ['1080p quality', 'Ad-free', '2 devices', 'Access to private channels'] 
     },
     { 
       id: 'plus', 
       name: 'Plus', 
-      price: '$14.99', 
-      features: ['Full catalog access', 'Full HD quality', '4 devices', 'Download 20 titles', 'Early access'] 
+      price: '$9.99', 
+      features: ['4K + Full HD', 'Ad-free', '4 devices', 'Offline downloads'] 
     },
     { 
       id: 'premium', 
       name: 'Premium', 
-      price: '$19.99', 
-      features: ['Full catalog access', '4K quality', 'Unlimited devices', 'Unlimited downloads', 'Exclusive content'] 
+      price: '$14.99', 
+      features: ['4K HDR quality', 'Ad-free', '8 devices', 'Early access', 'All channels'] 
     },
   ];
 
