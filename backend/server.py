@@ -460,31 +460,51 @@ async def get_characters(project_id: str, current_user: User = Depends(get_curre
             c['created_at'] = datetime.fromisoformat(c['created_at'])
     return characters
 
-# ============ CreatorHub - AI Jobs (Mocked) ============
+# ============ CreatorHub - AI Jobs (MiniMax Agent M2) ============
 
 @api_router.post("/creator/ai-jobs", response_model=AIJob)
 async def create_ai_job(job_create: AIJobCreate, current_user: User = Depends(get_current_creator)):
+    from services.minimax_agent import get_agent, TaskType
+    
+    # Get MiniMax Agent M2
+    agent = get_agent()
+    
+    # Convert job_type to TaskType
+    task_type_map = {
+        "ltx-studio": TaskType.VIDEO_GENERATION,
+        "ltx-2": TaskType.VIDEO_GENERATION,
+        "character-design": TaskType.CHARACTER_ANIMATION,
+        "holocine": TaskType.MULTI_SHOT,
+        "skyreel": TaskType.INFINITE_VIDEO,
+        "omnipaint": TaskType.IMAGE_EDITING,
+        "voice-tts": TaskType.AUDIO_GENERATION,
+    }
+    
+    task_type = task_type_map.get(job_create.job_type.value, TaskType.VIDEO_GENERATION)
+    
+    # Execute via Agent M2
+    result = await agent.execute(
+        prompt=job_create.input_data.get("prompt", ""),
+        task_type=task_type,
+        style=job_create.input_data.get("style", "realistic"),
+        duration=job_create.input_data.get("duration", 5.0),
+        resolution=job_create.input_data.get("resolution", "1024x576")
+    )
+    
+    # Create job record
     job = AIJob(
         user_id=current_user.id,
         job_type=job_create.job_type,
         input_data=job_create.input_data,
-        status="processing"
+        status="completed" if result.get("status") == "completed" else "processing",
+        output_data=result,
+        progress=100 if result.get("status") == "completed" else 50
     )
     
     job_dict = job.model_dump()
     job_dict['created_at'] = job_dict['created_at'].isoformat()
     
     await db.ai_jobs.insert_one(job_dict)
-    
-    # Mock completion after creation
-    await db.ai_jobs.update_one(
-        {"id": job.id},
-        {"$set": {
-            "status": "completed",
-            "completed_at": datetime.now(timezone.utc).isoformat(),
-            "output_data": {"result": f"Mock output for {job_create.job_type}", "url": "https://via.placeholder.com/800x450"}
-        }}
-    )
     
     return job
 
