@@ -102,6 +102,45 @@ const CreatorDashboard = () => {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 py-12">
+        {/* Quick Actions */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+          <Button 
+            onClick={() => setShowNewProject(true)}
+            className="h-24 flex flex-col gap-2 bg-gradient-to-br from-purple-600 to-blue-600"
+            data-testid="quick-new-project"
+          >
+            <Plus className="w-6 h-6" />
+            <span>New Project</span>
+          </Button>
+          <Button 
+            onClick={() => navigate('/creator/live')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2"
+            data-testid="quick-live"
+          >
+            <Radio className="w-6 h-6" />
+            <span>Go Live</span>
+          </Button>
+          <Button 
+            onClick={() => navigate('/creator/export')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2"
+            data-testid="quick-export"
+          >
+            <Download className="w-6 h-6" />
+            <span>Export</span>
+          </Button>
+          <Button 
+            onClick={() => navigate('/creator/monetization')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2"
+            data-testid="quick-revenue"
+          >
+            <TrendingUp className="w-6 h-6" />
+            <span>Revenue</span>
+          </Button>
+        </div>
+
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-4xl font-bold text-white mb-2">My Projects</h1>
