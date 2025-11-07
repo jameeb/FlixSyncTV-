@@ -133,8 +133,10 @@ function CreatorRoutes() {
     <Routes>
       <Route path="/" element={<CreatorDashboard />} />
       <Route path="/project/:projectId" element={<ProjectEditor />} />
+      <Route path="/upload" element={<ContentUpload />} />
       <Route path="/live" element={<LiveStreaming />} />
       <Route path="/export" element={<ExportCenter />} />
+      <Route path="/monetization" element={<MonetizationDashboard />} />
     </Routes>
   );
 }
