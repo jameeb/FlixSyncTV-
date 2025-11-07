@@ -20,13 +20,9 @@ const LandingPage = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      const userData = await login(loginData.email, loginData.password);
+      await login(loginData.email, loginData.password);
       setShowAuth(false);
-      if (userData.role === 'creator') {
-        navigate('/creator');
-      } else {
-        navigate('/flixsync');
-      }
+      // Stay on homepage after login - user can choose where to go
     } catch (err) {
       console.error(err);
     }
