@@ -713,6 +713,10 @@ app.include_router(monetization_router)
 from routes.minimax_routes import router as minimax_router
 app.include_router(minimax_router)
 
+# Include Stremio Local routes
+from routes.stremio_local_routes import router as stremio_local_router
+app.include_router(stremio_local_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
