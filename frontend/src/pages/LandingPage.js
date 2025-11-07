@@ -147,7 +147,7 @@ const LandingPage = () => {
                     className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
                     data-testid="go-to-creator-btn"
                   >
-                    <Sparkles className="w-5 h-5 mr-2" />
+                    <Upload className="w-5 h-5 mr-2" />
                     Go to CreatorHub
                   </Button>
                 )}
@@ -165,23 +165,32 @@ const LandingPage = () => {
             ) : (
               <>
                 <Button 
-                  onClick={() => openAuth('creator')} 
+                  onClick={() => { setAuthRole('creator'); setShowAuth(true); }} 
                   size="lg" 
                   className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-                  data-testid="become-creator-btn"
+                  data-testid="creator-hub-btn"
                 >
-                  <Sparkles className="w-5 h-5 mr-2" />
-                  Become a Creator
+                  <Upload className="w-5 h-5 mr-2" />
+                  Creator Hub
                 </Button>
                 <Button 
-                  onClick={() => openAuth('viewer')} 
+                  onClick={() => { setAuthRole('creator'); setShowAuth(true); }} 
+                  size="lg" 
+                  className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700"
+                  data-testid="be-a-writer-btn"
+                >
+                  <PenTool className="w-5 h-5 mr-2" />
+                  Be a Writer
+                </Button>
+                <Button 
+                  onClick={() => { setAuthRole('viewer'); setShowAuth(true); }} 
                   size="lg" 
                   variant="outline" 
                   className="rounded-full px-8 py-6 text-lg border-2"
-                  data-testid="start-watching-btn"
+                  data-testid="flixsync-subscriber-btn"
                 >
                   <Play className="w-5 h-5 mr-2" />
-                  Start Watching
+                  FlixSyncTV (Subscriber Only)
                 </Button>
               </>
             )}
