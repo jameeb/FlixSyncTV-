@@ -28,6 +28,23 @@ class DialogueRequest(BaseModel):
     characters: List[str]
     tone: str = "natural"
 
+class ImageGenerationRequest(BaseModel):
+    prompt: str
+    negative_prompt: str = ""
+    width: int = 512
+    height: int = 512
+    steps: int = 20
+    guidance_scale: float = 7.5
+
+class CharacterDesignRequest(BaseModel):
+    description: str
+    style: str = "anime"
+
+class VideoGenerationRequest(BaseModel):
+    prompt: str
+    duration: int = 3
+    fps: int = 8
+
 class ToolOrchestrationRequest(BaseModel):
     task: str
     tools: List[str]
