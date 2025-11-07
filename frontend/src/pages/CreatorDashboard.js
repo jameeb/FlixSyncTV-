@@ -130,6 +130,15 @@ const CreatorDashboard = () => {
             <span>Upload</span>
           </Button>
           <Button 
+            onClick={() => navigate('/creator/ai-tools')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-purple-500/50 hover:border-purple-500"
+            data-testid="quick-ai-tools"
+          >
+            <Wand2 className="w-6 h-6 text-purple-400" />
+            <span>AI Tools</span>
+          </Button>
+          <Button 
             onClick={() => navigate('/creator/live')}
             variant="outline"
             className="h-24 flex flex-col gap-2"
