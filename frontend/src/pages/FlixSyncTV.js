@@ -92,6 +92,11 @@ const FlixSyncTV = () => {
     }
   };
 
+  const handleReport = (item) => {
+    setReportContent(item);
+    setShowReportDialog(true);
+  };
+
   const filteredContent = content.filter(item => 
     item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.description.toLowerCase().includes(searchQuery.toLowerCase())
