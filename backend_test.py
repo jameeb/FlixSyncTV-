@@ -357,11 +357,315 @@ def test_monetization_endpoints():
     
     return all(results)
 
+def test_videogen_models():
+    """Test GET /api/videogen/models"""
+    print_section("VIDEO GENERATION - MODELS TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/videogen/models",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check if models list exists
+            if "models" not in data:
+                print_result("Video Gen Models", False, "Missing 'models' field in response")
+                return False
+            
+            models = data.get("models", [])
+            
+            # Check if we have 11 models
+            if len(models) != 11:
+                print_result("Video Gen Models", False, f"Expected 11 models, got {len(models)}")
+                return False
+            
+            # Check structure of first model
+            if models:
+                first_model = models[0]
+                required_fields = ["name", "description", "parameters", "vram_required", 
+                                 "typical_generation_time", "supported_features", "status"]
+                has_all_fields = all(field in first_model for field in required_fields)
+                
+                if not has_all_fields:
+                    print_result("Video Gen Models", False, f"Missing fields in model. Got: {list(first_model.keys())}")
+                    return False
+            
+            # Check for total_count and gpu_status
+            if "total_count" not in data or "gpu_status" not in data:
+                print_result("Video Gen Models", False, "Missing total_count or gpu_status")
+                return False
+            
+            print_result("Video Gen Models", True, f"11 models returned with correct structure")
+            print(f"    Model names: {', '.join([m['name'] for m in models[:3]])}...")
+            return True
+        else:
+            print_result("Video Gen Models", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Video Gen Models", False, f"Exception: {str(e)}")
+        return False
+
+def test_videogen_health():
+    """Test GET /api/videogen/health"""
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/videogen/health",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["status", "gpu_available", "rocm_installed", "models_installed", "message"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if has_all_fields:
+                print_result("Video Gen Health", True, 
+                    f"Status: {data.get('status')}, GPU: {data.get('gpu_available')}, "
+                    f"ROCm: {data.get('rocm_installed')}, Models: {data.get('models_installed')}")
+                return True
+            else:
+                print_result("Video Gen Health", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+        else:
+            print_result("Video Gen Health", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Video Gen Health", False, f"Exception: {str(e)}")
+        return False
+
+def test_videogen_generation(endpoint, request_data, model_name):
+    """Test video generation endpoints"""
+    
+    if not auth_token:
+        print_result(f"Video Gen - {model_name}", False, "No auth token available")
+        return False
+    
+    try:
+        headers = {
+            'Authorization': f'Bearer {auth_token}'
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/{endpoint}",
+            json=request_data,
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["job_id", "status", "message", "created_at"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if has_all_fields:
+                print_result(f"Video Gen - {model_name}", True, 
+                    f"Job ID: {data.get('job_id')[:8]}..., Status: {data.get('status')}")
+                return data.get('job_id')  # Return job_id for status testing
+            else:
+                print_result(f"Video Gen - {model_name}", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+        else:
+            print_result(f"Video Gen - {model_name}", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result(f"Video Gen - {model_name}", False, f"Exception: {str(e)}")
+        return False
+
+def test_videogen_status(job_id):
+    """Test GET /api/videogen/status/{job_id}"""
+    
+    if not auth_token:
+        print_result("Video Gen Status", False, "No auth token available")
+        return False
+    
+    try:
+        headers = {
+            'Authorization': f'Bearer {auth_token}'
+        }
+        
+        response = requests.get(
+            f"{BACKEND_URL}/videogen/status/{job_id}",
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["job_id", "status", "progress", "created_at"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if has_all_fields:
+                print_result("Video Gen Status", True, 
+                    f"Job: {data.get('job_id')[:8]}..., Status: {data.get('status')}, Progress: {data.get('progress')}")
+                return True
+            else:
+                print_result("Video Gen Status", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+        else:
+            print_result("Video Gen Status", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Video Gen Status", False, f"Exception: {str(e)}")
+        return False
+
+def test_videogen_error_handling():
+    """Test error handling for video generation endpoints"""
+    print_section("VIDEO GENERATION - ERROR HANDLING")
+    
+    if not auth_token:
+        print_result("Error Handling", False, "No auth token available")
+        return False
+    
+    results = []
+    headers = {'Authorization': f'Bearer {auth_token}'}
+    
+    # Test 1: Missing required field (prompt)
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/ltx-studio",
+            json={"resolution": "720p"},  # Missing prompt
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Missing Required Field", True, "Correctly rejected missing prompt")
+            results.append(True)
+        else:
+            print_result("Missing Required Field", False, f"Expected 422, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Missing Required Field", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 2: Invalid value (negative num_frames)
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/ltx-studio",
+            json={"prompt": "A beautiful sunset over mountains", "num_frames": -10},
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Invalid Negative Value", True, "Correctly rejected negative num_frames")
+            results.append(True)
+        else:
+            print_result("Invalid Negative Value", False, f"Expected 422, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Invalid Negative Value", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 3: Out of range value (num_frames too high)
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/ltx-studio",
+            json={"prompt": "A beautiful sunset over mountains", "num_frames": 500},
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Out of Range Value", True, "Correctly rejected out-of-range num_frames")
+            results.append(True)
+        else:
+            print_result("Out of Range Value", False, f"Expected 422, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Out of Range Value", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 4: Missing reference_image_url for Lynx (required field)
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/lynx",
+            json={"prompt": "A person walking in the park"},  # Missing reference_image_url
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Missing Reference Image", True, "Correctly rejected missing reference_image_url")
+            results.append(True)
+        else:
+            print_result("Missing Reference Image", False, f"Expected 422, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Missing Reference Image", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    return all(results)
+
+def test_videogen_endpoints():
+    """Test all video generation endpoints"""
+    print_section("VIDEO GENERATION TESTS")
+    
+    results = []
+    
+    # Test models endpoint
+    results.append(test_videogen_models())
+    
+    # Test health endpoint
+    results.append(test_videogen_health())
+    
+    # Test LTX Studio generation
+    ltx_request = {
+        "prompt": "A cinematic shot of a futuristic city at sunset with flying cars",
+        "resolution": "720p",
+        "num_frames": 121,
+        "fps": 24
+    }
+    job_id = test_videogen_generation("ltx-studio", ltx_request, "LTX Studio")
+    results.append(bool(job_id))
+    
+    # Test WAN generation
+    wan_request = {
+        "prompt": "A serene lake with mountains in the background, gentle waves",
+        "resolution": "720p",
+        "num_frames": 128,
+        "fps": 24
+    }
+    results.append(bool(test_videogen_generation("wan", wan_request, "WAN 2.2")))
+    
+    # Test Lynx generation
+    lynx_request = {
+        "prompt": "A person walking through a beautiful garden",
+        "reference_image_url": "https://example.com/reference.jpg",
+        "resolution": "720p",
+        "num_frames": 121,
+        "fps": 24
+    }
+    results.append(bool(test_videogen_generation("lynx", lynx_request, "Lynx")))
+    
+    # Test status endpoint (if we have a job_id)
+    if job_id:
+        results.append(test_videogen_status(job_id))
+    
+    # Test error handling
+    results.append(test_videogen_error_handling())
+    
+    return all(results)
+
 def main():
     """Run all tests"""
     print("\n" + "="*80)
     print("  CREATORHUB BACKEND API TESTS")
-    print("  Testing Upload and Monetization APIs")
+    print("  Testing Upload, Monetization, and Video Generation APIs")
     print("="*80)
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
@@ -370,7 +674,8 @@ def main():
         "Authentication": False,
         "Upload Limits": False,
         "File Uploads": False,
-        "Monetization": False
+        "Monetization": False,
+        "Video Generation": False
     }
     
     # Test authentication first
@@ -388,6 +693,9 @@ def main():
     
     # Test monetization endpoints (requires auth)
     results["Monetization"] = test_monetization_endpoints()
+    
+    # Test video generation endpoints (requires auth)
+    results["Video Generation"] = test_videogen_endpoints()
     
     # Print summary
     print_section("TEST SUMMARY")
