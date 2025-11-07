@@ -207,15 +207,32 @@ const ProjectEditor = () => {
             ) : (
               <div className="space-y-4" data-testid="seasons-list">
                 {seasons.map((season) => (
-                  <Card key={season.id} className="p-6 bg-slate-800/50 border-slate-700" data-testid={`season-card-${season.id}`}>
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-white font-bold">
-                        S{season.season_number}
+                  <Card 
+                    key={season.id} 
+                    className="p-6 bg-slate-800/50 border-slate-700 hover:border-purple-500/50 transition-all cursor-pointer" 
+                    data-testid={`season-card-${season.id}`}
+                    onClick={() => navigate(`/creator/project/${projectId}/season/${season.id}`)}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-white font-bold">
+                          S{season.season_number}
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-semibold text-white">{season.title}</h3>
+                          <p className="text-sm text-gray-400">Season {season.season_number}</p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-white">{season.title}</h3>
-                        <p className="text-sm text-gray-400">Season {season.season_number}</p>
-                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/creator/project/${projectId}/season/${season.id}`);
+                        }}
+                      >
+                        Manage Episodes
+                      </Button>
                     </div>
                   </Card>
                 ))}
