@@ -304,7 +304,7 @@ const FlixSyncTV = () => {
   );
 };
 
-const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExternal = false }) => {
+const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExternal = false, onReport }) => {
   return (
     <div 
       className="card group relative"
