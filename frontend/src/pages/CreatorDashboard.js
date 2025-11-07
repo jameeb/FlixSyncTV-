@@ -86,6 +86,15 @@ const CreatorDashboard = () => {
             </Button>
             <Button 
               variant="ghost" 
+              onClick={() => navigate('/creator/season-maker')}
+              data-testid="season-maker-nav-btn"
+              className="border border-purple-500/50 hover:bg-purple-500/20"
+            >
+              <FolderOpen className="w-4 h-4 mr-2" />
+              Season Maker
+            </Button>
+            <Button 
+              variant="ghost" 
               onClick={() => navigate('/creator/ai-tools')}
               data-testid="ai-tools-nav-btn"
             >
