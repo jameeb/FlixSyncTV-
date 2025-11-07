@@ -19,6 +19,8 @@ const FlixSyncTV = () => {
 
   useEffect(() => {
     loadContent();
+    loadExternalContent();
+    loadExternalChannels();
     loadWatchlist();
     loadContinueWatching();
   }, []);
