@@ -54,6 +54,14 @@ const CreatorDashboard = () => {
           <div className="flex items-center gap-4">
             <Button 
               variant="ghost" 
+              onClick={() => navigate('/')}
+              data-testid="home-btn"
+            >
+              <Film className="w-4 h-4 mr-2" />
+              Home
+            </Button>
+            <Button 
+              variant="ghost" 
               onClick={() => navigate('/creator/live')}
               data-testid="live-streaming-btn"
             >
