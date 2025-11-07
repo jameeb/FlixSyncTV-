@@ -1,0 +1,295 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/App';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { 
+  Film, Home, Plus, Folder, Play, Calendar, 
+  Layers, ArrowRight, Search, TrendingUp
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+const SeasonMaker = () => {
+  const { api } = useAuth();
+  const navigate = useNavigate();
+  
+  const [projects, setProjects] = useState([]);
+  const [allSeasons, setAllSeasons] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    totalProjects: 0,
+    totalSeasons: 0,
+    totalEpisodes: 0
+  });
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const projectsRes = await api.get('/creator/projects');
+      const projectsList = projectsRes.data;
+      setProjects(projectsList);
+
+      // Load all seasons for all projects
+      const seasonsData = [];
+      let totalEpisodes = 0;
+
+      for (const project of projectsList) {
+        try {
+          const seasonsRes = await api.get(`/creator/projects/${project.id}/seasons`);
+          const seasons = seasonsRes.data;
+          
+          for (const season of seasons) {
+            // Get episode count for each season
+            try {
+              const episodesRes = await api.get(`/creator/seasons/${season.id}/episodes`);
+              const episodeCount = episodesRes.data.length;
+              totalEpisodes += episodeCount;
+              
+              seasonsData.push({
+                ...season,
+                projectId: project.id,
+                projectTitle: project.title,
+                episodeCount
+              });
+            } catch (err) {
+              seasonsData.push({
+                ...season,
+                projectId: project.id,
+                projectTitle: project.title,
+                episodeCount: 0
+              });
+            }
+          }
+        } catch (err) {
+          console.error(`Failed to load seasons for project ${project.id}`);
+        }
+      }
+
+      setAllSeasons(seasonsData);
+      setStats({
+        totalProjects: projectsList.length,
+        totalSeasons: seasonsData.length,
+        totalEpisodes
+      });
+    } catch (err) {
+      toast.error('Failed to load data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredSeasons = allSeasons.filter(season =>
+    season.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    season.projectTitle.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 flex items-center justify-center">
+        <div className="text-white text-xl">Loading Season Maker...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950">
+      {/* Header */}
+      <header className="border-b border-slate-800 bg-slate-900/50 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <Layers className="w-7 h-7 text-purple-400" />
+            <span className="text-2xl font-bold text-white">Season Maker</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" onClick={() => navigate('/')}>
+              <Home className="w-4 h-4 mr-2" />
+              Home
+            </Button>
+            <Button variant="ghost" onClick={() => navigate('/creator')}>
+              <Film className="w-4 h-4 mr-2" />
+              Dashboard
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-6 py-12">
+        {/* Stats Overview */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <Card className="bg-gradient-to-br from-blue-900/30 to-blue-800/20 border-blue-700/50">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-blue-300 mb-1">Total Projects</p>
+                  <p className="text-4xl font-bold text-white">{stats.totalProjects}</p>
+                </div>
+                <Folder className="w-12 h-12 text-blue-400 opacity-50" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-purple-900/30 to-purple-800/20 border-purple-700/50">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-purple-300 mb-1">Total Seasons</p>
+                  <p className="text-4xl font-bold text-white">{stats.totalSeasons}</p>
+                </div>
+                <Layers className="w-12 h-12 text-purple-400 opacity-50" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-emerald-900/30 to-emerald-800/20 border-emerald-700/50">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-emerald-300 mb-1">Total Episodes</p>
+                  <p className="text-4xl font-bold text-white">{stats.totalEpisodes}</p>
+                </div>
+                <Play className="w-12 h-12 text-emerald-400 opacity-50" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+          <Card className="bg-slate-900/50 border-slate-800 hover:border-purple-500/50 transition-all cursor-pointer group">
+            <CardContent 
+              className="p-6"
+              onClick={() => navigate('/creator')}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+                    <Plus className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-white group-hover:text-purple-400 transition-colors">
+                      Create New Project
+                    </h3>
+                    <p className="text-sm text-gray-400">Start a new series or movie</p>
+                  </div>
+                </div>
+                <ArrowRight className="w-6 h-6 text-gray-600 group-hover:text-purple-400 transition-colors" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-slate-900/50 border-slate-800 hover:border-emerald-500/50 transition-all cursor-pointer group">
+            <CardContent 
+              className="p-6"
+              onClick={() => navigate('/creator/ai-tools')}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-white group-hover:text-emerald-400 transition-colors">
+                      AI Content Generation
+                    </h3>
+                    <p className="text-sm text-gray-400">Generate scripts, images, and more</p>
+                  </div>
+                </div>
+                <ArrowRight className="w-6 h-6 text-gray-600 group-hover:text-emerald-400 transition-colors" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Search */}
+        <div className="mb-6">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search seasons or projects..."
+              className="pl-10 bg-slate-900/50 border-slate-700 text-white"
+            />
+          </div>
+        </div>
+
+        {/* All Seasons List */}
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
+            <Layers className="w-6 h-6 text-purple-400" />
+            All Seasons
+          </h2>
+        </div>
+
+        {filteredSeasons.length === 0 ? (
+          <Card className="bg-slate-900/50 border-slate-800">
+            <CardContent className="text-center py-16">
+              <Layers className="w-16 h-16 mx-auto mb-4 text-gray-600" />
+              <p className="text-gray-400 mb-4">
+                {searchQuery ? 'No seasons found matching your search' : 'No seasons yet. Create your first project to get started!'}
+              </p>
+              <Button 
+                onClick={() => navigate('/creator')}
+                className="bg-gradient-to-r from-purple-600 to-blue-600"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Create First Project
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredSeasons.map((season) => (
+              <Card 
+                key={season.id}
+                className="bg-slate-900/50 border-slate-800 hover:border-purple-500/50 transition-all cursor-pointer group"
+                onClick={() => navigate(`/creator/project/${season.projectId}/season/${season.id}`)}
+              >
+                <CardContent className="p-6">
+                  <div className="mb-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-white font-bold text-lg">
+                        S{season.season_number}
+                      </div>
+                      <div className="text-right">
+                        <p className="text-2xl font-bold text-white">{season.episodeCount}</p>
+                        <p className="text-xs text-gray-400">Episodes</p>
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-semibold text-white mb-1 group-hover:text-purple-400 transition-colors">
+                      {season.title}
+                    </h3>
+                    <p className="text-sm text-gray-400 flex items-center gap-1">
+                      <Folder className="w-3 h-3" />
+                      {season.projectTitle}
+                    </p>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/creator/project/${season.projectId}/season/${season.id}`);
+                    }}
+                  >
+                    <Calendar className="w-4 h-4 mr-2" />
+                    Manage Episodes
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default SeasonMaker;
