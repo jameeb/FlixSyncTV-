@@ -69,6 +69,23 @@ const ContentUpload = () => {
   };
 
   const handleFileUpload = async (file, uploadType) => {
+    // Check compliance before upload
+    if (!ownsRights) {
+      toast.error('You must confirm you own the rights to this content');
+      return;
+    }
+    
+    if (!policyAccepted) {
+      setShowPolicyModal(true);
+      return;
+    }
+    
+    // Check age verification for NSFW content
+    if (['NC-17', 'NSFW/18+'].includes(contentRating) && !userVerified18) {
+      setShowAgeVerification(true);
+      return;
+    }
+    
     setUploading(true);
     const fileId = Date.now().toString();
     
