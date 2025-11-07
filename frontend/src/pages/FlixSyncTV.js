@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Film, Search, LogOut, User, Sparkles, Play, Plus, Check, Flag } from 'lucide-react';
 import { toast } from 'sonner';
+import ReportDialog from '@/components/ReportDialog';
 
 const FlixSyncTV = () => {
   const { user, logout, api } = useAuth();
