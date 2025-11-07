@@ -677,6 +677,10 @@ app.include_router(stremio_router)
 from routes.live_routes import router as live_router
 app.include_router(live_router)
 
+# Include Export routes
+from routes.export_routes import router as export_router
+app.include_router(export_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
