@@ -120,7 +120,7 @@ const CreatorDashboard = () => {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 py-12">
         {/* Quick Actions */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-12">
+        <div className="grid grid-cols-2 md:grid-cols-7 gap-4 mb-12">
           <Button 
             onClick={() => setShowNewProject(true)}
             className="h-24 flex flex-col gap-2 bg-gradient-to-br from-purple-600 to-blue-600"
@@ -128,6 +128,15 @@ const CreatorDashboard = () => {
           >
             <Plus className="w-6 h-6" />
             <span>New Project</span>
+          </Button>
+          <Button 
+            onClick={() => navigate('/creator/season-maker')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-2 border-purple-500/70 hover:bg-purple-500/20"
+            data-testid="quick-season-maker"
+          >
+            <FolderOpen className="w-6 h-6 text-purple-400" />
+            <span>Season Maker</span>
           </Button>
           <Button 
             onClick={() => navigate('/creator/upload')}
