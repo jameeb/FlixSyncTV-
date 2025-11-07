@@ -721,6 +721,10 @@ app.include_router(stremio_local_router)
 from routes.moderation_routes import router as moderation_router
 app.include_router(moderation_router)
 
+# Include Video Generation routes
+from routes.video_gen_routes import router as video_gen_router
+app.include_router(video_gen_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
