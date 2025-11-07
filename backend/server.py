@@ -717,6 +717,10 @@ app.include_router(minimax_router)
 from routes.stremio_local_routes import router as stremio_local_router
 app.include_router(stremio_local_router)
 
+# Include Moderation routes
+from routes.moderation_routes import router as moderation_router
+app.include_router(moderation_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
