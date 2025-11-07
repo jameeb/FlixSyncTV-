@@ -701,6 +701,14 @@ app.include_router(live_router)
 from routes.export_routes import router as export_router
 app.include_router(export_router)
 
+# Include Upload routes
+from routes.upload_routes import router as upload_router
+app.include_router(upload_router)
+
+# Include Monetization routes
+from routes.monetization_routes import router as monetization_router
+app.include_router(monetization_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
