@@ -50,6 +50,8 @@ class User(BaseModel):
     grace_period_start: Optional[datetime] = None
     stripe_customer_id: Optional[str] = None
     stripe_subscription_id: Optional[str] = None
+    device_limit: int = 1  # Based on subscription tier
+    active_devices: List[str] = []  # Device IDs currently active
 
 class UserCreate(BaseModel):
     email: EmailStr
