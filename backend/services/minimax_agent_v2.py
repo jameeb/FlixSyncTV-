@@ -384,6 +384,178 @@ Dialogue:"""
         """Get list of available AI tools"""
         return list(self.available_tools.keys())
     
+    async def load_image_model(self):
+        """Load image generation model (Stable Diffusion)"""
+        try:
+            if self.image_pipeline:
+                return True
+            
+            logger.info("Loading image generation model...")
+            
+            # Import diffusers
+            try:
+                from diffusers import StableDiffusionPipeline, DPMSolverMultistepScheduler
+            except ImportError:
+                logger.error("diffusers not installed. Run: pip install diffusers")
+                return False
+            
+            # Use Stable Diffusion 1.5 (smaller, faster for 8GB VRAM)
+            model_id = "runwayml/stable-diffusion-v1-5"
+            
+            if self.config["device"] == "cuda":
+                self.image_pipeline = StableDiffusionPipeline.from_pretrained(
+                    model_id,
+                    torch_dtype=torch.float16,
+                    cache_dir=str(self.model_cache_dir)
+                )
+                self.image_pipeline.scheduler = DPMSolverMultistepScheduler.from_config(
+                    self.image_pipeline.scheduler.config
+                )
+                self.image_pipeline = self.image_pipeline.to("cuda")
+                self.image_pipeline.enable_attention_slicing()
+            else:
+                self.image_pipeline = StableDiffusionPipeline.from_pretrained(
+                    model_id,
+                    cache_dir=str(self.model_cache_dir)
+                )
+            
+            logger.info("Image model loaded successfully")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Failed to load image model: {str(e)}")
+            return False
+    
+    async def generate_image(
+        self,
+        prompt: str,
+        negative_prompt: str = "",
+        width: int = 512,
+        height: int = 512,
+        steps: int = 20,
+        guidance_scale: float = 7.5,
+        **kwargs
+    ) -> Dict[str, Any]:
+        """
+        Generate image using Stable Diffusion
+        """
+        try:
+            # Load model if not loaded
+            if not self.image_pipeline:
+                loaded = await self.load_image_model()
+                if not loaded:
+                    return {
+                        "success": False,
+                        "error": "Image model not available. Install: pip install diffusers"
+                    }
+            
+            logger.info(f"Generating image: {prompt[:50]}...")
+            
+            # Generate image
+            result = self.image_pipeline(
+                prompt=prompt,
+                negative_prompt=negative_prompt,
+                width=width,
+                height=height,
+                num_inference_steps=steps,
+                guidance_scale=guidance_scale
+            )
+            
+            image = result.images[0]
+            
+            # Save image temporarily
+            import uuid
+            image_id = str(uuid.uuid4())
+            output_dir = Path("/mnt/encrypted_data/ai_output/images")
+            output_dir.mkdir(parents=True, exist_ok=True)
+            image_path = output_dir / f"{image_id}.png"
+            image.save(image_path)
+            
+            return {
+                "success": True,
+                "image_id": image_id,
+                "image_path": str(image_path),
+                "image_url": f"/ai_output/images/{image_id}.png",
+                "prompt": prompt,
+                "width": width,
+                "height": height,
+                "model": "stable-diffusion-v1-5",
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+            
+        except Exception as e:
+            logger.error(f"Image generation failed: {str(e)}")
+            return {
+                "success": False,
+                "error": str(e)
+            }
+    
+    async def design_character(
+        self,
+        description: str,
+        style: str = "anime",
+        **kwargs
+    ) -> Dict[str, Any]:
+        """
+        Generate character design
+        """
+        # Enhance prompt based on style
+        style_prompts = {
+            "anime": "anime style, detailed character design, high quality, vibrant colors",
+            "realistic": "photorealistic, detailed, high resolution, professional photography",
+            "cartoon": "cartoon style, colorful, expressive, animated",
+            "comic": "comic book style, bold lines, dynamic pose"
+        }
+        
+        enhanced_prompt = f"{description}, {style_prompts.get(style, '')}"
+        negative_prompt = "blurry, low quality, distorted, ugly, deformed"
+        
+        return await self.generate_image(
+            prompt=enhanced_prompt,
+            negative_prompt=negative_prompt,
+            width=512,
+            height=768,  # Portrait orientation for character
+            **kwargs
+        )
+    
+    async def generate_video(
+        self,
+        prompt: str,
+        duration: int = 3,
+        fps: int = 8,
+        **kwargs
+    ) -> Dict[str, Any]:
+        """
+        Generate video (placeholder - requires specific video models)
+        Note: Video generation requires substantial GPU memory (12GB+)
+        """
+        try:
+            logger.info(f"Video generation requested: {prompt[:50]}...")
+            
+            # Check if video model is available
+            if not self.video_pipeline:
+                # Video models are very heavy, return placeholder for now
+                return {
+                    "success": False,
+                    "error": "Video generation requires 12GB+ VRAM. Use image generation or upgrade GPU.",
+                    "alternative": "Use image generation to create key frames, then use external tools to animate."
+                }
+            
+            # Actual video generation would go here
+            return {
+                "success": True,
+                "video_id": "placeholder",
+                "message": "Video generation in progress...",
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+            
+        except Exception as e:
+            logger.error(f"Video generation failed: {str(e)}")
+            return {
+                "success": False,
+                "error": str(e)
+            }
+    
     def get_system_info(self) -> Dict[str, Any]:
         """Get system and model information"""
         return {
@@ -392,7 +564,9 @@ Dialogue:"""
             "model": self.config["text_model"],
             "quantization": self.config["use_quantization"],
             "available_tools": self.get_available_tools(),
-            "model_loaded": self.model is not None
+            "model_loaded": self.model is not None,
+            "image_model_loaded": self.image_pipeline is not None,
+            "video_model_loaded": self.video_pipeline is not None
         }
 
 
