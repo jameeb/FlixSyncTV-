@@ -74,9 +74,40 @@ const LandingPage = () => {
             <Film className="w-8 h-8 text-purple-400" />
             <span className="text-2xl font-bold gradient-text">FlixSync</span>
           </div>
-          <Button onClick={() => setShowAuth(true)} variant="outline" className="rounded-full" data-testid="nav-signin-btn">
-            Sign In
-          </Button>
+          {user ? (
+            <div className="flex items-center gap-4">
+              {(user.role === 'creator' || user.role === 'admin') && (
+                <Button 
+                  onClick={() => navigate('/creator')} 
+                  variant="outline" 
+                  className="rounded-full"
+                  data-testid="nav-creator-btn"
+                >
+                  CreatorHub
+                </Button>
+              )}
+              <Button 
+                onClick={() => navigate('/flixsync')} 
+                variant="outline" 
+                className="rounded-full"
+                data-testid="nav-flixsync-btn"
+              >
+                FlixSyncTV
+              </Button>
+              <Button 
+                onClick={() => navigate('/account')} 
+                variant="outline" 
+                className="rounded-full"
+                data-testid="nav-account-btn"
+              >
+                Account
+              </Button>
+            </div>
+          ) : (
+            <Button onClick={() => setShowAuth(true)} variant="outline" className="rounded-full" data-testid="nav-signin-btn">
+              Sign In
+            </Button>
+          )}
         </nav>
 
         {/* Hero Content */}
