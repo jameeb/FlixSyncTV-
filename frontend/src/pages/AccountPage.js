@@ -3,8 +3,9 @@ import { useAuth } from '@/App';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ArrowLeft, User, CreditCard, Shield } from 'lucide-react';
+import { ArrowLeft, User, CreditCard, Shield, CheckCircle, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import AgeVerificationModal from '@/components/AgeVerificationModal';
 
 const AccountPage = () => {
   const { user, api } = useAuth();
