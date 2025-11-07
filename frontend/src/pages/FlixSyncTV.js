@@ -17,6 +17,8 @@ const FlixSyncTV = () => {
   const [continueWatching, setContinueWatching] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTab, setSelectedTab] = useState('all'); // 'all', 'user', 'external', 'channels'
+  const [showReportDialog, setShowReportDialog] = useState(false);
+  const [reportContent, setReportContent] = useState(null);
 
   useEffect(() => {
     loadContent();
