@@ -124,6 +124,10 @@ function App() {
               path="/account" 
               element={user ? <AccountPage /> : <Navigate to="/" />} 
             />
+            <Route 
+              path="/admin/moderation" 
+              element={user?.role === 'admin' ? <ModerationDashboard /> : <Navigate to="/" />} 
+            />
           </Routes>
         </BrowserRouter>
         <Toaster position="top-center" richColors />
