@@ -6,7 +6,24 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Film, Sparkles, Users, TrendingUp, Play, MessageCircle } from 'lucide-react';
+import { Film, Sparkles, Users, TrendingUp, Play, MessageCircle, Upload, PenTool, ArrowLeft, X } from 'lucide-react';
+
+const LandingPage = () => {
+  const { user, login, register } = useAuth();
+  const navigate = useNavigate();
+  const [showAuth, setShowAuth] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+  const [authRole, setAuthRole] = useState('viewer');
+  
+  const [loginData, setLoginData] = useState({ email: '', password: '' });
+  const [registerData, setRegisterData] = useState({ email: '', password: '', confirmPassword: '' });
+
+  // Featured content samples
+  const featuredContent = [
+    { title: 'Anime Action', video: 'https://www.youtube.com/embed/QhBnZ6NPOY0?autoplay=1&mute=1&loop=1&playlist=QhBnZ6NPOY0', type: 'anime' },
+    { title: 'Live Action Thriller', video: 'https://www.youtube.com/embed/pU8-7BX9uxs?autoplay=1&mute=1&loop=1&playlist=pU8-7BX9uxs', type: 'live-action' },
+    { title: 'VFX Inspiration', video: 'https://www.youtube.com/embed/eN1trwnxBhU?autoplay=1&mute=1&loop=1&playlist=eN1trwnxBhU', type: 'vfx' },
+  ];
 
 const LandingPage = () => {
   const { user, login, register } = useAuth();
