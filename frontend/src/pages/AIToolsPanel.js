@@ -349,22 +349,30 @@ const AIToolsPanel = () => {
 
         {/* AI Tools Tabs */}
         <Tabs defaultValue="text" className="w-full">
-          <TabsList className="bg-slate-900/50 border border-slate-800 mb-6 grid grid-cols-2 md:grid-cols-4 gap-2">
+          <TabsList className="bg-slate-900/50 border border-slate-800 mb-6 grid grid-cols-2 md:grid-cols-6 gap-2">
             <TabsTrigger value="text" className="data-[state=active]:bg-purple-600">
               <FileText className="w-4 h-4 mr-2" />
-              Text Generation
+              Text
             </TabsTrigger>
             <TabsTrigger value="script" className="data-[state=active]:bg-purple-600">
               <BookOpen className="w-4 h-4 mr-2" />
-              Script Writer
+              Script
             </TabsTrigger>
             <TabsTrigger value="story" className="data-[state=active]:bg-purple-600">
               <Sparkles className="w-4 h-4 mr-2" />
-              Story Generator
+              Story
             </TabsTrigger>
             <TabsTrigger value="dialogue" className="data-[state=active]:bg-purple-600">
               <MessageSquare className="w-4 h-4 mr-2" />
-              Dialogue Generator
+              Dialogue
+            </TabsTrigger>
+            <TabsTrigger value="image" className="data-[state=active]:bg-purple-600">
+              <Image className="w-4 h-4 mr-2" />
+              Image
+            </TabsTrigger>
+            <TabsTrigger value="video" className="data-[state=active]:bg-purple-600">
+              <Video className="w-4 h-4 mr-2" />
+              Video
             </TabsTrigger>
           </TabsList>
 
