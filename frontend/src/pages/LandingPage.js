@@ -121,25 +121,53 @@ const LandingPage = () => {
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Button 
-              onClick={() => openAuth('creator')} 
-              size="lg" 
-              className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-              data-testid="become-creator-btn"
-            >
-              <Sparkles className="w-5 h-5 mr-2" />
-              Become a Creator
-            </Button>
-            <Button 
-              onClick={() => openAuth('viewer')} 
-              size="lg" 
-              variant="outline" 
-              className="rounded-full px-8 py-6 text-lg border-2"
-              data-testid="start-watching-btn"
-            >
-              <Play className="w-5 h-5 mr-2" />
-              Start Watching
-            </Button>
+            {user ? (
+              <>
+                {(user.role === 'creator' || user.role === 'admin') && (
+                  <Button 
+                    onClick={() => navigate('/creator')} 
+                    size="lg" 
+                    className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                    data-testid="go-to-creator-btn"
+                  >
+                    <Sparkles className="w-5 h-5 mr-2" />
+                    Go to CreatorHub
+                  </Button>
+                )}
+                <Button 
+                  onClick={() => navigate('/flixsync')} 
+                  size="lg" 
+                  variant="outline" 
+                  className="rounded-full px-8 py-6 text-lg border-2"
+                  data-testid="go-to-flixsync-btn"
+                >
+                  <Play className="w-5 h-5 mr-2" />
+                  Go to FlixSyncTV
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button 
+                  onClick={() => openAuth('creator')} 
+                  size="lg" 
+                  className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                  data-testid="become-creator-btn"
+                >
+                  <Sparkles className="w-5 h-5 mr-2" />
+                  Become a Creator
+                </Button>
+                <Button 
+                  onClick={() => openAuth('viewer')} 
+                  size="lg" 
+                  variant="outline" 
+                  className="rounded-full px-8 py-6 text-lg border-2"
+                  data-testid="start-watching-btn"
+                >
+                  <Play className="w-5 h-5 mr-2" />
+                  Start Watching
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </div>
