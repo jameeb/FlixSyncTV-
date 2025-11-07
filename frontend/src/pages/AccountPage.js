@@ -11,6 +11,8 @@ const AccountPage = () => {
   const { user, api } = useAuth();
   const navigate = useNavigate();
   const [subscription, setSubscription] = useState(null);
+  const [complianceStatus, setComplianceStatus] = useState(null);
+  const [showAgeVerification, setShowAgeVerification] = useState(false);
 
   useEffect(() => {
     loadSubscription();
