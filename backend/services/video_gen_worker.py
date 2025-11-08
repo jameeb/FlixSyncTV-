@@ -11,6 +11,11 @@ from datetime import datetime
 from services.video_gen_queue import get_video_gen_queue, JobStatus
 from services.video_gen_base import VideoGenException, ModelNotInstalledException, GPUNotAvailableException
 from services.ltx_studio_service import LTXStudioService
+from services.wan_service import WANService
+from services.skyreels_service import SkyReelsService
+from services.framepack_service import FramePackService
+from services.lucy_edit_service import LucyEditService
+from services.unianimate_service import UniAnimateService
 
 logger = logging.getLogger(__name__)
 
