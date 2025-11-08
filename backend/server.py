@@ -725,6 +725,10 @@ app.include_router(moderation_router)
 from routes.video_gen_routes import router as video_gen_router
 app.include_router(video_gen_router)
 
+# Include PictureMe (Image Generation) routes
+from routes.pictureme_routes import router as pictureme_router
+app.include_router(pictureme_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
