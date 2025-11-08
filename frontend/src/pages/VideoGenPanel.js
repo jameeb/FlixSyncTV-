@@ -749,11 +749,14 @@ const VideoGenPanel = () => {
                 <span className="px-3 py-1 rounded-full text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30">
                   ✨ Text-to-Video
                 </span>
+                <span className="px-3 py-1 rounded-full text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                  🖼️ Image-to-Video
+                </span>
                 <span className="px-3 py-1 rounded-full text-xs bg-purple-500/20 text-purple-300 border border-purple-500/30">
                   🎭 33 Facial Expressions
                 </span>
                 <span className="px-3 py-1 rounded-full text-xs bg-green-500/20 text-green-300 border border-green-500/30">
-                  🎵 Audio-Driven
+                  🎵 Audio-Driven Animation
                 </span>
                 <span className="px-3 py-1 rounded-full text-xs bg-orange-500/20 text-orange-300 border border-orange-500/30">
                   ✂️ Video Editing
@@ -761,8 +764,20 @@ const VideoGenPanel = () => {
                 <span className="px-3 py-1 rounded-full text-xs bg-pink-500/20 text-pink-300 border border-pink-500/30">
                   🕺 Pose Animation
                 </span>
+                <span className="px-3 py-1 rounded-full text-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/30">
+                  👤 Character Transfer
+                </span>
+                <span className="px-3 py-1 rounded-full text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  🎬 Multi-Shot Narratives
+                </span>
+                <span className="px-3 py-1 rounded-full text-xs bg-red-500/20 text-red-300 border border-red-500/30">
+                  ♾️ Infinite Length
+                </span>
+                <span className="px-3 py-1 rounded-full text-xs bg-teal-500/20 text-teal-300 border border-teal-500/30">
+                  🎯 4K Resolution
+                </span>
                 <span className="px-3 py-1 rounded-full text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                  🔒 100% Local
+                  🔒 100% Local & Open-Source
                 </span>
               </div>
             </div>
