@@ -1021,23 +1021,45 @@ const VideoGenPanel = () => {
                 </Card>
               )}
 
-              {/* Installation Notice */}
-              <Card className="bg-amber-50 border-amber-200">
+              {/* AMD GPU & Open-Source Notice */}
+              <Card className="bg-gradient-to-br from-green-950/30 to-blue-950/30 border-green-500/30">
                 <CardContent className="pt-4">
-                  <div className="flex gap-2">
-                    <Info className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                    <div className="text-sm text-amber-800">
-                      <p className="font-semibold mb-1">Model Installation Required</p>
-                      <p>These models require:</p>
-                      <ul className="list-disc list-inside mt-1 space-y-1">
-                        <li>AMD GPU with ROCm 6.2+ installed</li>
-                        <li>PyTorch 2.5+ with ROCm support</li>
-                        <li>Model weights downloaded from HuggingFace</li>
-                        <li>24-80GB VRAM depending on model</li>
-                      </ul>
-                      <p className="mt-2">
-                        Check the documentation for detailed installation instructions.
+                  <div className="flex gap-3">
+                    <div className="p-2 rounded-lg bg-green-500/20 border border-green-500/30 h-fit">
+                      <Cpu className="h-5 w-5 text-green-400" />
+                    </div>
+                    <div className="text-sm text-green-100">
+                      <p className="font-semibold mb-2 text-lg text-green-200">
+                        🚀 Powered by Open-Source AMD GPU + ROCm Stack
                       </p>
+                      <div className="space-y-2">
+                        <p className="text-green-200">
+                          <strong>Why AMD GPU?</strong> Full control, open-source drivers, no vendor lock-in.
+                        </p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                          <div className="p-2 bg-green-900/30 rounded border border-green-500/20">
+                            <p className="font-semibold text-green-300">✓ Supported AMD GPUs:</p>
+                            <ul className="text-xs mt-1 space-y-0.5 text-green-200">
+                              <li>• Radeon Pro W6800</li>
+                              <li>• MI250, MI300X</li>
+                              <li>• RX 7900 XTX, RX 7900 XT</li>
+                              <li>• All ROCm-compatible GPUs</li>
+                            </ul>
+                          </div>
+                          <div className="p-2 bg-blue-900/30 rounded border border-blue-500/20">
+                            <p className="font-semibold text-blue-300">✓ Requirements:</p>
+                            <ul className="text-xs mt-1 space-y-0.5 text-blue-200">
+                              <li>• ROCm 6.2+ (open-source)</li>
+                              <li>• PyTorch 2.5+ with ROCm</li>
+                              <li>• 24-80GB VRAM (model dependent)</li>
+                              <li>• Ubuntu 22.04+ recommended</li>
+                            </ul>
+                          </div>
+                        </div>
+                        <p className="text-green-300 mt-2 italic text-xs">
+                          No NVIDIA closed-source ecosystem. You control drivers, software, and updates.
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
