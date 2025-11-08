@@ -573,6 +573,37 @@ async def get_job_status(job_id: str):
         logger.error(f"Status check failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.get("/queue/stats")
+async def get_queue_statistics():
+    """Get queue statistics"""
+    try:
+        queue = get_video_gen_queue()
+        stats = queue.get_statistics()
+        active_jobs = queue.get_active_jobs()
+        
+        return {
+            "statistics": stats,
+            "active_jobs": [job.to_dict() for job in active_jobs]
+        }
+    except Exception as e:
+        logger.error(f"Failed to get queue stats: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/queue/cleanup")
+async def cleanup_old_jobs(days: int = 7):
+    """Clean up old completed/failed jobs"""
+    try:
+        queue = get_video_gen_queue()
+        deleted_count = queue.cleanup_old_jobs(days)
+        
+        return {
+            "message": f"Cleaned up {deleted_count} old jobs",
+            "deleted_count": deleted_count
+        }
+    except Exception as e:
+        logger.error(f"Failed to cleanup jobs: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.get("/health")
 async def health_check():
     """Check video generation service health"""
