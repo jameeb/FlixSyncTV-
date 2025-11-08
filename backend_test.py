@@ -550,6 +550,75 @@ def test_videogen_status(job_id):
         print_result("Video Gen Status", False, f"Exception: {str(e)}")
         return False
 
+def test_videogen_queue_stats():
+    """Test GET /api/videogen/queue/stats - Phase 3 New Endpoint"""
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/videogen/queue/stats",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            if "statistics" not in data or "active_jobs" not in data:
+                print_result("Queue Stats", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            stats = data.get("statistics", {})
+            required_stats = ["total_jobs", "queued", "processing", "completed", "failed", "queue_size"]
+            has_all_stats = all(field in stats for field in required_stats)
+            
+            if not has_all_stats:
+                print_result("Queue Stats", False, f"Missing statistics fields. Got: {list(stats.keys())}")
+                return False
+            
+            active_jobs = data.get("active_jobs", [])
+            
+            print_result("Queue Stats", True, 
+                f"Total: {stats.get('total_jobs')}, Queued: {stats.get('queued')}, "
+                f"Processing: {stats.get('processing')}, Active: {len(active_jobs)}")
+            return True
+        else:
+            print_result("Queue Stats", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Queue Stats", False, f"Exception: {str(e)}")
+        return False
+
+def test_videogen_queue_cleanup():
+    """Test POST /api/videogen/queue/cleanup - Phase 3 New Endpoint"""
+    
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/queue/cleanup",
+            json={"days": 7},
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            if "message" not in data or "deleted_count" not in data:
+                print_result("Queue Cleanup", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            deleted_count = data.get("deleted_count")
+            
+            print_result("Queue Cleanup", True, f"Deleted {deleted_count} old jobs")
+            return True
+        else:
+            print_result("Queue Cleanup", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Queue Cleanup", False, f"Exception: {str(e)}")
+        return False
+
 def test_videogen_error_handling():
     """Test error handling for video generation endpoints"""
     print_section("VIDEO GENERATION - ERROR HANDLING")
