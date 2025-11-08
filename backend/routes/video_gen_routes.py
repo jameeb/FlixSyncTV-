@@ -8,6 +8,11 @@ from datetime import datetime
 from services.video_gen_queue import get_video_gen_queue, JobStatus
 from services.video_gen_base import VideoGenBaseService
 from services.ltx_studio_service import LTXStudioService
+from services.wan_service import WANService
+from services.skyreels_service import SkyReelsService
+from services.framepack_service import FramePackService
+from services.lucy_edit_service import LucyEditService
+from services.unianimate_service import UniAnimateService
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +20,21 @@ router = APIRouter(prefix="/api/videogen", tags=["Video Generation Suite"])
 
 # Initialize services
 ltx_service = LTXStudioService()
+wan_service = WANService()
+skyreels_service = SkyReelsService()
+framepack_service = FramePackService()
+lucy_edit_service = LucyEditService()
+unianimate_service = UniAnimateService()
+
+# Map model names to services
+model_services = {
+    "LTX Studio": ltx_service,
+    "WAN 2.2": wan_service,
+    "SkyReels": skyreels_service,
+    "FramePack": framepack_service,
+    "Lucy Edit": lucy_edit_service,
+    "UniAnimate-DiT": unianimate_service
+}
 
 # ============ Request Models ============
 
