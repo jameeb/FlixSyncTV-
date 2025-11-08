@@ -410,7 +410,7 @@ def test_videogen_models():
         return False
 
 def test_videogen_health():
-    """Test GET /api/videogen/health"""
+    """Test GET /api/videogen/health - Phase 3 Enhanced"""
     
     try:
         response = requests.get(
@@ -421,14 +421,32 @@ def test_videogen_health():
         if response.status_code == 200:
             data = response.json()
             
-            # Check required fields
-            required_fields = ["status", "gpu_available", "rocm_installed", "models_installed", "message"]
+            # Check required fields (Phase 3 enhancements)
+            required_fields = ["status", "gpu_available", "rocm_installed", "models_installed", 
+                             "ltx_studio_ready", "queue_statistics", "memory_info", "message"]
             has_all_fields = all(field in data for field in required_fields)
             
             if has_all_fields:
+                # Verify queue_statistics structure
+                queue_stats = data.get('queue_statistics', {})
+                queue_fields = ["total_jobs", "queued", "processing", "completed", "failed"]
+                has_queue_fields = all(field in queue_stats for field in queue_fields)
+                
+                # Verify memory_info structure
+                memory_info = data.get('memory_info', {})
+                has_memory_info = "available" in memory_info
+                
+                if not has_queue_fields:
+                    print_result("Video Gen Health", False, f"Missing queue_statistics fields. Got: {list(queue_stats.keys())}")
+                    return False
+                
+                if not has_memory_info:
+                    print_result("Video Gen Health", False, f"Missing memory_info fields. Got: {list(memory_info.keys())}")
+                    return False
+                
                 print_result("Video Gen Health", True, 
                     f"Status: {data.get('status')}, GPU: {data.get('gpu_available')}, "
-                    f"ROCm: {data.get('rocm_installed')}, Models: {data.get('models_installed')}")
+                    f"LTX Ready: {data.get('ltx_studio_ready')}, Queue Jobs: {queue_stats.get('total_jobs')}")
                 return True
             else:
                 print_result("Video Gen Health", False, f"Missing fields. Got: {list(data.keys())}")
