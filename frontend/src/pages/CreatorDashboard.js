@@ -177,6 +177,16 @@ const CreatorDashboard = () => {
             <span className="text-xs text-gray-500">Video & Animation</span>
           </Button>
           <Button 
+            onClick={() => navigate('/creator/picture-me')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-purple-500/50 hover:border-purple-500 hover:bg-purple-500/10"
+            data-testid="quick-picture-me"
+          >
+            <Wand2 className="w-6 h-6 text-purple-400" />
+            <span className="text-sm font-semibold">PictureMe</span>
+            <span className="text-xs text-gray-500">Image & Graphics</span>
+          </Button>
+          <Button 
             onClick={() => navigate('/creator/live')}
             variant="outline"
             className="h-24 flex flex-col gap-2"
