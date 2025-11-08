@@ -719,23 +719,29 @@ def test_videogen_error_handling():
     return all(results)
 
 def test_videogen_endpoints():
-    """Test all video generation endpoints"""
-    print_section("VIDEO GENERATION TESTS")
+    """Test all video generation endpoints - Phase 3 Enhanced"""
+    print_section("VIDEO GENERATION TESTS - PHASE 3")
     
     results = []
     
-    # Test models endpoint
+    # Test models endpoint (Phase 3: enhanced with GPU detection and memory info)
     results.append(test_videogen_models())
     
-    # Test health endpoint
+    # Test health endpoint (Phase 3: enhanced with queue stats and memory info)
     results.append(test_videogen_health())
     
-    # Test LTX Studio generation
+    # Test queue stats endpoint (Phase 3: new endpoint)
+    print_section("QUEUE MANAGEMENT TESTS")
+    results.append(test_videogen_queue_stats())
+    
+    # Test LTX Studio generation (Phase 3: creates job in queue with estimated time)
+    print_section("VIDEO GENERATION - JOB CREATION")
     ltx_request = {
-        "prompt": "A cinematic shot of a futuristic city at sunset with flying cars",
+        "prompt": "A cinematic shot of a futuristic city at sunset with flying cars and neon lights",
         "resolution": "720p",
         "num_frames": 121,
-        "fps": 24
+        "fps": 24,
+        "num_inference_steps": 50
     }
     job_id = test_videogen_generation("ltx-studio", ltx_request, "LTX Studio")
     results.append(bool(job_id))
@@ -759,12 +765,22 @@ def test_videogen_endpoints():
     }
     results.append(bool(test_videogen_generation("lynx", lynx_request, "Lynx")))
     
-    # Test status endpoint (if we have a job_id)
+    # Test status endpoint (Phase 3: returns actual job status from queue)
+    print_section("JOB STATUS TRACKING")
     if job_id:
         results.append(test_videogen_status(job_id))
     
+    # Verify job was added to queue
+    print_section("QUEUE VERIFICATION")
+    results.append(test_videogen_queue_stats())
+    
     # Test error handling
+    print_section("ERROR HANDLING")
     results.append(test_videogen_error_handling())
+    
+    # Test queue cleanup (Phase 3: new endpoint)
+    print_section("QUEUE CLEANUP")
+    results.append(test_videogen_queue_cleanup())
     
     return all(results)
 
