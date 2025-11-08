@@ -433,17 +433,49 @@ async def generate_wan(request: WANRequest, background_tasks: BackgroundTasks):
 @router.post("/unianimate")
 async def generate_unianimate(request: UniAnimateRequest, background_tasks: BackgroundTasks):
     """Generate human animation using UniAnimate-DiT"""
-    job_id = str(uuid.uuid4())
-    
     try:
-        logger.info(f"UniAnimate-DiT generation requested: {job_id}")
+        queue = get_video_gen_queue()
+        
+        # Prepare parameters
+        params = {
+            "prompt": request.prompt,
+            "reference_image_url": request.reference_image_url,
+            "pose_sequence_url": request.pose_sequence_url,
+            "num_frames": request.num_frames,
+            "resolution": request.resolution,
+            "fps": request.fps,
+            "guidance_scale": request.guidance_scale,
+            "num_inference_steps": request.num_inference_steps,
+            "seed": request.seed
+        }
+        
+        # Create job
+        job_id = await queue.create_job("UniAnimate-DiT", params)
+        
+        # Estimate generation time
+        estimated_time = unianimate_service.estimate_generation_time(
+            request.resolution,
+            request.num_frames,
+            request.num_inference_steps
+        )
+        
+        logger.info(f"UniAnimate-DiT generation queued: {job_id}")
+        
+        # Check if model is installed
+        service_info = unianimate_service.get_service_info()
+        if not service_info['model_installed']:
+            message = "Video generation queued. UniAnimate-DiT model not yet installed. Install ROCm and download from HuggingFace: ali-vilab/UniAnimate-DiT"
+        elif not service_info['gpu_available']:
+            message = f"Video generation queued. Warning: {service_info['gpu_message']}"
+        else:
+            message = "Video generation queued and will begin processing shortly."
         
         return VideoGenerationResponse(
             job_id=job_id,
             status="queued",
-            message="Video generation queued. UniAnimate-DiT model not yet installed. Install ROCm and download from HuggingFace: ali-vilab/UniAnimate-DiT",
+            message=message,
             created_at=datetime.utcnow(),
-            estimated_time_seconds=180
+            estimated_time_seconds=int(estimated_time)
         )
     except Exception as e:
         logger.error(f"UniAnimate generation failed: {str(e)}")
