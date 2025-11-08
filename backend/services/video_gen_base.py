@@ -82,18 +82,33 @@ class VideoGenBaseService(ABC):
     
     def check_gpu_available(self) -> Tuple[bool, str]:
         """
-        Check if GPU is available and return status message
+        Check if AMD GPU with ROCm is available and return status message
         
         Returns:
             Tuple of (is_available, message)
         """
         if not torch.cuda.is_available():
-            return False, "No GPU detected. ROCm may not be installed or no AMD GPU present."
+            return False, (
+                "No AMD GPU detected. Install ROCm for open-source GPU acceleration. "
+                "Supported: Radeon Pro W6800, MI250, RX 7900 XTX, and more."
+            )
         
         try:
             device_name = torch.cuda.get_device_name(0)
             total_memory = torch.cuda.get_device_properties(0).total_memory / (1024**3)
-            return True, f"GPU available: {device_name} with {total_memory:.2f}GB VRAM"
+            
+            # Check if ROCm is being used
+            rocm_status = ""
+            try:
+                import subprocess
+                rocm_check = subprocess.run(['rocm-smi', '--showproductname'], 
+                                          capture_output=True, text=True, timeout=2)
+                if rocm_check.returncode == 0:
+                    rocm_status = " (ROCm ✓ Open-Source Stack)"
+            except:
+                pass
+            
+            return True, f"AMD GPU available: {device_name} with {total_memory:.2f}GB VRAM{rocm_status}"
         except Exception as e:
             return False, f"Error checking GPU: {str(e)}"
     
