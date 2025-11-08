@@ -551,3 +551,115 @@ agent_communication:
       
       **Summary:**
       All Phase 3 model integration services are working correctly. The infrastructure is solid and ready for when models ARE installed. GPU detection, queue management, worker processing, and all enhanced endpoints are functioning as expected. Models are not installed (as expected), but the architecture handles this gracefully with informative error messages.
+  
+  - agent: "testing"
+    message: |
+      ❌ PHASE 4 TESTING - CRITICAL INTEGRATION ISSUES FOUND
+      
+      **Test Summary:**
+      ✅ Authentication: Working (creator@test.com / password123)
+      ✅ Enhanced Models Endpoint: Working (implemented_count field present, 6 models with status detection)
+      ✅ Health Endpoint: Working (all required fields present)
+      ❌ New Model Job Creation: CRITICAL ISSUES (4 out of 5 models not properly integrated)
+      
+      **CRITICAL ISSUE - Incomplete Queue Integration:**
+      
+      The 5 new model services were implemented correctly with proper service classes and estimate_generation_time() methods:
+      - ✅ WAN 2.2 Service (/app/backend/services/wan_service.py) - PROPERLY INTEGRATED
+      - ✅ SkyReels Service (/app/backend/services/skyreels_service.py) - Service OK, Endpoint NOT integrated
+      - ✅ FramePack Service (/app/backend/services/framepack_service.py) - Service OK, Endpoint NOT integrated
+      - ✅ Lucy Edit Service (/app/backend/services/lucy_edit_service.py) - Service OK, Endpoint NOT integrated
+      - ✅ UniAnimate Service (/app/backend/services/unianimate_service.py) - Service OK, Endpoint NOT integrated
+      
+      **Problem Details:**
+      
+      Only WAN 2.2 endpoint (POST /api/videogen/wan) is properly integrated with the queue system following the LTX Studio pattern:
+      - Calls queue.create_job(model_name, params) to add job to queue
+      - Calls service.estimate_generation_time() for dynamic time calculation
+      - Returns job_id from queue that can be tracked via /api/videogen/status/{job_id}
+      - Worker can pick up and process these jobs
+      
+      The other 4 endpoints (SkyReels, FramePack, Lucy Edit, UniAnimate) are still using mock implementation:
+      - Lines 471-488 (SkyReels): Returns mock response with static estimated_time_seconds=150
+      - Lines 547-564 (FramePack): Returns mock response with static estimated_time_seconds=180
+      - Lines 585-602 (Lucy Edit): Returns mock response with static estimated_time_seconds=180
+      - Lines 433-450 (UniAnimate): Returns mock response with static estimated_time_seconds=180
+      
+      **Impact:**
+      1. Jobs are NOT added to the queue (only UUID generated, not saved)
+      2. estimated_time_seconds is static, not calculated dynamically
+      3. Worker will NOT pick up these jobs
+      4. Calling /api/videogen/status/{job_id} returns 404 (job doesn't exist in queue)
+      5. Jobs cannot be tracked or monitored
+      
+      **Required Fix:**
+      
+      Each of the 4 endpoints needs to be updated to follow the LTX Studio/WAN 2.2 pattern:
+      
+      ```python
+      @router.post("/skyreels")
+      async def generate_skyreels(request: SkyReelsRequest, background_tasks: BackgroundTasks):
+          try:
+              queue = get_video_gen_queue()
+              
+              # Prepare parameters
+              params = {
+                  "prompt": request.prompt,
+                  "reference_image_url": request.reference_image_url,
+                  "num_frames": request.num_frames,
+                  "resolution": request.resolution,
+                  "fps": request.fps,
+                  "facial_expression": request.facial_expression,
+                  "head_motion": request.head_motion,
+                  "guidance_scale": request.guidance_scale,
+                  "num_inference_steps": request.num_inference_steps,
+                  "seed": request.seed
+              }
+              
+              # Create job in queue
+              job_id = await queue.create_job("SkyReels", params)
+              
+              # Calculate estimated time dynamically
+              estimated_time = skyreels_service.estimate_generation_time(
+                  request.resolution,
+                  request.num_frames,
+                  request.num_inference_steps
+              )
+              
+              # Check service status
+              service_info = skyreels_service.get_service_info()
+              if not service_info['model_installed']:
+                  message = "Video generation queued. SkyReels model not yet installed..."
+              elif not service_info['gpu_available']:
+                  message = f"Video generation queued. Warning: {service_info['gpu_message']}"
+              else:
+                  message = "Video generation queued and will begin processing shortly."
+              
+              return VideoGenerationResponse(
+                  job_id=job_id,
+                  status="queued",
+                  message=message,
+                  created_at=datetime.utcnow(),
+                  estimated_time_seconds=int(estimated_time)
+              )
+          except Exception as e:
+              logger.error(f"SkyReels generation failed: {str(e)}")
+              raise HTTPException(status_code=500, detail=str(e))
+      ```
+      
+      Same pattern needs to be applied to:
+      - POST /api/videogen/framepack
+      - POST /api/videogen/lucy-edit
+      - POST /api/videogen/unianimate
+      
+      **Test Results:**
+      - Enhanced Models Endpoint: ✅ PASS (implemented_count field present, 6 models detected)
+      - WAN 2.2 Job Creation: ✅ PASS (properly integrated, dynamic time: 143s)
+      - SkyReels Job Creation: ❌ FAIL (not integrated with queue, static time: 150s)
+      - FramePack Job Creation: ❌ FAIL (not integrated with queue, static time: 180s)
+      - Lucy Edit Job Creation: ❌ FAIL (not integrated with queue, static time: 180s)
+      - UniAnimate Job Creation: ❌ FAIL (not integrated with queue, static time: 180s)
+      - Health Endpoint: ✅ PASS (all fields present)
+      
+      **Recommendation:**
+      Main agent should update the 4 endpoints (SkyReels, FramePack, Lucy Edit, UniAnimate) to properly integrate with the queue system following the WAN 2.2 pattern. The service implementations are correct and ready to use.
