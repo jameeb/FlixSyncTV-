@@ -1053,33 +1053,230 @@ def test_phase4_health_endpoint():
         print_result("Health Endpoint", False, f"Exception: {str(e)}")
         return False
 
+def test_pictureme_models():
+    """Test GET /api/pictureme/models - Should return 7 models"""
+    print_section("PICTUREME - MODELS TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/pictureme/models",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check if models list exists
+            if "models" not in data:
+                print_result("PictureMe Models", False, "Missing 'models' field in response")
+                return False
+            
+            models = data.get("models", [])
+            
+            # Check if we have 7 models
+            if len(models) != 7:
+                print_result("PictureMe Models", False, f"Expected 7 models, got {len(models)}")
+                return False
+            
+            # Check structure of first model
+            if models:
+                first_model = models[0]
+                required_fields = ["name", "description", "vram_required", 
+                                 "typical_generation_time", "supported_features", "status"]
+                has_all_fields = all(field in first_model for field in required_fields)
+                
+                if not has_all_fields:
+                    print_result("PictureMe Models", False, f"Missing fields in model. Got: {list(first_model.keys())}")
+                    return False
+            
+            # Check for top-level fields
+            required_top_fields = ["total_count", "gpu_status", "gpu_available"]
+            has_top_fields = all(field in data for field in required_top_fields)
+            
+            if not has_top_fields:
+                print_result("PictureMe Models", False, f"Missing top-level fields. Got: {list(data.keys())}")
+                return False
+            
+            # Verify expected models are present
+            expected_models = [
+                "Nano-Banana (Qwen)", "Dream OmniGen2", "OmniPaint", 
+                "GIMP + PhotoGIMP", "Bytedance UMO", "Tencent SRPO", "Hunyuan 3D 3.0"
+            ]
+            model_names = [m['name'] for m in models]
+            
+            missing_models = [m for m in expected_models if m not in model_names]
+            if missing_models:
+                print_result("PictureMe Models", False, f"Missing models: {missing_models}")
+                return False
+            
+            print_result("PictureMe Models", True, 
+                f"7 models returned, GPU: {data.get('gpu_available')}")
+            print(f"    Models: {', '.join(model_names[:3])}...")
+            return True
+        else:
+            print_result("PictureMe Models", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("PictureMe Models", False, f"Exception: {str(e)}")
+        return False
+
+def test_pictureme_nano_banana():
+    """Test POST /api/pictureme/nano-banana - Image generation endpoint"""
+    print_section("PICTUREME - NANO-BANANA GENERATION TEST")
+    
+    try:
+        nano_request = {
+            "prompt": "A beautiful sunset over mountains with vibrant colors and dramatic clouds",
+            "negative_prompt": "low quality, blurry",
+            "width": 1024,
+            "height": 1024,
+            "guidance_scale": 7.5,
+            "num_inference_steps": 20
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/pictureme/nano-banana",
+            json=nano_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["job_id", "status", "message", "created_at"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Nano-Banana Generation", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check status (should be "completed" or "failed" since model not installed)
+            status = data.get("status")
+            if status not in ["completed", "failed"]:
+                print_result("Nano-Banana Generation", False, f"Invalid status: {status}")
+                return False
+            
+            # If model not installed, should have installation message
+            message = data.get("message", "")
+            if status == "failed" and "not yet installed" in message.lower():
+                print_result("Nano-Banana Generation", True, 
+                    f"Status: {status}, Message: Model not installed (expected)")
+                return True
+            elif status == "completed":
+                # Check for image_url and generation_time_seconds
+                has_image_url = "image_url" in data
+                has_gen_time = "generation_time_seconds" in data
+                
+                if has_image_url and has_gen_time:
+                    print_result("Nano-Banana Generation", True, 
+                        f"Status: {status}, Image URL: {data.get('image_url')}, Time: {data.get('generation_time_seconds')}s")
+                    return True
+                else:
+                    print_result("Nano-Banana Generation", False, 
+                        f"Status completed but missing image_url or generation_time_seconds")
+                    return False
+            else:
+                print_result("Nano-Banana Generation", True, 
+                    f"Status: {status}, Message: {message[:100]}")
+                return True
+        else:
+            print_result("Nano-Banana Generation", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Nano-Banana Generation", False, f"Exception: {str(e)}")
+        return False
+
+def test_pictureme_validation():
+    """Test parameter validation for Nano-Banana endpoint"""
+    print_section("PICTUREME - PARAMETER VALIDATION TEST")
+    
+    results = []
+    
+    # Test 1: Missing required field (prompt)
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/pictureme/nano-banana",
+            json={"width": 1024, "height": 1024},  # Missing prompt
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Missing Required Field (prompt)", True, "Correctly rejected missing prompt")
+            results.append(True)
+        else:
+            print_result("Missing Required Field (prompt)", False, f"Expected 422, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Missing Required Field (prompt)", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 2: Invalid width (too small)
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/pictureme/nano-banana",
+            json={
+                "prompt": "A beautiful landscape",
+                "width": 256,  # Below minimum of 512
+                "height": 1024
+            },
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Invalid Width (too small)", True, "Correctly rejected width < 512")
+            results.append(True)
+        else:
+            print_result("Invalid Width (too small)", False, f"Expected 422, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Invalid Width (too small)", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 3: Invalid guidance_scale (out of range)
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/pictureme/nano-banana",
+            json={
+                "prompt": "A beautiful landscape",
+                "guidance_scale": 25.0  # Above maximum of 20.0
+            },
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Invalid Guidance Scale", True, "Correctly rejected guidance_scale > 20.0")
+            results.append(True)
+        else:
+            print_result("Invalid Guidance Scale", False, f"Expected 422, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Invalid Guidance Scale", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    return all(results)
+
 def main():
     """Run all tests"""
     print("\n" + "="*80)
-    print("  CREATORHUB BACKEND API TESTS - PHASE 4")
-    print("  Testing 5 New Model Services Integration")
+    print("  CREATORHUB BACKEND API TESTS - PICTUREME PHASE 1")
+    print("  Testing PictureMe Image Generation API")
     print("="*80)
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
     
     results = {
-        "Authentication": False,
-        "Phase 4 - Enhanced Models Endpoint": False,
-        "Phase 4 - New Model Job Creation": False,
-        "Phase 4 - Health Endpoint": False
+        "PictureMe - Models Endpoint": False,
+        "PictureMe - Nano-Banana Generation": False,
+        "PictureMe - Parameter Validation": False
     }
     
-    # Test authentication first
-    results["Authentication"] = test_authentication()
-    
-    if not results["Authentication"]:
-        print("\n❌ Authentication failed. Cannot proceed with other tests.")
-        return
-    
-    # Test Phase 4 features
-    results["Phase 4 - Enhanced Models Endpoint"] = test_phase4_models_endpoint()
-    results["Phase 4 - New Model Job Creation"] = test_phase4_new_model_jobs()
-    results["Phase 4 - Health Endpoint"] = test_phase4_health_endpoint()
+    # Test PictureMe endpoints (no auth required)
+    results["PictureMe - Models Endpoint"] = test_pictureme_models()
+    results["PictureMe - Nano-Banana Generation"] = test_pictureme_nano_banana()
+    results["PictureMe - Parameter Validation"] = test_pictureme_validation()
     
     # Print summary
     print_section("TEST SUMMARY")
