@@ -233,7 +233,7 @@ async def get_available_models():
             vram_required="24GB (FP16) / 48GB (FP32)",
             typical_generation_time="2-4 minutes for 5 seconds @ 720p",
             supported_features=["pose-to-video", "human animation", "long video support"],
-            status="not_installed"
+            status="available" if services_info["UniAnimate-DiT"]['model_installed'] else "not_installed"
         ),
         ModelInfo(
             name="HoloCine",
