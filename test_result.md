@@ -207,15 +207,18 @@ backend:
   
   - task: "Video Generation Worker"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/services/video_gen_worker.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Created VideoGenWorker for processing jobs from queue. Features: async job processing, model service management, progress tracking, error handling (ModelNotInstalled, GPUNotAvailable), automatic startup/shutdown with FastAPI app. Worker successfully starts on app startup."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED - Worker functioning correctly. Starts automatically on app startup (verified in logs: 'Video generation worker started'). Processes jobs from queue (picked up LTX Studio job immediately). Status updates working (job transitioned from queued to processing). Error handling working correctly (caught GPUNotAvailableException and updated job status to failed with informative message: 'GPU not available: No GPU detected. ROCm may not be installed or no AMD GPU present.'). Model service initialization working (initialized 1 model service for LTX Studio). Worker loop running continuously. Integration with queue system verified."
 
 frontend:
   - task: "Content Upload Page UI"
