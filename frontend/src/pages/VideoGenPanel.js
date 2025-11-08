@@ -730,6 +730,45 @@ const VideoGenPanel = () => {
         </p>
       </div>
 
+      {/* About CreatorOne */}
+      <Card className="mb-6 border-blue-500/30 bg-gradient-to-br from-blue-950/20 to-purple-950/20">
+        <CardContent className="pt-6">
+          <div className="flex items-start gap-4">
+            <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30">
+              <Video className="h-6 w-6 text-blue-400" />
+            </div>
+            <div>
+              <h3 className="text-xl font-semibold mb-2 text-blue-100">What is CreatorOne?</h3>
+              <p className="text-gray-300 leading-relaxed mb-3">
+                CreatorOne is your all-in-one cinematic video generation studio, combining 11 powerful open-source AI models 
+                for professional video creation. From text-to-video generation to audio-driven animation, human expression control, 
+                and intelligent video editing - all processing happens locally on your AMD GPU.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <span className="px-3 py-1 rounded-full text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                  ✨ Text-to-Video
+                </span>
+                <span className="px-3 py-1 rounded-full text-xs bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                  🎭 33 Facial Expressions
+                </span>
+                <span className="px-3 py-1 rounded-full text-xs bg-green-500/20 text-green-300 border border-green-500/30">
+                  🎵 Audio-Driven
+                </span>
+                <span className="px-3 py-1 rounded-full text-xs bg-orange-500/20 text-orange-300 border border-orange-500/30">
+                  ✂️ Video Editing
+                </span>
+                <span className="px-3 py-1 rounded-full text-xs bg-pink-500/20 text-pink-300 border border-pink-500/30">
+                  🕺 Pose Animation
+                </span>
+                <span className="px-3 py-1 rounded-full text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                  🔒 100% Local
+                </span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Model Selection */}
       <Card className="mb-6">
         <CardHeader>
@@ -738,7 +777,7 @@ const VideoGenPanel = () => {
             Select Video Generation Model
           </CardTitle>
           <CardDescription>
-            Choose from 11 open-source models. All require ROCm and local model installation.
+            Choose from 11 open-source models. Currently 6 fully implemented and ready to use.
           </CardDescription>
         </CardHeader>
         <CardContent>
