@@ -145,7 +145,7 @@ backend:
     file: "/app/backend/routes/video_gen_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
@@ -153,6 +153,57 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ VERIFIED - All video generation endpoints working correctly. Tested: GET /api/videogen/models (returns 11 models with correct structure: name, description, parameters, vram_required, typical_generation_time, supported_features, status), GET /api/videogen/health (returns status, gpu_available, rocm_installed, models_installed, message), POST /api/videogen/ltx-studio (returns VideoGenerationResponse with job_id, status, message, created_at), POST /api/videogen/wan (working), POST /api/videogen/lynx (working), GET /api/videogen/status/{job_id} (returns VideoStatusResponse with job_id, status, progress, created_at, metadata). Error handling verified: correctly rejects missing required fields (422 status), negative values (422 status), out-of-range values (422 status), missing reference_image_url for Lynx (422 status). All endpoints return mock responses with installation instructions as expected. Models not installed yet - this is expected behavior."
+      - working: "NA"
+        agent: "main"
+        comment: "Phase 3: Enhanced with actual model integration services. Integrated with job queue system, GPU detection, and LTX Studio service. Needs retesting to verify new architecture."
+  
+  - task: "Model Integration Services - Base Architecture"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/services/video_gen_base.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Created VideoGenBaseService abstract base class with GPU detection (ROCm/CUDA), model loading interface, memory management, parameter validation, and video output handling. Includes VideoOutputHandler for saving frames to video using OpenCV."
+  
+  - task: "Job Queue Management System"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/services/video_gen_queue.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Created VideoGenQueue for job management with file-based persistence. Features: async job creation, status tracking (queued/processing/completed/failed), progress updates, job statistics, cleanup of old jobs. Global queue instance via get_video_gen_queue()."
+  
+  - task: "LTX Studio Service Implementation"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/services/ltx_studio_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented LTXStudioService with diffusers pipeline integration. Features: model loading from HuggingFace, text-to-video generation, image-to-video generation, memory optimizations (attention slicing, VAE tiling), generation time estimation. Ready for actual model when installed."
+  
+  - task: "Video Generation Worker"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/services/video_gen_worker.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Created VideoGenWorker for processing jobs from queue. Features: async job processing, model service management, progress tracking, error handling (ModelNotInstalled, GPUNotAvailable), automatic startup/shutdown with FastAPI app. Worker successfully starts on app startup."
 
 frontend:
   - task: "Content Upload Page UI"
