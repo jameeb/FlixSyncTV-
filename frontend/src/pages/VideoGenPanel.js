@@ -713,12 +713,20 @@ const VideoGenPanel = () => {
   return (
     <div className="container mx-auto py-8 px-4">
       <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-2 flex items-center gap-2">
-          <Video className="h-8 w-8" />
-          Video Generation Suite
+        <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
+          <Sparkles className="h-10 w-10 text-blue-500" />
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                CreatorOne
+              </span>
+              <span className="text-2xl text-gray-400">|</span>
+              <span className="text-2xl text-gray-300">Cinematic Video Generation</span>
+            </div>
+          </div>
         </h1>
-        <p className="text-gray-600">
-          Generate videos using open-source AI models with AMD GPU/ROCm support
+        <p className="text-gray-600 ml-14">
+          Professional-grade AI video generation suite with 11 open-source models. Powered by AMD GPU/ROCm for local processing.
         </p>
       </div>
 
