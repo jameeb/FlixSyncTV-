@@ -739,6 +739,24 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+@app.on_event("startup")
+async def startup_event():
+    """Start video generation worker on app startup"""
+    try:
+        from services.video_gen_worker import start_worker
+        await start_worker()
+        logger.info("Video generation worker started")
+    except Exception as e:
+        logger.error(f"Failed to start video generation worker: {e}")
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
+    """Shutdown database and video generation worker"""
+    try:
+        from services.video_gen_worker import stop_worker
+        await stop_worker()
+        logger.info("Video generation worker stopped")
+    except Exception as e:
+        logger.error(f"Error stopping video generation worker: {e}")
+    
     client.close()
