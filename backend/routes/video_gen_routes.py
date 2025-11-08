@@ -650,17 +650,48 @@ async def generate_lynx(request: LynxRequest, background_tasks: BackgroundTasks)
 @router.post("/lucy-edit")
 async def generate_lucy_edit(request: LucyEditRequest, background_tasks: BackgroundTasks):
     """Edit video using Lucy Edit"""
-    job_id = str(uuid.uuid4())
-    
     try:
-        logger.info(f"Lucy Edit generation requested: {job_id}")
+        queue = get_video_gen_queue()
+        
+        # Prepare parameters
+        params = {
+            "source_video_url": request.source_video_url,
+            "edit_prompt": request.edit_prompt,
+            "edit_type": request.edit_type,
+            "strength": request.strength,
+            "guidance_scale": request.guidance_scale,
+            "num_inference_steps": request.num_inference_steps,
+            "seed": request.seed
+        }
+        
+        # Create job
+        job_id = await queue.create_job("Lucy Edit", params)
+        
+        # Estimate generation time (Lucy Edit needs num_frames, estimate based on 5 seconds @ 24fps)
+        estimated_num_frames = 120  # Assume ~5 seconds for estimation
+        estimated_time = lucy_edit_service.estimate_generation_time(
+            estimated_num_frames,
+            request.num_inference_steps,
+            request.strength
+        )
+        
+        logger.info(f"Lucy Edit generation queued: {job_id}")
+        
+        # Check if model is installed
+        service_info = lucy_edit_service.get_service_info()
+        if not service_info['model_installed']:
+            message = "Video editing queued. Lucy Edit model not yet installed. Install ROCm and download from HuggingFace: DecartAI/Lucy-Edit"
+        elif not service_info['gpu_available']:
+            message = f"Video editing queued. Warning: {service_info['gpu_message']}"
+        else:
+            message = "Video editing queued and will begin processing shortly."
         
         return VideoGenerationResponse(
             job_id=job_id,
             status="queued",
-            message="Video editing queued. Lucy Edit model not yet installed. Install ROCm and download from HuggingFace: DecartAI/Lucy-Edit",
+            message=message,
             created_at=datetime.utcnow(),
-            estimated_time_seconds=180
+            estimated_time_seconds=int(estimated_time)
         )
     except Exception as e:
         logger.error(f"Lucy Edit generation failed: {str(e)}")
