@@ -411,8 +411,6 @@ metadata:
 
 test_plan:
   current_focus:
-    - "PictureMe API - Image Generation Backend"
-    - "PictureMe Image Generation Services"
     - "PictureMe Panel UI - Phase 1"
   stuck_tasks:
     - "Phase 4 - SkyReels Service Implementation"
