@@ -12,6 +12,7 @@ import SeasonEditor from '@/pages/SeasonEditor';
 import SeasonMaker from '@/pages/SeasonMaker';
 import AIToolsPanel from '@/pages/AIToolsPanel';
 import VideoGenPanel from '@/pages/VideoGenPanel';
+import PictureMePanel from '@/pages/PictureMePanel';
 import LiveStreaming from '@/pages/LiveStreaming';
 import ExportCenter from '@/pages/ExportCenter';
 import ContentUpload from '@/pages/ContentUpload';
