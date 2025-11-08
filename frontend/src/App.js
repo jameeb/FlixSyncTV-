@@ -147,6 +147,7 @@ function CreatorRoutes() {
       <Route path="/project/:projectId/season/:seasonId" element={<SeasonEditor />} />
       <Route path="/ai-tools" element={<AIToolsPanel />} />
       <Route path="/video-gen" element={<VideoGenPanel />} />
+      <Route path="/picture-me" element={<PictureMePanel />} />
       <Route path="/upload" element={<ContentUpload />} />
       <Route path="/live" element={<LiveStreaming />} />
       <Route path="/export" element={<ExportCenter />} />
