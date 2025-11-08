@@ -305,19 +305,23 @@ async def get_available_models():
             vram_required="16GB (FP16) / 24GB (FP32)",
             typical_generation_time="2-4 minutes for 5 seconds @ 720p",
             supported_features=["video editing", "instruction-guided", "change/add/replace/transform"],
-            status="not_installed"
+            status="available" if services_info["Lucy Edit"]['model_installed'] else "not_installed"
         ),
     ]
     
-    # Get GPU status
-    gpu_msg = ltx_info['gpu_message']
+    # Get GPU status (use any service, they all check the same GPU)
+    gpu_msg = services_info["LTX Studio"]['gpu_message']
+    
+    # Count implemented models
+    implemented_count = len([m for m in models if services_info.get(m.name, {}).get('model_installed', False)])
     
     return {
         "models": models,
         "total_count": len(models),
+        "implemented_count": implemented_count,
         "gpu_status": gpu_msg,
-        "gpu_available": ltx_info['gpu_available'],
-        "memory_info": ltx_info['memory_info']
+        "gpu_available": services_info["LTX Studio"]['gpu_available'],
+        "memory_info": services_info["LTX Studio"]['memory_info']
     }
 
 @router.post("/ltx-studio")
