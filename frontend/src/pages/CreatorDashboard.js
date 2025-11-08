@@ -165,6 +165,7 @@ const CreatorDashboard = () => {
           >
             <Sparkles className="w-6 h-6 text-blue-400" />
             <span className="text-sm font-semibold">CreatorOne</span>
+            <span className="text-xs text-gray-500">Video & Animation</span>
           </Button>
           <Button 
             onClick={() => navigate('/creator/live')}
