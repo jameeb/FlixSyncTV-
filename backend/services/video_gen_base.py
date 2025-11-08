@@ -48,16 +48,33 @@ class VideoGenBaseService(ABC):
     
     def _detect_device(self) -> str:
         """
-        Detect available compute device (CUDA/ROCm or CPU)
+        Detect available compute device (ROCm/AMD GPU or CPU)
+        PyTorch with ROCm uses torch.cuda namespace for AMD GPUs
         """
         try:
             if torch.cuda.is_available():
                 device_name = torch.cuda.get_device_name(0)
                 device_count = torch.cuda.device_count()
-                logger.info(f"GPU detected: {device_name} (count: {device_count})")
-                return "cuda:0"
+                
+                # Detect if using AMD GPU with ROCm
+                is_amd_rocm = False
+                try:
+                    # ROCm-specific detection
+                    import subprocess
+                    rocm_check = subprocess.run(['rocminfo'], capture_output=True, text=True, timeout=2)
+                    if rocm_check.returncode == 0:
+                        is_amd_rocm = True
+                        logger.info(f"AMD GPU detected with ROCm: {device_name} (count: {device_count})")
+                except:
+                    logger.info(f"GPU detected: {device_name} (count: {device_count})")
+                
+                if is_amd_rocm:
+                    logger.info("✓ Open-source ROCm stack detected - Full control over drivers and updates")
+                
+                return "cuda:0"  # torch.cuda works with ROCm
             else:
                 logger.warning("No GPU detected, falling back to CPU")
+                logger.warning("For optimal performance, install AMD GPU with ROCm stack")
                 return "cpu"
         except Exception as e:
             logger.error(f"Error detecting device: {e}")
