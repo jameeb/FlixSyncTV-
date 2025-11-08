@@ -34,13 +34,19 @@ class VideoGenWorker:
     
     def _init_services(self):
         """Initialize model services"""
-        # For now, only LTX Studio is fully implemented
-        # Others will be added in subsequent implementations
         self.model_services = {
             "LTX Studio": LTXStudioService(),
-            # "WAN 2.2": WANService(),  # To be implemented
-            # "UniAnimate-DiT": UniAnimateService(),  # To be implemented
-            # etc.
+            "WAN 2.2": WANService(),
+            "SkyReels": SkyReelsService(),
+            "FramePack": FramePackService(),
+            "Lucy Edit": LucyEditService(),
+            "UniAnimate-DiT": UniAnimateService(),
+            # Remaining models to be implemented:
+            # "HoloCine": HoloCineService(),
+            # "OVI Video": OVIVideoService(),
+            # "Stable Video Infinite": StableVideoInfiniteService(),
+            # "MoCha": MoChaService(),
+            # "Lynx": LynxService(),
         }
         
         logger.info(f"Initialized {len(self.model_services)} model services")
