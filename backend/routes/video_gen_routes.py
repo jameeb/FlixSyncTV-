@@ -576,10 +576,18 @@ async def get_job_status(job_id: str):
 @router.get("/health")
 async def health_check():
     """Check video generation service health"""
+    queue = get_video_gen_queue()
+    service_info = ltx_service.get_service_info()
+    queue_stats = queue.get_statistics()
+    
     return {
         "status": "ready",
-        "gpu_available": False,
-        "rocm_installed": False,
-        "models_installed": False,
-        "message": "Video generation service ready. Install ROCm and models to enable GPU processing."
+        "gpu_available": service_info['gpu_available'],
+        "gpu_message": service_info['gpu_message'],
+        "rocm_installed": service_info['gpu_available'],
+        "models_installed": service_info['model_installed'],
+        "ltx_studio_ready": service_info['model_installed'] and service_info['gpu_available'],
+        "queue_statistics": queue_stats,
+        "memory_info": service_info['memory_info'],
+        "message": "Video generation service ready. LTX Studio available." if service_info['model_installed'] and service_info['gpu_available'] else "Video generation service ready. Install ROCm and models to enable GPU processing."
     }
