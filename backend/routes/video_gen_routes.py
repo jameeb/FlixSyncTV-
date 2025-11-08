@@ -378,17 +378,53 @@ async def generate_ltx_studio(request: LTXStudioRequest, background_tasks: Backg
 @router.post("/wan")
 async def generate_wan(request: WANRequest, background_tasks: BackgroundTasks):
     """Generate video using WAN 2.2"""
-    job_id = str(uuid.uuid4())
-    
     try:
-        logger.info(f"WAN 2.2 generation requested: {job_id}")
+        queue = get_video_gen_queue()
+        
+        # Prepare parameters
+        params = {
+            "prompt": request.prompt,
+            "negative_prompt": request.negative_prompt,
+            "image_url": request.image_url,
+            "end_image_url": request.end_image_url,
+            "num_frames": request.num_frames,
+            "resolution": request.resolution,
+            "fps": request.fps,
+            "guidance_scale": request.guidance_scale,
+            "num_inference_steps": request.num_inference_steps,
+            "audio_driven": request.audio_driven,
+            "audio_url": request.audio_url,
+            "seed": request.seed
+        }
+        
+        # Create job
+        job_id = await queue.create_job("WAN 2.2", params)
+        
+        # Estimate generation time
+        estimated_time = wan_service.estimate_generation_time(
+            request.resolution,
+            request.num_frames,
+            request.num_inference_steps,
+            request.audio_driven
+        )
+        
+        logger.info(f"WAN 2.2 generation queued: {job_id}")
+        
+        # Check if model is installed
+        service_info = wan_service.get_service_info()
+        if not service_info['model_installed']:
+            message = "Video generation queued. WAN 2.2 model not yet installed. Install ROCm and download from HuggingFace: Wan-AI/Wan2.2"
+        elif not service_info['gpu_available']:
+            message = f"Video generation queued. Warning: {service_info['gpu_message']}"
+        else:
+            message = "Video generation queued and will begin processing shortly."
         
         return VideoGenerationResponse(
             job_id=job_id,
             status="queued",
-            message="Video generation queued. WAN 2.2 model not yet installed. Install ROCm and download from HuggingFace: Wan-AI/Wan2.2",
+            message=message,
             created_at=datetime.utcnow(),
-            estimated_time_seconds=240
+            estimated_time_seconds=int(estimated_time)
         )
     except Exception as e:
         logger.error(f"WAN generation failed: {str(e)}")
