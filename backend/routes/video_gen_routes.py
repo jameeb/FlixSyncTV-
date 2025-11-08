@@ -801,19 +801,35 @@ async def cleanup_old_jobs(days: int = 7):
 
 @router.get("/health")
 async def health_check():
-    """Check video generation service health"""
+    """Check video generation service health with AMD GPU/ROCm status"""
     queue = get_video_gen_queue()
     service_info = ltx_service.get_service_info()
     queue_stats = queue.get_statistics()
+    
+    # Check ROCm installation
+    rocm_detected = False
+    rocm_version = None
+    try:
+        import subprocess
+        rocm_check = subprocess.run(['rocminfo', '--version'], 
+                                   capture_output=True, text=True, timeout=2)
+        if rocm_check.returncode == 0:
+            rocm_detected = True
+            rocm_version = rocm_check.stdout.strip()
+    except:
+        pass
     
     return {
         "status": "ready",
         "gpu_available": service_info['gpu_available'],
         "gpu_message": service_info['gpu_message'],
-        "rocm_installed": service_info['gpu_available'],
+        "rocm_detected": rocm_detected,
+        "rocm_version": rocm_version,
+        "amd_gpu_support": "Radeon Pro W6800, MI250, MI300X, RX 7900 XTX and all ROCm-compatible AMD GPUs",
+        "open_source_stack": True,
         "models_installed": service_info['model_installed'],
         "ltx_studio_ready": service_info['model_installed'] and service_info['gpu_available'],
         "queue_statistics": queue_stats,
         "memory_info": service_info['memory_info'],
-        "message": "Video generation service ready. LTX Studio available." if service_info['model_installed'] and service_info['gpu_available'] else "Video generation service ready. Install ROCm and models to enable GPU processing."
+        "message": "CreatorOne ready with open-source AMD GPU/ROCm stack." if service_info['model_installed'] and service_info['gpu_available'] else "CreatorOne ready. Install AMD GPU with ROCm and models for full video generation capabilities."
     }
