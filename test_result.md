@@ -218,6 +218,96 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ VERIFIED - Worker functioning correctly. Starts automatically on app startup (verified in logs: 'Video generation worker started'). Processes jobs from queue (picked up LTX Studio job immediately). Status updates working (job transitioned from queued to processing). Error handling working correctly (caught GPUNotAvailableException and updated job status to failed with informative message: 'GPU not available: No GPU detected. ROCm may not be installed or no AMD GPU present.'). Model service initialization working (initialized 1 model service for LTX Studio). Worker loop running continuously. Integration with queue system verified."
+  
+  - task: "Phase 4 - WAN 2.2 Service Implementation"
+    implemented: true
+    working: true
+    file: "/app/backend/services/wan_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Phase 4: Implemented WANService with MoE architecture support. Features: text-to-video, image-to-video, audio-driven generation (WAN S2V), dynamic time estimation. Endpoint integrated with queue system."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED - WAN 2.2 service implemented correctly. Service file exists with proper structure (inherits from VideoGenBaseService). estimate_generation_time() method implemented with dynamic calculation based on resolution, frames, steps, and audio_driven flag. Endpoint POST /api/videogen/wan properly creates jobs in queue with calculated estimated_time_seconds (143s for 720p/128 frames/25 steps). Job creation working correctly."
+  
+  - task: "Phase 4 - SkyReels Service Implementation"
+    implemented: true
+    working: false
+    file: "/app/backend/services/skyreels_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Phase 4: Implemented SkyReelsService with facial expression and head motion control. Features: 33 facial expressions, 11 head motions, human-centric generation, dynamic time estimation."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL ISSUE - Service file implemented correctly with estimate_generation_time() method, BUT endpoint POST /api/videogen/skyreels is NOT integrated with queue system. Endpoint returns mock response with static estimated_time_seconds=150 instead of calling queue.create_job() and service.estimate_generation_time(). Jobs are not added to queue and won't be picked up by worker. Calling /api/videogen/status/{job_id} returns 404 because job doesn't exist in queue."
+  
+  - task: "Phase 4 - FramePack Service Implementation"
+    implemented: true
+    working: false
+    file: "/app/backend/services/framepack_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Phase 4: Implemented FramePackService with image-to-video and motion control. Features: next-frame prediction, motion intensity control (low/medium/high), dynamic time estimation."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL ISSUE - Service file implemented correctly with estimate_generation_time() method, BUT endpoint POST /api/videogen/framepack is NOT integrated with queue system. Endpoint returns mock response with static estimated_time_seconds=180 instead of calling queue.create_job() and service.estimate_generation_time(). Jobs are not added to queue and won't be picked up by worker. Calling /api/videogen/status/{job_id} returns 404 because job doesn't exist in queue."
+  
+  - task: "Phase 4 - Lucy Edit Service Implementation"
+    implemented: true
+    working: false
+    file: "/app/backend/services/lucy_edit_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Phase 4: Implemented LucyEditService with instruction-guided video editing. Features: 4 edit types (change/add/replace/transform), strength control, dynamic time estimation based on frames and strength."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL ISSUE - Service file implemented correctly with estimate_generation_time() method, BUT endpoint POST /api/videogen/lucy-edit is NOT integrated with queue system. Endpoint returns mock response with static estimated_time_seconds=180 instead of calling queue.create_job() and service.estimate_generation_time(). Jobs are not added to queue and won't be picked up by worker. Calling /api/videogen/status/{job_id} returns 404 because job doesn't exist in queue."
+  
+  - task: "Phase 4 - UniAnimate Service Implementation"
+    implemented: true
+    working: false
+    file: "/app/backend/services/unianimate_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Phase 4: Implemented UniAnimateService with pose-driven human animation. Features: reference image animation, optional pose sequence, automatic pose generation, dynamic time estimation."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL ISSUE - Service file implemented correctly with estimate_generation_time() method, BUT endpoint POST /api/videogen/unianimate is NOT integrated with queue system. Endpoint returns mock response with static estimated_time_seconds=180 instead of calling queue.create_job() and service.estimate_generation_time(). Jobs are not added to queue and won't be picked up by worker. Calling /api/videogen/status/{job_id} returns 404 because job doesn't exist in queue."
+  
+  - task: "Phase 4 - Enhanced Models Endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/video_gen_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Phase 4: Enhanced GET /api/videogen/models endpoint to include implemented_count field showing number of models with actual service implementations and status detection."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED - Enhanced models endpoint working correctly. Returns implemented_count field (currently 0 as models not installed). All 6 implemented models (LTX Studio, WAN 2.2, SkyReels, FramePack, Lucy Edit, UniAnimate-DiT) show status detection based on actual model installation checks. Status correctly shows 'not_installed' for all models."
 
 frontend:
   - task: "Content Upload Page UI"
