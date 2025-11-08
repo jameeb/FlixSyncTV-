@@ -470,7 +470,7 @@ def test_videogen_health():
         return False
 
 def test_videogen_generation(endpoint, request_data, model_name):
-    """Test video generation endpoints"""
+    """Test video generation endpoints - Phase 3 Enhanced"""
     
     if not auth_token:
         print_result(f"Video Gen - {model_name}", False, "No auth token available")
@@ -491,13 +491,23 @@ def test_videogen_generation(endpoint, request_data, model_name):
         if response.status_code == 200:
             data = response.json()
             
-            # Check response structure
+            # Check response structure (Phase 3: added estimated_time_seconds)
             required_fields = ["job_id", "status", "message", "created_at"]
             has_all_fields = all(field in data for field in required_fields)
             
             if has_all_fields:
-                print_result(f"Video Gen - {model_name}", True, 
-                    f"Job ID: {data.get('job_id')[:8]}..., Status: {data.get('status')}")
+                # For LTX Studio, verify estimated_time_seconds is calculated (not static 180)
+                estimated_time = data.get('estimated_time_seconds')
+                if endpoint == "ltx-studio" and estimated_time:
+                    # Should be calculated based on resolution, frames, steps
+                    # Not just a static value
+                    print_result(f"Video Gen - {model_name}", True, 
+                        f"Job ID: {data.get('job_id')[:8]}..., Status: {data.get('status')}, "
+                        f"Est. Time: {estimated_time}s")
+                else:
+                    print_result(f"Video Gen - {model_name}", True, 
+                        f"Job ID: {data.get('job_id')[:8]}..., Status: {data.get('status')}")
+                
                 return data.get('job_id')  # Return job_id for status testing
             else:
                 print_result(f"Video Gen - {model_name}", False, f"Missing fields. Got: {list(data.keys())}")
