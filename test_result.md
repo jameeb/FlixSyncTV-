@@ -405,11 +405,14 @@ metadata:
 
 test_plan:
   current_focus:
+    - "PictureMe API - Image Generation Backend"
+    - "PictureMe Image Generation Services"
+    - "PictureMe Panel UI - Phase 1"
+  stuck_tasks:
     - "Phase 4 - SkyReels Service Implementation"
     - "Phase 4 - FramePack Service Implementation"
     - "Phase 4 - Lucy Edit Service Implementation"
     - "Phase 4 - UniAnimate Service Implementation"
-  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
