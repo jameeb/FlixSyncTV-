@@ -580,17 +580,49 @@ async def generate_mocha(request: MoChaRequest, background_tasks: BackgroundTask
 @router.post("/framepack")
 async def generate_framepack(request: FramePackRequest, background_tasks: BackgroundTasks):
     """Generate video using FramePack"""
-    job_id = str(uuid.uuid4())
-    
     try:
-        logger.info(f"FramePack generation requested: {job_id}")
+        queue = get_video_gen_queue()
+        
+        # Prepare parameters
+        params = {
+            "input_image_url": request.input_image_url,
+            "prompt": request.prompt,
+            "num_frames": request.num_frames,
+            "resolution": request.resolution,
+            "fps": request.fps,
+            "motion_intensity": request.motion_intensity,
+            "guidance_scale": request.guidance_scale,
+            "num_inference_steps": request.num_inference_steps,
+            "seed": request.seed
+        }
+        
+        # Create job
+        job_id = await queue.create_job("FramePack", params)
+        
+        # Estimate generation time
+        estimated_time = framepack_service.estimate_generation_time(
+            request.resolution,
+            request.num_frames,
+            request.num_inference_steps
+        )
+        
+        logger.info(f"FramePack generation queued: {job_id}")
+        
+        # Check if model is installed
+        service_info = framepack_service.get_service_info()
+        if not service_info['model_installed']:
+            message = "Video generation queued. FramePack model not yet installed. Install ROCm and download from HuggingFace: lllyasviel/FramePack"
+        elif not service_info['gpu_available']:
+            message = f"Video generation queued. Warning: {service_info['gpu_message']}"
+        else:
+            message = "Video generation queued and will begin processing shortly."
         
         return VideoGenerationResponse(
             job_id=job_id,
             status="queued",
-            message="Video generation queued. FramePack model not yet installed. Install ROCm and download from HuggingFace: lllyasviel/FramePack",
+            message=message,
             created_at=datetime.utcnow(),
-            estimated_time_seconds=180
+            estimated_time_seconds=int(estimated_time)
         )
     except Exception as e:
         logger.error(f"FramePack generation failed: {str(e)}")
