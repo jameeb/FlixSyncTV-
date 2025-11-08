@@ -104,10 +104,9 @@
 
 user_problem_statement: |
   Build CreativeSync platform with CreatorHub and FlixSyncTV. 
-  Phase 2: Implement comprehensive video generation suite with 11 open-source models.
-  All models require AMD GPU/ROCm support and local processing (no external APIs).
-  Models: LTX Studio, WAN 2.2, UniAnimate-DiT, HoloCine, SkyReels, OVI Video, 
-  Stable Video Infinite, MoCha, FramePack, Lynx, Lucy Edit.
+  Phase 3: Implement model integration services for video generation suite.
+  Create actual model loading and inference services with GPU detection, job queue management,
+  and proper architecture for when models ARE installed. Focus on LTX Studio initially.
 
 backend:
   - task: "Content Upload API - Video/Audio/Image/Animation"
