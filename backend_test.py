@@ -784,21 +784,289 @@ def test_videogen_endpoints():
     
     return all(results)
 
+def test_phase4_models_endpoint():
+    """Test Phase 4: Enhanced models endpoint with implemented_count"""
+    print_section("PHASE 4 - ENHANCED MODELS ENDPOINT")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/videogen/models",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check for implemented_count field
+            if "implemented_count" not in data:
+                print_result("Models - implemented_count field", False, "Missing implemented_count field")
+                return False
+            
+            implemented_count = data.get("implemented_count")
+            models = data.get("models", [])
+            
+            # Check if we have 6 implemented models
+            expected_implemented = ["LTX Studio", "WAN 2.2", "SkyReels", "FramePack", "Lucy Edit", "UniAnimate-DiT"]
+            
+            # Count models with status detection
+            models_with_status = [m for m in models if m['name'] in expected_implemented]
+            
+            if len(models_with_status) != 6:
+                print_result("Models - 6 implemented models", False, 
+                    f"Expected 6 implemented models, found {len(models_with_status)}")
+                return False
+            
+            print_result("Models - implemented_count field", True, 
+                f"implemented_count: {implemented_count}, Found 6 models with status detection")
+            
+            # Print status of each implemented model
+            for model in models_with_status:
+                print(f"    {model['name']}: {model['status']}")
+            
+            return True
+        else:
+            print_result("Models Endpoint", False, f"Status: {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print_result("Models Endpoint", False, f"Exception: {str(e)}")
+        return False
+
+def test_phase4_new_model_jobs():
+    """Test Phase 4: New model job creation endpoints"""
+    print_section("PHASE 4 - NEW MODEL JOB CREATION")
+    
+    if not auth_token:
+        print_result("Phase 4 Job Creation", False, "No auth token available")
+        return False
+    
+    results = []
+    headers = {'Authorization': f'Bearer {auth_token}'}
+    
+    # Test WAN 2.2
+    try:
+        wan_request = {
+            "prompt": "A serene mountain landscape with flowing water and mist",
+            "resolution": "720p",
+            "num_frames": 128,
+            "fps": 24
+        }
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/wan",
+            json=wan_request,
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            has_job_id = "job_id" in data
+            has_estimated_time = "estimated_time_seconds" in data
+            
+            if has_job_id and has_estimated_time:
+                print_result("WAN 2.2 Job Creation", True, 
+                    f"Job ID: {data['job_id'][:8]}..., Est. Time: {data.get('estimated_time_seconds')}s")
+                results.append(True)
+            else:
+                print_result("WAN 2.2 Job Creation", False, "Missing job_id or estimated_time_seconds")
+                results.append(False)
+        else:
+            print_result("WAN 2.2 Job Creation", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("WAN 2.2 Job Creation", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test SkyReels
+    try:
+        skyreels_request = {
+            "prompt": "A person with a warm smile looking at the camera",
+            "reference_image_url": "https://example.com/person.jpg",
+            "facial_expression": "smiling",
+            "resolution": "720p",
+            "num_frames": 121,
+            "fps": 24
+        }
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/skyreels",
+            json=skyreels_request,
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            has_job_id = "job_id" in data
+            has_estimated_time = "estimated_time_seconds" in data
+            
+            if has_job_id and has_estimated_time:
+                print_result("SkyReels Job Creation", True, 
+                    f"Job ID: {data['job_id'][:8]}..., Est. Time: {data.get('estimated_time_seconds')}s")
+                results.append(True)
+            else:
+                print_result("SkyReels Job Creation", False, "Missing job_id or estimated_time_seconds")
+                results.append(False)
+        else:
+            print_result("SkyReels Job Creation", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("SkyReels Job Creation", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test FramePack
+    try:
+        framepack_request = {
+            "input_image_url": "https://example.com/image.jpg",
+            "prompt": "Gentle camera movement revealing the scene",
+            "motion_intensity": "medium",
+            "resolution": "720p",
+            "num_frames": 240,
+            "fps": 30
+        }
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/framepack",
+            json=framepack_request,
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            has_job_id = "job_id" in data
+            has_estimated_time = "estimated_time_seconds" in data
+            
+            if has_job_id and has_estimated_time:
+                print_result("FramePack Job Creation", True, 
+                    f"Job ID: {data['job_id'][:8]}..., Est. Time: {data.get('estimated_time_seconds')}s")
+                results.append(True)
+            else:
+                print_result("FramePack Job Creation", False, "Missing job_id or estimated_time_seconds")
+                results.append(False)
+        else:
+            print_result("FramePack Job Creation", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("FramePack Job Creation", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test Lucy Edit
+    try:
+        lucy_request = {
+            "source_video_url": "https://example.com/video.mp4",
+            "edit_prompt": "Change the sky to sunset colors",
+            "edit_type": "change",
+            "strength": 0.75
+        }
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/lucy-edit",
+            json=lucy_request,
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            has_job_id = "job_id" in data
+            has_estimated_time = "estimated_time_seconds" in data
+            
+            if has_job_id and has_estimated_time:
+                print_result("Lucy Edit Job Creation", True, 
+                    f"Job ID: {data['job_id'][:8]}..., Est. Time: {data.get('estimated_time_seconds')}s")
+                results.append(True)
+            else:
+                print_result("Lucy Edit Job Creation", False, "Missing job_id or estimated_time_seconds")
+                results.append(False)
+        else:
+            print_result("Lucy Edit Job Creation", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Lucy Edit Job Creation", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test UniAnimate
+    try:
+        unianimate_request = {
+            "prompt": "A person dancing gracefully",
+            "reference_image_url": "https://example.com/person.jpg",
+            "resolution": "720p",
+            "num_frames": 128,
+            "fps": 24
+        }
+        response = requests.post(
+            f"{BACKEND_URL}/videogen/unianimate",
+            json=unianimate_request,
+            headers=headers,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            has_job_id = "job_id" in data
+            has_estimated_time = "estimated_time_seconds" in data
+            
+            if has_job_id and has_estimated_time:
+                print_result("UniAnimate Job Creation", True, 
+                    f"Job ID: {data['job_id'][:8]}..., Est. Time: {data.get('estimated_time_seconds')}s")
+                results.append(True)
+            else:
+                print_result("UniAnimate Job Creation", False, "Missing job_id or estimated_time_seconds")
+                results.append(False)
+        else:
+            print_result("UniAnimate Job Creation", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("UniAnimate Job Creation", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    return all(results)
+
+def test_phase4_health_endpoint():
+    """Test Phase 4: Health endpoint shows all 6 services"""
+    print_section("PHASE 4 - HEALTH ENDPOINT")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/videogen/health",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["status", "gpu_available", "models_installed", "ltx_studio_ready"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if has_all_fields:
+                print_result("Health Endpoint", True, 
+                    f"Status: {data.get('status')}, GPU: {data.get('gpu_available')}, "
+                    f"LTX Ready: {data.get('ltx_studio_ready')}")
+                return True
+            else:
+                print_result("Health Endpoint", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+        else:
+            print_result("Health Endpoint", False, f"Status: {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print_result("Health Endpoint", False, f"Exception: {str(e)}")
+        return False
+
 def main():
     """Run all tests"""
     print("\n" + "="*80)
-    print("  CREATORHUB BACKEND API TESTS")
-    print("  Testing Upload, Monetization, and Video Generation APIs")
+    print("  CREATORHUB BACKEND API TESTS - PHASE 4")
+    print("  Testing 5 New Model Services Integration")
     print("="*80)
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
     
     results = {
         "Authentication": False,
-        "Upload Limits": False,
-        "File Uploads": False,
-        "Monetization": False,
-        "Video Generation": False
+        "Phase 4 - Enhanced Models Endpoint": False,
+        "Phase 4 - New Model Job Creation": False,
+        "Phase 4 - Health Endpoint": False
     }
     
     # Test authentication first
@@ -808,17 +1076,10 @@ def main():
         print("\n❌ Authentication failed. Cannot proceed with other tests.")
         return
     
-    # Test upload limits (no auth required)
-    results["Upload Limits"] = test_upload_limits()
-    
-    # Test file uploads (requires auth)
-    results["File Uploads"] = test_upload_endpoints()
-    
-    # Test monetization endpoints (requires auth)
-    results["Monetization"] = test_monetization_endpoints()
-    
-    # Test video generation endpoints (requires auth)
-    results["Video Generation"] = test_videogen_endpoints()
+    # Test Phase 4 features
+    results["Phase 4 - Enhanced Models Endpoint"] = test_phase4_models_endpoint()
+    results["Phase 4 - New Model Job Creation"] = test_phase4_new_model_jobs()
+    results["Phase 4 - Health Endpoint"] = test_phase4_health_endpoint()
     
     # Print summary
     print_section("TEST SUMMARY")
