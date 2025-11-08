@@ -95,6 +95,15 @@ const CreatorDashboard = () => {
             </Button>
             <Button 
               variant="ghost" 
+              onClick={() => navigate('/creator/video-gen')}
+              data-testid="creator-one-nav-btn"
+              className="border border-blue-500/50 hover:bg-blue-500/20"
+            >
+              <Sparkles className="w-4 h-4 mr-2" />
+              CreatorOne
+            </Button>
+            <Button 
+              variant="ghost" 
               onClick={() => navigate('/creator/ai-tools')}
               data-testid="ai-tools-nav-btn"
             >
