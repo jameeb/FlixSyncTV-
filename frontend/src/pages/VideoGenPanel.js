@@ -726,7 +726,9 @@ const VideoGenPanel = () => {
           </div>
         </h1>
         <p className="text-gray-600 ml-14">
-          Professional-grade AI video generation suite with 11 open-source models. Powered by AMD GPU/ROCm for local processing.
+          <strong>Your complete video and animation generation hub.</strong> 11 professional open-source AI models for every creative need - 
+          text-to-video, image-to-video, audio-driven, character animation, video editing, and more. 
+          Powered by AMD GPU/ROCm for 100% local processing.
         </p>
       </div>
 
