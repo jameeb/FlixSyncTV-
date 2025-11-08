@@ -740,9 +740,10 @@ const VideoGenPanel = () => {
             <div>
               <h3 className="text-xl font-semibold mb-2 text-blue-100">What is CreatorOne?</h3>
               <p className="text-gray-300 leading-relaxed mb-3">
-                CreatorOne is your all-in-one cinematic video generation studio, combining 11 powerful open-source AI models 
-                for professional video creation. From text-to-video generation to audio-driven animation, human expression control, 
-                and intelligent video editing - all processing happens locally on your AMD GPU.
+                CreatorOne is your <strong className="text-blue-200">unified hub for ALL video and animation generation</strong> in CreatorHub. 
+                Combining 11 powerful open-source AI models for professional cinematic video creation - from text-to-video generation 
+                to audio-driven animation, human expression control, pose-driven character animation, and intelligent video editing. 
+                All processing happens locally on your AMD GPU with zero external API calls.
               </p>
               <div className="flex flex-wrap gap-2">
                 <span className="px-3 py-1 rounded-full text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30">
