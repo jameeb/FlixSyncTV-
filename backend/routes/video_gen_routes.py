@@ -197,8 +197,15 @@ class ModelInfo(BaseModel):
 @router.get("/models")
 async def get_available_models():
     """Get list of all available video generation models"""
-    # Get service info for LTX Studio
-    ltx_info = ltx_service.get_service_info()
+    # Get service info for implemented models
+    services_info = {
+        "LTX Studio": ltx_service.get_service_info(),
+        "WAN 2.2": wan_service.get_service_info(),
+        "SkyReels": skyreels_service.get_service_info(),
+        "FramePack": framepack_service.get_service_info(),
+        "Lucy Edit": lucy_edit_service.get_service_info(),
+        "UniAnimate-DiT": unianimate_service.get_service_info()
+    }
     
     models = [
         ModelInfo(
@@ -208,7 +215,7 @@ async def get_available_models():
             vram_required="24GB (FP16) / 40GB (FP32)",
             typical_generation_time="2-5 minutes for 5 seconds @ 720p",
             supported_features=["text-to-video", "image-to-video", "4K output", "50 FPS"],
-            status="available" if ltx_info['model_installed'] else "not_installed"
+            status="available" if services_info["LTX Studio"]['model_installed'] else "not_installed"
         ),
         ModelInfo(
             name="WAN 2.2",
