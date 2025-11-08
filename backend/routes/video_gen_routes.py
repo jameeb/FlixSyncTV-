@@ -224,7 +224,7 @@ async def get_available_models():
             vram_required="24GB (quantized) / 48GB (full)",
             typical_generation_time="3-6 minutes for 5 seconds @ 720p",
             supported_features=["text-to-video", "image-to-video", "audio-driven", "long videos"],
-            status="not_installed"
+            status="available" if services_info["WAN 2.2"]['model_installed'] else "not_installed"
         ),
         ModelInfo(
             name="UniAnimate-DiT",
