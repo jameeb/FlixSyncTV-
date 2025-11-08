@@ -251,7 +251,7 @@ async def get_available_models():
             vram_required="16GB (FP16) / 24GB (FP32)",
             typical_generation_time="2-3 minutes for 5 seconds @ 720p",
             supported_features=["facial expressions", "head motion", "human-centric", "33 expressions"],
-            status="not_installed"
+            status="available" if services_info["SkyReels"]['model_installed'] else "not_installed"
         ),
         ModelInfo(
             name="OVI Video",
