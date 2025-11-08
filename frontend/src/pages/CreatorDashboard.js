@@ -104,6 +104,15 @@ const CreatorDashboard = () => {
             </Button>
             <Button 
               variant="ghost" 
+              onClick={() => navigate('/creator/picture-me')}
+              data-testid="picture-me-nav-btn"
+              className="border border-purple-500/50 hover:bg-purple-500/20"
+            >
+              <Wand2 className="w-4 h-4 mr-2" />
+              PictureMe (Image & Graphics)
+            </Button>
+            <Button 
+              variant="ghost" 
               onClick={() => navigate('/account')}
               data-testid="account-btn"
             >
