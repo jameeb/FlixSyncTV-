@@ -104,9 +104,8 @@
 
 user_problem_statement: |
   Build CreativeSync platform with CreatorHub and FlixSyncTV. 
-  Phase 3: Implement model integration services for video generation suite.
-  Create actual model loading and inference services with GPU detection, job queue management,
-  and proper architecture for when models ARE installed. Focus on LTX Studio initially.
+  Phase 4: Implement 5 additional model services (WAN 2.2, SkyReels, FramePack, Lucy Edit, UniAnimate-DiT).
+  Complete implementation following LTX Studio pattern with proper model loading, generation, and time estimation.
 
 backend:
   - task: "Content Upload API - Video/Audio/Image/Animation"
