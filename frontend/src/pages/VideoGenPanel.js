@@ -786,6 +786,10 @@ const VideoGenPanel = () => {
               const modelKey = model.name.toLowerCase().replace(/\s+/g, '-');
               const isSelected = selectedModel === modelKey;
               
+              // Check if model is implemented (Phase 3 & 4)
+              const implementedModels = ['ltx-studio', 'wan-2.2', 'skyreels', 'framepack', 'lucy-edit', 'unianimate-dit'];
+              const isImplemented = implementedModels.includes(modelKey);
+              
               return (
                 <button
                   key={modelKey}
@@ -793,14 +797,23 @@ const VideoGenPanel = () => {
                   className={`p-4 border rounded-lg text-left transition-all ${
                     isSelected 
                       ? 'border-blue-500 bg-blue-50 shadow-md' 
+                      : isImplemented
+                      ? 'border-green-500/30 hover:border-green-500/50 bg-green-50/30'
                       : 'border-gray-200 hover:border-gray-300'
                   }`}
                 >
                   <div className="flex justify-between items-start mb-2">
                     <h3 className="font-semibold text-lg">{model.name}</h3>
-                    <Badge variant={model.status === 'available' ? 'default' : 'secondary'}>
-                      {model.status === 'available' ? 'Ready' : 'Not Installed'}
-                    </Badge>
+                    <div className="flex gap-1">
+                      {isImplemented && (
+                        <Badge className="bg-green-500 text-white text-xs">
+                          Implemented
+                        </Badge>
+                      )}
+                      <Badge variant={model.status === 'available' ? 'default' : 'secondary'}>
+                        {model.status === 'available' ? 'Ready' : 'Not Installed'}
+                      </Badge>
+                    </div>
                   </div>
                   <p className="text-sm text-gray-600 mb-3">{model.description}</p>
                   <div className="space-y-1 text-xs text-gray-500">
