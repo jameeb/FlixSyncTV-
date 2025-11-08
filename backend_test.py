@@ -358,7 +358,7 @@ def test_monetization_endpoints():
     return all(results)
 
 def test_videogen_models():
-    """Test GET /api/videogen/models"""
+    """Test GET /api/videogen/models - Phase 3 Enhanced"""
     print_section("VIDEO GENERATION - MODELS TEST")
     
     try:
@@ -393,12 +393,22 @@ def test_videogen_models():
                     print_result("Video Gen Models", False, f"Missing fields in model. Got: {list(first_model.keys())}")
                     return False
             
-            # Check for total_count and gpu_status
-            if "total_count" not in data or "gpu_status" not in data:
-                print_result("Video Gen Models", False, "Missing total_count or gpu_status")
+            # Check for Phase 3 enhancements: total_count, gpu_status, gpu_available, memory_info
+            required_top_fields = ["total_count", "gpu_status", "gpu_available", "memory_info"]
+            has_top_fields = all(field in data for field in required_top_fields)
+            
+            if not has_top_fields:
+                print_result("Video Gen Models", False, f"Missing top-level fields. Got: {list(data.keys())}")
                 return False
             
-            print_result("Video Gen Models", True, f"11 models returned with correct structure")
+            # Check LTX Studio status detection (should be based on actual model check)
+            ltx_model = next((m for m in models if m['name'] == 'LTX Studio'), None)
+            if not ltx_model:
+                print_result("Video Gen Models", False, "LTX Studio model not found in list")
+                return False
+            
+            print_result("Video Gen Models", True, 
+                f"11 models returned, LTX Studio status: {ltx_model['status']}, GPU: {data.get('gpu_available')}")
             print(f"    Model names: {', '.join([m['name'] for m in models[:3]])}...")
             return True
         else:
