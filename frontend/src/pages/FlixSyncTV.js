@@ -524,7 +524,7 @@ const FlixSyncTV = () => {
                   <PlutoChannelCard 
                     key={channel.id} 
                     channel={channel}
-                    onPlay={handlePlayContent}
+                    onPlayPluto={(ch) => setPlutoPlayer(ch)}
                   />
                 ))}
               </div>
