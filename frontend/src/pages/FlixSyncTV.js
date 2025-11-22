@@ -18,9 +18,15 @@ const FlixSyncTV = () => {
   const [watchlist, setWatchlist] = useState([]);
   const [continueWatching, setContinueWatching] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTab, setSelectedTab] = useState('all'); // 'all', 'user', 'external', 'channels'
+  const [selectedTab, setSelectedTab] = useState('all'); // 'all', 'user', 'external', 'channels', 'live_tv'
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [reportContent, setReportContent] = useState(null);
+  
+  // Content Aggregator - Pluto TV Live Channels
+  const [plutoChannels, setPlutoChannels] = useState([]);
+  const [plutoCategories, setPlutoCategories] = useState([]);
+  const [selectedPlutoCategory, setSelectedPlutoCategory] = useState('all');
+  const [loadingPluto, setLoadingPluto] = useState(false);
   
   // Unified Content Search states
   const [searchResults, setSearchResults] = useState([]);
