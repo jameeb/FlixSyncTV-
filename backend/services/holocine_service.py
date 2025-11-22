@@ -19,9 +19,9 @@ class HoloCineService(VideoGenBaseService):
     def __init__(self):
         super().__init__(
             model_name="HoloCine",
-            model_path="/app/models/holocine",
-            huggingface_id="hlwang06/HoloCine"
+            model_path="/app/models/holocine"
         )
+        self.huggingface_id = "hlwang06/HoloCine"
         self.model = None
         self.loaded = False
     
