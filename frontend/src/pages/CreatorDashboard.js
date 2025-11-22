@@ -154,7 +154,7 @@ const CreatorDashboard = () => {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 py-12">
         {/* Quick Actions */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-9 gap-4 mb-12">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-10 gap-4 mb-12">
           <Button 
             onClick={() => setShowNewProject(true)}
             className="h-24 flex flex-col gap-2 bg-gradient-to-br from-purple-600 to-blue-600"
@@ -191,6 +191,16 @@ const CreatorDashboard = () => {
             <span>AI Tools</span>
           </Button>
           <Button 
+            onClick={() => navigate('/creator/fusion')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-purple-500/50 hover:border-purple-500 hover:bg-purple-500/10"
+            data-testid="quick-fusion"
+          >
+            <Wand2 className="w-6 h-6 text-purple-400" />
+            <span className="text-sm font-semibold">Fusion Engine</span>
+            <span className="text-xs text-gray-500">AI Single-Prompt</span>
+          </Button>
+          <Button 
             onClick={() => navigate('/creator/video-gen')}
             variant="outline"
             className="h-24 flex flex-col gap-2 border-blue-500/50 hover:border-blue-500 hover:bg-blue-500/10"
@@ -198,7 +208,7 @@ const CreatorDashboard = () => {
           >
             <Sparkles className="w-6 h-6 text-blue-400" />
             <span className="text-sm font-semibold">CreatorOne</span>
-            <span className="text-xs text-gray-500">Video & Animation</span>
+            <span className="text-xs text-gray-500">Individual Models</span>
           </Button>
           <Button 
             onClick={() => navigate('/creator/picture-me')}
