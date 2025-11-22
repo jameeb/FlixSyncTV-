@@ -263,17 +263,7 @@ class VideoGenBaseService(ABC):
             Dictionary with validated parameters including width and height
         """
         # Parse resolution
-        resolution_map = {
-            "480p": (854, 480),
-            "720p": (1280, 720),
-            "1080p": (1920, 1080),
-            "4K": (3840, 2160)
-        }
-        
-        if resolution not in resolution_map:
-            raise ValueError(f"Invalid resolution: {resolution}. Must be one of {list(resolution_map.keys())}")
-        
-        width, height = resolution_map[resolution]
+        width, height = self.parse_resolution(resolution)
         
         # Validate ranges
         if not 8 <= fps <= 60:
