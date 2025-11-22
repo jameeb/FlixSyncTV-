@@ -752,6 +752,9 @@ app.include_router(sportsstream_router)
 from routes.movie_mode_routes import router as movie_mode_router
 app.include_router(movie_mode_router)
 
+from routes.easyedit_routes import router as easyedit_router
+app.include_router(easyedit_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
