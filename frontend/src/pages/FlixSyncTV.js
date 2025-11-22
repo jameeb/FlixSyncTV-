@@ -542,7 +542,7 @@ const FlixSyncTV = () => {
       </Dialog>
 
       <ReportDialog
-        open={showReportDialog}
+        isOpen={showReportDialog}
         onOpenChange={setShowReportDialog}
         content={reportContent}
       />
