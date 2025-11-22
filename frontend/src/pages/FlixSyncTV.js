@@ -464,7 +464,7 @@ const FlixSyncTV = () => {
   );
 };
 
-const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExternal = false, onReport }) => {
+const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExternal = false, onReport, onPlay }) => {
   return (
     <div 
       className="card group relative"
@@ -472,7 +472,7 @@ const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExter
     >
       <div 
         className="aspect-video bg-gradient-to-br from-blue-900/40 to-purple-900/40 rounded-lg mb-4 flex items-center justify-center cursor-pointer overflow-hidden relative"
-        onClick={() => !isExternal && navigate(`/flixsync/watch/${item.id}`)}
+        onClick={() => onPlay ? onPlay(item) : !isExternal && navigate(`/flixsync/watch/${item.id}`)}
       >
         {item.thumbnail ? (
           <img src={item.thumbnail} alt={item.title} className="w-full h-full object-cover" />
