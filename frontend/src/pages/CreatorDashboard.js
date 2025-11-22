@@ -266,6 +266,16 @@ const CreatorDashboard = () => {
             <span className="text-sm font-semibold">SportsStream</span>
             <span className="text-xs text-gray-500">Watch Sports</span>
           </Button>
+          <Button 
+            onClick={() => navigate('/creator/moviemode')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-purple-500/50 hover:border-purple-500 hover:bg-purple-500/10"
+            data-testid="quick-moviemode"
+          >
+            <Film className="w-6 h-6 text-purple-400" />
+            <span className="text-sm font-semibold">Movie Mode</span>
+            <span className="text-xs text-gray-500">Long-Form Videos</span>
+          </Button>
         </div>
 
         <div className="flex justify-between items-center mb-8">
