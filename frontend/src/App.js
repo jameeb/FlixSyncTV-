@@ -16,6 +16,7 @@ import PictureMePanel from '@/pages/PictureMePanel';
 import PipelineStudio from '@/pages/PipelineStudio';
 import FusionEngine from '@/pages/FusionEngine';
 import SportsStream from '@/pages/SportsStream';
+import LiveSports from '@/pages/LiveSports';
 import MovieMode from '@/pages/MovieMode';
 import EasyEdit from '@/pages/EasyEdit';
 import LiveStreaming from '@/pages/LiveStreaming';
