@@ -497,14 +497,26 @@ async def get_stats():
     - Content type (movies, TV shows, live TV)
     - Source (Pluto TV, Archive.org, etc)
     - License type (public domain, licensed, free with ads)
+    
+    Includes real-time Pluto TV channel count
     """
     try:
         service = get_content_aggregator_service()
         stats = service.get_content_stats()
         
+        # Add Pluto TV stats
+        try:
+            pluto_channels = await fetch_pluto_tv_channels()
+            stats["pluto_tv_channels_live"] = len(pluto_channels)
+            stats["pluto_tv_data_source"] = "Real-time API"
+        except Exception as e:
+            logger.warning(f"Failed to get Pluto TV stats: {e}")
+            stats["pluto_tv_channels_live"] = "unavailable"
+        
         return {
             "success": True,
-            "stats": stats
+            "stats": stats,
+            "note": "Pluto TV stats are fetched in real-time"
         }
     except Exception as e:
         logger.error(f"Failed to get stats: {str(e)}")
