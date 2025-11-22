@@ -129,42 +129,42 @@ FLIXSYNC_CATALOG = [
         "source": "FlixSyncTV"
     },
     
-    # Sports Content (Legal streams via SportsStream integration)
+    # Sports Content - Using demo/sample videos
     {
         "id": "sports_001",
-        "title": "NFL Sunday Night Football",
+        "title": "We Are Going On Bullrun",
         "type": "sports",
-        "genre": ["Sports", "Football"],
-        "year": 2024,
-        "description": "Live NFL games every Sunday night",
+        "genre": ["Documentary", "Sports"],
+        "year": 2015,
+        "description": "Documentary about the Bullrun road rally",
         "rating": "TV-G",
-        "thumbnail": "/thumbnails/nfl_sunday.jpg",
-        "video_url": "/flixsync/sportsstream?sport=NFL",
-        "source": "FlixSyncTV via SportsStream"
+        "thumbnail": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/WeAreGoingOnBullrun.jpg",
+        "video_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4",
+        "source": "FlixSyncTV"
     },
     {
         "id": "sports_002",
-        "title": "NBA Game Time",
+        "title": "For Bigger Fun",
         "type": "sports",
-        "genre": ["Sports", "Basketball"],
-        "year": 2024,
-        "description": "Watch NBA games live",
+        "genre": ["Sports", "Action"],
+        "year": 2015,
+        "description": "Action sports highlights",
         "rating": "TV-G",
-        "thumbnail": "/thumbnails/nba_game.jpg",
-        "video_url": "/flixsync/sportsstream?sport=NBA",
-        "source": "FlixSyncTV via SportsStream"
+        "thumbnail": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerFun.jpg",
+        "video_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+        "source": "FlixSyncTV"
     },
     {
         "id": "sports_003",
-        "title": "Soccer World Cup",
+        "title": "For Bigger Joyrides",
         "type": "sports",
-        "genre": ["Sports", "Soccer"],
-        "year": 2024,
-        "description": "International soccer matches",
+        "genre": ["Sports", "Automotive"],
+        "year": 2015,
+        "description": "Extreme driving and motorsports",
         "rating": "TV-G",
-        "thumbnail": "/thumbnails/soccer_world.jpg",
-        "video_url": "/flixsync/sportsstream?sport=Soccer",
-        "source": "FlixSyncTV via SportsStream"
+        "thumbnail": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerJoyrides.jpg",
+        "video_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+        "source": "FlixSyncTV"
     }
 ]
 
