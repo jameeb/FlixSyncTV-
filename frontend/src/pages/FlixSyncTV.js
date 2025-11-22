@@ -795,10 +795,28 @@ const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExter
   );
 };
 
-const ChannelCard = ({ channel }) => {
+const ChannelCard = ({ channel, onPlay }) => {
+  const handleClick = () => {
+    // Make channel playable if onPlay is provided
+    if (onPlay && channel) {
+      const playableContent = {
+        id: channel.id,
+        title: channel.name,
+        description: channel.description,
+        video_url: channel.channel_url || channel.embed_url || channel.url,
+        type: 'live_tv',
+        genre: [channel.category],
+        source: channel.source,
+        thumbnail: channel.thumbnail
+      };
+      onPlay(playableContent);
+    }
+  };
+
   return (
     <div 
-      className="card group relative"
+      className="card group relative cursor-pointer"
+      onClick={handleClick}
       data-testid={`channel-card-${channel.id}`}
     >
       <div className="aspect-video bg-gradient-to-br from-purple-900/40 to-pink-900/40 rounded-lg mb-4 flex items-center justify-center overflow-hidden relative">
