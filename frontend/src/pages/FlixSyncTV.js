@@ -407,6 +407,18 @@ const FlixSyncTV = () => {
           >
             Live Channels ({externalChannels.length})
           </button>
+          <button
+            onClick={() => setSelectedTab('live_tv')}
+            className={`px-6 py-3 font-semibold transition-colors ${
+              selectedTab === 'live_tv'
+                ? 'text-blue-400 border-b-2 border-blue-400'
+                : 'text-gray-400 hover:text-white'
+            }`}
+            data-testid="tab-live-tv"
+          >
+            <Radio className="w-4 h-4 inline-block mr-2" />
+            Live TV ({plutoChannels.length})
+          </button>
         </div>
 
         {/* Continue Watching */}
