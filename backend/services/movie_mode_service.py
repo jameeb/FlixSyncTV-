@@ -88,6 +88,9 @@ class MovieProject:
         if isinstance(data.get('updated_at'), str):
             data['updated_at'] = datetime.fromisoformat(data['updated_at'].replace('Z', '+00:00'))
         
+        # Remove duration_minutes as it's calculated automatically from duration_preset
+        data.pop('duration_minutes', None)
+        
         return cls(**data)
     
     def save(self):
