@@ -1,0 +1,48 @@
+# Key Broker Service (KBS) Deployment
+# Manages secret provisioning to confidential workloads
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kbs
+  namespace: confidential-containers-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kbs
+  template:
+    metadata:
+      labels:
+        app: kbs
+    spec:
+      containers:
+      - name: kbs
+        image: ghcr.io/confidential-containers/key-broker-service:latest
+        ports:
+        - containerPort: 8080
+        env:
+        - name: KBS_DB_TYPE
+          value: "sqlite"
+        - name: KBS_ATTESTATION_TOKEN_TYPE
+          value: "CoCo"
+        volumeMounts:
+        - name: kbs-storage
+          mountPath: /kbs/data
+      volumes:
+      - name: kbs-storage
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kbs-service
+  namespace: confidential-containers-system
+spec:
+  selector:
+    app: kbs
+  ports:
+  - protocol: TCP
+    port: 8080
+    targetPort: 8080
+  type: ClusterIP

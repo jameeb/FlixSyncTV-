@@ -1,0 +1,50 @@
+# Security Configuration for FlixSyncTV
+# Application-level security settings
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: security-config
+  namespace: default
+data:
+  # Rate limiting
+  RATE_LIMIT_PER_MINUTE: "60"
+  RATE_LIMIT_PER_HOUR: "1000"
+  
+  # Token expiry
+  JWT_EXPIRY_HOURS: "24"
+  ACCESS_TOKEN_EXPIRY_HOURS: "24"
+  REFRESH_TOKEN_EXPIRY_DAYS: "30"
+  
+  # Content protection
+  WATERMARK_ENABLED: "true"
+  DRM_ENABLED: "false"  # Enable when CoCo is available
+  SIGNED_URLS_ENABLED: "true"
+  SIGNED_URL_EXPIRY_MINUTES: "60"
+  
+  # Encryption
+  FIELD_LEVEL_ENCRYPTION: "true"
+  ENCRYPT_PII: "true"
+  ENCRYPT_PAYMENT_DATA: "true"
+  
+  # Security headers
+  HSTS_ENABLED: "true"
+  CSP_ENABLED: "true"
+  CORS_STRICT_MODE: "true"
+  
+  # Audit logging
+  AUDIT_LOG_ENABLED: "true"
+  LOG_SENSITIVE_DATA: "false"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: encryption-keys
+  namespace: default
+type: Opaque
+data:
+  # These should be generated securely and stored in proper secret management
+  # Example values (BASE64 encoded) - REPLACE IN PRODUCTION
+  ENCRYPTION_MASTER_KEY: "" # Generate: openssl rand -base64 32
+  JWT_SECRET: ""            # Generate: openssl rand -base64 32
+  CONTENT_SIGNING_KEY: ""   # Generate: openssl rand -base64 32

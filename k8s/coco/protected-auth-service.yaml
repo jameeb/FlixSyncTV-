@@ -1,0 +1,48 @@
+# Protected Authentication Service using Confidential Containers
+# This runs the auth service in a Trusted Execution Environment
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: flixsync-auth-confidential
+  namespace: default
+  annotations:
+    # Use CoCo runtime
+    io.containerd.cri.runtime-handler: kata-qemu-coco-dev
+    # KBS (Key Broker Service) configuration
+    io.katacontainers.config.hypervisor.kernel_params: "agent.aa_kbc_params=cc_kbc::http://kbs-service:8080"
+spec:
+  runtimeClassName: kata-qemu-coco-dev
+  containers:
+  - name: auth-service
+    image: flixsync-backend:latest
+    command: ["python", "-m", "uvicorn", "auth_server:app", "--host", "0.0.0.0", "--port", "8000"]
+    env:
+    - name: CONFIDENTIAL_MODE
+      value: "true"
+    - name: TEE_ATTESTATION
+      value: "enabled"
+    resources:
+      requests:
+        memory: "512Mi"
+        cpu: "500m"
+      limits:
+        memory: "1Gi"
+        cpu: "1000m"
+    ports:
+    - containerPort: 8000
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service-confidential
+  namespace: default
+spec:
+  selector:
+    app: flixsync-auth-confidential
+  ports:
+  - protocol: TCP
+    port: 8000
+    targetPort: 8000
+  type: ClusterIP

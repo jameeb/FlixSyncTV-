@@ -1,0 +1,23 @@
+# Confidential Containers (CoCo) Operator Installation
+# Prerequisites: Kubernetes 1.24+, TEE-capable hardware (Intel TDX/AMD SEV)
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: confidential-containers-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cc-operator-controller-manager
+  namespace: confidential-containers-system
+---
+# Install CoCo Operator
+# Run: kubectl apply -k "github.com/confidential-containers/operator/config/release?ref=v0.10.0"
+# Then: kubectl apply -k "github.com/confidential-containers/operator/config/samples/ccruntime/default?ref=v0.10.0"
+
+# Label worker nodes for CoCo runtime
+# kubectl label nodes --all node.kubernetes.io/worker=
+
+# Verify installation
+# kubectl get pods -n confidential-containers-system
