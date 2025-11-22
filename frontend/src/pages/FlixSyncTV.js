@@ -251,6 +251,8 @@ const FlixSyncTV = () => {
       console.log('=== handlePlayContent called ===');
       console.log('Full item:', JSON.stringify(item, null, 2));
       console.log('Item source:', item.source, 'Item type:', item.type);
+      console.log('Source check: item.source === "Pluto TV"?', item.source === 'Pluto TV');
+      console.log('Type check: item.type === "live_tv"?', item.type === 'live_tv');
       
       // CRITICAL CHECK: Ensure we NEVER make API calls for Pluto TV
       if (!item || !item.source) {
@@ -259,25 +261,30 @@ const FlixSyncTV = () => {
         return;
       }
       
-      // For Pluto TV channels, use the stream_url directly
-      if (item.source === 'Pluto TV' || item.type === 'live_tv') {
+      // For Pluto TV channels OR any live_tv type, use the stream_url directly
+      if (item.source === 'Pluto TV' || item.type === 'live_tv' || item.type === 'channel') {
         console.log('✅ Playing Pluto TV/Live TV channel directly, NO BACKEND FETCH');
         console.log('✅ This should NOT trigger any API calls');
+        console.log('✅ Setting currentContent and opening player...');
         
         // Verify we have required data
         if (!item.video_url && !item.stream_url) {
           console.error('❌ No stream URL found');
+          console.error('Item has:', Object.keys(item));
           toast.error('No stream URL available');
           return;
         }
         
         // Already has all needed data, no need to fetch from backend
+        console.log('✅ About to call setCurrentContent...');
         setCurrentContent(item);
+        console.log('✅ About to call setShowPlayer(true)...');
         setShowPlayer(true);
+        console.log('✅ Player should open now!');
         toast.success(`Playing: ${item.title}`, { duration: 2000 });
         return; // EARLY RETURN - do not continue
       } else {
-        console.log('Playing regular content');
+        console.log('Playing regular content (not Pluto TV or live_tv)');
         // For other content, existing logic
         setCurrentContent(item);
         setShowPlayer(true);
