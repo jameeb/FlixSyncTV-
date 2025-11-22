@@ -810,6 +810,7 @@ const PlutoChannelCard = ({ channel, onPlay }) => {
       title: channel.name,
       description: channel.description,
       video_url: channel.stream_url,
+      slug: channel.slug, // For iframe embedding
       type: 'live_tv',
       genre: [channel.category],
       source: 'Pluto TV',
