@@ -460,6 +460,87 @@ const FlixSyncTV = () => {
         </section>
       </main>
 
+      {/* Player Dialog */}
+      <Dialog open={showPlayer} onOpenChange={setShowPlayer}>
+        <DialogContent className="max-w-6xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>{currentContent?.title}</span>
+              <div className="flex items-center gap-2">
+                {currentContent?.type && (
+                  <Badge>{currentContent.type}</Badge>
+                )}
+                {currentContent?.year && (
+                  <Badge variant="outline">{currentContent.year}</Badge>
+                )}
+              </div>
+            </DialogTitle>
+          </DialogHeader>
+          
+          {currentContent && (
+            <div className="space-y-4">
+              {/* Video Player Container */}
+              <div className="bg-black rounded-lg overflow-hidden aspect-video">
+                {currentContent.video_url ? (
+                  <div className="w-full h-full">
+                    {/* For HLS/M3U8 streams */}
+                    {(currentContent.video_url.includes('.m3u8') || currentContent.video_url.includes('hls')) ? (
+                      <div className="w-full h-full flex items-center justify-center text-white p-8">
+                        <div className="text-center">
+                          <Play className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                          <p className="text-lg mb-2">HLS Stream</p>
+                          <p className="text-sm text-gray-400 mb-2">{currentContent.video_url}</p>
+                          <p className="text-xs text-gray-500">
+                            In production, this would use HLS.js or native HLS player
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      /* For regular video URLs */
+                      <video 
+                        className="w-full h-full"
+                        controls
+                        autoPlay
+                        src={currentContent.video_url}
+                      >
+                        Your browser does not support the video tag.
+                      </video>
+                    )}
+                  </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-white p-8">
+                    <div className="text-center">
+                      <Film className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                      <p className="text-lg mb-2">{currentContent.title}</p>
+                      <p className="text-sm text-gray-400">Video player placeholder</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Content Info */}
+              {currentContent.description && (
+                <div>
+                  <h3 className="text-lg font-semibold mb-2">Description</h3>
+                  <p className="text-gray-600">{currentContent.description}</p>
+                </div>
+              )}
+
+              {currentContent.genre && currentContent.genre.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-semibold mb-2">Genres</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {currentContent.genre.map((g) => (
+                      <Badge key={g} variant="outline">{g}</Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <ReportDialog
         open={showReportDialog}
         onOpenChange={setShowReportDialog}
