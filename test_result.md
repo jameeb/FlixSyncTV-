@@ -562,7 +562,145 @@ test_plan:
         agent: "testing"
         comment: "✅ COMPREHENSIVE EASYEDIT FRONTEND TESTING COMPLETE - ALL TESTS PASSED. Navigation: EasyEdit navigation button found in CreatorHub header (green theme, Scissors icon, correct text: 'EasyEdit (Video Editing)'), EasyEdit quick action button found in dashboard grid, successfully navigates to /creator/easyedit, Back to Dashboard button works correctly. UI Components: Header displays 'EasyEdit' with gradient text, subtitle shows 'AI-powered video editing pipeline: KeyOut → Frame → Natron', 'New Editing Project' button visible, two info cards displayed (Auto Mode with green theme/Wand2 icon, Manual Mode with blue theme/Settings icon), existing projects displayed with correct status badges. Create Project Dialog - Auto Mode: Dialog opens correctly with title 'Create Editing Project', Auto Mode selected by default with green border, preset selection appears showing 4 presets (Background Removal, Color Grading, Smooth Transitions, Full Production), preset selection works with highlighting, project creation successful ('Test Auto Edit 1' created and appears in grid). Create Project Dialog - Manual Mode: Manual Mode selection works with blue border highlighting, tool selection section appears showing 3 tools (KeyOut with Target icon, Frame with Film icon, Natron with Layers icon), multiple tool selection works correctly, project creation successful ('Test Manual Edit 1' created with selected tools). Project Card UI: All project cards display correctly with titles, status badges (Draft/Editing with animated spinners), mode indicators (Auto/Manual), preset names, tool badges with icons, video duration info, Upload Video buttons (blue), Start Editing buttons (green), Editing... buttons (disabled with spinner), Delete buttons (red, Trash2 icon). Upload Video Dialog: Opens correctly with project title, file input accepts video files, Upload Video and Cancel buttons present and functional. Navigation: Back to Dashboard and quick action navigation working perfectly. API Integration: All API calls working correctly (GET /api/easyedit/projects, /api/easyedit/tools, /api/easyedit/presets), no console errors, project creation and management functional. Visual & UX: Green gradient theme consistent, mode cards have hover states, loading states show spinners, status badges animate correctly, all icons display properly (Scissors, Target, Film, Layers). Edge Cases & Validation: Form validation working correctly - prevents creating projects without title, prevents Auto mode without preset selection, prevents Manual mode without tool selection, proper error messages displayed. All 11 test categories from review request completed successfully. EasyEdit is fully functional and ready for production use."
 
+  - task: "Content Aggregator Backend API - Pluto TV Integration"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/routes/content_aggregator_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: |
+          Content Aggregator Backend API implemented with real-time Pluto TV integration.
+          
+          **Pluto TV API Integration:**
+          - Real-time channel fetching from Pluto TV public API (https://api.pluto.tv/v2/channels)
+          - No API key required (public endpoint)
+          - EPG (Electronic Program Guide) data with current/next program info
+          - Extended metadata: channel name, description, thumbnail, category, stream URL
+          - HLS stream URLs for each channel: https://api.pluto.tv/v2/channels/{channel_id}/master.m3u8
+          
+          **Caching Strategy:**
+          - Automatic caching with 1-hour refresh interval
+          - Cache stored at /mnt/encrypted_data/aggregator_cache/pluto_channels_cache.json
+          - Manual cache refresh endpoint available
+          - Cache age reporting in API responses
+          
+          **API Endpoints Implemented:**
+          1. GET /api/content-aggregator/pluto-tv/channels - Get live Pluto TV channels with EPG
+             - Query params: category (optional), force_refresh (optional)
+             - Returns: channels array with current/next program info, cache age
+          
+          2. GET /api/content-aggregator/pluto-tv/categories - Get available Pluto TV categories
+             - Returns: unique categories from all channels
+          
+          3. GET /api/content-aggregator/content - Get all aggregated content
+             - Query params: content_type, source, modern_only, include_pluto
+             - Combines curated content + real-time Pluto TV channels
+             - Returns: unified content array with multiple sources
+          
+          4. GET /api/content-aggregator/public-domain/movies - Get public domain movies
+             - Query params: era (pre_1927, 1928_1963, classic, all)
+             - Returns: Archive.org public domain films
+          
+          5. GET /api/content-aggregator/old-tv-shows - Get classic TV shows
+             - Returns: 1940s-1960s content from Prelinger Archives
+          
+          6. GET /api/content-aggregator/modern-free - Get modern free content
+             - Query params: include_pluto_realtime
+             - Combines curated + real-time Pluto TV
+          
+          7. POST /api/content-aggregator/refresh-cache - Manual cache refresh
+             - Forces fresh fetch from Pluto TV API
+             - Returns: status, channels_cached count, cached_at timestamp
+          
+          8. GET /api/content-aggregator/stats - Get content statistics
+             - Returns: stats by type, source, license
+             - Includes real-time Pluto TV channel count
+          
+          9. GET /api/content-aggregator/sources - Get all legal sources info
+             - Returns: configuration for all content sources
+          
+          10. GET /api/content-aggregator/verify-copyright/{year} - Verify copyright status
+              - Query params: year, title
+              - Returns: copyright likelihood and reason
+          
+          11. GET /api/content-aggregator/info - Get platform information
+              - Returns: comprehensive info about sources, features, API integration
+          
+          **Technical Implementation:**
+          - httpx AsyncClient for async HTTP requests to Pluto TV API
+          - Pydantic models for data validation (PlutoTVChannel)
+          - Error handling for API failures (503 for HTTP errors, 500 for internal)
+          - Logging for debugging and monitoring
+          - File-based JSON caching with timestamp validation
+          
+          **Content Integration:**
+          - Adds "Live TV Channels" section to FlixSyncTV
+          - Works alongside existing curated content from content_aggregator_service.py
+          - Real-time data fetch on first request, then cached for 1 hour
+          - Both approaches (a & b from user requirements): Real-time + Cached refresh
+          
+          **Dependencies Installed:**
+          - httpx==0.28.1 (async HTTP client)
+          - httpcore==1.0.9 (dependency)
+          
+          **Routes Registered:**
+          - Added to server.py: from routes.content_aggregator_routes import router
+          
+          **Ready for Testing:**
+          - Backend endpoints need comprehensive testing
+          - Pluto TV API integration verification
+          - Caching mechanism validation
+          - Error handling for API failures
+          - All endpoints with various query parameters
+
 agent_communication:
+  - agent: "main"
+    message: |
+      Content Aggregator Implementation Complete
+      
+      **Implementation Summary:**
+      Implemented Content Aggregator Backend API with real-time Pluto TV public API integration.
+      
+      **Key Features:**
+      1. ✅ Real-time Pluto TV channel fetching via public API (no key required)
+      2. ✅ Extended metadata: channel name, description, thumbnail, category, stream URL, current/next program info
+      3. ✅ Automatic caching with 1-hour refresh + manual refresh endpoint
+      4. ✅ 11 comprehensive API endpoints for content aggregation
+      5. ✅ Combines real-time Pluto TV data with curated public domain content
+      6. ✅ Error handling for API failures
+      7. ✅ Logging and monitoring
+      
+      **API Endpoints:**
+      - /api/content-aggregator/pluto-tv/channels - Live Pluto TV with EPG
+      - /api/content-aggregator/pluto-tv/categories - Pluto TV categories
+      - /api/content-aggregator/content - All aggregated content (Pluto + curated)
+      - /api/content-aggregator/public-domain/movies - Archive.org public domain
+      - /api/content-aggregator/old-tv-shows - Classic TV (1940s-1960s)
+      - /api/content-aggregator/modern-free - Modern free content
+      - /api/content-aggregator/refresh-cache - Manual cache refresh
+      - /api/content-aggregator/stats - Content statistics
+      - /api/content-aggregator/sources - Legal sources info
+      - /api/content-aggregator/verify-copyright/{year} - Copyright verification
+      - /api/content-aggregator/info - Platform information
+      
+      **Technical Details:**
+      - Pluto TV API: https://api.pluto.tv/v2/channels (public, no auth)
+      - HLS streams: https://api.pluto.tv/v2/channels/{id}/master.m3u8
+      - Cache location: /mnt/encrypted_data/aggregator_cache/
+      - Cache duration: 1 hour (configurable)
+      - httpx AsyncClient for async HTTP requests
+      
+      **Next Steps:**
+      - Backend testing via deep_testing_backend_v2 agent
+      - Frontend integration (add to FlixSyncTV page)
+      - User acceptance testing
+      
+      Test credentials: creator@test.com / password123
+
   - agent: "main"
     message: |
       Phase 2 Implementation Complete: Comprehensive Video Generation Suite
