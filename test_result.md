@@ -389,15 +389,18 @@ backend:
   
   - task: "Movie Mode API - Long-Form Video Creation"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/routes/movie_mode_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Movie Mode backend API implemented with long-form video creation platform. Features: POST /api/moviemode/create (create movie project with video or audio-only modes), GET /api/moviemode/projects (list user projects), GET /api/moviemode/projects/{id} (get project details), POST /api/moviemode/projects/{id}/script (update script and regenerate scenes), POST /api/moviemode/projects/{id}/generate (start movie generation), GET /api/moviemode/status/{job_id} (check generation progress), DELETE /api/moviemode/projects/{id} (delete project), GET /api/moviemode/presets (duration presets), GET /api/moviemode/info (platform information). Two modes: Video Mode (full cinematic video with CreatorOne models) and Audio-Only Mode (audio stories with synced animations). Duration presets: short (10min), medium (30min), long (60min), full_movie (120min). Automatic scene breakdown from script. Backend service created at /app/backend/services/movie_mode_service.py with MovieProject class, scene generation logic, and project management. Routes registered in server.py."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED - All Movie Mode API endpoints working correctly. Fixed MovieProject.from_dict() method to handle duration_minutes field properly. Tested: GET /api/moviemode/info (returns platform info with 2 modes: video/audio_only, 4 duration presets: short/medium/long/full_movie, features list), GET /api/moviemode/presets (returns 4 presets with correct structure: id, label, duration_minutes), POST /api/moviemode/create (creates projects with Video mode 30min and Audio-Only mode 10min, auto-generates scenes from script), GET /api/moviemode/projects (lists user projects), GET /api/moviemode/projects/{id} (retrieves specific project with all fields), POST /api/moviemode/projects/{id}/script (updates script and regenerates scenes), POST /api/moviemode/projects/{id}/generate (starts generation, returns job_id with estimated time), GET /api/moviemode/status/{job_id} (returns mock generation status with progress), DELETE /api/moviemode/projects/{id} (deletes project successfully). Validation working: correctly rejects invalid mode (400), invalid duration preset (400), empty title (422). Edge cases tested: long scripts (2700+ chars), projects without scripts, generation without script properly rejected (400), non-existent project returns 404. Project persistence working correctly at /mnt/encrypted_data/movie_projects. Scene generation logic working: splits script into paragraphs, calculates scene duration based on total duration, generates proper scene structure with timing. All 8 main endpoints + status endpoint fully functional."
   
   - task: "SportsStream API - Legal Sports & Entertainment Hub"
     implemented: true
