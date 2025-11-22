@@ -217,20 +217,27 @@ const FlixSyncTV = () => {
   };
 
   const handlePlayContent = (item) => {
-    console.log('handlePlayContent called with item:', item);
-    console.log('Item source:', item.source, 'Item type:', item.type);
-    
-    // For Pluto TV channels, use the stream_url directly
-    if (item.source === 'Pluto TV' || item.type === 'live_tv') {
-      console.log('Playing Pluto TV channel directly, no backend fetch');
-      // Already has all needed data, no need to fetch from backend
-      setCurrentContent(item);
-      setShowPlayer(true);
-    } else {
-      console.log('Playing regular content');
-      // For other content, existing logic
-      setCurrentContent(item);
-      setShowPlayer(true);
+    try {
+      console.log('=== handlePlayContent called ===');
+      console.log('Full item:', JSON.stringify(item, null, 2));
+      console.log('Item source:', item.source, 'Item type:', item.type);
+      
+      // For Pluto TV channels, use the stream_url directly
+      if (item.source === 'Pluto TV' || item.type === 'live_tv') {
+        console.log('✅ Playing Pluto TV/Live TV channel directly, no backend fetch');
+        // Already has all needed data, no need to fetch from backend
+        setCurrentContent(item);
+        setShowPlayer(true);
+        toast.success(`Playing: ${item.title}`);
+      } else {
+        console.log('Playing regular content');
+        // For other content, existing logic
+        setCurrentContent(item);
+        setShowPlayer(true);
+      }
+    } catch (error) {
+      console.error('❌ Error in handlePlayContent:', error);
+      toast.error(`Error: ${error.message}`);
     }
   };
 
