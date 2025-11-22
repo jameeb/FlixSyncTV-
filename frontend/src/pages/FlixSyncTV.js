@@ -19,6 +19,12 @@ const FlixSyncTV = () => {
   const [selectedTab, setSelectedTab] = useState('all'); // 'all', 'user', 'external', 'channels'
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [reportContent, setReportContent] = useState(null);
+  
+  // Unified Content Search states
+  const [searchResults, setSearchResults] = useState([]);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const [requestedContent, setRequestedContent] = useState(null);
+  const [relatedContent, setRelatedContent] = useState([]);
 
   useEffect(() => {
     loadContent();
