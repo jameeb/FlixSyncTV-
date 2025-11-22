@@ -452,7 +452,7 @@ const FusionEngine = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-purple-500" />
-              Fusion Engine Capabilities
+              CreatorOne Capabilities
             </CardTitle>
             <CardDescription>
               What the AI can automatically detect and generate
