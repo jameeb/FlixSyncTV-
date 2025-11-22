@@ -2990,17 +2990,611 @@ def test_pictureme_fusion_engine():
     
     return all(results)
 
+def test_movie_mode_info():
+    """Test GET /api/moviemode/info"""
+    print_section("MOVIE MODE - INFO TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/moviemode/info",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["platform", "description", "modes", "duration_presets", "features"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Movie Mode Info", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check modes structure
+            modes = data.get("modes", {})
+            if "video" not in modes or "audio_only" not in modes:
+                print_result("Movie Mode Info", False, "Missing video or audio_only modes")
+                return False
+            
+            # Check duration presets
+            duration_presets = data.get("duration_presets", {})
+            expected_presets = ["short", "medium", "long", "full_movie"]
+            has_all_presets = all(preset in duration_presets for preset in expected_presets)
+            
+            if not has_all_presets:
+                print_result("Movie Mode Info", False, f"Missing duration presets. Got: {list(duration_presets.keys())}")
+                return False
+            
+            print_result("Movie Mode Info", True, 
+                f"Platform: {data.get('platform')}, Modes: {len(modes)}, Presets: {len(duration_presets)}")
+            return True
+        else:
+            print_result("Movie Mode Info", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Movie Mode Info", False, f"Exception: {str(e)}")
+        return False
+
+def test_movie_mode_presets():
+    """Test GET /api/moviemode/presets"""
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/moviemode/presets",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            if "presets" not in data:
+                print_result("Movie Mode Presets", False, "Missing 'presets' field")
+                return False
+            
+            presets = data.get("presets", [])
+            
+            # Check if we have 4 presets
+            if len(presets) != 4:
+                print_result("Movie Mode Presets", False, f"Expected 4 presets, got {len(presets)}")
+                return False
+            
+            # Check structure of presets
+            for preset in presets:
+                required_fields = ["id", "label", "duration_minutes"]
+                if not all(field in preset for field in required_fields):
+                    print_result("Movie Mode Presets", False, f"Missing fields in preset. Got: {list(preset.keys())}")
+                    return False
+            
+            # Check expected preset IDs
+            preset_ids = [p["id"] for p in presets]
+            expected_ids = ["short", "medium", "long", "full_movie"]
+            
+            if set(preset_ids) != set(expected_ids):
+                print_result("Movie Mode Presets", False, f"Expected {expected_ids}, got {preset_ids}")
+                return False
+            
+            print_result("Movie Mode Presets", True, 
+                f"4 presets returned: {', '.join(preset_ids)}")
+            return True
+        else:
+            print_result("Movie Mode Presets", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Movie Mode Presets", False, f"Exception: {str(e)}")
+        return False
+
+def test_movie_mode_create_project(title, mode, duration_preset, script=None):
+    """Test POST /api/moviemode/create"""
+    
+    try:
+        request_data = {
+            "title": title,
+            "mode": mode,
+            "duration_preset": duration_preset
+        }
+        
+        if script:
+            request_data["script"] = script
+        
+        response = requests.post(
+            f"{BACKEND_URL}/moviemode/create",
+            json=request_data,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = [
+                "project_id", "user_id", "title", "mode", "duration_preset", 
+                "duration_minutes", "script", "scenes", "status", "created_at", "updated_at"
+            ]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result(f"Create Project ({mode})", False, f"Missing fields. Got: {list(data.keys())}")
+                return None
+            
+            # Verify data matches request
+            if data.get("title") != title or data.get("mode") != mode or data.get("duration_preset") != duration_preset:
+                print_result(f"Create Project ({mode})", False, "Response data doesn't match request")
+                return None
+            
+            # Check if scenes were generated when script provided
+            scenes = data.get("scenes", [])
+            if script and not scenes:
+                print_result(f"Create Project ({mode})", False, "No scenes generated from script")
+                return None
+            
+            print_result(f"Create Project ({mode})", True, 
+                f"Project ID: {data.get('project_id')[:8]}..., Scenes: {len(scenes)}, Duration: {data.get('duration_minutes')}min")
+            return data.get("project_id")
+        else:
+            print_result(f"Create Project ({mode})", False, f"Status: {response.status_code}, Response: {response.text}")
+            return None
+            
+    except Exception as e:
+        print_result(f"Create Project ({mode})", False, f"Exception: {str(e)}")
+        return None
+
+def test_movie_mode_get_projects():
+    """Test GET /api/moviemode/projects"""
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/moviemode/projects",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Should return a list
+            if not isinstance(data, list):
+                print_result("Get Projects", False, f"Expected list, got {type(data)}")
+                return False
+            
+            print_result("Get Projects", True, f"Returned {len(data)} projects")
+            return True
+        else:
+            print_result("Get Projects", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Get Projects", False, f"Exception: {str(e)}")
+        return False
+
+def test_movie_mode_get_project(project_id):
+    """Test GET /api/moviemode/projects/{project_id}"""
+    
+    if not project_id:
+        print_result("Get Project by ID", False, "No project ID provided")
+        return False
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/moviemode/projects/{project_id}",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = [
+                "project_id", "user_id", "title", "mode", "duration_preset", 
+                "duration_minutes", "script", "scenes", "status", "created_at", "updated_at"
+            ]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Get Project by ID", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Verify project ID matches
+            if data.get("project_id") != project_id:
+                print_result("Get Project by ID", False, "Project ID mismatch")
+                return False
+            
+            print_result("Get Project by ID", True, 
+                f"Project: {data.get('title')}, Mode: {data.get('mode')}, Scenes: {len(data.get('scenes', []))}")
+            return True
+        elif response.status_code == 404:
+            print_result("Get Project by ID", False, "Project not found (404)")
+            return False
+        else:
+            print_result("Get Project by ID", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Get Project by ID", False, f"Exception: {str(e)}")
+        return False
+
+def test_movie_mode_update_script(project_id, new_script):
+    """Test POST /api/moviemode/projects/{project_id}/script"""
+    
+    if not project_id:
+        print_result("Update Script", False, "No project ID provided")
+        return False
+    
+    try:
+        request_data = {
+            "script": new_script
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/moviemode/projects/{project_id}/script",
+            json=request_data,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check if script was updated
+            if data.get("script") != new_script:
+                print_result("Update Script", False, "Script not updated correctly")
+                return False
+            
+            # Check if scenes were regenerated
+            scenes = data.get("scenes", [])
+            if not scenes:
+                print_result("Update Script", False, "No scenes generated from updated script")
+                return False
+            
+            print_result("Update Script", True, 
+                f"Script updated, {len(scenes)} scenes regenerated")
+            return True
+        elif response.status_code == 404:
+            print_result("Update Script", False, "Project not found (404)")
+            return False
+        else:
+            print_result("Update Script", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Update Script", False, f"Exception: {str(e)}")
+        return False
+
+def test_movie_mode_start_generation(project_id):
+    """Test POST /api/moviemode/projects/{project_id}/generate"""
+    
+    if not project_id:
+        print_result("Start Generation", False, "No project ID provided")
+        return None
+    
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/moviemode/projects/{project_id}/generate",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = [
+                "job_id", "project_id", "status", "mode", "duration_minutes", 
+                "total_scenes", "estimated_time_minutes"
+            ]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Start Generation", False, f"Missing fields. Got: {list(data.keys())}")
+                return None
+            
+            # Verify project ID matches
+            if data.get("project_id") != project_id:
+                print_result("Start Generation", False, "Project ID mismatch")
+                return None
+            
+            print_result("Start Generation", True, 
+                f"Job ID: {data.get('job_id')[:8]}..., Status: {data.get('status')}, "
+                f"Scenes: {data.get('total_scenes')}, Est. Time: {data.get('estimated_time_minutes')}min")
+            return data.get("job_id")
+        elif response.status_code == 404:
+            print_result("Start Generation", False, "Project not found (404)")
+            return None
+        elif response.status_code == 400:
+            print_result("Start Generation", False, f"Bad request: {response.text}")
+            return None
+        else:
+            print_result("Start Generation", False, f"Status: {response.status_code}, Response: {response.text}")
+            return None
+            
+    except Exception as e:
+        print_result("Start Generation", False, f"Exception: {str(e)}")
+        return None
+
+def test_movie_mode_delete_project(project_id):
+    """Test DELETE /api/moviemode/projects/{project_id}"""
+    
+    if not project_id:
+        print_result("Delete Project", False, "No project ID provided")
+        return False
+    
+    try:
+        response = requests.delete(
+            f"{BACKEND_URL}/moviemode/projects/{project_id}",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            if "message" not in data or "project_id" not in data:
+                print_result("Delete Project", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Verify project ID matches
+            if data.get("project_id") != project_id:
+                print_result("Delete Project", False, "Project ID mismatch")
+                return False
+            
+            print_result("Delete Project", True, 
+                f"Project deleted: {data.get('project_id')[:8]}...")
+            return True
+        elif response.status_code == 404:
+            print_result("Delete Project", False, "Project not found (404)")
+            return False
+        else:
+            print_result("Delete Project", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Delete Project", False, f"Exception: {str(e)}")
+        return False
+
+def test_movie_mode_validation():
+    """Test validation errors for Movie Mode endpoints"""
+    print_section("MOVIE MODE - VALIDATION TESTS")
+    
+    results = []
+    
+    # Test 1: Invalid mode
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/moviemode/create",
+            json={
+                "title": "Test Movie",
+                "mode": "invalid_mode",  # Invalid mode
+                "duration_preset": "medium"
+            },
+            timeout=10
+        )
+        
+        if response.status_code == 400:  # Bad request
+            print_result("Invalid Mode Validation", True, "Correctly rejected invalid mode")
+            results.append(True)
+        else:
+            print_result("Invalid Mode Validation", False, f"Expected 400, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Invalid Mode Validation", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 2: Invalid duration preset
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/moviemode/create",
+            json={
+                "title": "Test Movie",
+                "mode": "video",
+                "duration_preset": "invalid_preset"  # Invalid preset
+            },
+            timeout=10
+        )
+        
+        if response.status_code == 400:  # Bad request
+            print_result("Invalid Duration Preset Validation", True, "Correctly rejected invalid duration preset")
+            results.append(True)
+        else:
+            print_result("Invalid Duration Preset Validation", False, f"Expected 400, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Invalid Duration Preset Validation", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 3: Empty title
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/moviemode/create",
+            json={
+                "title": "",  # Empty title
+                "mode": "video",
+                "duration_preset": "medium"
+            },
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Empty Title Validation", True, "Correctly rejected empty title")
+            results.append(True)
+        else:
+            print_result("Empty Title Validation", False, f"Expected 422, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Empty Title Validation", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    return all(results)
+
+def test_movie_mode_edge_cases():
+    """Test edge cases for Movie Mode"""
+    print_section("MOVIE MODE - EDGE CASES")
+    
+    results = []
+    
+    # Test 1: Create project with very long script
+    long_script = "This is a very long script. " * 100  # 2700+ characters
+    project_id = test_movie_mode_create_project(
+        "Long Script Movie", 
+        "audio_only", 
+        "long", 
+        long_script
+    )
+    results.append(bool(project_id))
+    
+    # Test 2: Create project without script
+    project_id_no_script = test_movie_mode_create_project(
+        "No Script Movie", 
+        "video", 
+        "short"
+    )
+    results.append(bool(project_id_no_script))
+    
+    # Test 3: Try to start generation on project without script
+    if project_id_no_script:
+        try:
+            response = requests.post(
+                f"{BACKEND_URL}/moviemode/projects/{project_id_no_script}/generate",
+                timeout=10
+            )
+            
+            if response.status_code == 400:  # Should fail
+                print_result("Generate Without Script", True, "Correctly rejected generation without script")
+                results.append(True)
+            else:
+                print_result("Generate Without Script", False, f"Expected 400, got {response.status_code}")
+                results.append(False)
+        except Exception as e:
+            print_result("Generate Without Script", False, f"Exception: {str(e)}")
+            results.append(False)
+    else:
+        results.append(False)
+    
+    # Test 4: Try to get non-existent project
+    try:
+        fake_project_id = "00000000-0000-0000-0000-000000000000"
+        response = requests.get(
+            f"{BACKEND_URL}/moviemode/projects/{fake_project_id}",
+            timeout=10
+        )
+        
+        if response.status_code == 404:
+            print_result("Get Non-existent Project", True, "Correctly returned 404 for non-existent project")
+            results.append(True)
+        else:
+            print_result("Get Non-existent Project", False, f"Expected 404, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Get Non-existent Project", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Clean up test projects
+    if project_id:
+        test_movie_mode_delete_project(project_id)
+    if project_id_no_script:
+        test_movie_mode_delete_project(project_id_no_script)
+    
+    return all(results)
+
+def test_movie_mode_endpoints():
+    """Test all Movie Mode API endpoints"""
+    print_section("MOVIE MODE API TESTING")
+    
+    results = []
+    project_ids = []
+    
+    # Test 1: Get platform info and presets
+    results.append(test_movie_mode_info())
+    results.append(test_movie_mode_presets())
+    
+    # Test 2: Create project with Video mode, Medium duration (30 min), with script
+    video_script = """In a distant galaxy, a brave explorer discovers an ancient civilization buried beneath the sands of a forgotten planet.
+
+The explorer, Captain Sarah Chen, lands her spacecraft on the mysterious world and begins her investigation.
+
+As she delves deeper into the ruins, she uncovers secrets that could change the course of human history.
+
+But she's not alone - dark forces are watching, waiting for the right moment to strike."""
+    
+    video_project_id = test_movie_mode_create_project(
+        "Epic Space Adventure", 
+        "video", 
+        "medium", 
+        video_script
+    )
+    results.append(bool(video_project_id))
+    if video_project_id:
+        project_ids.append(video_project_id)
+    
+    # Test 3: Create project with Audio-Only mode, Short duration (10 min), without script
+    audio_project_id = test_movie_mode_create_project(
+        "Mystery Audio Story", 
+        "audio_only", 
+        "short"
+    )
+    results.append(bool(audio_project_id))
+    if audio_project_id:
+        project_ids.append(audio_project_id)
+    
+    # Test 4: List projects and verify count
+    results.append(test_movie_mode_get_projects())
+    
+    # Test 5: Get specific project by ID
+    if video_project_id:
+        results.append(test_movie_mode_get_project(video_project_id))
+    else:
+        results.append(False)
+    
+    # Test 6: Update project script and verify scene regeneration
+    if video_project_id:
+        updated_script = """Updated script: The explorer discovers not just ruins, but a living civilization that has been hiding underground for millennia.
+
+The underground dwellers reveal themselves to Captain Chen, sharing their advanced technology and wisdom.
+
+Together, they must face an approaching cosmic threat that endangers both civilizations.
+
+The final battle takes place among the stars, with the fate of two worlds hanging in the balance."""
+        
+        results.append(test_movie_mode_update_script(video_project_id, updated_script))
+    else:
+        results.append(False)
+    
+    # Test 7: Start generation and verify job creation
+    if video_project_id:
+        job_id = test_movie_mode_start_generation(video_project_id)
+        results.append(bool(job_id))
+    else:
+        results.append(False)
+    
+    # Test 8: Delete project and verify it's removed
+    if audio_project_id:
+        results.append(test_movie_mode_delete_project(audio_project_id))
+        project_ids.remove(audio_project_id)
+    else:
+        results.append(False)
+    
+    # Test 9: Validation tests
+    results.append(test_movie_mode_validation())
+    
+    # Test 10: Edge cases
+    results.append(test_movie_mode_edge_cases())
+    
+    # Clean up remaining test projects
+    for project_id in project_ids:
+        test_movie_mode_delete_project(project_id)
+    
+    return all(results)
+
 def main():
-    """Run all tests"""
-    print_section("PICTUREME FUSION ENGINE - AI-DRIVEN IMAGE GENERATION TESTING")
+    """Run Movie Mode Backend API Tests"""
+    print_section("MOVIE MODE BACKEND API TESTING")
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
     
     all_results = []
     
-    # Test PictureMe Fusion Engine (as requested in review)
-    fusion_success = test_pictureme_fusion_engine()
-    all_results.append(fusion_success)
+    # Test Movie Mode API (as requested in review)
+    movie_mode_success = test_movie_mode_endpoints()
+    all_results.append(movie_mode_success)
     
     # Final summary
     print_section("FINAL SUMMARY")
@@ -3012,7 +3606,7 @@ def main():
     print(f"Failed: {total_tests - passed_tests}")
     
     if all(all_results):
-        print("\n🎉 ALL TESTS PASSED! PictureMe Fusion Engine is fully functional.")
+        print("\n🎉 ALL TESTS PASSED! Movie Mode Backend API is fully functional.")
     else:
         print(f"\n⚠️  {total_tests - passed_tests} test categories failed. Check logs above.")
 
