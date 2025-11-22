@@ -749,6 +749,9 @@ app.include_router(editing_fusion_router)
 from routes.sportsstream_routes import router as sportsstream_router
 app.include_router(sportsstream_router)
 
+from routes.movie_mode_routes import router as movie_mode_router
+app.include_router(movie_mode_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
