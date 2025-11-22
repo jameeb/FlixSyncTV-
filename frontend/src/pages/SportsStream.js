@@ -59,7 +59,7 @@ const SportsStream = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch streams
+      // Fetch pre-configured legal streams
       const categoryParam = selectedCategory !== 'all' ? `?sport=${selectedCategory}` : '';
       const streamsRes = await api.get(`/sportsstream/streams${categoryParam}`);
       setStreams(streamsRes.data.streams || { pluto_tv: [], youtube: [], twitch: [] });
@@ -71,6 +71,19 @@ const SportsStream = () => {
       // Fetch public domain
       const pdRes = await api.get('/sportsstream/public-domain');
       setPublicDomain(pdRes.data.sources || []);
+      
+      // Fetch Live Sports Engine streams
+      const liveParams = {
+        include_private: viewMode === 'private',
+        ...(selectedCategory !== 'all' && { sport: selectedCategory })
+      };
+      const liveRes = await api.get('/livesports/streams', { params: liveParams });
+      setLiveStreams(liveRes.data || []);
+      
+      // Fetch legal sources
+      const sourcesRes = await api.get('/livesports/legal-sources');
+      setLegalSources(sourcesRes.data.sources || {});
+      
     } catch (err) {
       console.error('Failed to fetch data:', err);
       toast.error('Failed to load streams');
