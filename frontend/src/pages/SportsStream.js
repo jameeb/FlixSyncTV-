@@ -727,22 +727,57 @@ const SportsStream = () => {
           
           {currentStream && (
             <div className="mt-4">
+              {/* Player Container */}
               <div className="bg-black rounded-lg overflow-hidden aspect-video">
-                <div className="w-full h-full flex items-center justify-center text-white p-8">
-                  <div className="text-center">
-                    <Play className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                    <p className="text-lg mb-2">Embedded Player</p>
-                    <p className="text-sm text-gray-400 mb-2">
-                      {currentStream.stream_url || currentStream.embed_url || currentStream.channel_url}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      In production, this would load an HLS/HTML5 player with the stream
-                    </p>
-                    <p className="text-xs text-gray-500 mt-2">
-                      🔒 No external navigation - content plays within platform
-                    </p>
+                {currentStream.stream_url || currentStream.embed_url || currentStream.channel_url ? (
+                  <div className="w-full h-full">
+                    {/* Check if it's an embed URL (Pluto TV, YouTube, Twitch, etc) */}
+                    {(currentStream.stream_url?.includes('pluto.tv') ||
+                      currentStream.stream_url?.includes('youtube.com') ||
+                      currentStream.stream_url?.includes('youtu.be') ||
+                      currentStream.stream_url?.includes('twitch.tv') ||
+                      currentStream.embed_url ||
+                      currentStream.channel_url) ? (
+                      <iframe
+                        className="w-full h-full"
+                        src={currentStream.stream_url || currentStream.embed_url || currentStream.channel_url}
+                        frameBorder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowFullScreen
+                        title={currentStream.title || currentStream.name}
+                      />
+                    ) : currentStream.stream_url?.includes('.m3u8') || currentStream.stream_url?.includes('hls') ? (
+                      /* HLS Stream */
+                      <div className="w-full h-full flex items-center justify-center text-white p-8">
+                        <div className="text-center">
+                          <Play className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                          <p className="text-lg mb-2">HLS Stream</p>
+                          <p className="text-sm text-gray-400 mb-2">{currentStream.stream_url}</p>
+                          <p className="text-xs text-gray-500">
+                            HLS.js player would load here
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      /* Direct video URL */
+                      <video 
+                        className="w-full h-full"
+                        controls
+                        autoPlay
+                        src={currentStream.stream_url}
+                      >
+                        Your browser does not support the video tag.
+                      </video>
+                    )}
                   </div>
-                </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-white p-8">
+                    <div className="text-center">
+                      <Play className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                      <p className="text-lg mb-2">No stream URL available</p>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
