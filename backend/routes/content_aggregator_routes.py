@@ -365,7 +365,7 @@ async def get_public_domain_movies(
 @router.get("/old-tv-shows")
 async def get_old_tv_shows():
     """
-    Get old TV shows from 1940s-1960s
+    Get old TV shows from the 1940s to 1960s
     
     Sources:
     - Archive.org
