@@ -226,6 +226,28 @@ class VideoGenBaseService(ABC):
         
         return str(output_dir / filename)
     
+    def parse_resolution(self, resolution: str) -> Tuple[int, int]:
+        """
+        Parse resolution string to width and height
+        
+        Args:
+            resolution: Resolution string like "720p", "1080p", etc.
+            
+        Returns:
+            Tuple of (width, height)
+        """
+        resolution_map = {
+            "480p": (854, 480),
+            "720p": (1280, 720),
+            "1080p": (1920, 1080),
+            "4K": (3840, 2160)
+        }
+        
+        if resolution not in resolution_map:
+            raise ValueError(f"Unsupported resolution: {resolution}")
+        
+        return resolution_map[resolution]
+    
     def validate_common_params(
         self,
         resolution: str,
