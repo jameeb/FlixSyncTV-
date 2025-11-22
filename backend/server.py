@@ -755,6 +755,9 @@ app.include_router(movie_mode_router)
 from routes.easyedit_routes import router as easyedit_router
 app.include_router(easyedit_router)
 
+from routes.flixsync_content_routes import router as flixsync_content_router
+app.include_router(flixsync_content_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
