@@ -483,20 +483,36 @@ const FlixSyncTV = () => {
               <div className="bg-black rounded-lg overflow-hidden aspect-video">
                 {currentContent.video_url ? (
                   <div className="w-full h-full">
-                    {/* For HLS/M3U8 streams */}
-                    {(currentContent.video_url.includes('.m3u8') || currentContent.video_url.includes('hls')) ? (
+                    {/* For Pluto TV, YouTube, Twitch embeds */}
+                    {(currentContent.video_url.includes('pluto.tv') || 
+                      currentContent.video_url.includes('youtube.com') ||
+                      currentContent.video_url.includes('youtu.be') ||
+                      currentContent.video_url.includes('twitch.tv') ||
+                      currentContent.video_url.includes('archive.org') ||
+                      currentContent.embed_url ||
+                      currentContent.channel_url) ? (
+                      <iframe
+                        className="w-full h-full"
+                        src={currentContent.video_url || currentContent.embed_url || currentContent.channel_url}
+                        frameBorder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowFullScreen
+                        title={currentContent.title}
+                      />
+                    ) : currentContent.video_url.includes('.m3u8') || currentContent.video_url.includes('hls') ? (
+                      /* For HLS/M3U8 streams */
                       <div className="w-full h-full flex items-center justify-center text-white p-8">
                         <div className="text-center">
                           <Play className="w-16 h-16 mx-auto mb-4 opacity-50" />
                           <p className="text-lg mb-2">HLS Stream</p>
                           <p className="text-sm text-gray-400 mb-2">{currentContent.video_url}</p>
                           <p className="text-xs text-gray-500">
-                            In production, this would use HLS.js or native HLS player
+                            HLS.js player would load here. Use npm install hls.js
                           </p>
                         </div>
                       </div>
                     ) : (
-                      /* For regular video URLs */
+                      /* For regular video URLs (MP4, WebM, etc) */
                       <video 
                         className="w-full h-full"
                         controls
