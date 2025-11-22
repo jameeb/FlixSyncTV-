@@ -505,12 +505,13 @@ frontend:
 metadata:
   created_by: "main_agent"
   version: "1.0"
-  test_sequence: 5
+  test_sequence: 6
   run_ui: true
 
 test_plan:
   current_focus:
-    - "SportsStream Frontend Integration"
+    - "Movie Mode API - Long-Form Video Creation"
+    - "Movie Mode Frontend"
   stuck_tasks:
     - "Phase 4 - SkyReels Service Implementation"
     - "Phase 4 - FramePack Service Implementation"
