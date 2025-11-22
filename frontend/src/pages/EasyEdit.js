@@ -137,7 +137,7 @@ const EasyEdit = () => {
   const handleDeleteProject = async (projectId) => {
     if (!confirm('Are you sure you want to delete this project?')) return;
 
-    try:
+    try {
       await api.delete(`/easyedit/projects/${projectId}`);
       toast.success('Project deleted');
       loadData();
