@@ -103,6 +103,70 @@ const FlixSyncTV = () => {
     setShowReportDialog(true);
   };
 
+  // Unified Content Search - FlixSyncTV only
+  const handleUnifiedSearch = async (query) => {
+    if (!query || query.trim().length < 2) {
+      setShowSearchResults(false);
+      return;
+    }
+
+    try {
+      const res = await api.post('/flixsync/search', {
+        query: query.trim(),
+        limit: 20
+      });
+      
+      if (res.data.success) {
+        setSearchResults(res.data.results);
+        setShowSearchResults(true);
+        
+        if (res.data.results.length === 0) {
+          toast.info('No results found in FlixSyncTV catalog');
+        }
+      }
+    } catch (err) {
+      console.error('Search failed:', err);
+      toast.error('Search failed');
+    }
+  };
+
+  // Content Request - Auto-redirect to FlixSyncTV version
+  const handleContentRequest = async (query) => {
+    if (!query || query.trim().length < 2) {
+      return;
+    }
+
+    try {
+      const res = await api.post('/flixsync/request-content', {
+        query: query.trim()
+      });
+      
+      if (res.data.success && res.data.found) {
+        setRequestedContent(res.data.content);
+        setRelatedContent(res.data.related);
+        setShowSearchResults(false);
+        
+        toast.success(`Found: ${res.data.content.title} on FlixSyncTV`);
+        
+        // Auto-redirect to content
+        if (res.data.redirect_url) {
+          navigate(res.data.redirect_url);
+        }
+      } else {
+        toast.warning(res.data.message || 'Content not found in FlixSyncTV catalog');
+      }
+    } catch (err) {
+      console.error('Content request failed:', err);
+      toast.error('Failed to find content');
+    }
+  };
+
+  const handleSearchKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      handleContentRequest(searchQuery);
+    }
+  };
+
   const filteredContent = content.filter(item => 
     item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.description.toLowerCase().includes(searchQuery.toLowerCase())
