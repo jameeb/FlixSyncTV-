@@ -131,6 +131,15 @@ const FlixSyncTV = () => {
               <Film className="w-4 h-4 mr-2" />
               Home
             </Button>
+            <Button 
+              variant="ghost" 
+              onClick={() => navigate('/flixsync/sportsstream')}
+              data-testid="sportsstream-nav-btn"
+              className="border border-blue-500/50 hover:bg-blue-500/20"
+            >
+              <Tv className="w-4 h-4 mr-2" />
+              SportsStream
+            </Button>
             {user?.role === 'creator' && (
               <Button 
                 variant="ghost" 
