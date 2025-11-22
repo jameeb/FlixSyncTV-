@@ -78,7 +78,11 @@ const SeasonMaker = () => {
         totalEpisodes
       });
     } catch (err) {
-      toast.error('Failed to load data');
+      console.error('Failed to load data:', err);
+      // Only show error toast if it's not a 404 (no projects yet is normal)
+      if (err.response?.status !== 404) {
+        toast.error('Failed to load data');
+      }
     } finally {
       setLoading(false);
     }
