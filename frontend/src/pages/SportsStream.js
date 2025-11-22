@@ -1,0 +1,382 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/App';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { 
+  Tv, Play, Grid3x3, Grid2x2, Maximize2, X, 
+  Filter, TrendingUp, Clock, Film, Youtube, 
+  MonitorPlay, Sparkles
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+const SportsStream = () => {
+  const { api } = useAuth();
+  
+  const [streams, setStreams] = useState({ pluto_tv: [], youtube: [], twitch: [] });
+  const [publicDomain, setPublicDomain] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [multiScreenMode, setMultiScreenMode] = useState(false);
+  const [selectedStreams, setSelectedStreams] = useState([]);
+  const [gridLayout, setGridLayout] = useState(2); // 1, 2, or 4 screens
+
+  useEffect(() => {
+    fetchData();
+  }, [selectedCategory]);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      // Fetch streams
+      const categoryParam = selectedCategory !== 'all' ? `?sport=${selectedCategory}` : '';
+      const streamsRes = await api.get(`/sportsstream/streams${categoryParam}`);
+      setStreams(streamsRes.data.streams || { pluto_tv: [], youtube: [], twitch: [] });
+
+      // Fetch categories
+      const categoriesRes = await api.get('/sportsstream/categories');
+      setCategories(categoriesRes.data.categories || []);
+
+      // Fetch public domain
+      const pdRes = await api.get('/sportsstream/public-domain');
+      setPublicDomain(pdRes.data.sources || []);
+    } catch (err) {
+      console.error('Failed to fetch data:', err);
+      toast.error('Failed to load streams');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addToMultiScreen = (stream) => {
+    if (selectedStreams.length >= 4) {
+      toast.error('Maximum 4 streams allowed');
+      return;
+    }
+    
+    if (selectedStreams.find(s => s.id === stream.id)) {
+      toast.error('Stream already added');
+      return;
+    }
+
+    setSelectedStreams([...selectedStreams, stream]);
+    setMultiScreenMode(true);
+    toast.success(`Added to multi-screen viewer`);
+  };
+
+  const removeFromMultiScreen = (streamId) => {
+    setSelectedStreams(selectedStreams.filter(s => s.id !== streamId));
+    if (selectedStreams.length <= 1) {
+      setMultiScreenMode(false);
+    }
+  };
+
+  const getGridClass = () => {
+    if (selectedStreams.length === 1) return 'grid-cols-1';
+    if (selectedStreams.length === 2 || gridLayout === 2) return 'grid-cols-1 md:grid-cols-2';
+    return 'grid-cols-1 md:grid-cols-2';
+  };
+
+  const getSourceBadge = (source) => {
+    const badges = {
+      pluto_tv: { color: 'bg-blue-500', label: 'Pluto TV' },
+      youtube: { color: 'bg-red-500', label: 'YouTube' },
+      twitch: { color: 'bg-purple-500', label: 'Twitch' }
+    };
+    return badges[source] || { color: 'bg-gray-500', label: 'Unknown' };
+  };
+
+  const StreamCard = ({ stream, source }) => {
+    const badge = getSourceBadge(source);
+    
+    return (
+      <Card className="hover:border-blue-500 transition-all group">
+        <CardContent className="p-4">
+          <div className="flex items-start gap-3">
+            {stream.logo && (
+              <img 
+                src={stream.logo} 
+                alt={stream.name}
+                className="w-16 h-16 rounded-lg object-cover"
+                onError={(e) => e.target.style.display = 'none'}
+              />
+            )}
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="font-semibold group-hover:text-blue-500">{stream.name}</h3>
+                {stream.is_live && (
+                  <Badge variant="destructive" className="animate-pulse">
+                    <span className="w-2 h-2 bg-white rounded-full mr-1"></span>
+                    LIVE
+                  </Badge>
+                )}
+              </div>
+              <p className="text-xs text-gray-500 mb-2">{stream.description}</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge className={`${badge.color} text-white text-xs`}>
+                  {badge.label}
+                </Badge>
+                {stream.sport && (
+                  <Badge variant="outline" className="text-xs">
+                    {stream.sport}
+                  </Badge>
+                )}
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex gap-2 mt-3">
+            <Button 
+              size="sm" 
+              className="flex-1"
+              onClick={() => window.open(stream.embed_url || stream.channel_url, '_blank')}
+            >
+              <Play className="w-4 h-4 mr-2" />
+              Watch Now
+            </Button>
+            <Button 
+              size="sm" 
+              variant="outline"
+              onClick={() => addToMultiScreen(stream)}
+            >
+              <Grid2x2 className="w-4 h-4" />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
+  return (
+    <div className="container mx-auto py-8 px-4 max-w-7xl">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
+          <div className="relative">
+            <Tv className="h-10 w-10 text-blue-500" />
+            <Sparkles className="h-5 w-5 text-yellow-400 absolute -top-1 -right-1 animate-pulse" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="bg-gradient-to-r from-blue-600 via-green-600 to-blue-600 bg-clip-text text-transparent">
+                SportsStream
+              </span>
+              <span className="text-2xl text-gray-400">|</span>
+              <span className="text-2xl text-gray-300">Legal Sports & Entertainment</span>
+            </div>
+          </div>
+        </h1>
+        <p className="text-gray-600 ml-14">
+          <strong>100% Legal Streaming</strong> - Free sports channels, official highlights, and public domain content. 
+          Watch up to 4 streams simultaneously!
+        </p>
+      </div>
+
+      {/* Multi-Screen Viewer */}
+      {multiScreenMode && selectedStreams.length > 0 && (
+        <Card className="mb-6 border-2 border-blue-500 bg-gradient-to-br from-blue-950/10 to-green-950/10">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <MonitorPlay className="h-5 w-5 text-blue-500" />
+                Multi-Screen Viewer ({selectedStreams.length}/4)
+              </CardTitle>
+              <div className="flex gap-2">
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => setGridLayout(gridLayout === 2 ? 4 : 2)}
+                >
+                  {gridLayout === 2 ? <Grid2x2 className="w-4 h-4" /> : <Grid3x3 className="w-4 h-4" />}
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => {
+                    setMultiScreenMode(false);
+                    setSelectedStreams([]);
+                  }}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className={`grid ${getGridClass()} gap-4`}>
+              {selectedStreams.map((stream) => (
+                <div key={stream.id} className="relative aspect-video bg-black rounded-lg overflow-hidden">
+                  <div className="absolute top-2 right-2 z-10 flex gap-2">
+                    <Badge className="bg-blue-500 text-white">{stream.name}</Badge>
+                    <Button 
+                      size="sm" 
+                      variant="destructive"
+                      onClick={() => removeFromMultiScreen(stream.id)}
+                      className="h-6 w-6 p-0"
+                    >
+                      <X className="w-3 h-3" />
+                    </Button>
+                  </div>
+                  <iframe
+                    src={stream.embed_url || stream.channel_url}
+                    className="w-full h-full"
+                    frameBorder="0"
+                    allow="autoplay; fullscreen"
+                    allowFullScreen
+                  />
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Category Filters */}
+      <Card className="mb-6">
+        <CardContent className="pt-6">
+          <div className="flex items-center gap-2 mb-4">
+            <Filter className="h-4 w-4 text-gray-500" />
+            <span className="font-semibold text-sm">Filter by Sport:</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant={selectedCategory === 'all' ? 'default' : 'outline'}
+              onClick={() => setSelectedCategory('all')}
+            >
+              All Sports
+            </Button>
+            {categories.map((category) => (
+              <Button
+                key={category}
+                size="sm"
+                variant={selectedCategory === category ? 'default' : 'outline'}
+                onClick={() => setSelectedCategory(category)}
+              >
+                {category}
+              </Button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {loading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+          <p className="text-gray-500 mt-4">Loading streams...</p>
+        </div>
+      ) : (
+        <>
+          {/* Pluto TV Channels */}
+          {streams.pluto_tv && streams.pluto_tv.length > 0 && (
+            <div className="mb-8">
+              <div className="flex items-center gap-2 mb-4">
+                <Tv className="h-5 w-5 text-blue-500" />
+                <h2 className="text-2xl font-bold">Pluto TV Sports Channels</h2>
+                <Badge className="bg-blue-500 text-white">Free Live TV</Badge>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {streams.pluto_tv.map((stream) => (
+                  <StreamCard key={stream.id} stream={stream} source="pluto_tv" />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* YouTube Channels */}
+          {streams.youtube && streams.youtube.length > 0 && (
+            <div className="mb-8">
+              <div className="flex items-center gap-2 mb-4">
+                <Youtube className="h-5 w-5 text-red-500" />
+                <h2 className="text-2xl font-bold">Official YouTube Channels</h2>
+                <Badge className="bg-red-500 text-white">Highlights & Updates</Badge>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {streams.youtube.map((stream) => (
+                  <StreamCard key={stream.id} stream={stream} source="youtube" />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Twitch Streams */}
+          {streams.twitch && streams.twitch.length > 0 && (
+            <div className="mb-8">
+              <div className="flex items-center gap-2 mb-4">
+                <TrendingUp className="h-5 w-5 text-purple-500" />
+                <h2 className="text-2xl font-bold">Twitch Sports Streams</h2>
+                <Badge className="bg-purple-500 text-white">Live Commentary</Badge>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {streams.twitch.map((stream) => (
+                  <StreamCard key={stream.id} stream={stream} source="twitch" />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Public Domain Content */}
+          {publicDomain.length > 0 && (
+            <div className="mb-8">
+              <div className="flex items-center gap-2 mb-4">
+                <Film className="h-5 w-5 text-yellow-500" />
+                <h2 className="text-2xl font-bold">Public Domain Archives</h2>
+                <Badge className="bg-yellow-500 text-white">Classic Content</Badge>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {publicDomain.map((source) => (
+                  <Card key={source.id} className="hover:border-yellow-500 transition-all">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Clock className="h-4 w-4 text-yellow-500" />
+                        <h3 className="font-semibold text-sm">{source.name}</h3>
+                      </div>
+                      <p className="text-xs text-gray-500 mb-3">{source.description}</p>
+                      <Badge variant="outline" className="text-xs mb-3">
+                        {source.content_type}
+                      </Badge>
+                      <Button 
+                        size="sm" 
+                        className="w-full"
+                        onClick={() => window.open(source.url, '_blank')}
+                      >
+                        <Play className="w-3 h-3 mr-2" />
+                        Browse Archive
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Info Banner */}
+          <Card className="border-green-500/30 bg-green-950/10">
+            <CardContent className="pt-6">
+              <div className="flex items-start gap-3">
+                <div className="p-2 bg-green-500/20 rounded-lg">
+                  <Sparkles className="h-5 w-5 text-green-500" />
+                </div>
+                <div>
+                  <h3 className="font-semibold mb-1 text-green-700">100% Legal Content</h3>
+                  <p className="text-sm text-gray-600">
+                    All streams and content on SportsStream are legally available. We only feature:
+                  </p>
+                  <ul className="text-sm text-gray-600 mt-2 space-y-1">
+                    <li>• Free, legal sports channels (Pluto TV)</li>
+                    <li>• Official sports organization channels (YouTube)</li>
+                    <li>• Licensed sports streaming platforms (Twitch)</li>
+                    <li>• Public domain historic content (Archive.org)</li>
+                  </ul>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default SportsStream;
