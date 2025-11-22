@@ -464,6 +464,17 @@ const FlixSyncTV = () => {
       <Dialog open={showPlayer} onOpenChange={setShowPlayer}>
         <DialogContent className="max-w-6xl max-h-[90vh]">
           <DialogHeader>
+            <div className="flex items-center gap-3 mb-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowPlayer(false)}
+                className="hover:bg-gray-100"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Catalog
+              </Button>
+            </div>
             <DialogTitle className="flex items-center justify-between">
               <span>{currentContent?.title}</span>
               <div className="flex items-center gap-2">
