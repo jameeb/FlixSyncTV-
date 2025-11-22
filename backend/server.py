@@ -745,6 +745,10 @@ app.include_router(image_fusion_router)
 from routes.editing_fusion_routes import router as editing_fusion_router
 app.include_router(editing_fusion_router)
 
+# Include SportsStream routes
+from routes.sportsstream_routes import router as sportsstream_router
+app.include_router(sportsstream_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
