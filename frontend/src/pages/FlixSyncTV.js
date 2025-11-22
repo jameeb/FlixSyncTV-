@@ -95,6 +95,8 @@ const FlixSyncTV = () => {
     }
   };
 
+  // DISABLED - External streaming removed
+  /*
   const loadPlutoChannels = async (category = null) => {
     try {
       setLoadingPluto(true);
@@ -129,6 +131,7 @@ const FlixSyncTV = () => {
     setSelectedPlutoCategory(category);
     loadPlutoChannels(category !== 'all' ? category : null);
   };
+  */"
 
   const isInWatchlist = (contentId) => {
     return watchlist.some(item => item.id === contentId);
