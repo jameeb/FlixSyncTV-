@@ -226,26 +226,8 @@ async def get_pluto_tv_categories():
         "note": "External streaming integrations disabled"
     }
     
-    # ARCHIVED CODE
-    """
-    try:
-        channels = await fetch_pluto_tv_channels()
-        
-        # Extract unique categories
-        categories = set()
-        for ch in channels:
-            if ch.category:
-                categories.add(ch.category)
-        
-        return {
-            "success": True,
-            "source": "Pluto TV",
-            "categories": sorted(list(categories)),
-            "total_categories": len(categories)
-        }
-    except Exception as e:
-        logger.error(f"Error getting categories: {e}")
-        raise HTTPException(status_code=500, detail="Failed to get categories")
+    # ARCHIVED CODE - External streaming services removed
+    # Original implementation was here but has been disabled
 
 
 @router.get("/sources")
