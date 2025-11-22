@@ -827,6 +827,8 @@ const ChannelCard = ({ channel }) => {
 
 const PlutoChannelCard = ({ channel, onPlay }) => {
   const playChannel = () => {
+    console.log('PlutoChannelCard clicked, channel:', channel);
+    
     // Convert Pluto TV channel to playable format
     const playableContent = {
       id: channel.id,
@@ -841,6 +843,8 @@ const PlutoChannelCard = ({ channel, onPlay }) => {
       next_program: channel.next_program,
       thumbnail: channel.thumbnail
     };
+    
+    console.log('Calling onPlay with playableContent:', playableContent);
     onPlay(playableContent);
   };
 
