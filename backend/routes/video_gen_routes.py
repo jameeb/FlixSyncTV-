@@ -510,10 +510,12 @@ async def generate_holocine(request: HoloCineRequest, background_tasks: Backgrou
         # Prepare parameters
         params = {
             "prompt": request.prompt,
+            "negative_prompt": request.negative_prompt,
             "num_shots": request.num_shots,
-            "frames_per_shot": request.frames_per_shot,
+            "shot_duration": request.shot_duration,
             "resolution": request.resolution,
-            "fps": request.fps,
+            "style": request.style,
+            "camera_movement": request.camera_movement,
             "guidance_scale": request.guidance_scale,
             "num_inference_steps": request.num_inference_steps,
             "seed": request.seed
@@ -522,11 +524,14 @@ async def generate_holocine(request: HoloCineRequest, background_tasks: Backgrou
         # Create job
         job_id = await queue.create_job("HoloCine", params)
         
+        # Calculate frames per shot for estimation (shot_duration * fps)
+        frames_per_shot = int(request.shot_duration * 24)  # Assume 24 fps for estimation
+        
         # Estimate generation time
         estimated_time = holocine_service.estimate_generation_time(
             request.resolution,
             request.num_shots,
-            request.frames_per_shot,
+            frames_per_shot,
             request.num_inference_steps
         )
         
