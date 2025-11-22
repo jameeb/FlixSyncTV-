@@ -1316,9 +1316,10 @@ def test_all_11_videogen_models():
         holocine_request = {
             "prompt": "A cinematic multi-shot narrative of a hero journey",
             "num_shots": 3,
-            "frames_per_shot": 64,
+            "shot_duration": 3.0,
             "resolution": "720p",
-            "fps": 24,
+            "style": "cinematic",
+            "camera_movement": True,
             "guidance_scale": 7.5,
             "num_inference_steps": 50
         }
