@@ -1163,6 +1163,107 @@ agent_communication:
         - Responsive grid layouts
         - Add to multi-screen functionality
         - Grid layout toggling (2x2 or single column)
+
+  - agent: "main"
+    message: |
+      Phase 2 Complete: Movie Mode - Long-Form Video Creation Implementation
+      
+      **Backend Implementation:**
+      - ✅ Movie Mode Service (/app/backend/services/movie_mode_service.py)
+        - MovieProject class for project data structure
+        - Two generation modes: Video (full cinematic) and Audio-Only (audio + animations)
+        - Four duration presets: Short (10 min), Medium (30 min), Long (60 min), Full Movie (120 min)
+        - Automatic scene breakdown from script
+        - Scene generation logic based on duration
+        - Generation time estimation
+        - Project persistence to disk at /mnt/encrypted_data/movie_projects
+      
+      - ✅ Movie Mode Routes API (/app/backend/routes/movie_mode_routes.py)
+        - POST /api/moviemode/create - Create new movie project
+        - GET /api/moviemode/projects - List all user projects
+        - GET /api/moviemode/projects/{id} - Get specific project
+        - POST /api/moviemode/projects/{id}/script - Update script and regenerate scenes
+        - POST /api/moviemode/projects/{id}/generate - Start movie generation
+        - GET /api/moviemode/status/{job_id} - Check generation progress (mock for now)
+        - DELETE /api/moviemode/projects/{id} - Delete project
+        - GET /api/moviemode/presets - Get duration presets
+        - GET /api/moviemode/info - Platform information
+        - Routes registered in server.py
+      
+      **Frontend Implementation:**
+      - ✅ Movie Mode UI (/app/frontend/src/pages/MovieMode.js)
+        - Project creation wizard with comprehensive form
+        - Two mode cards: Video Mode and Audio-Only Mode
+        - Four duration presets selector with visual cards
+        - Script/story text area with auto scene breakdown
+        - Project library grid with status badges
+        - Script editor dialog with current scene breakdown preview
+        - Generation controls with progress indication
+        - Project management (edit, generate, delete)
+        - Info cards explaining both modes
+        - Responsive design with Tailwind CSS
+      
+      - ✅ Navigation Integration (/app/frontend/src/pages/CreatorDashboard.js)
+        - Added Movie Mode navigation button in header (purple theme)
+        - Added Movie Mode quick action button in dashboard grid
+        - Updated grid layout from 10 to 11 columns
+        - Film icon for Movie Mode
+      
+      - ✅ Route Integration (/app/frontend/src/App.js)
+        - Added /creator/moviemode route to CreatorRoutes
+        - MovieMode component imported
+      
+      **Key Features Implemented:**
+      1. Two Generation Modes:
+         - Video Mode: Full cinematic video using CreatorOne's 11 AI models
+         - Audio-Only Mode: Audio stories with synced animations (faster generation)
+      
+      2. Duration Presets:
+         - Short Film: 10 minutes
+         - Medium Film: 30 minutes
+         - Feature Length: 60 minutes
+         - Full Movie: 120 minutes (2 hours)
+      
+      3. Script Management:
+         - Text area for direct script input
+         - Automatic scene breakdown based on script paragraphs
+         - Scene duration calculated based on total duration
+         - Scene regeneration on script update
+      
+      4. Project Management:
+         - Create, edit, delete projects
+         - Project status tracking (draft, generating, completed, failed)
+         - Project persistence
+         - User-scoped projects
+      
+      5. Generation Workflow:
+         - Create project with title, mode, duration, optional script
+         - Edit script with live scene preview
+         - Start generation with estimated time
+         - Progress tracking (to be fully implemented with actual generation)
+      
+      **Navigation:**
+      - Header button: "Movie Mode (Long-Form Videos)" with Film icon (purple theme)
+      - Quick action button: "Movie Mode" with "Long-Form Videos" subtitle
+      - Route: /creator/moviemode
+      
+      **Testing Needed:**
+      - Backend API endpoints (create, list, get, update script, generate, delete, presets, info)
+      - Frontend navigation (route access, button clicks)
+      - Project creation with all combinations (2 modes × 4 durations)
+      - Script editor and scene regeneration
+      - Generation workflow
+      - API integration between frontend and backend
+      
+      **Next Steps:**
+      - Integrate with CreatorOne video generation models for Video Mode
+      - Implement audio generation and animation sync for Audio-Only Mode
+      - Implement actual job queue processing for long-running generation
+      - Add storyboard preview after scene generation
+      - Implement progress tracking for multi-scene generation
+      
+      Test credentials: creator@test.com / password123
+
       
       **Features Implemented:**
       1. 100% legal sports streaming platform
