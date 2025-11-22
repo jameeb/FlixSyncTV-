@@ -784,6 +784,22 @@ const FlixSyncTV = () => {
 };
 
 const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExternal = false, onReport, onPlay }) => {
+  const placeholderImage = 'https://via.placeholder.com/400x225/1f2937/9ca3af?text=No+Thumbnail';
+  
+  const handleCardClick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    // Always use onPlay if provided, OR if it's a live_tv/channel type
+    if (onPlay || item.type === 'live_tv' || item.type === 'channel') {
+      if (onPlay) {
+        onPlay(item);
+      }
+    } else if (!isExternal) {
+      navigate(`/flixsync/watch/${item.id}`);
+    }
+  };
+  
   return (
     <div 
       className="card group relative"
@@ -791,7 +807,7 @@ const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExter
     >
       <div 
         className="aspect-video bg-gradient-to-br from-blue-900/40 to-purple-900/40 rounded-lg mb-4 flex items-center justify-center cursor-pointer overflow-hidden relative"
-        onClick={() => onPlay ? onPlay(item) : !isExternal && navigate(`/flixsync/watch/${item.id}`)}
+        onClick={handleCardClick}
       >
         {item.thumbnail ? (
           <img src={item.thumbnail} alt={item.title} className="w-full h-full object-cover" />
