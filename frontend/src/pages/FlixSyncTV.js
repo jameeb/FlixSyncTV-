@@ -614,18 +614,39 @@ const FlixSyncTV = () => {
                         allowFullScreen
                         title={currentContent.title}
                       />
-                    ) : currentContent.video_url.includes('.m3u8') || currentContent.video_url.includes('hls') ? (
-                      /* For HLS/M3U8 streams */
-                      <div className="w-full h-full flex items-center justify-center text-white p-8">
-                        <div className="text-center">
-                          <Play className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                          <p className="text-lg mb-2">HLS Stream</p>
-                          <p className="text-sm text-gray-400 mb-2">{currentContent.video_url}</p>
-                          <p className="text-xs text-gray-500">
-                            HLS.js player would load here. Use npm install hls.js
-                          </p>
+                    ) : currentContent.video_url.includes('.m3u8') || currentContent.video_url.includes('hls') || currentContent.stream_url ? (
+                      /* For HLS/M3U8 streams - Try iframe first, fallback to info */
+                      currentContent.source === 'Pluto TV' ? (
+                        <iframe
+                          className="w-full h-full"
+                          src={`https://pluto.tv/live-tv/${currentContent.slug || currentContent.id}`}
+                          frameBorder="0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                          title={currentContent.title}
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-white p-8">
+                          <div className="text-center max-w-2xl">
+                            <Radio className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                            <p className="text-lg mb-2 font-semibold">{currentContent.title}</p>
+                            <p className="text-sm text-blue-400 mb-4">Live Stream Available</p>
+                            {currentContent.current_program && (
+                              <div className="mb-4 p-3 bg-slate-800 rounded">
+                                <p className="text-xs text-blue-400 mb-1">NOW PLAYING:</p>
+                                <p className="text-white">{currentContent.current_program.title}</p>
+                              </div>
+                            )}
+                            <div className="bg-slate-800 p-4 rounded text-left mb-4">
+                              <p className="text-xs text-gray-400 mb-2">Stream URL:</p>
+                              <p className="text-xs text-blue-300 break-all font-mono">{currentContent.video_url || currentContent.stream_url}</p>
+                            </div>
+                            <p className="text-xs text-gray-400">
+                              Note: HLS streams require a compatible player. You can use VLC or similar media player with the URL above.
+                            </p>
+                          </div>
                         </div>
-                      </div>
+                      )
                     ) : (
                       /* For regular video URLs (MP4, WebM, etc) */
                       <video 
