@@ -101,12 +101,21 @@ const CreatorDashboard = () => {
             </Button>
             <Button 
               variant="ghost" 
+              onClick={() => navigate('/creator/fusion')}
+              data-testid="fusion-engine-nav-btn"
+              className="border border-purple-500/50 hover:bg-purple-500/20"
+            >
+              <Wand2 className="w-4 h-4 mr-2" />
+              Fusion Engine (AI Single-Prompt)
+            </Button>
+            <Button 
+              variant="ghost" 
               onClick={() => navigate('/creator/video-gen')}
               data-testid="creator-one-nav-btn"
               className="border border-blue-500/50 hover:bg-blue-500/20"
             >
               <Sparkles className="w-4 h-4 mr-2" />
-              CreatorOne (Video & Animation)
+              CreatorOne (Individual Models)
             </Button>
             <Button 
               variant="ghost" 
