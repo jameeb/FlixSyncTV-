@@ -504,17 +504,49 @@ async def generate_unianimate(request: UniAnimateRequest, background_tasks: Back
 @router.post("/holocine")
 async def generate_holocine(request: HoloCineRequest, background_tasks: BackgroundTasks):
     """Generate multi-shot narrative using HoloCine"""
-    job_id = str(uuid.uuid4())
-    
     try:
-        logger.info(f"HoloCine generation requested: {job_id}")
+        queue = get_video_gen_queue()
+        
+        # Prepare parameters
+        params = {
+            "prompt": request.prompt,
+            "num_shots": request.num_shots,
+            "frames_per_shot": request.frames_per_shot,
+            "resolution": request.resolution,
+            "fps": request.fps,
+            "guidance_scale": request.guidance_scale,
+            "num_inference_steps": request.num_inference_steps,
+            "seed": request.seed
+        }
+        
+        # Create job
+        job_id = await queue.create_job("HoloCine", params)
+        
+        # Estimate generation time
+        estimated_time = holocine_service.estimate_generation_time(
+            request.resolution,
+            request.num_shots,
+            request.frames_per_shot,
+            request.num_inference_steps
+        )
+        
+        logger.info(f"HoloCine generation queued: {job_id}")
+        
+        # Check if model is installed
+        service_info = holocine_service.get_service_info()
+        if not service_info['model_installed']:
+            message = "Video generation queued. HoloCine model not yet installed. Install ROCm and download from HuggingFace: hlwang06/HoloCine"
+        elif not service_info['gpu_available']:
+            message = f"Video generation queued. Warning: {service_info['gpu_message']}"
+        else:
+            message = "Video generation queued and will begin processing shortly."
         
         return VideoGenerationResponse(
             job_id=job_id,
             status="queued",
-            message="Video generation queued. HoloCine model not yet installed. Install ROCm and download from HuggingFace: Orange-3DV-Team/HoloCine",
+            message=message,
             created_at=datetime.utcnow(),
-            estimated_time_seconds=300
+            estimated_time_seconds=int(estimated_time)
         )
     except Exception as e:
         logger.error(f"HoloCine generation failed: {str(e)}")
