@@ -3,340 +3,493 @@ import { useAuth } from '@/App';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { 
-  Image as ImageIcon, Loader2, Sparkles, Palette, Info, Cpu
+  Sparkles, Wand2, Loader2, Play, Eye, CheckCircle2, 
+  AlertCircle, Zap, Lightbulb, Image as ImageIcon, Palette,
+  Layers, Maximize, Box
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const PictureMePanel = () => {
   const { api } = useAuth();
   
-  const [models, setModels] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [selectedModel, setSelectedModel] = useState('nano-banana');
-  const [result, setResult] = useState(null);
-  
-  // Common states
   const [prompt, setPrompt] = useState('');
-  const [negativePrompt, setNegativePrompt] = useState('low quality, blurry, distorted');
-  const [width, setWidth] = useState(1024);
-  const [height, setHeight] = useState(1024);
-  const [guidanceScale, setGuidanceScale] = useState(7.5);
-  const [numSteps, setNumSteps] = useState(20);
-  const [seed, setSeed] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysis, setAnalysis] = useState(null);
+  const [activeFusion, setActiveFusion] = useState(null);
+  const [fusionStatus, setFusionStatus] = useState(null);
+  const [examples, setExamples] = useState([]);
+  const [capabilities, setCapabilities] = useState([]);
+  const [showExamples, setShowExamples] = useState(true);
 
   useEffect(() => {
-    fetchModels();
+    fetchExamples();
+    fetchCapabilities();
   }, []);
 
-  const fetchModels = async () => {
+  useEffect(() => {
+    // Poll for fusion status if active
+    if (activeFusion && fusionStatus?.status === 'processing') {
+      const interval = setInterval(() => {
+        checkFusionStatus(activeFusion);
+      }, 3000);
+      return () => clearInterval(interval);
+    }
+  }, [activeFusion, fusionStatus]);
+
+  const fetchExamples = async () => {
     try {
-      const res = await api.get('/pictureme/models');
-      setModels(res.data.models || []);
+      const res = await api.get('/pictureme/fusion/examples');
+      setExamples(res.data.examples || []);
     } catch (err) {
-      console.error('Failed to fetch models:', err);
-      toast.error('Failed to load PictureMe models');
+      console.error('Failed to fetch examples:', err);
     }
   };
 
-  const handleGenerate = async () => {
-    if (!prompt) {
-      toast.error('Please enter a prompt');
+  const fetchCapabilities = async () => {
+    try {
+      const res = await api.get('/pictureme/fusion/capabilities');
+      setCapabilities(res.data.capabilities || []);
+    } catch (err) {
+      console.error('Failed to fetch capabilities:', err);
+    }
+  };
+
+  const analyzePrompt = async () => {
+    if (!prompt || prompt.length < 10) {
+      toast.error('Please enter a detailed prompt (at least 10 characters)');
+      return;
+    }
+
+    setAnalyzing(true);
+
+    try {
+      const res = await api.post('/pictureme/fusion/analyze', {
+        prompt,
+        width: 1024,
+        height: 1024
+      });
+
+      setAnalysis(res.data);
+      setShowExamples(false);
+      toast.success(`AI selected ${res.data.total_models} models for your image`);
+    } catch (err) {
+      console.error('Analysis failed:', err);
+      toast.error(err.response?.data?.detail || 'Failed to analyze prompt');
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const createFusion = async () => {
+    if (!prompt || prompt.length < 10) {
+      toast.error('Please enter a detailed prompt (at least 10 characters)');
       return;
     }
 
     setLoading(true);
-    setResult(null);
 
     try {
-      const res = await api.post('/pictureme/nano-banana', {
+      const res = await api.post('/pictureme/fusion/create', {
         prompt,
-        negative_prompt: negativePrompt,
-        width: parseInt(width),
-        height: parseInt(height),
-        guidance_scale: parseFloat(guidanceScale),
-        num_inference_steps: parseInt(numSteps),
-        seed: seed ? parseInt(seed) : null
+        width: 1024,
+        height: 1024,
+        guidance_scale: 7.5,
+        num_inference_steps: 20
       });
-      
-      setResult(res.data);
-      if (res.data.status === 'completed') {
-        toast.success('Image generated successfully!');
-      } else {
-        toast.error(res.data.message || 'Generation failed');
-      }
+
+      setActiveFusion(res.data.fusion_id);
+      setAnalysis(res.data.analysis);
+      setShowExamples(false);
+      toast.success('Image generation started!');
+
+      // Get initial status
+      await checkFusionStatus(res.data.fusion_id);
     } catch (err) {
-      console.error('Generation failed:', err);
-      toast.error(err.response?.data?.detail || 'Failed to generate image');
+      console.error('Fusion creation failed:', err);
+      toast.error(err.response?.data?.detail || 'Failed to create fusion');
     } finally {
       setLoading(false);
     }
   };
 
-  // Check if model is implemented
-  const implementedModels = ['nano-banana'];
-  const isImplemented = (modelKey) => implementedModels.includes(modelKey);
+  const checkFusionStatus = async (fusionId) => {
+    try {
+      const res = await api.get(`/pictureme/fusion/status/${fusionId}`);
+      setFusionStatus(res.data);
+
+      // Show completion toast
+      if (res.data.status === 'completed' && fusionStatus?.status !== 'completed') {
+        toast.success('Image generation completed!');
+      } else if (res.data.status === 'failed' && fusionStatus?.status !== 'failed') {
+        toast.error('Image generation failed');
+      }
+    } catch (err) {
+      console.error('Failed to check fusion status:', err);
+    }
+  };
+
+  const loadExample = (example) => {
+    setPrompt(example.prompt);
+    setAnalysis(null);
+    setActiveFusion(null);
+    setFusionStatus(null);
+    setShowExamples(false);
+    toast.success(`Loaded example: ${example.title}`);
+  };
+
+  const getCapabilityIcon = (capability) => {
+    const iconMap = {
+      'Base Image Generation': ImageIcon,
+      'Scene & Style Synthesis': Layers,
+      'Detailed Painting': Palette,
+      'Image Editing & Compositing': Layers,
+      'Image Enhancement': Sparkles,
+      'Super-Resolution': Maximize,
+      '3D Depth Rendering': Box
+    };
+    return iconMap[capability] || Sparkles;
+  };
 
   return (
-    <div className="container mx-auto py-8 px-4">
+    <div className="container mx-auto py-8 px-4 max-w-7xl">
+      {/* Header */}
       <div className="mb-8">
         <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
-          <Palette className="h-10 w-10 text-purple-500" />
+          <div className="relative">
+            <Palette className="h-10 w-10 text-pink-500" />
+            <Sparkles className="h-5 w-5 text-yellow-400 absolute -top-1 -right-1 animate-pulse" />
+          </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-pink-600 via-purple-600 to-blue-600 bg-clip-text text-transparent">
                 PictureMe
               </span>
               <span className="text-2xl text-gray-400">|</span>
-              <span className="text-2xl text-gray-300">Cinematic Image & Graphics Generation</span>
+              <span className="text-2xl text-gray-300">Cinematic Image Generation</span>
             </div>
           </div>
         </h1>
         <p className="text-gray-600 ml-14">
-          <strong>Your complete image and graphics generation hub.</strong> 7 professional open-source AI models - 
-          text-to-image, image editing, super-resolution, 3D generation, and more. 
-          Powered by AMD GPU/ROCm for 100% local processing.
+          <strong>AI-Powered Single-Prompt Image Generation</strong> - Describe your vision, 
+          and our AI automatically selects and combines the perfect models to create your cinematic image.
         </p>
       </div>
 
-      {/* About PictureMe */}
-      <Card className="mb-6 border-purple-500/30 bg-gradient-to-br from-purple-950/20 to-pink-950/20">
-        <CardContent className="pt-6">
-          <div className="flex items-start gap-4">
-            <div className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/30">
-              <ImageIcon className="h-6 w-6 text-purple-400" />
-            </div>
-            <div>
-              <h3 className="text-xl font-semibold mb-2 text-purple-100">What is PictureMe?</h3>
-              <p className="text-gray-300 leading-relaxed mb-3">
-                PictureMe is your <strong className="text-purple-200">unified hub for ALL image and graphics generation</strong> in CreatorHub. 
-                Combining 7 powerful open-source AI models - from lightning-fast text-to-image with Nano-Banana, 
-                to advanced editing with OmniPaint, super-resolution with SRPO, and 3D generation with Hunyuan 3D. 
-                All processing happens locally on your AMD GPU.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full text-xs bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                  ✨ Text-to-Image
-                </span>
-                <span className="px-3 py-1 rounded-full text-xs bg-pink-500/20 text-pink-300 border border-pink-500/30">
-                  🎨 Image Editing
-                </span>
-                <span className="px-3 py-1 rounded-full text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                  🔍 Super-Resolution
-                </span>
-                <span className="px-3 py-1 rounded-full text-xs bg-green-500/20 text-green-300 border border-green-500/30">
-                  🎭 Inpainting/Outpainting
-                </span>
-                <span className="px-3 py-1 rounded-full text-xs bg-orange-500/20 text-orange-300 border border-orange-500/30">
-                  🧊 3D Generation
-                </span>
-                <span className="px-3 py-1 rounded-full text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                  🔒 100% Local
-                </span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Model Selection */}
-      <Card className="mb-6">
+      {/* Main Prompt Input */}
+      <Card className="mb-6 border-2 border-pink-500/30 bg-gradient-to-br from-pink-950/10 to-purple-950/10">
         <CardHeader>
-          <CardTitle>Select Image Generation Model</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Zap className="h-5 w-5 text-yellow-500" />
+            Describe Your Cinematic Image
+          </CardTitle>
           <CardDescription>
-            Choose from 7 open-source models. Currently Nano-Banana fully implemented.
+            Be as detailed as you want - the AI will understand and select the right models
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {models.map((model) => {
-              const modelKey = model.name.toLowerCase().replace(/\s+/g, '-').split('(')[0].trim().replace(/\s+/g, '-');
-              const isSelected = selectedModel === modelKey;
-              const implemented = isImplemented(modelKey);
-              
-              return (
-                <button
-                  key={modelKey}
-                  onClick={() => setSelectedModel(modelKey)}
-                  className={`p-4 border rounded-lg text-left transition-all ${
-                    isSelected 
-                      ? 'border-purple-500 bg-purple-50 shadow-md' 
-                      : implemented
-                      ? 'border-green-500/30 hover:border-green-500/50 bg-green-50/30'
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-semibold text-sm">{model.name}</h3>
-                    <div className="flex gap-1">
-                      {implemented && (
-                        <Badge className="bg-green-500 text-white text-xs">
-                          Ready
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-xs text-gray-600 mb-2">{model.description}</p>
-                  <div className="text-xs text-gray-500">
-                    <div>{model.typical_generation_time}</div>
-                  </div>
-                </button>
-              );
-            })}
+          <Textarea
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Example: Create a cinematic portrait with dramatic lighting and artistic painting style, enhanced quality and 4K resolution with depth and dimension..."
+            rows={5}
+            className="mb-4 text-base"
+          />
+          
+          <div className="flex gap-3 flex-wrap">
+            <Button
+              onClick={analyzePrompt}
+              disabled={analyzing || loading || !prompt}
+              variant="outline"
+              size="lg"
+            >
+              {analyzing ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                <>
+                  <Eye className="mr-2 h-5 w-5" />
+                  Preview AI Selection
+                </>
+              )}
+            </Button>
+            
+            <Button
+              onClick={createFusion}
+              disabled={loading || analyzing || !prompt}
+              size="lg"
+              className="bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-700 hover:to-purple-700"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                <>
+                  <Play className="mr-2 h-5 w-5" />
+                  Generate Image Now
+                </>
+              )}
+            </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* Generation Form */}
-      {selectedModel === 'nano-banana' && (
-        <Card>
+      {/* AI Analysis Preview */}
+      {analysis && !fusionStatus && (
+        <Card className="mb-6 border-pink-500/30 bg-pink-950/10">
           <CardHeader>
-            <CardTitle>Generate with Nano-Banana (Qwen)</CardTitle>
-            <CardDescription>Fast and lightweight image generation</CardDescription>
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-pink-400" />
+              AI Analysis Results
+            </CardTitle>
+            <CardDescription>
+              The AI has selected {analysis.total_models} models for your image ({analysis.estimated_complexity} complexity)
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
+              {/* Selected Models */}
               <div>
-                <Label htmlFor="prompt">Prompt *</Label>
-                <Textarea
-                  id="prompt"
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="A beautiful sunset over mountains with vibrant colors..."
-                  rows={3}
-                />
+                <h3 className="font-semibold mb-2 flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4" />
+                  Selected Models ({analysis.total_models})
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {analysis.selected_models.map((model, index) => (
+                    <Badge key={index} variant="outline" className="text-sm py-1 px-3">
+                      {index + 1}. {model}
+                    </Badge>
+                  ))}
+                </div>
               </div>
 
+              {/* Reasoning */}
               <div>
-                <Label htmlFor="negativePrompt">Negative Prompt</Label>
-                <Textarea
-                  id="negativePrompt"
-                  value={negativePrompt}
-                  onChange={(e) => setNegativePrompt(e.target.value)}
-                  rows={2}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="width">Width</Label>
-                  <Input
-                    type="number"
-                    id="width"
-                    value={width}
-                    onChange={(e) => setWidth(e.target.value)}
-                    min="512"
-                    max="2048"
-                    step="64"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="height">Height</Label>
-                  <Input
-                    type="number"
-                    id="height"
-                    value={height}
-                    onChange={(e) => setHeight(e.target.value)}
-                    min="512"
-                    max="2048"
-                    step="64"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="guidanceScale">Guidance Scale</Label>
-                  <Input
-                    type="number"
-                    step="0.5"
-                    id="guidanceScale"
-                    value={guidanceScale}
-                    onChange={(e) => setGuidanceScale(e.target.value)}
-                    min="1.0"
-                    max="20.0"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="numSteps">Inference Steps</Label>
-                  <Input
-                    type="number"
-                    id="numSteps"
-                    value={numSteps}
-                    onChange={(e) => setNumSteps(e.target.value)}
-                    min="10"
-                    max="100"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="seed">Seed (Optional)</Label>
-                  <Input
-                    type="number"
-                    id="seed"
-                    value={seed}
-                    onChange={(e) => setSeed(e.target.value)}
-                    placeholder="Random if empty"
-                  />
+                <h3 className="font-semibold mb-2 flex items-center gap-2">
+                  <Lightbulb className="h-4 w-4" />
+                  Why These Models?
+                </h3>
+                <div className="space-y-2">
+                  {Object.entries(analysis.reasoning).map(([model, reason], index) => (
+                    <div key={index} className="text-sm bg-pink-50/10 p-2 rounded">
+                      <span className="font-semibold text-pink-400">{model}:</span> {reason}
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              <Button
-                onClick={handleGenerate}
-                disabled={loading}
-                className="w-full"
-                size="lg"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="mr-2 h-5 w-5" />
-                    Generate Image
-                  </>
-                )}
-              </Button>
-
-              {/* Result */}
-              {result && (
-                <Card className={result.status === 'completed' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}>
-                  <CardContent className="pt-4">
-                    <p className="font-semibold mb-2">{result.message}</p>
-                    {result.image_url && (
-                      <div>
-                        <img src={result.image_url} alt="Generated" className="max-w-full rounded-lg" />
-                        <p className="text-sm mt-2">Generation time: {result.generation_time_seconds}s</p>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
+              {/* Estimated Time */}
+              <div className="flex items-center gap-2 text-sm text-gray-400">
+                <Loader2 className="h-4 w-4" />
+                Estimated generation time: {Math.round(analysis.estimated_time_seconds / 60)} minutes
+              </div>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* AMD GPU Notice */}
-      <Card className="mt-6 bg-gradient-to-br from-green-950/30 to-purple-950/30 border-green-500/30">
-        <CardContent className="pt-4">
-          <div className="flex gap-3">
-            <div className="p-2 rounded-lg bg-green-500/20 border border-green-500/30 h-fit">
-              <Cpu className="h-5 w-5 text-green-400" />
+      {/* Fusion Status */}
+      {fusionStatus && (
+        <Card className={`mb-6 border-2 ${
+          fusionStatus.status === 'completed' ? 'border-green-500 bg-green-950/10' :
+          fusionStatus.status === 'failed' ? 'border-red-500 bg-red-950/10' :
+          fusionStatus.status === 'processing' ? 'border-pink-500 bg-pink-950/10' :
+          'border-gray-500'
+        }`}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              {fusionStatus.status === 'completed' && <CheckCircle2 className="h-5 w-5 text-green-500" />}
+              {fusionStatus.status === 'failed' && <AlertCircle className="h-5 w-5 text-red-500" />}
+              {fusionStatus.status === 'processing' && <Loader2 className="h-5 w-5 text-pink-500 animate-spin" />}
+              Image Generation {fusionStatus.status === 'completed' ? 'Complete' : 
+                               fusionStatus.status === 'failed' ? 'Failed' : 'In Progress'}
+            </CardTitle>
+            <CardDescription>
+              Fusion ID: {fusionStatus.fusion_id}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {/* Progress Bar */}
+            <div className="mb-6">
+              <div className="flex justify-between text-sm mb-2">
+                <span>Processing model {fusionStatus.current_model_index + 1} of {fusionStatus.total_models}</span>
+                <span>{Math.round(fusionStatus.progress_percentage)}%</span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-4">
+                <div
+                  className={`h-4 rounded-full transition-all duration-500 ${
+                    fusionStatus.status === 'completed' ? 'bg-green-500' :
+                    fusionStatus.status === 'failed' ? 'bg-red-500' :
+                    'bg-pink-500'
+                  }`}
+                  style={{ width: `${fusionStatus.progress_percentage}%` }}
+                />
+              </div>
             </div>
-            <div className="text-sm text-green-100">
-              <p className="font-semibold text-green-200 mb-2">
-                🚀 Powered by Open-Source AMD GPU + ROCm Stack
-              </p>
-              <p className="text-green-200 text-xs">
-                PictureMe runs entirely on AMD GPUs (W6800, MI250, MI300X, RX 7900 XTX) with the open-source ROCm stack. 
-                No NVIDIA lock-in, full control over your hardware and software.
-              </p>
+
+            {/* Selected Models with Status */}
+            <div className="space-y-2 mb-4">
+              <h3 className="font-semibold text-sm mb-2">Model Pipeline:</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {fusionStatus.analysis.selected_models.map((model, index) => {
+                  const isCompleted = index < fusionStatus.current_model_index;
+                  const isCurrent = index === fusionStatus.current_model_index;
+                  const isPending = index > fusionStatus.current_model_index;
+                  
+                  return (
+                    <div
+                      key={index}
+                      className={`p-3 rounded-lg border flex items-center gap-3 ${
+                        isCompleted ? 'border-green-500 bg-green-50/10' :
+                        isCurrent ? 'border-pink-500 bg-pink-50/10 animate-pulse' :
+                        'border-gray-300 bg-gray-50/10'
+                      }`}
+                    >
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                        isCompleted ? 'bg-green-500 text-white' :
+                        isCurrent ? 'bg-pink-500 text-white' :
+                        'bg-gray-300 text-gray-600'
+                      }`}>
+                        {index + 1}
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-semibold text-sm">{model}</p>
+                        <p className="text-xs text-gray-500">
+                          {isCompleted ? 'Completed' : isCurrent ? 'Processing...' : 'Pending'}
+                        </p>
+                      </div>
+                      {isCompleted && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                      {isCurrent && <Loader2 className="h-4 w-4 text-pink-500 animate-spin" />}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+
+            {/* Completion Message */}
+            {fusionStatus.status === 'completed' && fusionStatus.final_output && (
+              <div className="mt-4 p-4 bg-green-50/10 border border-green-500 rounded-lg">
+                <p className="font-semibold text-green-700 mb-2 flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5" />
+                  Image Generation Complete!
+                </p>
+                <p className="text-sm text-gray-600 mb-2">Your cinematic image has been created successfully.</p>
+                <p className="text-xs text-gray-500">Output: {fusionStatus.final_output}</p>
+              </div>
+            )}
+
+            {/* Error Message */}
+            {fusionStatus.status === 'failed' && fusionStatus.error_message && (
+              <div className="mt-4 p-4 bg-red-50/10 border border-red-500 rounded-lg">
+                <p className="font-semibold text-red-700 mb-2 flex items-center gap-2">
+                  <AlertCircle className="h-5 w-5" />
+                  Generation Failed
+                </p>
+                <p className="text-sm text-gray-600">{fusionStatus.error_message}</p>
+                <p className="text-xs text-gray-500 mt-2">
+                  Note: Models require proper installation and configuration.
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Examples Section */}
+      {showExamples && examples.length > 0 && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Lightbulb className="h-5 w-5 text-yellow-500" />
+              Example Prompts - Get Inspired
+            </CardTitle>
+            <CardDescription>
+              Click any example to load it and see what the AI can do
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {examples.map((example, index) => (
+                <button
+                  key={index}
+                  onClick={() => loadExample(example)}
+                  className="p-4 border rounded-lg text-left hover:border-pink-500 hover:bg-pink-50/10 transition-all group"
+                >
+                  <h3 className="font-semibold mb-2 group-hover:text-pink-400">{example.title}</h3>
+                  <p className="text-xs text-gray-400 mb-3 line-clamp-2">{example.prompt}</p>
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    {example.capabilities.slice(0, 3).map((cap, idx) => (
+                      <Badge key={idx} variant="outline" className="text-xs">
+                        {cap}
+                      </Badge>
+                    ))}
+                    {example.capabilities.length > 3 && (
+                      <Badge variant="outline" className="text-xs">
+                        +{example.capabilities.length - 3}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-500 capitalize">
+                    Complexity: {example.complexity}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Capabilities Section */}
+      {capabilities.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-pink-500" />
+              PictureMe Capabilities
+            </CardTitle>
+            <CardDescription>
+              What the AI can automatically detect and generate
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {capabilities.map((capability, index) => {
+                const Icon = getCapabilityIcon(capability.capability);
+                return (
+                  <div
+                    key={index}
+                    className="p-4 border rounded-lg hover:border-pink-500/50 transition-all"
+                  >
+                    <div className="flex items-start gap-3 mb-2">
+                      <Icon className="h-5 w-5 text-pink-400 flex-shrink-0 mt-1" />
+                      <div>
+                        <h3 className="font-semibold">{capability.capability}</h3>
+                        <p className="text-xs text-gray-500 mt-1">{capability.description}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <p className="text-xs text-gray-400 mb-1">Trigger words:</p>
+                      <div className="flex flex-wrap gap-1">
+                        {capability.keywords.slice(0, 4).map((keyword, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs">
+                            {keyword}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };
