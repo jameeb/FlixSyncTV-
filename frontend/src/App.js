@@ -155,6 +155,7 @@ function CreatorRoutes() {
       <Route path="/pipeline" element={<PipelineStudio />} />
       <Route path="/fusion" element={<FusionEngine />} />
       <Route path="/sportsstream" element={<SportsStream />} />
+      <Route path="/moviemode" element={<MovieMode />} />
       <Route path="/upload" element={<ContentUpload />} />
       <Route path="/live" element={<LiveStreaming />} />
       <Route path="/export" element={<ExportCenter />} />
