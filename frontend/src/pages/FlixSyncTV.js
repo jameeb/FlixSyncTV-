@@ -222,13 +222,30 @@ const FlixSyncTV = () => {
       console.log('Full item:', JSON.stringify(item, null, 2));
       console.log('Item source:', item.source, 'Item type:', item.type);
       
+      // CRITICAL CHECK: Ensure we NEVER make API calls for Pluto TV
+      if (!item || !item.source) {
+        console.error('❌ Invalid item passed to handlePlayContent');
+        toast.error('Invalid channel data');
+        return;
+      }
+      
       // For Pluto TV channels, use the stream_url directly
       if (item.source === 'Pluto TV' || item.type === 'live_tv') {
-        console.log('✅ Playing Pluto TV/Live TV channel directly, no backend fetch');
+        console.log('✅ Playing Pluto TV/Live TV channel directly, NO BACKEND FETCH');
+        console.log('✅ This should NOT trigger any API calls');
+        
+        // Verify we have required data
+        if (!item.video_url && !item.stream_url) {
+          console.error('❌ No stream URL found');
+          toast.error('No stream URL available');
+          return;
+        }
+        
         // Already has all needed data, no need to fetch from backend
         setCurrentContent(item);
         setShowPlayer(true);
-        toast.success(`Playing: ${item.title}`);
+        toast.success(`Playing: ${item.title}`, { duration: 2000 });
+        return; // EARLY RETURN - do not continue
       } else {
         console.log('Playing regular content');
         // For other content, existing logic
