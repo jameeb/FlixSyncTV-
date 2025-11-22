@@ -741,6 +741,10 @@ app.include_router(fusion_router)
 from routes.image_fusion_routes import router as image_fusion_router
 app.include_router(image_fusion_router)
 
+# Include Editing Fusion Engine routes
+from routes.editing_fusion_routes import router as editing_fusion_router
+app.include_router(editing_fusion_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
