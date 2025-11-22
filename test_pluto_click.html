@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Pluto TV Click</title>
+</head>
+<body>
+    <h1>Testing Pluto TV Channel Click Behavior</h1>
+    <p>This test page will help identify what's causing the 404 error</p>
+    
+    <div id="test-card" style="padding: 20px; border: 1px solid #ccc; cursor: pointer; margin: 20px;">
+        <h3>Test Pluto TV Channel</h3>
+        <p>Click this card - it should log to console WITHOUT making any API calls</p>
+    </div>
+    
+    <div id="logs" style="margin: 20px; padding: 20px; background: #f0f0f0;">
+        <h3>Logs:</h3>
+        <div id="log-content"></div>
+    </div>
+    
+    <script>
+        const card = document.getElementById('test-card');
+        const logContent = document.getElementById('log-content');
+        
+        function log(message) {
+            console.log(message);
+            const p = document.createElement('p');
+            p.textContent = message;
+            logContent.appendChild(p);
+        }
+        
+        card.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            log('✅ Card clicked');
+            log('✅ preventDefault called');
+            log('✅ stopPropagation called');
+            
+            const channel = {
+                id: '51c75f7bb6f26ba1cd00002f',
+                name: 'Test Pluto Channel',
+                source: 'Pluto TV',
+                type: 'live_tv',
+                stream_url: 'https://api.pluto.tv/v2/channels/51c75f7bb6f26ba1cd00002f/master.m3u8'
+            };
+            
+            log('Channel data: ' + JSON.stringify(channel));
+            log('Source check: ' + (channel.source === 'Pluto TV'));
+            log('Type check: ' + (channel.type === 'live_tv'));
+            
+            if (channel.source === 'Pluto TV' || channel.type === 'live_tv') {
+                log('✅ PASSED: Would play Pluto TV channel directly');
+                log('✅ NO API CALL SHOULD BE MADE');
+            } else {
+                log('❌ FAILED: Would try to fetch from backend');
+            }
+        };
+        
+        log('Test page loaded. Click the card above.');
+    </script>
+</body>
+</html>
