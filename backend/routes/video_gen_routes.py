@@ -670,12 +670,13 @@ async def generate_stable_infinite(request: StableVideoInfiniteRequest, backgrou
         # Prepare parameters
         params = {
             "prompt": request.prompt,
+            "initial_image_url": request.initial_image_url,
             "num_frames": request.num_frames,
             "resolution": request.resolution,
             "fps": request.fps,
+            "loop_seamlessly": request.loop_seamlessly,
             "guidance_scale": request.guidance_scale,
             "num_inference_steps": request.num_inference_steps,
-            "storyline": request.storyline,
             "seed": request.seed
         }
         
