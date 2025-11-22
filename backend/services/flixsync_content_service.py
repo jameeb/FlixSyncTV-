@@ -1,0 +1,354 @@
+"""
+FlixSyncTV Content Service
+Unified content search and request handling
+Shows only official FlixSyncTV catalog content
+"""
+
+import os
+import uuid
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Any
+import logging
+from difflib import SequenceMatcher
+
+logger = logging.getLogger(__name__)
+
+# FlixSyncTV Official Catalog
+# This is the ONLY source of content - no external links allowed
+FLIXSYNC_CATALOG = [
+    # Movies
+    {
+        "id": "movie_001",
+        "title": "The Space Odyssey",
+        "type": "movie",
+        "genre": ["Sci-Fi", "Adventure"],
+        "year": 2023,
+        "duration_minutes": 142,
+        "description": "An epic journey through space and time",
+        "rating": "PG-13",
+        "thumbnail": "/thumbnails/space_odyssey.jpg",
+        "video_url": "/flixsync/watch/movie_001",
+        "source": "FlixSyncTV Original"
+    },
+    {
+        "id": "movie_002",
+        "title": "City Lights",
+        "type": "movie",
+        "genre": ["Drama", "Romance"],
+        "year": 2022,
+        "duration_minutes": 118,
+        "description": "A heartwarming story of love in the big city",
+        "rating": "PG",
+        "thumbnail": "/thumbnails/city_lights.jpg",
+        "video_url": "/flixsync/watch/movie_002",
+        "source": "FlixSyncTV"
+    },
+    {
+        "id": "movie_003",
+        "title": "The Last Stand",
+        "type": "movie",
+        "genre": ["Action", "Thriller"],
+        "year": 2024,
+        "duration_minutes": 135,
+        "description": "One hero's final battle against darkness",
+        "rating": "R",
+        "thumbnail": "/thumbnails/last_stand.jpg",
+        "video_url": "/flixsync/watch/movie_003",
+        "source": "FlixSyncTV"
+    },
+    {
+        "id": "movie_004",
+        "title": "Comedy Central",
+        "type": "movie",
+        "genre": ["Comedy"],
+        "year": 2023,
+        "duration_minutes": 95,
+        "description": "Non-stop laughs from start to finish",
+        "rating": "PG-13",
+        "thumbnail": "/thumbnails/comedy_central.jpg",
+        "video_url": "/flixsync/watch/movie_004",
+        "source": "FlixSyncTV"
+    },
+    {
+        "id": "movie_005",
+        "title": "Horror House",
+        "type": "movie",
+        "genre": ["Horror", "Thriller"],
+        "year": 2024,
+        "duration_minutes": 108,
+        "description": "A terrifying night in the haunted mansion",
+        "rating": "R",
+        "thumbnail": "/thumbnails/horror_house.jpg",
+        "video_url": "/flixsync/watch/movie_005",
+        "source": "FlixSyncTV"
+    },
+    
+    # TV Shows
+    {
+        "id": "show_001",
+        "title": "Mystery Manor",
+        "type": "series",
+        "genre": ["Mystery", "Drama"],
+        "year": 2023,
+        "seasons": 2,
+        "episodes": 20,
+        "description": "Unravel the secrets of the mysterious manor",
+        "rating": "TV-14",
+        "thumbnail": "/thumbnails/mystery_manor.jpg",
+        "video_url": "/flixsync/watch/show_001",
+        "source": "FlixSyncTV Original"
+    },
+    {
+        "id": "show_002",
+        "title": "Tech Titans",
+        "type": "series",
+        "genre": ["Documentary", "Technology"],
+        "year": 2024,
+        "seasons": 1,
+        "episodes": 8,
+        "description": "Inside the world of tech innovators",
+        "rating": "TV-PG",
+        "thumbnail": "/thumbnails/tech_titans.jpg",
+        "video_url": "/flixsync/watch/show_002",
+        "source": "FlixSyncTV"
+    },
+    {
+        "id": "show_003",
+        "title": "Kitchen Masters",
+        "type": "series",
+        "genre": ["Reality", "Cooking"],
+        "year": 2023,
+        "seasons": 3,
+        "episodes": 36,
+        "description": "The ultimate cooking competition",
+        "rating": "TV-G",
+        "thumbnail": "/thumbnails/kitchen_masters.jpg",
+        "video_url": "/flixsync/watch/show_003",
+        "source": "FlixSyncTV"
+    },
+    
+    # Sports Content (Legal streams via SportsStream integration)
+    {
+        "id": "sports_001",
+        "title": "NFL Sunday Night Football",
+        "type": "sports",
+        "genre": ["Sports", "Football"],
+        "year": 2024,
+        "description": "Live NFL games every Sunday night",
+        "rating": "TV-G",
+        "thumbnail": "/thumbnails/nfl_sunday.jpg",
+        "video_url": "/flixsync/sportsstream?sport=NFL",
+        "source": "FlixSyncTV via SportsStream"
+    },
+    {
+        "id": "sports_002",
+        "title": "NBA Game Time",
+        "type": "sports",
+        "genre": ["Sports", "Basketball"],
+        "year": 2024,
+        "description": "Watch NBA games live",
+        "rating": "TV-G",
+        "thumbnail": "/thumbnails/nba_game.jpg",
+        "video_url": "/flixsync/sportsstream?sport=NBA",
+        "source": "FlixSyncTV via SportsStream"
+    },
+    {
+        "id": "sports_003",
+        "title": "Soccer World Cup",
+        "type": "sports",
+        "genre": ["Sports", "Soccer"],
+        "year": 2024,
+        "description": "International soccer matches",
+        "rating": "TV-G",
+        "thumbnail": "/thumbnails/soccer_world.jpg",
+        "video_url": "/flixsync/sportsstream?sport=Soccer",
+        "source": "FlixSyncTV via SportsStream"
+    }
+]
+
+
+class FlixSyncContentService:
+    """Service for FlixSyncTV content management and search"""
+    
+    def __init__(self):
+        self.catalog = FLIXSYNC_CATALOG
+    
+    def search_content(
+        self,
+        query: str,
+        content_type: Optional[str] = None,
+        limit: int = 20
+    ) -> List[Dict[str, Any]]:
+        """
+        Universal search across FlixSyncTV catalog
+        Returns only official FlixSyncTV content
+        """
+        if not query or not query.strip():
+            return []
+        
+        query = query.lower().strip()
+        results = []
+        
+        for item in self.catalog:
+            # Filter by type if specified
+            if content_type and item.get("type") != content_type:
+                continue
+            
+            # Calculate match score
+            score = self._calculate_match_score(query, item)
+            
+            if score > 0.3:  # Threshold for relevance
+                result = item.copy()
+                result["match_score"] = score
+                results.append(result)
+        
+        # Sort by match score (highest first)
+        results.sort(key=lambda x: x["match_score"], reverse=True)
+        
+        # Limit results
+        return results[:limit]
+    
+    def request_content(self, query: str) -> Dict[str, Any]:
+        """
+        Handle content request and return best match from FlixSyncTV
+        Always redirects to FlixSyncTV content only
+        """
+        # Search for best match
+        results = self.search_content(query, limit=1)
+        
+        if not results:
+            return {
+                "found": False,
+                "message": "Content not found in FlixSyncTV catalog",
+                "query": query,
+                "suggestion": "Try searching with a different title or browse our catalog"
+            }
+        
+        best_match = results[0]
+        
+        # Get related content
+        related = self.get_related_content(best_match["id"], limit=5)
+        
+        return {
+            "found": True,
+            "content": best_match,
+            "related": related,
+            "message": f"Found '{best_match['title']}' on FlixSyncTV",
+            "source": "FlixSyncTV",
+            "redirect_url": best_match["video_url"]
+        }
+    
+    def get_content_by_id(self, content_id: str) -> Optional[Dict[str, Any]]:
+        """Get specific content by ID from FlixSyncTV catalog"""
+        for item in self.catalog:
+            if item["id"] == content_id:
+                return item.copy()
+        return None
+    
+    def get_related_content(
+        self,
+        content_id: str,
+        limit: int = 10
+    ) -> List[Dict[str, Any]]:
+        """
+        Get related content from FlixSyncTV catalog only
+        Based on genre, type, and other metadata
+        """
+        content = self.get_content_by_id(content_id)
+        
+        if not content:
+            return []
+        
+        related = []
+        content_genres = set(content.get("genre", []))
+        content_type = content.get("type")
+        
+        for item in self.catalog:
+            # Skip the same content
+            if item["id"] == content_id:
+                continue
+            
+            # Calculate similarity score
+            item_genres = set(item.get("genre", []))
+            genre_overlap = len(content_genres & item_genres)
+            
+            # Prefer same type
+            type_match = 1.0 if item.get("type") == content_type else 0.5
+            
+            # Calculate final score
+            score = (genre_overlap * 0.6) + (type_match * 0.4)
+            
+            if score > 0:
+                result = item.copy()
+                result["similarity_score"] = score
+                related.append(result)
+        
+        # Sort by similarity
+        related.sort(key=lambda x: x["similarity_score"], reverse=True)
+        
+        return related[:limit]
+    
+    def get_catalog(
+        self,
+        content_type: Optional[str] = None,
+        genre: Optional[str] = None,
+        limit: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Get FlixSyncTV catalog with optional filters
+        Always returns only official FlixSyncTV content
+        """
+        results = []
+        
+        for item in self.catalog:
+            # Filter by type
+            if content_type and item.get("type") != content_type:
+                continue
+            
+            # Filter by genre
+            if genre and genre not in item.get("genre", []):
+                continue
+            
+            results.append(item.copy())
+        
+        # Apply limit if specified
+        if limit:
+            results = results[:limit]
+        
+        return results
+    
+    def _calculate_match_score(self, query: str, item: Dict[str, Any]) -> float:
+        """Calculate how well a query matches a catalog item"""
+        title = item.get("title", "").lower()
+        description = item.get("description", "").lower()
+        genres = " ".join(item.get("genre", [])).lower()
+        
+        # Calculate similarity scores
+        title_score = SequenceMatcher(None, query, title).ratio()
+        description_score = SequenceMatcher(None, query, description).ratio() * 0.5
+        genre_score = SequenceMatcher(None, query, genres).ratio() * 0.3
+        
+        # Check for exact word matches
+        query_words = set(query.split())
+        title_words = set(title.split())
+        word_match = len(query_words & title_words) / len(query_words) if query_words else 0
+        
+        # Combine scores
+        final_score = max(title_score, word_match * 0.8) + description_score + genre_score
+        
+        return min(final_score, 1.0)  # Cap at 1.0
+
+
+# Global service instance
+_flixsync_content_service = None
+
+def get_flixsync_content_service() -> FlixSyncContentService:
+    """Get or create FlixSyncContentService instance"""
+    global _flixsync_content_service
+    
+    if _flixsync_content_service is None:
+        _flixsync_content_service = FlixSyncContentService()
+    
+    return _flixsync_content_service
