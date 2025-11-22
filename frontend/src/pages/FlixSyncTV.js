@@ -534,7 +534,11 @@ const FlixSyncTV = () => {
             ) : (
               <div className="content-grid" data-testid="channels-grid">
                 {externalChannels.map((channel) => (
-                  <ChannelCard key={channel.id} channel={channel} />
+                  <ChannelCard 
+                    key={channel.id} 
+                    channel={channel}
+                    onPlay={handlePlayContent}
+                  />
                 ))}
               </div>
             )
