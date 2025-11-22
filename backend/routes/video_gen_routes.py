@@ -721,12 +721,10 @@ async def generate_mocha(request: MoChaRequest, background_tasks: BackgroundTask
         # Prepare parameters
         params = {
             "source_video_url": request.source_video_url,
-            "reference_image_urls": request.reference_image_urls,
-            "first_frame_mask_url": request.first_frame_mask_url,
+            "source_mask_url": request.source_mask_url,
+            "reference_image_1_url": request.reference_image_1_url,
+            "reference_image_2_url": request.reference_image_2_url,
             "prompt": request.prompt,
-            "num_frames": request.num_frames,
-            "resolution": request.resolution,
-            "fps": request.fps,
             "guidance_scale": request.guidance_scale,
             "num_inference_steps": request.num_inference_steps,
             "seed": request.seed
@@ -735,13 +733,13 @@ async def generate_mocha(request: MoChaRequest, background_tasks: BackgroundTask
         # Create job
         job_id = await queue.create_job("MoCha", params)
         
-        # Estimate generation time (assume default num_frames if not specified)
-        num_frames_estimate = request.num_frames if request.num_frames else 120
+        # Estimate generation time (assume default num_frames for character replacement)
+        num_frames_estimate = 120  # Default for character replacement
         estimated_time = mocha_service.estimate_generation_time(
-            request.resolution,
+            "720p",  # Default resolution for estimation
             num_frames_estimate,
             request.num_inference_steps,
-            len(request.reference_image_urls)
+            2 if request.reference_image_2_url else 1  # Number of reference images
         )
         
         logger.info(f"MoCha generation queued: {job_id}")
