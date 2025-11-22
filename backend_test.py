@@ -1379,9 +1379,11 @@ def test_all_11_videogen_models():
     try:
         stable_request = {
             "prompt": "An infinite landscape panning shot",
+            "initial_image_url": "http://example.com/landscape.jpg",
             "num_frames": 240,
             "resolution": "720p",
             "fps": 24,
+            "loop_seamlessly": True,
             "guidance_scale": 7.5,
             "num_inference_steps": 50
         }
