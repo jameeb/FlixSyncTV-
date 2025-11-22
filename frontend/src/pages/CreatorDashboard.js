@@ -196,6 +196,16 @@ const CreatorDashboard = () => {
             <span className="text-xs text-gray-500">Image & Graphics</span>
           </Button>
           <Button 
+            onClick={() => navigate('/creator/pipeline')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-green-500/50 hover:border-green-500 hover:bg-green-500/10"
+            data-testid="quick-pipeline"
+          >
+            <Film className="w-6 h-6 text-green-400" />
+            <span className="text-sm font-semibold">Pipeline Studio</span>
+            <span className="text-xs text-gray-500">Chain Models</span>
+          </Button>
+          <Button 
             onClick={() => navigate('/creator/live')}
             variant="outline"
             className="h-24 flex flex-col gap-2"
