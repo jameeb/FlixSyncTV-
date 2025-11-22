@@ -1258,25 +1258,412 @@ def test_pictureme_validation():
     
     return all(results)
 
+def test_all_11_videogen_models():
+    """Test all 11 video generation model endpoints as requested in review"""
+    print_section("ALL 11 VIDEO GENERATION MODELS - COMPLETE SUITE TEST")
+    
+    if not auth_token:
+        print_result("Video Gen Models Test", False, "No auth token available")
+        return False
+    
+    results = []
+    headers = {'Authorization': f'Bearer {auth_token}'}
+    job_ids = []
+    
+    # Test 1: Models Endpoint Enhancement - Should return 11 models
+    try:
+        response = requests.get(f"{BACKEND_URL}/videogen/models", timeout=10)
+        
+        if response.status_code == 200:
+            data = response.json()
+            models = data.get("models", [])
+            
+            # Check if we have 11 models
+            if len(models) != 11:
+                print_result("Models Endpoint - 11 Models", False, f"Expected 11 models, got {len(models)}")
+                results.append(False)
+            else:
+                # Check for implemented_count field
+                implemented_count = data.get("implemented_count", 0)
+                print_result("Models Endpoint - 11 Models", True, 
+                    f"All 11 models returned, implemented_count: {implemented_count}")
+                results.append(True)
+                
+                # Print all model names
+                model_names = [m['name'] for m in models]
+                expected_models = ["LTX Studio", "WAN 2.2", "UniAnimate-DiT", "HoloCine", "SkyReels", 
+                                 "OVI Video", "Stable Video Infinite", "MoCha", "FramePack", "Lynx", "Lucy Edit"]
+                print(f"    Models: {', '.join(model_names)}")
+                
+                # Verify all expected models are present
+                missing_models = [m for m in expected_models if m not in model_names]
+                if missing_models:
+                    print_result("All Expected Models Present", False, f"Missing: {missing_models}")
+                    results.append(False)
+                else:
+                    print_result("All Expected Models Present", True, "All 11 expected models found")
+                    results.append(True)
+        else:
+            print_result("Models Endpoint", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Models Endpoint", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 2: HoloCine Endpoint
+    print_section("HOLOCINE ENDPOINT TEST")
+    try:
+        holocine_request = {
+            "prompt": "A cinematic multi-shot narrative of a hero journey",
+            "num_shots": 3,
+            "frames_per_shot": 64,
+            "resolution": "720p",
+            "fps": 24,
+            "guidance_scale": 7.5,
+            "num_inference_steps": 50
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/holocine", json=holocine_request, headers=headers, timeout=10)
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data and "estimated_time_seconds" in data:
+                job_ids.append(data["job_id"])
+                print_result("HoloCine Endpoint", True, 
+                    f"Job ID: {data['job_id'][:8]}..., Est. Time: {data.get('estimated_time_seconds')}s")
+                results.append(True)
+            else:
+                print_result("HoloCine Endpoint", False, "Missing job_id or estimated_time_seconds")
+                results.append(False)
+        else:
+            print_result("HoloCine Endpoint", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("HoloCine Endpoint", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 3: OVI Video Endpoint
+    print_section("OVI VIDEO ENDPOINT TEST")
+    try:
+        ovi_request = {
+            "prompt": "A person speaking with synchronized audio",
+            "num_frames": 96,
+            "resolution": "720p",
+            "fps": 24,
+            "guidance_scale": 7.5,
+            "num_inference_steps": 50
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/ovi", json=ovi_request, headers=headers, timeout=10)
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data and "estimated_time_seconds" in data:
+                job_ids.append(data["job_id"])
+                print_result("OVI Video Endpoint", True, 
+                    f"Job ID: {data['job_id'][:8]}..., Est. Time: {data.get('estimated_time_seconds')}s")
+                results.append(True)
+            else:
+                print_result("OVI Video Endpoint", False, "Missing job_id or estimated_time_seconds")
+                results.append(False)
+        else:
+            print_result("OVI Video Endpoint", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("OVI Video Endpoint", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 4: Stable Video Infinite Endpoint
+    print_section("STABLE VIDEO INFINITE ENDPOINT TEST")
+    try:
+        stable_request = {
+            "prompt": "An infinite landscape panning shot",
+            "num_frames": 240,
+            "resolution": "720p",
+            "fps": 24,
+            "guidance_scale": 7.5,
+            "num_inference_steps": 50
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/stable-video-infinite", json=stable_request, headers=headers, timeout=10)
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data and "estimated_time_seconds" in data:
+                job_ids.append(data["job_id"])
+                print_result("Stable Video Infinite Endpoint", True, 
+                    f"Job ID: {data['job_id'][:8]}..., Est. Time: {data.get('estimated_time_seconds')}s")
+                results.append(True)
+            else:
+                print_result("Stable Video Infinite Endpoint", False, "Missing job_id or estimated_time_seconds")
+                results.append(False)
+        else:
+            print_result("Stable Video Infinite Endpoint", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Stable Video Infinite Endpoint", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 5: MoCha Endpoint
+    print_section("MOCHA ENDPOINT TEST")
+    try:
+        mocha_request = {
+            "source_video_url": "http://example.com/video.mp4",
+            "reference_image_urls": ["http://example.com/ref1.jpg"],
+            "first_frame_mask_url": "http://example.com/mask.png",
+            "resolution": "720p",
+            "fps": 24,
+            "guidance_scale": 7.5,
+            "num_inference_steps": 50
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/mocha", json=mocha_request, headers=headers, timeout=10)
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data and "estimated_time_seconds" in data:
+                job_ids.append(data["job_id"])
+                print_result("MoCha Endpoint", True, 
+                    f"Job ID: {data['job_id'][:8]}..., Est. Time: {data.get('estimated_time_seconds')}s")
+                results.append(True)
+            else:
+                print_result("MoCha Endpoint", False, "Missing job_id or estimated_time_seconds")
+                results.append(False)
+        else:
+            print_result("MoCha Endpoint", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("MoCha Endpoint", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 6: Lynx Endpoint
+    print_section("LYNX ENDPOINT TEST")
+    try:
+        lynx_request = {
+            "prompt": "Person dancing in the street",
+            "reference_image_url": "http://example.com/person.jpg",
+            "num_frames": 96,
+            "resolution": "720p",
+            "fps": 24,
+            "guidance_scale": 7.5,
+            "num_inference_steps": 50,
+            "identity_strength": 0.8
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/lynx", json=lynx_request, headers=headers, timeout=10)
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data and "estimated_time_seconds" in data:
+                job_ids.append(data["job_id"])
+                print_result("Lynx Endpoint", True, 
+                    f"Job ID: {data['job_id'][:8]}..., Est. Time: {data.get('estimated_time_seconds')}s")
+                results.append(True)
+            else:
+                print_result("Lynx Endpoint", False, "Missing job_id or estimated_time_seconds")
+                results.append(False)
+        else:
+            print_result("Lynx Endpoint", False, f"Status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Lynx Endpoint", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test remaining 5 models for completeness
+    print_section("REMAINING 5 MODELS TEST")
+    
+    # LTX Studio
+    try:
+        ltx_request = {
+            "prompt": "A beautiful sunset over mountains",
+            "num_frames": 121,
+            "resolution": "720p",
+            "fps": 24
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/ltx-studio", json=ltx_request, headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data:
+                job_ids.append(data["job_id"])
+                print_result("LTX Studio Endpoint", True, f"Job created: {data['job_id'][:8]}...")
+                results.append(True)
+            else:
+                results.append(False)
+        else:
+            results.append(False)
+    except:
+        results.append(False)
+    
+    # WAN 2.2
+    try:
+        wan_request = {
+            "prompt": "A serene lake with mountains",
+            "num_frames": 128,
+            "resolution": "720p",
+            "fps": 24
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/wan", json=wan_request, headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data:
+                job_ids.append(data["job_id"])
+                print_result("WAN 2.2 Endpoint", True, f"Job created: {data['job_id'][:8]}...")
+                results.append(True)
+            else:
+                results.append(False)
+        else:
+            results.append(False)
+    except:
+        results.append(False)
+    
+    # UniAnimate
+    try:
+        unianimate_request = {
+            "prompt": "A person dancing",
+            "reference_image_url": "http://example.com/person.jpg",
+            "num_frames": 128,
+            "resolution": "720p",
+            "fps": 24
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/unianimate", json=unianimate_request, headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data:
+                job_ids.append(data["job_id"])
+                print_result("UniAnimate Endpoint", True, f"Job created: {data['job_id'][:8]}...")
+                results.append(True)
+            else:
+                results.append(False)
+        else:
+            results.append(False)
+    except:
+        results.append(False)
+    
+    # SkyReels
+    try:
+        skyreels_request = {
+            "prompt": "A person with a warm smile",
+            "reference_image_url": "http://example.com/person.jpg",
+            "num_frames": 121,
+            "resolution": "720p",
+            "fps": 24
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/skyreels", json=skyreels_request, headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data:
+                job_ids.append(data["job_id"])
+                print_result("SkyReels Endpoint", True, f"Job created: {data['job_id'][:8]}...")
+                results.append(True)
+            else:
+                results.append(False)
+        else:
+            results.append(False)
+    except:
+        results.append(False)
+    
+    # FramePack
+    try:
+        framepack_request = {
+            "input_image_url": "http://example.com/image.jpg",
+            "prompt": "Gentle camera movement",
+            "num_frames": 240,
+            "resolution": "720p",
+            "fps": 30
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/framepack", json=framepack_request, headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data:
+                job_ids.append(data["job_id"])
+                print_result("FramePack Endpoint", True, f"Job created: {data['job_id'][:8]}...")
+                results.append(True)
+            else:
+                results.append(False)
+        else:
+            results.append(False)
+    except:
+        results.append(False)
+    
+    # Lucy Edit
+    try:
+        lucy_request = {
+            "source_video_url": "http://example.com/video.mp4",
+            "edit_prompt": "Change the sky to sunset colors",
+            "edit_type": "change",
+            "strength": 0.75
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/lucy-edit", json=lucy_request, headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            if "job_id" in data:
+                job_ids.append(data["job_id"])
+                print_result("Lucy Edit Endpoint", True, f"Job created: {data['job_id'][:8]}...")
+                results.append(True)
+            else:
+                results.append(False)
+        else:
+            results.append(False)
+    except:
+        results.append(False)
+    
+    # Test 7: Job Status Tracking for created jobs
+    print_section("JOB STATUS TRACKING TEST")
+    status_results = []
+    for job_id in job_ids[:3]:  # Test first 3 job IDs
+        try:
+            response = requests.get(f"{BACKEND_URL}/videogen/status/{job_id}", headers=headers, timeout=10)
+            if response.status_code == 200:
+                data = response.json()
+                if "job_id" in data and "status" in data:
+                    print_result(f"Job Status {job_id[:8]}", True, f"Status: {data.get('status')}")
+                    status_results.append(True)
+                else:
+                    status_results.append(False)
+            else:
+                status_results.append(False)
+        except:
+            status_results.append(False)
+    
+    results.extend(status_results)
+    
+    # Test 8: Parameter Validation
+    print_section("PARAMETER VALIDATION TEST")
+    try:
+        # Test invalid parameters for HoloCine
+        invalid_request = {
+            "prompt": "test",
+            "num_shots": 0  # Invalid: should be >= 1
+        }
+        response = requests.post(f"{BACKEND_URL}/videogen/holocine", json=invalid_request, headers=headers, timeout=10)
+        
+        if response.status_code == 422:
+            print_result("Parameter Validation", True, "Correctly rejected invalid num_shots=0")
+            results.append(True)
+        else:
+            print_result("Parameter Validation", False, f"Expected 422, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Parameter Validation", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    return all(results)
+
 def main():
     """Run all tests"""
     print("\n" + "="*80)
-    print("  CREATORHUB BACKEND API TESTS - PICTUREME PHASE 1")
-    print("  Testing PictureMe Image Generation API")
+    print("  CREATORONE COMPLETE VIDEO GENERATION SUITE TEST")
+    print("  Testing All 11 Video Generation Models - Complete CreatorOne Suite")
     print("="*80)
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
     
     results = {
-        "PictureMe - Models Endpoint": False,
-        "PictureMe - Nano-Banana Generation": False,
-        "PictureMe - Parameter Validation": False
+        "Authentication": False,
+        "All 11 Video Generation Models": False
     }
     
-    # Test PictureMe endpoints (no auth required)
-    results["PictureMe - Models Endpoint"] = test_pictureme_models()
-    results["PictureMe - Nano-Banana Generation"] = test_pictureme_nano_banana()
-    results["PictureMe - Parameter Validation"] = test_pictureme_validation()
+    # Test authentication first
+    results["Authentication"] = test_authentication()
+    
+    # Test all 11 video generation models
+    if results["Authentication"]:
+        results["All 11 Video Generation Models"] = test_all_11_videogen_models()
     
     # Print summary
     print_section("TEST SUMMARY")
@@ -1287,7 +1674,7 @@ def main():
     all_passed = all(results.values())
     print("\n" + "="*80)
     if all_passed:
-        print("  ✅ ALL TESTS PASSED")
+        print("  ✅ ALL TESTS PASSED - COMPLETE CREATORONE SUITE VERIFIED")
     else:
         print("  ❌ SOME TESTS FAILED")
     print("="*80 + "\n")
