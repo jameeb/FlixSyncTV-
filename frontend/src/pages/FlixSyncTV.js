@@ -131,7 +131,7 @@ const FlixSyncTV = () => {
     setSelectedPlutoCategory(category);
     loadPlutoChannels(category !== 'all' ? category : null);
   };
-  */"
+  */
 
   const isInWatchlist = (contentId) => {
     return watchlist.some(item => item.id === contentId);
