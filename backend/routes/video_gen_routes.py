@@ -212,14 +212,19 @@ class ModelInfo(BaseModel):
 @router.get("/models")
 async def get_available_models():
     """Get list of all available video generation models"""
-    # Get service info for implemented models
+    # Get service info for all implemented models
     services_info = {
         "LTX Studio": ltx_service.get_service_info(),
         "WAN 2.2": wan_service.get_service_info(),
         "SkyReels": skyreels_service.get_service_info(),
         "FramePack": framepack_service.get_service_info(),
         "Lucy Edit": lucy_edit_service.get_service_info(),
-        "UniAnimate-DiT": unianimate_service.get_service_info()
+        "UniAnimate-DiT": unianimate_service.get_service_info(),
+        "HoloCine": holocine_service.get_service_info(),
+        "OVI Video": ovi_video_service.get_service_info(),
+        "Stable Video Infinite": stable_video_infinite_service.get_service_info(),
+        "MoCha": mocha_service.get_service_info(),
+        "Lynx": lynx_service.get_service_info()
     }
     
     models = [
