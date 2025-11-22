@@ -709,17 +709,52 @@ async def generate_stable_infinite(request: StableVideoInfiniteRequest, backgrou
 @router.post("/mocha")
 async def generate_mocha(request: MoChaRequest, background_tasks: BackgroundTasks):
     """Character replacement using MoCha"""
-    job_id = str(uuid.uuid4())
-    
     try:
-        logger.info(f"MoCha generation requested: {job_id}")
+        queue = get_video_gen_queue()
+        
+        # Prepare parameters
+        params = {
+            "source_video_url": request.source_video_url,
+            "reference_image_urls": request.reference_image_urls,
+            "first_frame_mask_url": request.first_frame_mask_url,
+            "prompt": request.prompt,
+            "num_frames": request.num_frames,
+            "resolution": request.resolution,
+            "fps": request.fps,
+            "guidance_scale": request.guidance_scale,
+            "num_inference_steps": request.num_inference_steps,
+            "seed": request.seed
+        }
+        
+        # Create job
+        job_id = await queue.create_job("MoCha", params)
+        
+        # Estimate generation time (assume default num_frames if not specified)
+        num_frames_estimate = request.num_frames if request.num_frames else 120
+        estimated_time = mocha_service.estimate_generation_time(
+            request.resolution,
+            num_frames_estimate,
+            request.num_inference_steps,
+            len(request.reference_image_urls)
+        )
+        
+        logger.info(f"MoCha generation queued: {job_id}")
+        
+        # Check if model is installed
+        service_info = mocha_service.get_service_info()
+        if not service_info['model_installed']:
+            message = "Video generation queued. MoCha model not yet installed. Install ROCm and download from HuggingFace: Orange-3DV-Team/MoCha"
+        elif not service_info['gpu_available']:
+            message = f"Video generation queued. Warning: {service_info['gpu_message']}"
+        else:
+            message = "Video generation queued and will begin processing shortly."
         
         return VideoGenerationResponse(
             job_id=job_id,
             status="queued",
-            message="Video generation queued. MoCha model not yet installed. Install ROCm and download from HuggingFace: Orange-3DV-Team/MoCha",
+            message=message,
             created_at=datetime.utcnow(),
-            estimated_time_seconds=240
+            estimated_time_seconds=int(estimated_time)
         )
     except Exception as e:
         logger.error(f"MoCha generation failed: {str(e)}")
