@@ -335,12 +335,12 @@ async def get_content(
         raise HTTPException(status_code=500, detail="Failed to get content")
 
 
-@router.get("/public-domain")
-async def get_public_domain(
+@router.get("/public-domain/movies")
+async def get_public_domain_movies(
     era: Optional[str] = Query("all", description="Filter by era: pre_1927, 1928_1963, classic, all")
 ):
     """
-    Get public domain movies
+    Get public domain movies from Archive.org
     
     Eras:
     - pre_1927: Always public domain in USA
@@ -356,9 +356,10 @@ async def get_public_domain(
         
         return {
             "success": True,
+            "source": "Archive.org",
+            "era_filter": era or "all",
             "movies": movies,
             "total_movies": len(movies),
-            "era": era,
             "note": "All films verified as public domain"
         }
     except Exception as e:
