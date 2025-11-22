@@ -930,20 +930,21 @@ const ChannelCard = ({ channel, onPlay }) => {
 
 const PlutoChannelCard = ({ channel, onPlay }) => {
   const playChannel = (e) => {
-    // Prevent any default behavior and stop event propagation
-    e.preventDefault();
-    e.stopPropagation();
+    // CRITICAL: Prevent ALL default behaviors
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.nativeEvent?.stopImmediatePropagation();
+    }
     
     try {
-      console.log('PlutoChannelCard clicked, channel:', channel);
-      
       // Convert Pluto TV channel to playable format
       const playableContent = {
         id: channel.id,
         title: channel.name,
         description: channel.description,
         video_url: channel.stream_url,
-        slug: channel.slug, // For iframe embedding
+        slug: channel.slug,
         type: 'live_tv',
         genre: [channel.category],
         source: 'Pluto TV',
@@ -952,11 +953,12 @@ const PlutoChannelCard = ({ channel, onPlay }) => {
         thumbnail: channel.thumbnail
       };
       
-      console.log('Calling onPlay with playableContent:', playableContent);
-      onPlay(playableContent);
+      // Call onPlay directly without any checks
+      if (onPlay) {
+        onPlay(playableContent);
+      }
     } catch (error) {
       console.error('Error in playChannel:', error);
-      alert('Error playing channel: ' + error.message);
     }
   };
 
