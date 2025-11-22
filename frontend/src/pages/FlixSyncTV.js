@@ -217,8 +217,16 @@ const FlixSyncTV = () => {
   };
 
   const handlePlayContent = (item) => {
-    setCurrentContent(item);
-    setShowPlayer(true);
+    // For Pluto TV channels, use the stream_url directly
+    if (item.source === 'Pluto TV' || item.type === 'live_tv') {
+      // Already has all needed data, no need to fetch from backend
+      setCurrentContent(item);
+      setShowPlayer(true);
+    } else {
+      // For other content, existing logic
+      setCurrentContent(item);
+      setShowPlayer(true);
+    }
   };
 
   const filteredContent = content.filter(item => 
