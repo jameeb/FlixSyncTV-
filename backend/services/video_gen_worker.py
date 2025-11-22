@@ -16,6 +16,11 @@ from services.skyreels_service import SkyReelsService
 from services.framepack_service import FramePackService
 from services.lucy_edit_service import LucyEditService
 from services.unianimate_service import UniAnimateService
+from services.holocine_service import HoloCineService
+from services.ovi_video_service import OVIVideoService
+from services.stable_video_infinite_service import StableVideoInfiniteService
+from services.mocha_service import MoChaService
+from services.lynx_service import LynxService
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +38,7 @@ class VideoGenWorker:
         self._init_services()
     
     def _init_services(self):
-        """Initialize model services"""
+        """Initialize all 11 model services"""
         self.model_services = {
             "LTX Studio": LTXStudioService(),
             "WAN 2.2": WANService(),
@@ -41,12 +46,11 @@ class VideoGenWorker:
             "FramePack": FramePackService(),
             "Lucy Edit": LucyEditService(),
             "UniAnimate-DiT": UniAnimateService(),
-            # Remaining models to be implemented:
-            # "HoloCine": HoloCineService(),
-            # "OVI Video": OVIVideoService(),
-            # "Stable Video Infinite": StableVideoInfiniteService(),
-            # "MoCha": MoChaService(),
-            # "Lynx": LynxService(),
+            "HoloCine": HoloCineService(),
+            "OVI Video": OVIVideoService(),
+            "Stable Video Infinite": StableVideoInfiniteService(),
+            "MoCha": MoChaService(),
+            "Lynx": LynxService(),
         }
         
         logger.info(f"Initialized {len(self.model_services)} model services")
