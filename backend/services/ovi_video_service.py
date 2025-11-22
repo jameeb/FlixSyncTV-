@@ -19,9 +19,9 @@ class OVIVideoService(VideoGenBaseService):
     def __init__(self):
         super().__init__(
             model_name="OVI Video",
-            model_path="/app/models/ovi-video",
-            huggingface_id="character-ai/Ovi"
+            model_path="/app/models/ovi-video"
         )
+        self.huggingface_id = "character-ai/Ovi"
         self.model = None
         self.loaded = False
     

@@ -19,9 +19,9 @@ class MoChaService(VideoGenBaseService):
     def __init__(self):
         super().__init__(
             model_name="MoCha",
-            model_path="/app/models/mocha",
-            huggingface_id="Orange-3DV-Team/MoCha"
+            model_path="/app/models/mocha"
         )
+        self.huggingface_id = "Orange-3DV-Team/MoCha"
         self.model = None
         self.loaded = False
     

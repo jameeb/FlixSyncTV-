@@ -19,9 +19,9 @@ class LynxService(VideoGenBaseService):
     def __init__(self):
         super().__init__(
             model_name="Lynx",
-            model_path="/app/models/lynx",
-            huggingface_id="ByteDance/lynx"
+            model_path="/app/models/lynx"
         )
+        self.huggingface_id = "ByteDance/lynx"
         self.model = None
         self.loaded = False
     

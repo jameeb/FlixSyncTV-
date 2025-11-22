@@ -19,9 +19,9 @@ class StableVideoInfiniteService(VideoGenBaseService):
     def __init__(self):
         super().__init__(
             model_name="Stable Video Infinite",
-            model_path="/app/models/stable-video-infinite",
-            huggingface_id="vita-video-gen/svi-model"
+            model_path="/app/models/stable-video-infinite"
         )
+        self.huggingface_id = "vita-video-gen/svi-model"
         self.model = None
         self.loaded = False
     
