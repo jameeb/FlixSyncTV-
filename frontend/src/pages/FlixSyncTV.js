@@ -688,6 +688,24 @@ const FlixSyncTV = () => {
                   </div>
                 </div>
               )}
+              
+              {/* Show current and next program for live TV */}
+              {currentContent.source === 'Pluto TV' && (
+                <div className="space-y-3">
+                  {currentContent.current_program && (
+                    <div className="p-3 bg-blue-50 border border-blue-200 rounded">
+                      <p className="text-xs text-blue-600 font-semibold mb-1">NOW PLAYING:</p>
+                      <p className="text-sm font-medium text-gray-900">{currentContent.current_program.title}</p>
+                    </div>
+                  )}
+                  {currentContent.next_program && (
+                    <div className="p-3 bg-gray-50 border border-gray-200 rounded">
+                      <p className="text-xs text-gray-600 font-semibold mb-1">UP NEXT:</p>
+                      <p className="text-sm text-gray-700">{currentContent.next_program.title}</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </DialogContent>
