@@ -32,7 +32,7 @@ const SeasonMaker = () => {
     setLoading(true);
     try {
       const projectsRes = await api.get('/creator/projects');
-      const projectsList = projectsRes.data;
+      const projectsList = projectsRes.data || [];
       setProjects(projectsList);
 
       // Load all seasons for all projects
@@ -42,13 +42,13 @@ const SeasonMaker = () => {
       for (const project of projectsList) {
         try {
           const seasonsRes = await api.get(`/creator/projects/${project.id}/seasons`);
-          const seasons = seasonsRes.data;
+          const seasons = seasonsRes.data || [];
           
           for (const season of seasons) {
             // Get episode count for each season
             try {
               const episodesRes = await api.get(`/creator/seasons/${season.id}/episodes`);
-              const episodeCount = episodesRes.data.length;
+              const episodeCount = episodesRes.data?.length || 0;
               totalEpisodes += episodeCount;
               
               seasonsData.push({
@@ -58,6 +58,7 @@ const SeasonMaker = () => {
                 episodeCount
               });
             } catch (err) {
+              // Silently handle - just use 0 episodes
               seasonsData.push({
                 ...season,
                 projectId: project.id,
@@ -67,7 +68,8 @@ const SeasonMaker = () => {
             }
           }
         } catch (err) {
-          console.error(`Failed to load seasons for project ${project.id}`);
+          // Silently handle - just skip this project's seasons
+          console.error(`Failed to load seasons for project ${project.id}`, err);
         }
       }
 
@@ -79,10 +81,14 @@ const SeasonMaker = () => {
       });
     } catch (err) {
       console.error('Failed to load data:', err);
-      // Only show error toast if it's not a 404 (no projects yet is normal)
-      if (err.response?.status !== 404) {
+      // Only show error toast for non-404 errors (404 = no projects yet, which is normal)
+      if (err.response?.status && err.response.status !== 404) {
         toast.error('Failed to load data');
       }
+      // Set empty state on error
+      setProjects([]);
+      setAllSeasons([]);
+      setStats({ totalProjects: 0, totalSeasons: 0, totalEpisodes: 0 });
     } finally {
       setLoading(false);
     }
