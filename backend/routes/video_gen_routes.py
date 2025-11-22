@@ -617,14 +617,14 @@ async def generate_ovi(request: OVIVideoRequest, background_tasks: BackgroundTas
         
         # Prepare parameters
         params = {
+            "audio_url": request.audio_url,
+            "reference_image_url": request.reference_image_url,
             "prompt": request.prompt,
-            "image_url": request.image_url,
-            "num_frames": request.num_frames,
             "resolution": request.resolution,
             "fps": request.fps,
+            "sync_quality": request.sync_quality,
             "guidance_scale": request.guidance_scale,
             "num_inference_steps": request.num_inference_steps,
-            "audio_prompt": request.audio_prompt,
             "seed": request.seed
         }
         
