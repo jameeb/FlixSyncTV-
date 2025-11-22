@@ -458,6 +458,14 @@ frontend:
     stuck_count: 0
     priority: "high"
     needs_retesting: true
+  
+  - task: "SportsStream Frontend Integration"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/SportsStream.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
