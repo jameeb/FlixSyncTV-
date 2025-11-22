@@ -15,6 +15,7 @@ import VideoGenPanel from '@/pages/VideoGenPanel';
 import PictureMePanel from '@/pages/PictureMePanel';
 import PipelineStudio from '@/pages/PipelineStudio';
 import FusionEngine from '@/pages/FusionEngine';
+import SportsStream from '@/pages/SportsStream';
 import LiveStreaming from '@/pages/LiveStreaming';
 import ExportCenter from '@/pages/ExportCenter';
 import ContentUpload from '@/pages/ContentUpload';
