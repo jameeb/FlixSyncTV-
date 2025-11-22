@@ -564,11 +564,11 @@ test_plan:
 
   - task: "Content Aggregator Backend API - Pluto TV Integration"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/routes/content_aggregator_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
@@ -656,6 +656,94 @@ test_plan:
           - Caching mechanism validation
           - Error handling for API failures
           - All endpoints with various query parameters
+      - working: true
+        agent: "testing"
+        comment: |
+          ✅ COMPREHENSIVE CONTENT AGGREGATOR API TESTING COMPLETE - ALL 11 ENDPOINTS VERIFIED
+          
+          **TESTING SUMMARY:**
+          Successfully tested all 11 Content Aggregator API endpoints with real-time Pluto TV integration. All endpoints working correctly with proper response structures and functionality.
+          
+          **PLUTO TV API INTEGRATION VERIFIED:**
+          ✅ GET /api/content-aggregator/pluto-tv/channels - Returns 422 live channels with EPG data
+          ✅ Category filtering working (31 movie channels when filtered)
+          ✅ Force refresh working (cache refresh successful)
+          ✅ Current/next program info present (e.g., "Maggie and the Ferocious Beast")
+          ✅ Cache age reporting working (0min for fresh data)
+          ✅ Response structure validated: success, source, total_channels, cache_age_minutes, channels
+          ✅ Channel structure validated: id, name, description, category, thumbnail, stream_url
+          
+          **CATEGORIES ENDPOINT VERIFIED:**
+          ✅ GET /api/content-aggregator/pluto-tv/categories - Returns 24 categories
+          ✅ Categories include: Animals + Nature, Anime, Classic TV, Movies, etc.
+          ✅ Response structure: success, source, categories, total_categories
+          
+          **AGGREGATED CONTENT ENDPOINT VERIFIED:**
+          ✅ GET /api/content-aggregator/content - Returns 431 total items from 4 sources
+          ✅ Sources: Pluto TV, Archive.org, YouTube - Crackle, Prelinger Archives
+          ✅ Content type filtering working: live_tv (424 items), movies (0 items)
+          ✅ Source filtering working: Pluto TV (424 items), exclude Pluto (9 items)
+          ✅ Response structure: success, content, total_items, sources, filters
+          
+          **PUBLIC DOMAIN MOVIES VERIFIED:**
+          ✅ GET /api/content-aggregator/public-domain/movies - Era filtering working
+          ✅ all era: 5 movies, pre_1927: 1 movie, 1928_1963: 2 movies
+          ✅ Response structure: success, source, era_filter, movies, total_movies
+          
+          **OLD TV SHOWS VERIFIED:**
+          ✅ GET /api/content-aggregator/old-tv-shows - Returns 1 show from 1940s-1960s era
+          ✅ Response structure: success, tv_shows, total_shows, era
+          
+          **MODERN FREE CONTENT VERIFIED:**
+          ✅ GET /api/content-aggregator/modern-free - Include/exclude Pluto TV working
+          ✅ Include Pluto: 425 items, Exclude Pluto: 3 items
+          ✅ Response structure: success, content, total_items
+          
+          **CACHE REFRESH VERIFIED:**
+          ✅ POST /api/content-aggregator/refresh-cache - Manual refresh working
+          ✅ Cached 422 channels with timestamp: 2025-11-22T18:16:10.349253+00:00
+          ✅ Response structure: success, message, channels_cached, cached_at
+          
+          **CONTENT STATS VERIFIED:**
+          ✅ GET /api/content-aggregator/stats - Real-time Pluto TV count: 422 channels
+          ✅ Stats breakdown: by_type, by_source, by_license, public_domain_count
+          ✅ Pluto TV data source: Real-time API
+          ✅ Response structure: success, stats
+          
+          **CONTENT SOURCES VERIFIED:**
+          ✅ GET /api/content-aggregator/sources - Returns 6 sources
+          ✅ Response structure: success, sources, total_sources
+          
+          **COPYRIGHT VERIFICATION VERIFIED:**
+          ✅ GET /api/content-aggregator/verify-copyright/{year} - All test cases working
+          ✅ 1925 film: likely_public_domain=True (correct)
+          ✅ 1950 film: likely_public_domain=False (correct)
+          ✅ 1970 film: likely_public_domain=False (correct)
+          ✅ Response structure: success, copyright_status, disclaimer
+          
+          **PLATFORM INFO VERIFIED:**
+          ✅ GET /api/content-aggregator/info - Complete platform information
+          ✅ 3 sources, 7 features, 4 content types
+          ✅ Platform: Content Aggregator with real-time API integration
+          ✅ Response structure: platform, description, sources, content_types, features
+          
+          **TECHNICAL VERIFICATION:**
+          ✅ Real-time Pluto TV API integration working (422 channels fetched)
+          ✅ Caching mechanism functional (1-hour cache with manual refresh)
+          ✅ EPG data with current/next program info working
+          ✅ Error handling working (proper HTTP status codes)
+          ✅ Response structures validated for all endpoints
+          ✅ Query parameter filtering working correctly
+          ✅ httpx AsyncClient integration working
+          ✅ Pydantic model validation working
+          
+          **PERFORMANCE NOTES:**
+          - First request slower (real-time API fetch): ~30 seconds
+          - Subsequent requests faster (cached data): <1 second
+          - Cache refresh working correctly
+          - All endpoints responding within timeout limits
+          
+          All 11 Content Aggregator API endpoints are fully functional and ready for production use.
 
 agent_communication:
   - agent: "main"
