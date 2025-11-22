@@ -773,4 +773,80 @@ const ChannelCard = ({ channel }) => {
   );
 };
 
+const PlutoChannelCard = ({ channel, onPlay }) => {
+  const playChannel = () => {
+    // Convert Pluto TV channel to playable format
+    const playableContent = {
+      id: channel.id,
+      title: channel.name,
+      description: channel.description,
+      video_url: channel.stream_url,
+      type: 'live_tv',
+      genre: [channel.category],
+      source: 'Pluto TV',
+      current_program: channel.current_program,
+      next_program: channel.next_program,
+      thumbnail: channel.thumbnail
+    };
+    onPlay(playableContent);
+  };
+
+  return (
+    <div 
+      className="card group relative cursor-pointer"
+      onClick={playChannel}
+      data-testid={`pluto-channel-card-${channel.id}`}
+    >
+      <div className="aspect-video bg-gradient-to-br from-blue-900/40 to-purple-900/40 rounded-lg mb-4 flex items-center justify-center overflow-hidden relative">
+        {channel.thumbnail ? (
+          <img src={channel.thumbnail} alt={channel.name} className="w-full h-full object-cover" />
+        ) : (
+          <Radio className="w-12 h-12 text-blue-300" />
+        )}
+        <div className="absolute top-2 left-2 px-2 py-1 bg-red-600 text-white text-xs font-semibold rounded animate-pulse">
+          LIVE
+        </div>
+        {channel.category && (
+          <div className="absolute top-2 right-2 px-2 py-1 bg-blue-600/80 text-white text-xs font-semibold rounded">
+            {channel.category}
+          </div>
+        )}
+        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+          <Play className="w-16 h-16 text-white" />
+        </div>
+      </div>
+      
+      <h3 className="text-xl font-semibold text-white mb-2">{channel.name}</h3>
+      
+      {/* Current Program Info */}
+      {channel.current_program && (
+        <div className="mb-2 p-2 bg-slate-800/50 rounded border border-slate-700">
+          <p className="text-xs text-blue-400 font-semibold mb-1">NOW PLAYING:</p>
+          <p className="text-sm text-white truncate">{channel.current_program.title}</p>
+        </div>
+      )}
+      
+      {/* Next Program Info */}
+      {channel.next_program && (
+        <div className="mb-2 p-2 bg-slate-800/30 rounded">
+          <p className="text-xs text-gray-400 font-semibold mb-1">UP NEXT:</p>
+          <p className="text-xs text-gray-300 truncate">{channel.next_program.title}</p>
+        </div>
+      )}
+      
+      {!channel.current_program && (
+        <p className="text-gray-400 text-sm mb-3 line-clamp-2">{channel.description}</p>
+      )}
+      
+      <div className="flex items-center justify-between text-xs text-gray-500">
+        <span className="text-green-400 flex items-center gap-1">
+          <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+          Live Stream
+        </span>
+        <span className="text-blue-400">Pluto TV</span>
+      </div>
+    </div>
+  );
+};
+
 export default FlixSyncTV;
