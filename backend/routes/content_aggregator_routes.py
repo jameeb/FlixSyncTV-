@@ -263,34 +263,71 @@ async def get_sources():
 
 @router.get("/content")
 async def get_content(
-    content_type: Optional[str] = Query(None, description="Filter by type: movies, tv_shows, live_tv"),
+    content_type: Optional[str] = Query(None, description="Filter by type: movies, tv_shows, live_tv, channel"),
     source: Optional[str] = Query(None, description="Filter by source: pluto_tv, archive_org, etc"),
-    modern_only: bool = Query(False, description="Only return modern content (1990+)")
+    modern_only: bool = Query(False, description="Only return modern content (1990+)"),
+    include_pluto: bool = Query(True, description="Include live Pluto TV channels (real-time)")
 ):
     """
     Get aggregated legal content from all sources
     
     All content is verified legal:
-    - Licensed (Pluto TV, FilmOn, YouTube)
+    - Licensed (Pluto TV - real-time API)
     - Public Domain (pre-1927, verified 1928-1963)
     - Free with ads (legal streaming services)
+    
+    NEW: Includes real-time Pluto TV channel data with EPG
     """
     try:
         service = get_content_aggregator_service()
-        content = service.get_aggregated_content(
+        
+        # Get curated content from service
+        curated_content = service.get_aggregated_content(
             content_type=content_type,
             source=source,
             modern_only=modern_only
         )
         
+        all_content = list(curated_content)
+        
+        # Add Pluto TV channels if requested and not filtered out
+        if include_pluto and (not content_type or content_type in ["live_tv", "channel"]):
+            try:
+                pluto_channels = await fetch_pluto_tv_channels()
+                
+                # Convert to standard format
+                for ch in pluto_channels:
+                    all_content.append({
+                        "id": f"pluto_{ch.id}",
+                        "title": ch.name,
+                        "type": "live_tv",
+                        "genre": [ch.category] if ch.category else ["General"],
+                        "description": ch.description,
+                        "thumbnail": ch.thumbnail,
+                        "stream_url": ch.stream_url,
+                        "source": "Pluto TV",
+                        "legal": True,
+                        "license": "Free with ads",
+                        "current_program": ch.current_program,
+                        "next_program": ch.next_program
+                    })
+            except Exception as e:
+                logger.warning(f"Failed to fetch Pluto TV channels: {e}")
+        
+        # Apply source filter after adding Pluto
+        if source:
+            all_content = [item for item in all_content if item.get("source", "").lower() == source.lower()]
+        
         return {
             "success": True,
-            "content": content,
-            "total_items": len(content),
+            "content": all_content,
+            "total_items": len(all_content),
+            "sources": list(set(item.get("source", "Unknown") for item in all_content)),
             "filters": {
                 "content_type": content_type,
                 "source": source,
-                "modern_only": modern_only
+                "modern_only": modern_only,
+                "include_pluto": include_pluto
             }
         }
     except Exception as e:
