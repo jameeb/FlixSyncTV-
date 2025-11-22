@@ -25,6 +25,10 @@ const FlixSyncTV = () => {
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [requestedContent, setRequestedContent] = useState(null);
   const [relatedContent, setRelatedContent] = useState([]);
+  
+  // Player state
+  const [showPlayer, setShowPlayer] = useState(false);
+  const [currentContent, setCurrentContent] = useState(null);
 
   useEffect(() => {
     loadContent();
