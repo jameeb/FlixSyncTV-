@@ -2750,6 +2750,246 @@ def test_fusion_engine():
     
     return all(results)
 
+def test_pictureme_fusion_capabilities():
+    """Test GET /api/pictureme/fusion/capabilities"""
+    print_section("PICTUREME FUSION - CAPABILITIES TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/pictureme/fusion/capabilities",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["capabilities", "total_count", "total_models"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Fusion Capabilities", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            capabilities = data.get("capabilities", [])
+            total_count = data.get("total_count")
+            total_models = data.get("total_models")
+            
+            # Should return 7 capabilities
+            if len(capabilities) != 7:
+                print_result("Fusion Capabilities", False, f"Expected 7 capabilities, got {len(capabilities)}")
+                return False
+            
+            if total_count != 7:
+                print_result("Fusion Capabilities", False, f"Expected total_count=7, got {total_count}")
+                return False
+            
+            if total_models != 7:
+                print_result("Fusion Capabilities", False, f"Expected total_models=7, got {total_models}")
+                return False
+            
+            # Check structure of first capability
+            if capabilities:
+                first_cap = capabilities[0]
+                required_cap_fields = ["capability", "models", "keywords", "description"]
+                has_cap_fields = all(field in first_cap for field in required_cap_fields)
+                
+                if not has_cap_fields:
+                    print_result("Fusion Capabilities", False, f"Missing capability fields. Got: {list(first_cap.keys())}")
+                    return False
+            
+            print_result("Fusion Capabilities", True, f"7 capabilities returned with {total_models} total models")
+            print(f"    Capabilities: {', '.join([c['capability'] for c in capabilities[:3]])}...")
+            return True
+        else:
+            print_result("Fusion Capabilities", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Capabilities", False, f"Exception: {str(e)}")
+        return False
+
+def test_pictureme_fusion_examples():
+    """Test GET /api/pictureme/fusion/examples"""
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/pictureme/fusion/examples",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            if "examples" not in data or "total_count" not in data:
+                print_result("Fusion Examples", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            examples = data.get("examples", [])
+            total_count = data.get("total_count")
+            
+            # Should return 6 examples
+            if len(examples) != 6:
+                print_result("Fusion Examples", False, f"Expected 6 examples, got {len(examples)}")
+                return False
+            
+            if total_count != 6:
+                print_result("Fusion Examples", False, f"Expected total_count=6, got {total_count}")
+                return False
+            
+            # Check structure of first example
+            if examples:
+                first_example = examples[0]
+                required_fields = ["title", "prompt", "capabilities", "complexity"]
+                has_all_fields = all(field in first_example for field in required_fields)
+                
+                if not has_all_fields:
+                    print_result("Fusion Examples", False, f"Missing example fields. Got: {list(first_example.keys())}")
+                    return False
+            
+            print_result("Fusion Examples", True, f"6 example prompts returned")
+            print(f"    Examples: {', '.join([e['title'] for e in examples[:3]])}...")
+            return True
+        else:
+            print_result("Fusion Examples", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Examples", False, f"Exception: {str(e)}")
+        return False
+
+def test_pictureme_fusion_analyze():
+    """Test POST /api/pictureme/fusion/analyze"""
+    
+    try:
+        analyze_request = {
+            "prompt": "Create a cinematic portrait with 4K quality and artistic painting style",
+            "width": 1024,
+            "height": 1024
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/pictureme/fusion/analyze",
+            json=analyze_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["selected_models", "reasoning", "total_models", 
+                             "estimated_complexity", "estimated_time_seconds"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Fusion Analyze", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            selected_models = data.get("selected_models", [])
+            total_models = data.get("total_models")
+            complexity = data.get("estimated_complexity")
+            
+            # Should select multiple models for this complex prompt
+            expected_models = ["Nano-Banana", "Dream OmniGen2", "OmniPaint", "Bytedance UMO+", "Tencent SRPO"]
+            
+            if total_models < 3:
+                print_result("Fusion Analyze", False, f"Expected multiple models for complex prompt, got {total_models}")
+                return False
+            
+            print_result("Fusion Analyze", True, 
+                f"Selected {total_models} models, Complexity: {complexity}")
+            print(f"    Models: {', '.join(selected_models)}")
+            return True
+        else:
+            print_result("Fusion Analyze", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Analyze", False, f"Exception: {str(e)}")
+        return False
+
+def test_pictureme_fusion_create():
+    """Test POST /api/pictureme/fusion/create"""
+    
+    try:
+        create_request = {
+            "prompt": "Generate a beautiful landscape image",
+            "width": 1024,
+            "height": 1024
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/pictureme/fusion/create",
+            json=create_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["fusion_id", "status", "analysis", "message", "created_at"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Fusion Create", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            fusion_id = data.get("fusion_id")
+            status = data.get("status")
+            analysis = data.get("analysis", {})
+            
+            if not fusion_id:
+                print_result("Fusion Create", False, "Missing fusion_id")
+                return False
+            
+            if status != "completed":
+                print_result("Fusion Create", False, f"Expected status='completed', got '{status}'")
+                return False
+            
+            # Check analysis structure
+            if "selected_models" not in analysis:
+                print_result("Fusion Create", False, "Missing selected_models in analysis")
+                return False
+            
+            print_result("Fusion Create", True, 
+                f"Fusion ID: {fusion_id[:8]}..., Status: {status}, Models: {len(analysis.get('selected_models', []))}")
+            return fusion_id  # Return fusion_id for status testing
+        else:
+            print_result("Fusion Create", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Create", False, f"Exception: {str(e)}")
+        return False
+
+def test_pictureme_fusion_engine():
+    """Test all PictureMe Fusion Engine endpoints as requested in review"""
+    print_section("PICTUREME FUSION ENGINE - AI-DRIVEN IMAGE GENERATION")
+    
+    results = []
+    
+    # Test 1: Get Capabilities
+    print_section("TEST 1: GET CAPABILITIES")
+    results.append(test_pictureme_fusion_capabilities())
+    
+    # Test 2: Get Examples
+    print_section("TEST 2: GET EXAMPLES")
+    results.append(test_pictureme_fusion_examples())
+    
+    # Test 3: Analyze Prompt
+    print_section("TEST 3: ANALYZE PROMPT")
+    results.append(test_pictureme_fusion_analyze())
+    
+    # Test 4: Create Fusion
+    print_section("TEST 4: CREATE FUSION")
+    fusion_id = test_pictureme_fusion_create()
+    results.append(bool(fusion_id))
+    
+    return all(results)
+
 def main():
     """Run all tests"""
     print_section("CREATORONE FUSION ENGINE - AI-DRIVEN VIDEO GENERATION TESTING")
