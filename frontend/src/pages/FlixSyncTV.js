@@ -208,16 +208,7 @@ const FlixSyncTV = () => {
               className="border border-blue-500/50 hover:bg-blue-500/20"
             >
               <Tv className="w-4 h-4 mr-2" />
-              SportsStream
-            </Button>
-            <Button 
-              variant="ghost" 
-              onClick={() => navigate('/flixsync/livesports')}
-              data-testid="livesports-nav-btn"
-              className="border border-red-500/50 hover:bg-red-500/20"
-            >
-              <Radio className="w-4 h-4 mr-2" />
-              Live Sports
+              SportsStream (+ Live Sports)
             </Button>
             {user?.role === 'creator' && (
               <Button 
