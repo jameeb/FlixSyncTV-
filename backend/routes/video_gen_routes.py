@@ -631,10 +631,11 @@ async def generate_ovi(request: OVIVideoRequest, background_tasks: BackgroundTas
         # Create job
         job_id = await queue.create_job("OVI Video", params)
         
-        # Estimate generation time
+        # Estimate generation time (assume default num_frames for audio-video sync)
+        num_frames_estimate = 96  # Default for audio-video sync
         estimated_time = ovi_video_service.estimate_generation_time(
             request.resolution,
-            request.num_frames,
+            num_frames_estimate,
             request.num_inference_steps,
             audio_enabled=True
         )
