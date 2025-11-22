@@ -737,6 +737,10 @@ app.include_router(pipeline_router)
 from routes.fusion_routes import router as fusion_router
 app.include_router(fusion_router)
 
+# Include Image Fusion Engine routes
+from routes.image_fusion_routes import router as image_fusion_router
+app.include_router(image_fusion_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
