@@ -1411,10 +1411,10 @@ def test_all_11_videogen_models():
     try:
         mocha_request = {
             "source_video_url": "http://example.com/video.mp4",
-            "reference_image_urls": ["http://example.com/ref1.jpg"],
-            "first_frame_mask_url": "http://example.com/mask.png",
-            "resolution": "720p",
-            "fps": 24,
+            "source_mask_url": "http://example.com/mask.png",
+            "reference_image_1_url": "http://example.com/ref1.jpg",
+            "reference_image_2_url": "http://example.com/ref2.jpg",
+            "prompt": "Character replacement with new identity",
             "guidance_scale": 7.5,
             "num_inference_steps": 50
         }
