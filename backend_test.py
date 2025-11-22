@@ -3562,7 +3562,38 @@ The final battle takes place among the stars, with the fate of two worlds hangin
     if video_project_id:
         job_id = test_movie_mode_start_generation(video_project_id)
         results.append(bool(job_id))
+        
+        # Test 7.1: Check generation status
+        if job_id:
+            try:
+                response = requests.get(
+                    f"{BACKEND_URL}/moviemode/status/{job_id}",
+                    timeout=10
+                )
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    required_fields = ["job_id", "status", "progress_percentage", "current_scene", "total_scenes"]
+                    has_all_fields = all(field in data for field in required_fields)
+                    
+                    if has_all_fields and data.get("job_id") == job_id:
+                        print_result("Generation Status", True, 
+                            f"Status: {data.get('status')}, Progress: {data.get('progress_percentage')}%, "
+                            f"Scene: {data.get('current_scene')}/{data.get('total_scenes')}")
+                        results.append(True)
+                    else:
+                        print_result("Generation Status", False, "Invalid status response structure")
+                        results.append(False)
+                else:
+                    print_result("Generation Status", False, f"Status: {response.status_code}")
+                    results.append(False)
+            except Exception as e:
+                print_result("Generation Status", False, f"Exception: {str(e)}")
+                results.append(False)
+        else:
+            results.append(False)
     else:
+        results.append(False)
         results.append(False)
     
     # Test 8: Delete project and verify it's removed
