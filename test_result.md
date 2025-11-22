@@ -733,6 +733,61 @@ agent_communication:
       - POST /api/videogen/stable-video-infinite (queue integrated)
       - POST /api/videogen/mocha (queue integrated)
       - POST /api/videogen/lynx (queue integrated)
+
+  
+  - agent: "main"
+    message: |
+      Phase 3 Complete: Manual Pipeline System (User Control)
+      
+      **Backend Infrastructure:**
+      - ✅ PipelineOrchestrator service (/app/backend/services/pipeline_orchestrator.py)
+        - Pipeline & PipelineStep classes for state management
+        - Automatic output chaining between steps
+        - Progress tracking and status monitoring
+        - Intermediate output management
+        - Error handling per step
+      
+      - ✅ Pipeline Routes API (/app/backend/routes/pipeline_routes.py)
+        - POST /api/pipeline/create - Create new pipeline
+        - POST /api/pipeline/start/{id} - Start execution
+        - GET /api/pipeline/status/{id} - Check progress
+        - GET /api/pipeline/list - List all pipelines
+        - POST /api/pipeline/estimate - Estimate execution time
+        - GET /api/pipeline/templates - Get preset templates
+      
+      **Frontend UI:**
+      - ✅ PipelineStudio (/app/frontend/src/pages/PipelineStudio.js)
+        - Visual step-by-step builder
+        - Drag-and-drop model selection
+        - Per-step parameter configuration
+        - Real-time progress tracking
+        - Template quick-start options (6 presets)
+        - Status visualization for each step
+      
+      **Features Implemented:**
+      1. Manual model chaining (user defines each step)
+      2. Automatic parameter passing (output → next input)
+      3. Real-time status polling
+      4. Progress bar & step indicators
+      5. Template system with 6 presets:
+         - Cinematic Character Story
+         - Infinite Audio-Synced Video
+         - Character Transfer & Edit
+         - Image to Cinematic Video
+         - Personalized Narrative
+         - Full Production Pipeline
+      
+      **Navigation:**
+      - Route: /creator/pipeline
+      - Added to CreatorDashboard header & quick actions
+      
+      **Testing Needed:**
+      - POST /api/pipeline/create
+      - POST /api/pipeline/start/{id}
+      - GET /api/pipeline/status/{id}
+      - GET /api/pipeline/templates
+      - Frontend UI flow (create → start → monitor)
+
       
       **Worker Updated:**
       - All 11 models registered in video_gen_worker.py
