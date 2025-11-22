@@ -115,6 +115,66 @@ const SportsStream = () => {
     }
   };
 
+  // Live Sports Engine functions
+  const handleAddLiveStream = async (e) => {
+    e.preventDefault();
+    
+    if (!newStream.title.trim() || !newStream.stream_url.trim()) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    try {
+      await api.post('/livesports/add-stream', newStream);
+      toast.success('Stream added successfully!');
+      setShowAddDialog(false);
+      setNewStream({
+        title: '',
+        stream_url: '',
+        sport: 'NFL',
+        is_private: false,
+        stream_type: 'embed',
+        quality: '720p',
+        teams: []
+      });
+      fetchData();
+    } catch (err) {
+      console.error('Failed to add stream:', err);
+      toast.error(err.response?.data?.detail || 'Failed to add stream');
+    }
+  };
+
+  const handleDeleteLiveStream = async (streamId) => {
+    if (!confirm('Are you sure you want to delete this stream?')) return;
+
+    try {
+      await api.delete(`/livesports/streams/${streamId}`);
+      toast.success('Stream deleted');
+      fetchData();
+    } catch (err) {
+      console.error('Failed to delete stream:', err);
+      toast.error('Failed to delete stream');
+    }
+  };
+
+  const handlePlayStream = (stream, isLiveEngine = false) => {
+    // Prevent external navigation - open in embedded player
+    setCurrentStream({ ...stream, isLiveEngine });
+    setShowPlayer(true);
+  };
+
+  const useLegalSource = (source) => {
+    setNewStream({
+      ...newStream,
+      title: source.name,
+      stream_url: source.embed_url,
+      sport: source.sport,
+      is_private: false,
+      stream_type: 'embed',
+      quality: source.quality
+    });
+  };
+
   const getGridClass = () => {
     if (selectedStreams.length === 1) return 'grid-cols-1';
     if (selectedStreams.length === 2 || gridLayout === 2) return 'grid-cols-1 md:grid-cols-2';
