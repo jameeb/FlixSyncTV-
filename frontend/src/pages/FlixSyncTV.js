@@ -22,11 +22,11 @@ const FlixSyncTV = () => {
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [reportContent, setReportContent] = useState(null);
   
-  // Content Aggregator - Pluto TV Live Channels
-  const [plutoChannels, setPlutoChannels] = useState([]);
-  const [plutoCategories, setPlutoCategories] = useState([]);
-  const [selectedPlutoCategory, setSelectedPlutoCategory] = useState('all');
-  const [loadingPluto, setLoadingPluto] = useState(false);
+  // DISABLED - External streaming removed
+  // const [plutoChannels, setPlutoChannels] = useState([]);
+  // const [plutoCategories, setPlutoCategories] = useState([]);
+  // const [selectedPlutoCategory, setSelectedPlutoCategory] = useState('all');
+  // const [loadingPluto, setLoadingPluto] = useState(false);
   
   // Unified Content Search states
   const [searchResults, setSearchResults] = useState([]);
