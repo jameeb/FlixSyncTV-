@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { 
   Sparkles, Wand2, Loader2, Play, Eye, CheckCircle2, 
   AlertCircle, Zap, Lightbulb, Image as ImageIcon, Palette,
-  Layers, Maximize, Box
+  Layers, Maximize, Box, ArrowLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
 
