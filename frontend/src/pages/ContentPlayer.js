@@ -17,13 +17,27 @@ const ContentPlayer = () => {
 
   const loadContent = async () => {
     try {
+      // BLOCK Pluto TV channel IDs - they should never reach this route
+      if (contentId && contentId.length === 24 && !contentId.includes('-')) {
+        // Looks like a Pluto TV channel ID (MongoDB ObjectId format from Pluto)
+        toast.error('Live TV channels cannot be played this way');
+        navigate('/flixsync');
+        return;
+      }
+      
       const res = await api.get(`/vod/content/${contentId}`);
       setContent(res.data);
       
       // Update watch progress
       await api.post(`/vod/progress/${contentId}`, null, { params: { progress_seconds: 0 } });
     } catch (err) {
-      toast.error('Failed to load content');
+      console.error('Content load error:', err);
+      if (err.response?.data?.message?.includes('Channel')) {
+        toast.error('This content cannot be played. Redirecting...');
+        navigate('/flixsync');
+      } else {
+        toast.error('Failed to load content');
+      }
     }
   };
 
