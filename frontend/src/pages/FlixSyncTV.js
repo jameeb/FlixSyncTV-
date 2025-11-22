@@ -807,7 +807,11 @@ const ContentCard = ({ item, navigate, isInWatchlist, onToggleWatchlist, isExter
 };
 
 const ChannelCard = ({ channel, onPlay }) => {
-  const handleClick = () => {
+  const handleClick = (e) => {
+    // Prevent any default behavior and stop event propagation
+    e.preventDefault();
+    e.stopPropagation();
+    
     // Make channel playable if onPlay is provided
     if (onPlay && channel) {
       const playableContent = {
