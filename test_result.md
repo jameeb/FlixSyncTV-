@@ -342,6 +342,21 @@ backend:
         agent: "testing"
         comment: "✅ VERIFIED - Image generation service architecture working correctly. ImageGenBaseService provides GPU detection (ROCm/AMD), model installation checks, memory management, and common operations. NanoBananaService implements load_model(), generate(), and estimate_generation_time() methods. Service correctly detects model not installed and returns appropriate status. GPU detection working (correctly reports no GPU in container). Architecture follows video generation pattern and is ready for when model is installed."
 
+  - task: "Pipeline System - Manual Model Chaining"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/pipeline_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Phase 3 Complete: Manual Pipeline System (User Control). Backend Infrastructure: PipelineOrchestrator service with Pipeline & PipelineStep classes for state management, automatic output chaining between steps, progress tracking and status monitoring, intermediate output management, error handling per step. Pipeline Routes API with POST /api/pipeline/create, POST /api/pipeline/start/{id}, GET /api/pipeline/status/{id}, GET /api/pipeline/list, POST /api/pipeline/estimate, GET /api/pipeline/templates. Frontend UI: PipelineStudio with visual step-by-step builder, drag-and-drop model selection, per-step parameter configuration, real-time progress tracking, template quick-start options (6 presets), status visualization for each step. Features: Manual model chaining (user defines each step), automatic parameter passing (output → next input), real-time status polling, progress bar & step indicators, template system with 6 presets."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED - Pipeline System Manual Model Chaining working correctly. All 9 test scenarios passed: GET /api/pipeline/templates returns 6 preset templates (cinematic-character, infinite-audio-sync, character-transfer-edit, image-to-cinematic, personalized-narrative, full-production) with correct structure (id, name, description, models, estimated_time_minutes). POST /api/pipeline/create successfully creates 2-step and 4-step pipelines with proper response structure (pipeline_id, name, total_steps, status=pending, message). POST /api/pipeline/start/{id} correctly starts pipeline execution (status=processing, current_step=1, first step job created in queue). GET /api/pipeline/status/{id} returns complete pipeline state with current_step_index, progress_percentage, steps array with step_id/model_name/status/job_id for each step. GET /api/pipeline/list returns all created pipelines with full status info. POST /api/pipeline/estimate provides time estimation (estimated_time_seconds, estimated_time_minutes, breakdown per step). Validation working: correctly rejects empty steps array (422 status), invalid model names (422 status). Pipeline orchestrator properly integrates with video generation queue system. Fixed async/await issue in pipeline status checking. All endpoints functional and ready for production use."
+
 frontend:
   - task: "Content Upload Page UI"
     implemented: true
