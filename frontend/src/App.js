@@ -149,6 +149,7 @@ function CreatorRoutes() {
       <Route path="/ai-tools" element={<AIToolsPanel />} />
       <Route path="/video-gen" element={<VideoGenPanel />} />
       <Route path="/picture-me" element={<PictureMePanel />} />
+      <Route path="/pipeline" element={<PipelineStudio />} />
       <Route path="/upload" element={<ContentUpload />} />
       <Route path="/live" element={<LiveStreaming />} />
       <Route path="/export" element={<ExportCenter />} />
