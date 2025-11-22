@@ -36,7 +36,7 @@ const FlixSyncTV = () => {
   
   // Player state
   const [showPlayer, setShowPlayer] = useState(false);
-  const [plutoPlayer, setPlutoPlayer] = useState(null); // Separate player for Pluto TV
+  // const [plutoPlayer, setPlutoPlayer] = useState(null); // External streaming disabled
   const [currentContent, setCurrentContent] = useState(null);
 
   useEffect(() => {
