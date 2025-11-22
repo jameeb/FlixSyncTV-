@@ -578,6 +578,63 @@ const FlixSyncTV = () => {
         </section>
       </main>
 
+      {/* Pluto TV Player Dialog - ISOLATED */}
+      <Dialog open={!!plutoPlayer} onOpenChange={() => setPlutoPlayer(null)}>
+        <DialogContent className="max-w-6xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setPlutoPlayer(null)}
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back
+              </Button>
+              <span>{plutoPlayer?.name}</span>
+              <Badge>Live TV</Badge>
+              <Badge variant="outline">Pluto TV</Badge>
+            </DialogTitle>
+          </DialogHeader>
+          
+          {plutoPlayer && (
+            <div className="space-y-4">
+              <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                <iframe
+                  className="w-full h-full"
+                  src={`https://pluto.tv/live-tv/${plutoPlayer.slug || plutoPlayer.id}`}
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  title={plutoPlayer.name}
+                />
+              </div>
+              
+              {plutoPlayer.current_program && (
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded">
+                  <p className="text-xs text-blue-600 font-semibold mb-1">NOW PLAYING:</p>
+                  <p className="text-sm font-medium text-gray-900">{plutoPlayer.current_program.title}</p>
+                </div>
+              )}
+              
+              {plutoPlayer.next_program && (
+                <div className="p-3 bg-gray-50 border border-gray-200 rounded">
+                  <p className="text-xs text-gray-600 font-semibold mb-1">UP NEXT:</p>
+                  <p className="text-sm text-gray-700">{plutoPlayer.next_program.title}</p>
+                </div>
+              )}
+              
+              {plutoPlayer.description && (
+                <div>
+                  <h3 className="text-lg font-semibold mb-2">About This Channel</h3>
+                  <p className="text-gray-600">{plutoPlayer.description}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* Player Dialog */}
       <Dialog open={showPlayer} onOpenChange={setShowPlayer}>
         <DialogContent className="max-w-6xl max-h-[90vh]">
