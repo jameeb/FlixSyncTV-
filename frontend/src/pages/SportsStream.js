@@ -1,12 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/App';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { 
   Tv, Play, Grid3x3, Grid2x2, Maximize2, X, 
   Filter, TrendingUp, Clock, Film, Youtube, 
-  MonitorPlay, Sparkles
+  MonitorPlay, Sparkles, Radio, Plus, Trash2,
+  Shield, Eye, EyeOff, Activity, AlertCircle,
+  CheckCircle2, ArrowLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
 
