@@ -128,15 +128,6 @@ const CreatorDashboard = () => {
             </Button>
             <Button 
               variant="ghost" 
-              onClick={() => navigate('/creator/sportsstream')}
-              data-testid="sportsstream-nav-btn"
-              className="border border-blue-500/50 hover:bg-blue-500/20"
-            >
-              <Tv className="w-4 h-4 mr-2" />
-              SportsStream (Watch Sports)
-            </Button>
-            <Button 
-              variant="ghost" 
               onClick={() => navigate('/creator/moviemode')}
               data-testid="moviemode-nav-btn"
               className="border border-purple-500/50 hover:bg-purple-500/20"
