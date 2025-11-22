@@ -849,25 +849,30 @@ const ChannelCard = ({ channel, onPlay }) => {
 
 const PlutoChannelCard = ({ channel, onPlay }) => {
   const playChannel = () => {
-    console.log('PlutoChannelCard clicked, channel:', channel);
-    
-    // Convert Pluto TV channel to playable format
-    const playableContent = {
-      id: channel.id,
-      title: channel.name,
-      description: channel.description,
-      video_url: channel.stream_url,
-      slug: channel.slug, // For iframe embedding
-      type: 'live_tv',
-      genre: [channel.category],
-      source: 'Pluto TV',
-      current_program: channel.current_program,
-      next_program: channel.next_program,
-      thumbnail: channel.thumbnail
-    };
-    
-    console.log('Calling onPlay with playableContent:', playableContent);
-    onPlay(playableContent);
+    try {
+      console.log('PlutoChannelCard clicked, channel:', channel);
+      
+      // Convert Pluto TV channel to playable format
+      const playableContent = {
+        id: channel.id,
+        title: channel.name,
+        description: channel.description,
+        video_url: channel.stream_url,
+        slug: channel.slug, // For iframe embedding
+        type: 'live_tv',
+        genre: [channel.category],
+        source: 'Pluto TV',
+        current_program: channel.current_program,
+        next_program: channel.next_program,
+        thumbnail: channel.thumbnail
+      };
+      
+      console.log('Calling onPlay with playableContent:', playableContent);
+      onPlay(playableContent);
+    } catch (error) {
+      console.error('Error in playChannel:', error);
+      alert('Error playing channel: ' + error.message);
+    }
   };
 
   return (
