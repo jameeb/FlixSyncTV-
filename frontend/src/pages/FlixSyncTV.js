@@ -247,52 +247,34 @@ const FlixSyncTV = () => {
   };
 
   const handlePlayContent = (item) => {
-    try {
-      console.log('=== handlePlayContent called ===');
-      console.log('Full item:', JSON.stringify(item, null, 2));
-      console.log('Item source:', item.source, 'Item type:', item.type);
-      console.log('Source check: item.source === "Pluto TV"?', item.source === 'Pluto TV');
-      console.log('Type check: item.type === "live_tv"?', item.type === 'live_tv');
-      
-      // CRITICAL CHECK: Ensure we NEVER make API calls for Pluto TV
-      if (!item || !item.source) {
-        console.error('❌ Invalid item passed to handlePlayContent');
-        toast.error('Invalid channel data');
-        return;
-      }
-      
-      // For Pluto TV channels OR any live_tv type, use the stream_url directly
-      if (item.source === 'Pluto TV' || item.type === 'live_tv' || item.type === 'channel') {
-        console.log('✅ Playing Pluto TV/Live TV channel directly, NO BACKEND FETCH');
-        console.log('✅ This should NOT trigger any API calls');
-        console.log('✅ Setting currentContent and opening player...');
-        
-        // Verify we have required data
-        if (!item.video_url && !item.stream_url) {
-          console.error('❌ No stream URL found');
-          console.error('Item has:', Object.keys(item));
-          toast.error('No stream URL available');
-          return;
-        }
-        
-        // Already has all needed data, no need to fetch from backend
-        console.log('✅ About to call setCurrentContent...');
-        setCurrentContent(item);
-        console.log('✅ About to call setShowPlayer(true)...');
-        setShowPlayer(true);
-        console.log('✅ Player should open now!');
-        toast.success(`Playing: ${item.title}`, { duration: 2000 });
-        return; // EARLY RETURN - do not continue
-      } else {
-        console.log('Playing regular content (not Pluto TV or live_tv)');
-        // For other content, existing logic
-        setCurrentContent(item);
-        setShowPlayer(true);
-      }
-    } catch (error) {
-      console.error('❌ Error in handlePlayContent:', error);
-      toast.error(`Error: ${error.message}`);
+    // IMMEDIATE CHECK: Block ANY API calls for live content
+    if (!item) {
+      toast.error('No content data');
+      return;
     }
+    
+    // Check if this is ANY type of live/channel content - be very broad
+    const isLiveContent = (
+      item.source === 'Pluto TV' ||
+      item.source === 'pluto tv' ||
+      item.source?.toLowerCase().includes('pluto') ||
+      item.type === 'live_tv' ||
+      item.type === 'channel' ||
+      item.stream_url ||
+      item.slug
+    );
+    
+    if (isLiveContent) {
+      // DIRECT PLAY - NO API CALLS WHATSOEVER
+      setCurrentContent(item);
+      setShowPlayer(true);
+      toast.success(`Playing: ${item.title}`, { duration: 1000 });
+      return; // EXIT IMMEDIATELY
+    }
+    
+    // Only for non-live content
+    setCurrentContent(item);
+    setShowPlayer(true);
   };
 
   const filteredContent = content.filter(item => 
