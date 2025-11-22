@@ -377,6 +377,7 @@ const FlixSyncTV = () => {
                   isInWatchlist={isInWatchlist(item.id)}
                   onToggleWatchlist={() => toggleWatchlist(item.id)}
                   onReport={handleReport}
+                  onPlay={handlePlayContent}
                 />
               ))}
             </div>
