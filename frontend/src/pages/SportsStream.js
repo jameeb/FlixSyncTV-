@@ -276,6 +276,40 @@ const SportsStream = () => {
         </p>
       </div>
 
+      {/* Live Sports Controls */}
+      <div className="mb-6 flex items-center justify-between flex-wrap gap-4">
+        <div className="flex items-center gap-4">
+          <Label>View Mode:</Label>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant={viewMode === 'public' ? 'default' : 'outline'}
+              onClick={() => { setViewMode('public'); fetchData(); }}
+              className={viewMode === 'public' ? 'bg-green-600 hover:bg-green-700' : ''}
+            >
+              <Shield className="w-4 h-4 mr-2" />
+              Public (Legal Only)
+            </Button>
+            <Button
+              size="sm"
+              variant={viewMode === 'private' ? 'default' : 'outline'}
+              onClick={() => { setViewMode('private'); fetchData(); }}
+              className={viewMode === 'private' ? 'bg-blue-600 hover:bg-blue-700' : ''}
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              Private (My Streams)
+            </Button>
+          </div>
+        </div>
+        <Button
+          onClick={() => setShowAddDialog(true)}
+          className="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700"
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          Add Live Stream
+        </Button>
+      </div>
+
       {/* Multi-Screen Viewer */}
       {multiScreenMode && selectedStreams.length > 0 && (
         <Card className="mb-6 border-2 border-blue-500 bg-gradient-to-br from-blue-950/10 to-green-950/10">
