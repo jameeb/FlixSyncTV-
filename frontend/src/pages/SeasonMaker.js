@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { 
   Film, Home, Plus, Folder, Play, Calendar, 
-  Layers, ArrowRight, Search, TrendingUp
+  Layers, ArrowRight, Search, TrendingUp, ArrowLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
 
