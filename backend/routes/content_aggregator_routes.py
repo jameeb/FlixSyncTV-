@@ -396,31 +396,72 @@ async def get_old_tv_shows():
 
 
 @router.get("/modern-free")
-async def get_modern_free():
+async def get_modern_free(include_pluto_realtime: bool = Query(True, description="Include real-time Pluto TV channels")):
     """
     Get modern free TV shows & movies
     
     Sources:
-    - Pluto TV (free with ads)
-    - FilmOn (free with ads)
+    - Pluto TV (free with ads) - Real-time API integration
     - YouTube Legal Channels (Crackle, Paramount, etc)
-    - Indie CC0 films
     
     All legal and licensed
     """
     try:
         service = get_content_aggregator_service()
-        content = service.get_modern_free_content()
+        content = list(service.get_modern_free_content())
+        
+        # Add real-time Pluto TV channels if requested
+        if include_pluto_realtime:
+            try:
+                pluto_channels = await fetch_pluto_tv_channels()
+                for ch in pluto_channels:
+                    content.append({
+                        "id": f"pluto_{ch.id}",
+                        "title": ch.name,
+                        "type": "live_tv",
+                        "genre": [ch.category] if ch.category else ["General"],
+                        "description": ch.description,
+                        "thumbnail": ch.thumbnail,
+                        "stream_url": ch.stream_url,
+                        "source": "Pluto TV",
+                        "legal": True,
+                        "license": "Free with ads",
+                        "current_program": ch.current_program
+                    })
+            except Exception as e:
+                logger.warning(f"Failed to add real-time Pluto TV: {e}")
         
         return {
             "success": True,
             "content": content,
             "total_items": len(content),
-            "note": "All content legally licensed or free with ads"
+            "note": "All content legally licensed or free with ads. Pluto TV data is real-time."
         }
     except Exception as e:
         logger.error(f"Failed to get modern free content: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to get modern free content")
+
+
+@router.post("/refresh-cache")
+async def refresh_content_cache():
+    """
+    Manually trigger cache refresh for Pluto TV channels
+    
+    Returns:
+        Status of cache refresh operation
+    """
+    try:
+        channels = await fetch_pluto_tv_channels(force_refresh=True)
+        
+        return {
+            "success": True,
+            "message": "Cache refreshed successfully",
+            "channels_cached": len(channels),
+            "cached_at": datetime.now(timezone.utc).isoformat()
+        }
+    except Exception as e:
+        logger.error(f"Error refreshing cache: {e}")
+        raise HTTPException(status_code=500, detail="Failed to refresh cache")
 
 
 @router.get("/verify-copyright/{year}")
