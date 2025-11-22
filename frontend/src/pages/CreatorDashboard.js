@@ -154,7 +154,7 @@ const CreatorDashboard = () => {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 py-12">
         {/* Quick Actions */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-11 gap-4 mb-12">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-10 gap-4 mb-12">
           <Button 
             onClick={() => setShowNewProject(true)}
             className="h-24 flex flex-col gap-2 bg-gradient-to-br from-purple-600 to-blue-600"
