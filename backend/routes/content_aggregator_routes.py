@@ -161,15 +161,87 @@ async def fetch_pluto_tv_channels(force_refresh: bool = False) -> List[PlutoTVCh
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
+@router.get("/pluto-tv/channels")
+async def get_pluto_tv_channels(
+    category: Optional[str] = Query(None, description="Filter by category"),
+    force_refresh: bool = Query(False, description="Force refresh cache")
+):
+    """
+    Get Pluto TV live channels with EPG data
+    
+    Args:
+        category: Filter by category (optional)
+        force_refresh: Force refresh cache
+    
+    Returns:
+        List of Pluto TV channels with current/next program info
+    """
+    try:
+        channels = await fetch_pluto_tv_channels(force_refresh=force_refresh)
+        
+        # Apply category filter
+        if category:
+            channels = [ch for ch in channels if ch.category and category.lower() in ch.category.lower()]
+        
+        # Get cache age
+        cache_age_minutes = None
+        if PLUTO_CACHE_FILE.exists():
+            with open(PLUTO_CACHE_FILE, 'r') as f:
+                cache_data = json.load(f)
+                cached_time = datetime.fromisoformat(cache_data.get('cached_at'))
+                cache_age = datetime.now(timezone.utc) - cached_time
+                cache_age_minutes = int(cache_age.total_seconds() / 60)
+        
+        return {
+            "success": True,
+            "source": "Pluto TV",
+            "total_channels": len(channels),
+            "cache_age_minutes": cache_age_minutes,
+            "channels": [ch.model_dump() for ch in channels],
+            "note": "Live TV channels from Pluto TV with current program info"
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in get_pluto_tv_channels: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get channels")
+
+
+@router.get("/pluto-tv/categories")
+async def get_pluto_tv_categories():
+    """
+    Get available categories from Pluto TV channels
+    
+    Returns:
+        List of unique categories
+    """
+    try:
+        channels = await fetch_pluto_tv_channels()
+        
+        # Extract unique categories
+        categories = set()
+        for ch in channels:
+            if ch.category:
+                categories.add(ch.category)
+        
+        return {
+            "success": True,
+            "source": "Pluto TV",
+            "categories": sorted(list(categories)),
+            "total_categories": len(categories)
+        }
+    except Exception as e:
+        logger.error(f"Error getting categories: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get categories")
+
+
 @router.get("/sources")
 async def get_sources():
     """
     Get information about all legal content sources
     
     Sources include:
-    - Pluto TV (modern TV/movies with ads)
-    - FilmOn (free streaming)
-    - YouTube Legal Channels
+    - Pluto TV (modern TV/movies with ads) - Real-time API integration
     - Archive.org (public domain)
     - Prelinger Archives (old TV shows)
     - Public Domain films (pre-1927, select 1928-1963)
@@ -181,7 +253,8 @@ async def get_sources():
         return {
             "success": True,
             "sources": sources,
-            "total_sources": len(sources)
+            "total_sources": len(sources),
+            "note": "Pluto TV data fetched in real-time with caching"
         }
     except Exception as e:
         logger.error(f"Failed to get sources: {str(e)}")
