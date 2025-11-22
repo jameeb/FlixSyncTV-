@@ -761,6 +761,9 @@ app.include_router(flixsync_content_router)
 from routes.live_sports_routes import router as live_sports_router
 app.include_router(live_sports_router)
 
+from routes.content_aggregator_routes import router as content_aggregator_router
+app.include_router(content_aggregator_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
