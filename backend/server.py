@@ -758,6 +758,9 @@ app.include_router(easyedit_router)
 from routes.flixsync_content_routes import router as flixsync_content_router
 app.include_router(flixsync_content_router)
 
+from routes.live_sports_routes import router as live_sports_router
+app.include_router(live_sports_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
