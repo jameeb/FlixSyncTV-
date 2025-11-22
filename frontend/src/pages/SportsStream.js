@@ -405,6 +405,77 @@ const SportsStream = () => {
         </div>
       ) : (
         <>
+          {/* Live Sports Engine Streams */}
+          {liveStreams && liveStreams.length > 0 && (
+            <div className="mb-8">
+              <div className="flex items-center gap-2 mb-4">
+                <Radio className="h-5 w-5 text-red-500 animate-pulse" />
+                <h2 className="text-2xl font-bold">Live Sports Engine</h2>
+                <Badge className="bg-red-500 text-white">AI-Powered</Badge>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {liveStreams.map((stream) => (
+                  <Card key={stream.stream_id} className="hover:border-red-500 transition-all group">
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <h3 className="font-semibold flex-1">{stream.title}</h3>
+                        {stream.is_private ? (
+                          <Badge className="bg-blue-500 text-white text-xs">
+                            <EyeOff className="w-3 h-3 mr-1" />
+                            Private
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-green-500 text-white text-xs">
+                            <Shield className="w-3 h-3 mr-1" />
+                            Public
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mb-2 flex-wrap">
+                        <Badge variant="outline" className="text-xs">{stream.sport}</Badge>
+                        <Badge variant="outline" className="text-xs">{stream.quality}</Badge>
+                        {stream.buffer_health >= 0.8 && (
+                          <div className="flex items-center gap-1 text-xs text-green-600">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Excellent
+                          </div>
+                        )}
+                      </div>
+                      {stream.tags && stream.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mb-2">
+                          {stream.tags.slice(0, 3).map((tag) => (
+                            <span key={tag} className="text-xs px-2 py-0.5 bg-gray-200 rounded">
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div className="flex gap-2 mt-3">
+                        <Button 
+                          size="sm" 
+                          className="flex-1 bg-red-600 hover:bg-red-700"
+                          onClick={() => handlePlayStream(stream, true)}
+                        >
+                          <Play className="w-4 h-4 mr-2" />
+                          Watch Live
+                        </Button>
+                        {stream.is_private && (
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleDeleteLiveStream(stream.stream_id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Pluto TV Channels */}
           {streams.pluto_tv && streams.pluto_tv.length > 0 && (
             <div className="mb-8">
