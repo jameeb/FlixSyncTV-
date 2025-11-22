@@ -304,7 +304,7 @@ class PipelineOrchestrator:
         # Check current step's job status
         current_step = pipeline.get_current_step()
         if current_step and current_step.job_id:
-            job = await self.queue.get_job(current_step.job_id)
+            job = self.queue.get_job(current_step.job_id)
             
             if job:
                 if job["status"] == "completed":
