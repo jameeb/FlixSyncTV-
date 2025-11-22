@@ -729,6 +729,10 @@ app.include_router(video_gen_router)
 from routes.pictureme_routes import router as pictureme_router
 app.include_router(pictureme_router)
 
+# Include Pipeline routes
+from routes.pipeline_routes import router as pipeline_router
+app.include_router(pipeline_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
