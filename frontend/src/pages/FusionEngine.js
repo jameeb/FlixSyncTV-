@@ -166,8 +166,10 @@ const FusionEngine = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent">
-                CreatorOne Fusion Engine
+                CreatorOne
               </span>
+              <span className="text-2xl text-gray-400">|</span>
+              <span className="text-2xl text-gray-300">Cinematic Video Generation</span>
             </div>
           </div>
         </h1>
