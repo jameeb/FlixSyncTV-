@@ -44,6 +44,8 @@ const FlixSyncTV = () => {
     loadExternalChannels();
     loadWatchlist();
     loadContinueWatching();
+    loadPlutoChannels();
+    loadPlutoCategories();
   }, []);
 
   const loadContent = async () => {
