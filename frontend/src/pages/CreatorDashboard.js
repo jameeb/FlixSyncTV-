@@ -248,16 +248,6 @@ const CreatorDashboard = () => {
             <span>Revenue</span>
           </Button>
           <Button 
-            onClick={() => navigate('/creator/sportsstream')}
-            variant="outline"
-            className="h-24 flex flex-col gap-2 border-blue-500/50 hover:border-blue-500 hover:bg-blue-500/10"
-            data-testid="quick-sportsstream"
-          >
-            <Tv className="w-6 h-6 text-blue-400" />
-            <span className="text-sm font-semibold">SportsStream</span>
-            <span className="text-xs text-gray-500">Watch Sports</span>
-          </Button>
-          <Button 
             onClick={() => navigate('/creator/moviemode')}
             variant="outline"
             className="h-24 flex flex-col gap-2 border-purple-500/50 hover:border-purple-500 hover:bg-purple-500/10"
