@@ -151,6 +151,7 @@ function CreatorRoutes() {
       <Route path="/video-gen" element={<VideoGenPanel />} />
       <Route path="/picture-me" element={<PictureMePanel />} />
       <Route path="/pipeline" element={<PipelineStudio />} />
+      <Route path="/fusion" element={<FusionEngine />} />
       <Route path="/upload" element={<ContentUpload />} />
       <Route path="/live" element={<LiveStreaming />} />
       <Route path="/export" element={<ExportCenter />} />
