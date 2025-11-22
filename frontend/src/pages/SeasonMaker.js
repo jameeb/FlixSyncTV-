@@ -81,11 +81,8 @@ const SeasonMaker = () => {
       });
     } catch (err) {
       console.error('Failed to load data:', err);
-      // Only show error toast for non-404 errors (404 = no projects yet, which is normal)
-      if (err.response?.status && err.response.status !== 404) {
-        toast.error('Failed to load data');
-      }
-      // Set empty state on error
+      // Silently handle - Season Maker endpoints may not be implemented yet
+      // Just show empty state instead of error toast
       setProjects([]);
       setAllSeasons([]);
       setStats({ totalProjects: 0, totalSeasons: 0, totalEpisodes: 0 });
