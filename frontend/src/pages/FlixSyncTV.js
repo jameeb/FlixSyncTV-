@@ -217,32 +217,23 @@ const FlixSyncTV = () => {
   };
 
   const handlePlayContent = (item) => {
-    // IMMEDIATE CHECK: Block ANY API calls for live content
+    // NUCLEAR OPTION: Stop EVERYTHING
+    window.stop(); // Stop any pending requests
+    
     if (!item) {
-      toast.error('No content data');
       return;
     }
     
-    // Check if this is ANY type of live/channel content - be very broad
-    const isLiveContent = (
-      item.source === 'Pluto TV' ||
-      item.source === 'pluto tv' ||
-      item.source?.toLowerCase().includes('pluto') ||
-      item.type === 'live_tv' ||
-      item.type === 'channel' ||
-      item.stream_url ||
-      item.slug
-    );
-    
-    if (isLiveContent) {
-      // DIRECT PLAY - NO API CALLS WHATSOEVER
-      setCurrentContent(item);
-      setShowPlayer(true);
-      toast.success(`Playing: ${item.title}`, { duration: 1000 });
-      return; // EXIT IMMEDIATELY
+    // Force direct play for ANYTHING with these properties
+    if (item.source?.includes('Pluto') || item.type === 'live_tv' || item.stream_url || item.slug) {
+      // Use setTimeout to break out of any execution context
+      setTimeout(() => {
+        setCurrentContent(item);
+        setShowPlayer(true);
+      }, 0);
+      return;
     }
     
-    // Only for non-live content
     setCurrentContent(item);
     setShowPlayer(true);
   };
