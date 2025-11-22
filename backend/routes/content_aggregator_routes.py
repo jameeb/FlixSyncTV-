@@ -530,33 +530,53 @@ async def get_info():
     """
     return {
         "platform": "Content Aggregator",
-        "description": "Auto-pulls legal metadata from licensed sources",
+        "description": "Auto-pulls legal metadata from licensed sources with real-time API integration",
         "sources": {
-            "pluto_tv": "Modern TV shows & movies (free with ads)",
-            "filmon": "Free live TV streaming",
-            "youtube_legal": "Licensed channels (Crackle, Paramount, MGM, Sony, Warner Bros)",
-            "archive_org": "Public domain films and TV shows",
-            "prelinger": "Educational and historical content (1940s-1960s)",
-            "public_domain": "Pre-1927 films and verified 1928-1963 films",
-            "classic_cinema": "Classic films (1920s-1960s)"
+            "pluto_tv": {
+                "type": "Live TV Channels",
+                "integration": "Real-time Pluto TV API",
+                "features": ["Live EPG data", "Current/Next program info", "Automatic caching"],
+                "update_frequency": "Every hour (or on-demand refresh)"
+            },
+            "archive_org": {
+                "type": "Public Domain Movies",
+                "features": ["Pre-1927 films", "Selected 1928-1963 films", "Classic cinema"],
+                "copyright_status": "Verified public domain"
+            },
+            "prelinger_archives": {
+                "type": "Classic TV Shows",
+                "features": ["1940s-1960s content", "Educational films", "Historical content"],
+                "copyright_status": "Public domain"
+            }
         },
         "content_types": {
+            "live_tv": "Pluto TV channels with real-time EPG (Electronic Program Guide)",
             "old_movies": "Pre-1927 films (always public domain), select 1928-1963 (copyright checked)",
             "old_tv_shows": "1940s-1960s shows from Archive/Prelinger",
-            "modern_free": "Pluto TV, FilmOn, YouTube legal channels, indie CC0 films"
+            "modern_free": "Pluto TV channels (real-time API)"
         },
         "legal_compliance": [
             "All content verified as legal",
             "Public domain films checked for copyright status",
-            "Licensed content from official sources only",
+            "Licensed content from official sources only (Pluto TV API)",
             "No pirated or unauthorized content",
-            "Stremio/Kodi add-ons: only legal sources used"
+            "Real-time data from legal streaming APIs"
         ],
         "features": [
-            "Auto-pull metadata from multiple sources",
+            "Real-time Pluto TV channel fetching via public API",
+            "Automatic caching with hourly refresh",
+            "Extended metadata (EPG, thumbnails, categories, current/next programs)",
+            "Public domain content verification",
             "Copyright verification for old films",
-            "Curated legal content only",
-            "Modern and classic content mix",
-            "Free legal streaming sources"
-        ]
+            "Multiple content filtering options",
+            "Manual cache refresh capability"
+        ],
+        "api_integration": {
+            "pluto_tv": {
+                "endpoint": "https://api.pluto.tv/v2/channels",
+                "auth_required": False,
+                "rate_limiting": "Automatic caching to minimize requests",
+                "cache_duration": "1 hour"
+            }
+        }
     }
