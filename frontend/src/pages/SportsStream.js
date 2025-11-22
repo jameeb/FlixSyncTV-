@@ -233,7 +233,7 @@ const SportsStream = () => {
             <Button 
               size="sm" 
               className="flex-1"
-              onClick={() => window.open(stream.embed_url || stream.channel_url, '_blank')}
+              onClick={() => handlePlayStream(stream, false)}
             >
               <Play className="w-4 h-4 mr-2" />
               Watch Now
