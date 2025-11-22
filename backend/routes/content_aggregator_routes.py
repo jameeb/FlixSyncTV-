@@ -339,7 +339,7 @@ async def get_public_domain_movies(
     
     Eras:
     - pre_1927: Always public domain in USA
-    - 1928_1963: Selected films where copyright wasn't renewed
+    - 1928_1963: Selected films where copyright was not renewed
     - classic: All pre-1970 public domain films
     - all: All public domain content
     
