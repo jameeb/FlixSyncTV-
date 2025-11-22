@@ -1649,40 +1649,575 @@ def test_all_11_videogen_models():
     
     return all(results)
 
+def test_pipeline_templates():
+    """Test GET /api/pipeline/templates"""
+    print_section("PIPELINE - TEMPLATES TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/pipeline/templates",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check if templates list exists
+            if "templates" not in data:
+                print_result("Pipeline Templates", False, "Missing 'templates' field in response")
+                return False
+            
+            templates = data.get("templates", [])
+            
+            # Check if we have 6 templates
+            if len(templates) != 6:
+                print_result("Pipeline Templates", False, f"Expected 6 templates, got {len(templates)}")
+                return False
+            
+            # Check structure of first template
+            if templates:
+                first_template = templates[0]
+                required_fields = ["id", "name", "description", "models", "estimated_time_minutes"]
+                has_all_fields = all(field in first_template for field in required_fields)
+                
+                if not has_all_fields:
+                    print_result("Pipeline Templates", False, f"Missing fields in template. Got: {list(first_template.keys())}")
+                    return False
+            
+            # Verify expected templates are present
+            expected_template_ids = [
+                "cinematic-character", "infinite-audio-sync", "character-transfer-edit",
+                "image-to-cinematic", "personalized-narrative", "full-production"
+            ]
+            template_ids = [t['id'] for t in templates]
+            
+            missing_templates = [t for t in expected_template_ids if t not in template_ids]
+            if missing_templates:
+                print_result("Pipeline Templates", False, f"Missing templates: {missing_templates}")
+                return False
+            
+            print_result("Pipeline Templates", True, 
+                f"6 templates returned: {', '.join(template_ids)}")
+            return True
+        else:
+            print_result("Pipeline Templates", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Pipeline Templates", False, f"Exception: {str(e)}")
+        return False
+
+def test_pipeline_create_simple():
+    """Test POST /api/pipeline/create - Simple 2-step pipeline"""
+    print_section("PIPELINE - CREATE SIMPLE (2 STEPS)")
+    
+    try:
+        pipeline_request = {
+            "name": "Test Pipeline - LTX to WAN",
+            "description": "Simple 2-step test pipeline",
+            "steps": [
+                {
+                    "model_name": "LTX Studio",
+                    "parameters": {
+                        "prompt": "A cinematic landscape",
+                        "resolution": "720p",
+                        "fps": 24,
+                        "num_frames": 96,
+                        "guidance_scale": 7.5,
+                        "num_inference_steps": 50
+                    }
+                },
+                {
+                    "model_name": "WAN 2.2",
+                    "parameters": {
+                        "prompt": "Enhance with dramatic lighting",
+                        "resolution": "720p",
+                        "fps": 24,
+                        "num_frames": 96,
+                        "guidance_scale": 7.5,
+                        "num_inference_steps": 50
+                    }
+                }
+            ]
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/pipeline/create",
+            json=pipeline_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["pipeline_id", "name", "total_steps", "status", "message"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Create Simple Pipeline", False, f"Missing fields. Got: {list(data.keys())}")
+                return False, None
+            
+            # Verify pipeline details
+            if data.get("total_steps") != 2:
+                print_result("Create Simple Pipeline", False, f"Expected 2 steps, got {data.get('total_steps')}")
+                return False, None
+            
+            if data.get("status") != "pending":
+                print_result("Create Simple Pipeline", False, f"Expected status 'pending', got {data.get('status')}")
+                return False, None
+            
+            pipeline_id = data.get("pipeline_id")
+            print_result("Create Simple Pipeline", True, 
+                f"Pipeline ID: {pipeline_id[:8]}..., Steps: {data.get('total_steps')}, Status: {data.get('status')}")
+            return True, pipeline_id
+        else:
+            print_result("Create Simple Pipeline", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False, None
+            
+    except Exception as e:
+        print_result("Create Simple Pipeline", False, f"Exception: {str(e)}")
+        return False, None
+
+def test_pipeline_create_multi():
+    """Test POST /api/pipeline/create - Multi-step 4-step pipeline"""
+    print_section("PIPELINE - CREATE MULTI (4 STEPS)")
+    
+    try:
+        pipeline_request = {
+            "name": "Full Production Pipeline",
+            "description": "Complete 4-step production",
+            "steps": [
+                {
+                    "model_name": "LTX Studio",
+                    "parameters": {
+                        "prompt": "A hero walking",
+                        "resolution": "720p",
+                        "fps": 24,
+                        "num_frames": 96,
+                        "guidance_scale": 7.5,
+                        "num_inference_steps": 50
+                    }
+                },
+                {
+                    "model_name": "UniAnimate-DiT",
+                    "parameters": {
+                        "prompt": "Add walking animation",
+                        "resolution": "720p",
+                        "fps": 24,
+                        "num_frames": 96,
+                        "guidance_scale": 7.5,
+                        "num_inference_steps": 50
+                    }
+                },
+                {
+                    "model_name": "Lucy Edit",
+                    "parameters": {
+                        "instruction": "Add dramatic color grading",
+                        "resolution": "720p",
+                        "fps": 24,
+                        "num_frames": 96,
+                        "guidance_scale": 7.5,
+                        "num_inference_steps": 50
+                    }
+                },
+                {
+                    "model_name": "SkyReels",
+                    "parameters": {
+                        "prompt": "Add facial expressions",
+                        "resolution": "720p",
+                        "fps": 24,
+                        "num_frames": 96,
+                        "guidance_scale": 7.5,
+                        "num_inference_steps": 50
+                    }
+                }
+            ]
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/pipeline/create",
+            json=pipeline_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["pipeline_id", "name", "total_steps", "status"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Create Multi Pipeline", False, f"Missing fields. Got: {list(data.keys())}")
+                return False, None
+            
+            # Verify pipeline details
+            if data.get("total_steps") != 4:
+                print_result("Create Multi Pipeline", False, f"Expected 4 steps, got {data.get('total_steps')}")
+                return False, None
+            
+            pipeline_id = data.get("pipeline_id")
+            print_result("Create Multi Pipeline", True, 
+                f"Pipeline ID: {pipeline_id[:8]}..., Steps: {data.get('total_steps')}")
+            return True, pipeline_id
+        else:
+            print_result("Create Multi Pipeline", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False, None
+            
+    except Exception as e:
+        print_result("Create Multi Pipeline", False, f"Exception: {str(e)}")
+        return False, None
+
+def test_pipeline_start(pipeline_id):
+    """Test POST /api/pipeline/start/{pipeline_id}"""
+    print_section("PIPELINE - START EXECUTION")
+    
+    if not pipeline_id:
+        print_result("Start Pipeline", False, "No pipeline ID provided")
+        return False
+    
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/pipeline/start/{pipeline_id}",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["pipeline_id", "status", "message", "current_step", "total_steps"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Start Pipeline", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Verify pipeline started
+            if data.get("status") != "processing":
+                print_result("Start Pipeline", False, f"Expected status 'processing', got {data.get('status')}")
+                return False
+            
+            if data.get("current_step") != 1:
+                print_result("Start Pipeline", False, f"Expected current_step 1, got {data.get('current_step')}")
+                return False
+            
+            print_result("Start Pipeline", True, 
+                f"Status: {data.get('status')}, Step: {data.get('current_step')}/{data.get('total_steps')}")
+            return True
+        else:
+            print_result("Start Pipeline", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Start Pipeline", False, f"Exception: {str(e)}")
+        return False
+
+def test_pipeline_status(pipeline_id):
+    """Test GET /api/pipeline/status/{pipeline_id}"""
+    print_section("PIPELINE - STATUS CHECK")
+    
+    if not pipeline_id:
+        print_result("Pipeline Status", False, "No pipeline ID provided")
+        return False
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/pipeline/status/{pipeline_id}",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = [
+                "pipeline_id", "name", "steps", "status", "current_step_index",
+                "progress_percentage", "created_at", "total_steps", "completed_steps"
+            ]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Pipeline Status", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check steps structure
+            steps = data.get("steps", [])
+            if not steps:
+                print_result("Pipeline Status", False, "No steps in pipeline status")
+                return False
+            
+            # Check first step structure
+            first_step = steps[0]
+            step_fields = ["step_id", "model_name", "status", "job_id"]
+            has_step_fields = all(field in first_step for field in step_fields)
+            
+            if not has_step_fields:
+                print_result("Pipeline Status", False, f"Missing step fields. Got: {list(first_step.keys())}")
+                return False
+            
+            print_result("Pipeline Status", True, 
+                f"Status: {data.get('status')}, Progress: {data.get('progress_percentage'):.1f}%, "
+                f"Step: {data.get('current_step_index') + 1}/{data.get('total_steps')}")
+            
+            # Print step details
+            for i, step in enumerate(steps):
+                print(f"    Step {i+1}: {step['model_name']} - {step['status']}")
+            
+            return True
+        else:
+            print_result("Pipeline Status", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Pipeline Status", False, f"Exception: {str(e)}")
+        return False
+
+def test_pipeline_list():
+    """Test GET /api/pipeline/list"""
+    print_section("PIPELINE - LIST ALL")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/pipeline/list",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["pipelines", "total_count"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("List Pipelines", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            pipelines = data.get("pipelines", [])
+            total_count = data.get("total_count", 0)
+            
+            if len(pipelines) != total_count:
+                print_result("List Pipelines", False, f"Mismatch: {len(pipelines)} pipelines but total_count is {total_count}")
+                return False
+            
+            print_result("List Pipelines", True, f"Found {total_count} pipelines")
+            
+            # Print pipeline details
+            for pipeline in pipelines:
+                print(f"    {pipeline.get('name')} - {pipeline.get('status')} ({pipeline.get('total_steps')} steps)")
+            
+            return True
+        else:
+            print_result("List Pipelines", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("List Pipelines", False, f"Exception: {str(e)}")
+        return False
+
+def test_pipeline_estimate():
+    """Test POST /api/pipeline/estimate"""
+    print_section("PIPELINE - TIME ESTIMATION")
+    
+    try:
+        estimate_request = {
+            "name": "Estimate Test",
+            "steps": [
+                {
+                    "model_name": "LTX Studio",
+                    "parameters": {"prompt": "test"}
+                },
+                {
+                    "model_name": "WAN 2.2",
+                    "parameters": {"prompt": "test"}
+                }
+            ]
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/pipeline/estimate",
+            json=estimate_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["estimated_time_seconds", "estimated_time_minutes", "total_steps", "breakdown"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Pipeline Estimate", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Verify calculation
+            estimated_seconds = data.get("estimated_time_seconds")
+            estimated_minutes = data.get("estimated_time_minutes")
+            total_steps = data.get("total_steps")
+            breakdown = data.get("breakdown", [])
+            
+            if total_steps != 2:
+                print_result("Pipeline Estimate", False, f"Expected 2 steps, got {total_steps}")
+                return False
+            
+            if len(breakdown) != 2:
+                print_result("Pipeline Estimate", False, f"Expected 2 breakdown items, got {len(breakdown)}")
+                return False
+            
+            # Check if minutes calculation is correct
+            expected_minutes = estimated_seconds / 60
+            if abs(estimated_minutes - expected_minutes) > 0.1:
+                print_result("Pipeline Estimate", False, f"Minutes calculation incorrect: {estimated_minutes} vs {expected_minutes}")
+                return False
+            
+            print_result("Pipeline Estimate", True, 
+                f"Time: {estimated_seconds}s ({estimated_minutes:.1f}m), Steps: {total_steps}")
+            
+            # Print breakdown
+            for item in breakdown:
+                print(f"    Step {item.get('step')}: {item.get('model')} - {item.get('estimated_seconds')}s")
+            
+            return True
+        else:
+            print_result("Pipeline Estimate", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Pipeline Estimate", False, f"Exception: {str(e)}")
+        return False
+
+def test_pipeline_validation_empty_steps():
+    """Test validation - empty steps array"""
+    print_section("PIPELINE - VALIDATION (EMPTY STEPS)")
+    
+    try:
+        invalid_request = {
+            "name": "Test",
+            "steps": []
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/pipeline/create",
+            json=invalid_request,
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Empty Steps Validation", True, "Correctly rejected empty steps array")
+            return True
+        else:
+            print_result("Empty Steps Validation", False, f"Expected 422, got {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print_result("Empty Steps Validation", False, f"Exception: {str(e)}")
+        return False
+
+def test_pipeline_validation_invalid_model():
+    """Test validation - invalid model name"""
+    print_section("PIPELINE - VALIDATION (INVALID MODEL)")
+    
+    try:
+        invalid_request = {
+            "name": "Test Invalid",
+            "steps": [
+                {
+                    "model_name": "NonExistentModel",
+                    "parameters": {"prompt": "test"}
+                }
+            ]
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/pipeline/create",
+            json=invalid_request,
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Invalid Model Validation", True, "Correctly rejected invalid model name")
+            return True
+        else:
+            print_result("Invalid Model Validation", False, f"Expected 422, got {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print_result("Invalid Model Validation", False, f"Exception: {str(e)}")
+        return False
+
+def test_pipeline_system():
+    """Test complete Pipeline System - Manual Model Chaining"""
+    print_section("PIPELINE SYSTEM - MANUAL MODEL CHAINING")
+    
+    results = []
+    
+    # Test 1: Get Pipeline Templates
+    results.append(test_pipeline_templates())
+    
+    # Test 2: Create Simple Pipeline (2 steps)
+    simple_success, simple_pipeline_id = test_pipeline_create_simple()
+    results.append(simple_success)
+    
+    # Test 3: Create Multi-Step Pipeline (4 steps)
+    multi_success, multi_pipeline_id = test_pipeline_create_multi()
+    results.append(multi_success)
+    
+    # Test 4: Start Pipeline (use simple pipeline)
+    if simple_pipeline_id:
+        results.append(test_pipeline_start(simple_pipeline_id))
+        
+        # Test 5: Check Pipeline Status
+        results.append(test_pipeline_status(simple_pipeline_id))
+    else:
+        results.extend([False, False])  # Start and Status tests failed
+    
+    # Test 6: List All Pipelines
+    results.append(test_pipeline_list())
+    
+    # Test 7: Estimate Pipeline Time
+    results.append(test_pipeline_estimate())
+    
+    # Test 8: Validation - Missing Required Fields
+    results.append(test_pipeline_validation_empty_steps())
+    
+    # Test 9: Validation - Invalid Model Name
+    results.append(test_pipeline_validation_invalid_model())
+    
+    return all(results)
+
 def main():
     """Run all tests"""
-    print("\n" + "="*80)
-    print("  CREATORONE COMPLETE VIDEO GENERATION SUITE TEST")
-    print("  Testing All 11 Video Generation Models - Complete CreatorOne Suite")
-    print("="*80)
-    print(f"Backend URL: {BACKEND_URL}")
-    print(f"Test User: {TEST_EMAIL}")
+    print_section("BACKEND API TESTING - PIPELINE SYSTEM")
+    print(f"Testing backend at: {BACKEND_URL}")
+    print(f"Test credentials: {TEST_EMAIL} / {TEST_PASSWORD}")
     
-    results = {
-        "Authentication": False,
-        "All 11 Video Generation Models": False
-    }
+    results = []
     
     # Test authentication first
-    results["Authentication"] = test_authentication()
+    auth_success = test_authentication()
+    results.append(auth_success)
     
-    # Test all 11 video generation models
-    if results["Authentication"]:
-        results["All 11 Video Generation Models"] = test_all_11_videogen_models()
+    if not auth_success:
+        print("\n❌ Authentication failed - skipping other tests")
+        return
     
-    # Print summary
-    print_section("TEST SUMMARY")
-    for test_name, passed in results.items():
-        status = "✅ PASSED" if passed else "❌ FAILED"
-        print(f"{status} - {test_name}")
+    # Test Pipeline System - Manual Model Chaining (as requested in review)
+    results.append(test_pipeline_system())
     
-    all_passed = all(results.values())
-    print("\n" + "="*80)
-    if all_passed:
-        print("  ✅ ALL TESTS PASSED - COMPLETE CREATORONE SUITE VERIFIED")
+    # Final summary
+    print_section("FINAL SUMMARY")
+    passed = sum(results)
+    total = len(results)
+    
+    print(f"Tests passed: {passed}/{total}")
+    
+    if passed == total:
+        print("🎉 ALL TESTS PASSED!")
     else:
-        print("  ❌ SOME TESTS FAILED")
-    print("="*80 + "\n")
+        print("⚠️  Some tests failed - check logs above")
 
 if __name__ == "__main__":
     main()
