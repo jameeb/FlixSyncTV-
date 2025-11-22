@@ -2992,22 +2992,14 @@ def test_pictureme_fusion_engine():
 
 def main():
     """Run all tests"""
-    print_section("CREATORONE FUSION ENGINE - AI-DRIVEN VIDEO GENERATION TESTING")
+    print_section("PICTUREME FUSION ENGINE - AI-DRIVEN IMAGE GENERATION TESTING")
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
     
     all_results = []
     
-    # Test authentication first
-    auth_success = test_authentication()
-    all_results.append(auth_success)
-    
-    if not auth_success:
-        print("\n❌ Authentication failed - cannot proceed with other tests")
-        return
-    
-    # Test Fusion Engine (as requested in review)
-    fusion_success = test_fusion_engine()
+    # Test PictureMe Fusion Engine (as requested in review)
+    fusion_success = test_pictureme_fusion_engine()
     all_results.append(fusion_success)
     
     # Final summary
@@ -3020,7 +3012,7 @@ def main():
     print(f"Failed: {total_tests - passed_tests}")
     
     if all(all_results):
-        print("\n🎉 ALL TESTS PASSED! Fusion Engine is fully functional.")
+        print("\n🎉 ALL TESTS PASSED! PictureMe Fusion Engine is fully functional.")
     else:
         print(f"\n⚠️  {total_tests - passed_tests} test categories failed. Check logs above.")
 
