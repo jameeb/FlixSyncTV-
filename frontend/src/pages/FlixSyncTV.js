@@ -855,7 +855,11 @@ const ChannelCard = ({ channel, onPlay }) => {
 };
 
 const PlutoChannelCard = ({ channel, onPlay }) => {
-  const playChannel = () => {
+  const playChannel = (e) => {
+    // Prevent any default behavior and stop event propagation
+    e.preventDefault();
+    e.stopPropagation();
+    
     try {
       console.log('PlutoChannelCard clicked, channel:', channel);
       
