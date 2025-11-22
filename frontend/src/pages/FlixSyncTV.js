@@ -93,6 +93,41 @@ const FlixSyncTV = () => {
     }
   };
 
+  const loadPlutoChannels = async (category = null) => {
+    try {
+      setLoadingPluto(true);
+      const params = category && category !== 'all' ? { category } : {};
+      const res = await api.get('/content-aggregator/pluto-tv/channels', { params });
+      
+      if (res.data.success) {
+        setPlutoChannels(res.data.channels || []);
+        toast.success(`Loaded ${res.data.total_channels} Pluto TV channels`, { duration: 2000 });
+      }
+    } catch (err) {
+      console.error('Failed to load Pluto TV channels:', err);
+      toast.error('Failed to load live TV channels');
+    } finally {
+      setLoadingPluto(false);
+    }
+  };
+
+  const loadPlutoCategories = async () => {
+    try {
+      const res = await api.get('/content-aggregator/pluto-tv/categories');
+      
+      if (res.data.success) {
+        setPlutoCategories(['all', ...res.data.categories]);
+      }
+    } catch (err) {
+      console.error('Failed to load Pluto TV categories:', err);
+    }
+  };
+
+  const handlePlutoCategoryChange = (category) => {
+    setSelectedPlutoCategory(category);
+    loadPlutoChannels(category !== 'all' ? category : null);
+  };
+
   const isInWatchlist = (contentId) => {
     return watchlist.some(item => item.id === contentId);
   };
