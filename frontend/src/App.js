@@ -17,6 +17,7 @@ import PipelineStudio from '@/pages/PipelineStudio';
 import FusionEngine from '@/pages/FusionEngine';
 import SportsStream from '@/pages/SportsStream';
 import MovieMode from '@/pages/MovieMode';
+import EasyEdit from '@/pages/EasyEdit';
 import LiveStreaming from '@/pages/LiveStreaming';
 import ExportCenter from '@/pages/ExportCenter';
 import ContentUpload from '@/pages/ContentUpload';
