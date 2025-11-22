@@ -1346,10 +1346,12 @@ def test_all_11_videogen_models():
     print_section("OVI VIDEO ENDPOINT TEST")
     try:
         ovi_request = {
+            "audio_url": "http://example.com/audio.wav",
+            "reference_image_url": "http://example.com/person.jpg",
             "prompt": "A person speaking with synchronized audio",
-            "num_frames": 96,
             "resolution": "720p",
             "fps": 24,
+            "sync_quality": "high",
             "guidance_scale": 7.5,
             "num_inference_steps": 50
         }
