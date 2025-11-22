@@ -113,6 +113,15 @@ const CreatorDashboard = () => {
             </Button>
             <Button 
               variant="ghost" 
+              onClick={() => navigate('/creator/pipeline')}
+              data-testid="pipeline-nav-btn"
+              className="border border-green-500/50 hover:bg-green-500/20"
+            >
+              <Film className="w-4 h-4 mr-2" />
+              Pipeline Studio (Chain Models)
+            </Button>
+            <Button 
+              variant="ghost" 
               onClick={() => navigate('/account')}
               data-testid="account-btn"
             >
