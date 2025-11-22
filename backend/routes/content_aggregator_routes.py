@@ -167,14 +167,19 @@ async def get_pluto_tv_channels(
     force_refresh: bool = Query(False, description="Force refresh cache")
 ):
     """
-    Get Pluto TV live channels with EPG data
+    DISABLED - External streaming services removed
     
-    Args:
-        category: Filter by category (optional)
-        force_refresh: Force refresh cache
+    Returns empty list
+    """
+    return {
+        "success": False,
+        "source": "Pluto TV",
+        "total_channels": 0,
+        "channels": [],
+        "note": "External streaming integrations disabled"
+    }
     
-    Returns:
-        List of Pluto TV channels with current/next program info
+    # ARCHIVED CODE - External API calls disabled
     """
     try:
         channels = await fetch_pluto_tv_channels(force_refresh=force_refresh)
