@@ -583,6 +583,171 @@ const SportsStream = () => {
           </Card>
         </>
       )}
+
+      {/* Add Live Stream Dialog */}
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold flex items-center gap-2">
+              <Radio className="h-6 w-6 text-red-500" />
+              Add Live Sports Stream
+            </DialogTitle>
+          </DialogHeader>
+          
+          <form onSubmit={handleAddLiveStream} className="space-y-4 mt-4">
+            {/* Quick Add Legal Sources */}
+            {Object.keys(legalSources).length > 0 && (
+              <div>
+                <Label className="text-sm font-semibold mb-2 block">Quick Add - Legal Sources</Label>
+                <div className="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto">
+                  {Object.entries(legalSources).map(([category, sources]) => (
+                    sources.map((source) => (
+                      <Card
+                        key={source.id}
+                        className="cursor-pointer hover:border-green-500 transition-all"
+                        onClick={() => useLegalSource(source)}
+                      >
+                        <CardContent className="p-3">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="font-semibold text-sm">{source.name}</p>
+                              <p className="text-xs text-gray-600">{source.sport} - {source.quality}</p>
+                            </div>
+                            <Shield className="w-4 h-4 text-green-500" />
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="border-t pt-4">
+              <Label className="text-sm font-semibold mb-3 block">Or Add Custom Stream</Label>
+              
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="title" className="text-xs">Stream Title *</Label>
+                  <Input
+                    id="title"
+                    placeholder="NFL Sunday Night Football"
+                    value={newStream.title}
+                    onChange={(e) => setNewStream({ ...newStream, title: e.target.value })}
+                    className="mt-1"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="stream_url" className="text-xs">Stream URL *</Label>
+                  <Input
+                    id="stream_url"
+                    placeholder="https://example.com/stream.m3u8"
+                    value={newStream.stream_url}
+                    onChange={(e) => setNewStream({ ...newStream, stream_url: e.target.value })}
+                    className="mt-1"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="sport" className="text-xs">Sport *</Label>
+                  <select
+                    id="sport"
+                    value={newStream.sport}
+                    onChange={(e) => setNewStream({ ...newStream, sport: e.target.value })}
+                    className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md text-sm"
+                  >
+                    <option value="NFL">NFL</option>
+                    <option value="NBA">NBA</option>
+                    <option value="UFC">UFC</option>
+                    <option value="MLB">MLB</option>
+                    <option value="NCAA">NCAA</option>
+                    <option value="Soccer">Soccer</option>
+                    <option value="NHL">NHL</option>
+                  </select>
+                </div>
+
+                <div>
+                  <Label className="text-xs mb-2 block">Privacy</Label>
+                  <div className="flex gap-3">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        checked={!newStream.is_private}
+                        onChange={() => setNewStream({ ...newStream, is_private: false })}
+                      />
+                      <Shield className="w-4 h-4 text-green-500" />
+                      <span>Public (Legal)</span>
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        checked={newStream.is_private}
+                        onChange={() => setNewStream({ ...newStream, is_private: true })}
+                      />
+                      <Eye className="w-4 h-4 text-blue-500" />
+                      <span>Private</span>
+                    </label>
+                  </div>
+                  {newStream.is_private && (
+                    <p className="text-xs text-yellow-600 mt-2">
+                      ⚠️ Private streams are only visible to you. You are responsible for content legality.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <Button type="submit" className="flex-1 bg-gradient-to-r from-red-600 to-orange-600">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Stream
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setShowAddDialog(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Player Dialog */}
+      <Dialog open={showPlayer} onOpenChange={setShowPlayer}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>{currentStream?.title || currentStream?.name}</span>
+              {currentStream?.isLiveEngine && (
+                <Badge className="bg-red-500">Live Engine</Badge>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+          
+          {currentStream && (
+            <div className="mt-4">
+              <div className="bg-black rounded-lg overflow-hidden aspect-video">
+                <div className="w-full h-full flex items-center justify-center text-white p-8">
+                  <div className="text-center">
+                    <Play className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                    <p className="text-lg mb-2">Embedded Player</p>
+                    <p className="text-sm text-gray-400 mb-2">
+                      {currentStream.stream_url || currentStream.embed_url || currentStream.channel_url}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      In production, this would load an HLS/HTML5 player with the stream
+                    </p>
+                    <p className="text-xs text-gray-500 mt-2">
+                      🔒 No external navigation - content plays within platform
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
