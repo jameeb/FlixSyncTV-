@@ -307,11 +307,11 @@ class PipelineOrchestrator:
             job = self.queue.get_job(current_step.job_id)
             
             if job:
-                if job["status"] == "completed":
+                if job.status.value == "completed":
                     # Step completed, save output and move to next
                     current_step.status = "completed"
                     current_step.completed_at = datetime.utcnow()
-                    current_step.output_path = job.get("output_path")
+                    current_step.output_path = job.output_path
                     
                     # Advance to next step
                     if pipeline.advance_to_next_step():
@@ -322,10 +322,10 @@ class PipelineOrchestrator:
                     
                     self._save_pipeline(pipeline)
                 
-                elif job["status"] == "failed":
+                elif job.status.value == "failed":
                     # Step failed
                     current_step.status = "failed"
-                    current_step.error_message = job.get("error_message")
+                    current_step.error_message = job.error_message
                     pipeline.status = "failed"
                     pipeline.error_message = f"Step {pipeline.current_step_index + 1} failed"
                     self._save_pipeline(pipeline)
