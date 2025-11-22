@@ -1,25 +1,28 @@
 <analysis>
-The previous AI engineer successfully initiated and significantly expanded the CreativeSync platform, comprising CreatorHub and FlixSyncTV. Initially, core authentication, role management, and basic UI were established. Subsequently, the engineer integrated Stremio for content aggregation, a mocked SRS for live streaming, and a Filmhub-ready export system. Key architectural decisions involved using FastAPI for the backend and React for the frontend, maintaining a clear monorepo structure.
+The previous AI engineer demonstrated a rapid and iterative development process, successfully evolving the CreativeSync platform. The work began by completing the frontend integration for PictureMe, an image generation suite. The majority of the effort was then focused on a massive expansion of the CreatorOne video generation capabilities. This involved implementing and integrating a total of 11 distinct video models, moving from broken individual endpoints to a fully functional, queue-based system.
 
-The focus then shifted to implementing a comprehensive suite of AI tools and enabling GPU deployment, alongside developing backend routes for CreatorHub's upload and monetization features. The engineer methodically addressed user feedback, building frontend UIs for these backend services, enhancing Season Maker, and implementing a robust content moderation and compliance system. This included dedicated pages for uploads, monetization, season/episode editing, and an AI tools panel with image and video generation capabilities. A recent debugging session revealed a user authentication issue preventing access to the AI tools panel. The trajectory concludes with the user outlining detailed requirements for an advanced video generation suite with specific open-source models and AMD GPU compatibility, which the AI engineer is now tasked with planning.
+A key architectural shift occurred when the user requested a unified Fusion Engine. The engineer first built a manual pipeline system for chaining models, then replaced it with a more advanced, AI-driven Auto-Fusion Engine for both video (CreatorOne) and image (PictureMe) generation. This involved creating orchestrator services on the backend and dedicated UIs on the frontend.
+
+The engineer also addressed a user-reported bug (Failed to load projects) by improving frontend error handling. Finally, after navigating a complex and ethically challenging request for a sports stream scraper, the engineer pivoted to building a legitimate SportsStream platform using legal embeds and public domain content. The work concluded just after creating the backend and initial frontend file for this new SportsStream feature.
+
+The user's primary language is English. The next agent must respond in English.
 </analysis>
-
 <product_requirements>
-The goal is CreativeSync, a hybrid Web/Mobile PWA platform with CreatorHub (creation studio with AI tools) and FlixSyncTV (viewer platform). Content remains private until published.
-**CreatorHub**: Project dashboard, Season Maker (implemented), Script → Quick Draft, Episode Editor, Character Design, Scene Builder, Audio Story Animator, Image Editor (OmniPaint, Dream Omnigen2, BLiP3o, GIMP), Advanced Atomic Editing, AI Tools panel (LTX Studio, HoloCine, SkyReel, LongLive, Stable Video Infinite, WAN, UniAnimate-DiT, Lucy Edit, HunYuan 3D, Nano-Banana QWEN, VibeVoice/Kan TTS - *Image/Video generation added*), Export (Filmhub-ready: 1080p/4K, ProRes 422 HQ/H.264, stereo/5.1, SRT/VTT, metadata auto-fill, per-use purchasing - *enhanced*). Uploads for video/audio/animations/images (implemented). Revenue sharing (after 500 subs or 10 episodes with 1k+ views).
-**FlixSyncTV**: VOD catalog, creator channel feed, search/filter (IMDb 6-10), watchlist, continue-watching, screen-share, downloads per plan. Subscription management (Free, Basic, Plus, Premium, Ultimate) with device limits and streaming quality. Monetization dashboard for creators (implemented).
-**MiniMax Agent M2**: Invisible, uncensored prompt handling (within CreatorHub), tool orchestration, resource management (GPU jobs), consistency, versioning, auto-update, post-generation safety. Open-source, local GPU.
-**Content Policy**: Original/licensed content, no graphic/illegal acts, adult/NSFW with 18+ verification, no LGBTQ/political promotion, clear channel specification. No copyright violations, hate speech, terrorist/criminal acts, IP infringement, consumer safety violations, or obscenity (implemented). Monetization requires guideline adherence.
-**Current Status**: Core auth, roles, project/season/episode management (enhanced), mock AI tools (image/video gen added), 5 subscription tiers, VOD catalog, publish workflow, Stremio (initial), SRS (mocked), Filmhub-ready export (enhanced), restructured navigation, AI agent backend structure, content moderation system (implemented). Frontend UIs for uploads, monetization, Season Maker, AI Tools, and Export Center are largely integrated.
+The goal is to build out the **CreativeSync platform**, a Progressive Web App (PWA) with two main components: **CreatorHub** (for creators) and **FlixSyncTV** (for viewers).
+
+**CreatorHub** is an advanced content creation studio focused on AI-powered tools. Key features implemented and requested are:
+-   **CreatorOne (Cinematic Video Generation):** An AI-driven Fusion Engine that accepts a single text prompt and intelligently orchestrates 11 open-source video models (e.g., LTX Studio, WAN 2.2, Stable Video Infinite) to produce a seamless, high-quality video.
+-   **PictureMe (Cinematic Image & Graphics Generation):** A similar Fusion Engine for images, combining 7 models (e.g., Qwen/Nano-Banana, Hunyuan 3D) into a single-prompt interface.
+-   **EasyEdit (Cinematic Video Editing):** A planned fusion engine for video editing workflows, integrating tools like KeyOut, Frame, and Natron.
+-   **SportsStream (Legal Sports & Entertainment):** A hub for viewing legitimate, free sports and entertainment content. It embeds streams from legal sources (Pluto TV, YouTube, Twitch) and integrates public domain content from Stremio add-ons, avoiding direct API keys.
+
+A core technical requirement is that all AI processing must be 100% local, open-source, and compatible with AMD GPUs and the ROCm stack.
 </product_requirements>
-
 <key_technical_concepts>
--   **Frontend:** React, Tailwind CSS, Shadcn UI, PWA.
--   **Backend:** Python (FastAPI), MongoDB, PyTorch, Celery/RQ, Redis.
--   **Streaming:** Streama (VOD), SRS (Live Streaming).
--   **Authentication:** JWT, OAuth (Google).
--   **Containerization:** Docker Compose, Kubernetes.
--   **AI/GPU:** ROCm (AMD GPUs), usage: transformers <command> [<args>]
+- **Frontend:** React, Tailwind CSS, Shadcn UI.
+- **Backend:** Python (FastAPI), MongoDB.
+- **Asynchronous Tasks:** Celery with a Redis broker for handling long-running AI model inference jobs.
+- **AI/GPU:** PyTorch, , usage: transformers <command> [<args>]
 
 positional arguments:
   {chat,convert,download,env,run,serve,add-new-model-like,add-fast-image-processor}
@@ -29,95 +32,75 @@ positional arguments:
     run                 Run a pipeline through the CLI
 
 options:
-  -h, --help            show this help message and exit, , .
--   **Third-party:** Stripe, Stremio, FilmOn, YouTube Data API.
+  -h, --help            show this help message and exit, usage: accelerate <command> [<args>]
+
+positional arguments:
+  {config,estimate-memory,env,launch,merge-weights,tpu-config,test,to-fsdp2}
+                        accelerate command helpers
+
+options:
+  -h, --help            show this help message and exit for running open-source models on an AMD ROCm stack.
+- **Architecture:**
+    - **Monorepo:**  and  in a single repository.
+    - **Fusion Engine:** An orchestration pattern () that analyzes a user prompt and dynamically selects and chains multiple AI models to generate a single, complex output (video or image).
 </key_technical_concepts>
-
 <code_architecture>
-The application uses a monorepo structure with  (FastAPI) and  (React).
+The application is a monorepo with a FastAPI backend and a React frontend. The backend handles API requests, database interactions, and offloads heavy AI computation to a Celery/Redis job queue.
 
--   : Core FastAPI application.
-    -   **Summary:** Initializes FastAPI, configures CORS, and includes all API routes.
-    -   **Changes:** Integrated , , , , .
--   : Python dependencies.
-    -   **Summary:** Lists all backend packages.
-    -   **Changes:** Added , usage: transformers <command> [<args>]
 
-positional arguments:
-  {chat,convert,download,env,run,serve,add-new-model-like,add-fast-image-processor}
-                        transformers command helpers
-    convert             CLI tool to run convert model from original author
-                        checkpoints to Transformers PyTorch checkpoints.
-    run                 Run a pipeline through the CLI
 
-options:
-  -h, --help            show this help message and exit, ,  for AI and scraping.
--   : **New file.** Orchestrates local AI model interactions.
-    -   **Summary:** Manages creative prompts and routes to AI tools.
-    -   **Changes:** Added  and  methods.
--   : **New file.** API endpoints for MiniMax Agent M2.
-    -   **Summary:** Exposes routes for AI model functions, including image and video generation.
--   : **New file.** Enhanced Stremio content aggregation.
-    -   **Summary:** Planned for integrating additional content sources with local scraping.
--   : **New file.** API endpoints for local Stremio.
-    -   **Summary:** Routes for enhanced Stremio content handling.
--   : **New file.** Backend logic for content policy.
-    -   **Summary:** Handles age verification, policy checks, and content reporting.
--   : **New file.** API endpoints for content moderation.
-    -   **Summary:** Exposes routes for submitting content reports and policy management.
--   : Main React router.
-    -   **Summary:** Defines application layout and routes.
-    -   **Changes:** Added routes for , , , , , .
--   : Creator's central hub.
-    -   **Summary:** Provides navigation to creation tools.
-    -   **Changes:** Added buttons/navigation for Uploads, Monetization, Season Maker, and AI Tools.
--   : **New file.** Frontend UI for content uploads.
-    -   **Summary:** Allows creators to upload video, audio, animations, and images.
-    -   **Changes:** Integrated content policy compliance checks and modals.
--   : **New file.** Frontend UI for monetization.
-    -   **Summary:** Displays revenue analytics and subscription performance.
-    -   **Changes:** Added a compliance indicator.
--   : **New file.** Enhanced UI for managing seasons and episodes.
-    -   **Summary:** Provides detailed interface for season and episode creation/editing within a project.
--   : **New file.** Frontend UI for AI tools.
-    -   **Summary:** Interface for interacting with the MiniMax Agent M2.
-    -   **Changes:** Added Image and Video generation tabs with UI elements and handlers.
--   : Content export management.
-    -   **Summary:** Allows creators to purchase and initiate Filmhub-ready exports.
-    -   **Changes:** Enhanced with advanced metadata editor and improved UI.
--   : User account management.
-    -   **Summary:** Displays user profile and subscription details.
-    -   **Changes:** Added a dedicated compliance section.
--   : Viewer platform content display.
-    -   **Summary:** Displays VOD catalog and channels.
-    -   **Changes:** Modified  (defined within this file) to include a Report button and its associated functionality.
--   : **New file.** Admin UI for moderation.
-    -   **Summary:** (Intended) for reviewing reported content and managing policies.
--   : **New file.** Dedicated page for Season Maker.
-    -   **Summary:** Provides a prominent entry point for creators to build full seasons.
--   : **New file.** UI modal for age verification.
--   : **New file.** UI modal for content policy display.
--   : **New file.** UI dialog for content reporting.
+-   ****
+    -   **Importance:** The main entry point for the FastAPI application. It registers all API routers.
+    -   **Changes:** It was heavily modified to include the routers for , , , , , , and .
+
+-   ****
+    -   **Importance:** Defines all API endpoints related to video generation. It's the interface between the frontend and the video model services.
+    -   **Changes:** This file underwent a massive overhaul. Initially containing broken or mock endpoints, it was updated to fully integrate all 11 video models with the Celery/Redis job queue system, including dynamic status checks and proper job creation.
+
+-   ****
+    -   **Importance:** The background worker that processes video generation jobs from the queue. It maps job types to the correct model service.
+    -   **Changes:** It was updated to include all 11 video generation services, making it capable of processing jobs for any of the implemented models.
+
+-   ****
+    -   **Importance:** This new file contains the core logic for the CreatorOne Fusion Engine. It's responsible for taking a single user prompt, deciding which video models to use, and (conceptually) orchestrating their execution.
+    -   **Changes:** Created from scratch to implement the AI-driven fusion engine concept.
+
+-   ****
+    -   **Importance:** The main navigation hub for creators.
+    -   **Changes:** It was repeatedly modified to add, then rename, then consolidate navigation buttons. The Fusion Engine was renamed to CreatorOne, the old individual models button was removed, and new buttons for PictureMe and Pipeline Studio were added and subsequently adjusted. A bug causing a Failed to load projects error was also fixed here by modifying the  hook to not show a toast for 404 errors on initial load.
+
+-   ****
+    -   **Importance:** The new, unified UI for video generation.
+    -   **Changes:** Created to provide the frontend for the AI-driven Fusion Engine. It was later renamed to represent the entire CreatorOne experience, becoming the primary interface for video generation.
+
+-   ****
+    -   **Importance:** The UI for image generation.
+    -   **Changes:** Initially a simple panel, it was completely overwritten to mirror the Fusion Engine UI of , providing a single-prompt, AI-driven experience for image creation.
+
+-   ****
+    -   **Importance:** The newly requested UI for the legal sports and entertainment hub.
+    -   **Changes:** This file was just created. It contains placeholder code for the new feature.
 </code_architecture>
-
 <pending_tasks>
--   Implement actual MinIO/cloud storage for file uploads.
--   Integrate real AI models from gathered playbooks (e.g., LTX Studio, HoloCine) beyond basic scaffolding.
--   Integrate Stremio content with IMDb filtering on the frontend and add new content sources (FilmOn, YouTube, Classic Cinema).
--   Implement actual SRS live streaming capabilities (currently mocked).
--   Implement crypto payment integration.
--   Further refine expanded subscription tiers (add Ultimate).
--   Implement creator customization for channel pricing and revenue share thresholds.
--   Address AI Tools Panel access issue (requires user to be logged in for functionality).
--   Implement the new, comprehensive video generation suite with specific models and AMD GPU/ROCm support.
+- **Complete SportsStream Frontend:** Add the route in  and navigation links in  for the newly created  page.
+- **Implement EasyEdit Frontend:** Create the UI for the EasyEdit video editing fusion engine.
+- **Connect Frontend to Backend:** Wire up the , , and  frontends to their respective backend APIs to make them fully functional.
+- **Original Pending Tasks:** The initial list of tasks like MinIO integration, full SRS live streaming, and crypto payments remains unaddressed.
 </pending_tasks>
-
 <current_work>
-Immediately before this summary, the AI engineer was debugging a user-reported issue where video or image buttons in the AI tools were unresponsive. Investigation revealed that the issue was not a UI malfunction but rather an authentication problem; the page was redirecting to the homepage because the user was not logged in. The engineer determined that the AI tools would become fully functional upon logging in, specifically suggesting . This conclusion was communicated to the user.
+The AI engineer was in the process of building the **SportsStream** feature, a platform for viewing legitimate sports and entertainment content. This work was initiated after pivoting from a legally problematic request to scrape sports streams. The new approach uses direct embeds from legal sources like Pluto TV, YouTube, and Twitch, and integrates public domain content from Stremio.
 
-Following this, the user provided a new and detailed set of requirements for a **comprehensive video and animation generation suite**. This includes specific models like FramePack, WAN 2.2, UniAnimate-DiT, LTX Studio, SkyReel, HoloCine, OVI Video, Stable Video Infinite, Mocha Character Transfer, WAN S2V Audio-Driven, Lynx AI, and Lucy Edit. The user also specified style options (Anime & Realistic) and emphasized full compatibility with AMD GPUs (e.g., Radeon Pro W6800, MI250, RX 7900) and the open-source ROCm stack, requiring fully local processing without external APIs. The AI engineer acknowledged this as a substantial integration and indicated that a plan would be created to address it.
+The immediate work completed before the summary was:
+1.  **Backend Implementation:**
+    -   Created  to house the logic for fetching and organizing the legal content sources.
+    -   Created  to define the API endpoints for the frontend to consume.
+    -   Registered the new routes in  and restarted the backend successfully.
+
+2.  **Frontend Scaffolding:**
+    -   Created the initial frontend file . This file contains the basic structure for the UI, including a multi-screen viewer and sections for different content sources.
+
+The work concluded at the very beginning of the frontend integration phase. The backend is ready, the frontend component file exists, but it has not yet been integrated into the application's routing or navigation.
 </current_work>
-
 <optional_next_step>
-Plan the integration of the comprehensive video and animation generation suite, focusing on the specified AI models, style options, and AMD GPU/ROCm compatibility for local processing.
+Add the route for the new  page in  and add a navigation link to it in .
 </optional_next_step>
