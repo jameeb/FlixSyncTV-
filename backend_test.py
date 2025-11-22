@@ -2188,36 +2188,601 @@ def test_pipeline_system():
     
     return all(results)
 
-def main():
-    """Run all tests"""
-    print_section("BACKEND API TESTING - PIPELINE SYSTEM")
-    print(f"Testing backend at: {BACKEND_URL}")
-    print(f"Test credentials: {TEST_EMAIL} / {TEST_PASSWORD}")
+def test_fusion_capabilities():
+    """Test GET /api/creatorone/fusion/capabilities"""
+    print_section("FUSION ENGINE - CAPABILITIES TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/creatorone/fusion/capabilities",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            if "capabilities" not in data or "total_count" not in data or "total_models" not in data:
+                print_result("Fusion Capabilities", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            capabilities = data.get("capabilities", [])
+            total_count = data.get("total_count")
+            total_models = data.get("total_models")
+            
+            # Should have 8 capabilities
+            if len(capabilities) != 8 or total_count != 8:
+                print_result("Fusion Capabilities", False, f"Expected 8 capabilities, got {len(capabilities)}")
+                return False
+            
+            # Should have 11 total models
+            if total_models != 11:
+                print_result("Fusion Capabilities", False, f"Expected 11 total models, got {total_models}")
+                return False
+            
+            # Check structure of first capability
+            if capabilities:
+                first_cap = capabilities[0]
+                required_fields = ["capability", "models", "keywords", "description"]
+                has_all_fields = all(field in first_cap for field in required_fields)
+                
+                if not has_all_fields:
+                    print_result("Fusion Capabilities", False, f"Missing fields in capability. Got: {list(first_cap.keys())}")
+                    return False
+            
+            # Verify expected capabilities are present
+            expected_capabilities = [
+                "Cinematic Scene Generation", "Character Animation", "Audio Synchronization",
+                "Infinite Length Generation", "Multi-Shot Narrative", "Character Transfer & Identity",
+                "Style & Clothing Edit", "Image to Video"
+            ]
+            capability_names = [c['capability'] for c in capabilities]
+            
+            missing_capabilities = [c for c in expected_capabilities if c not in capability_names]
+            if missing_capabilities:
+                print_result("Fusion Capabilities", False, f"Missing capabilities: {missing_capabilities}")
+                return False
+            
+            print_result("Fusion Capabilities", True, 
+                f"8 capabilities returned, 11 total models")
+            print(f"    Capabilities: {', '.join(capability_names[:3])}...")
+            return True
+        else:
+            print_result("Fusion Capabilities", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Capabilities", False, f"Exception: {str(e)}")
+        return False
+
+def test_fusion_examples():
+    """Test GET /api/creatorone/fusion/examples"""
+    print_section("FUSION ENGINE - EXAMPLES TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/creatorone/fusion/examples",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            if "examples" not in data or "total_count" not in data:
+                print_result("Fusion Examples", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            examples = data.get("examples", [])
+            total_count = data.get("total_count")
+            
+            # Should have 6 examples
+            if len(examples) != 6 or total_count != 6:
+                print_result("Fusion Examples", False, f"Expected 6 examples, got {len(examples)}")
+                return False
+            
+            # Check structure of first example
+            if examples:
+                first_example = examples[0]
+                required_fields = ["title", "prompt", "capabilities", "complexity"]
+                has_all_fields = all(field in first_example for field in required_fields)
+                
+                if not has_all_fields:
+                    print_result("Fusion Examples", False, f"Missing fields in example. Got: {list(first_example.keys())}")
+                    return False
+            
+            # Verify expected examples are present
+            expected_titles = [
+                "Epic Hero's Journey", "Infinite Dragon Battle", "Character Portrait Animation",
+                "Multi-Shot Narrative", "Character Outfit Change", "Simple Scene Enhancement"
+            ]
+            example_titles = [e['title'] for e in examples]
+            
+            missing_examples = [t for t in expected_titles if t not in example_titles]
+            if missing_examples:
+                print_result("Fusion Examples", False, f"Missing examples: {missing_examples}")
+                return False
+            
+            print_result("Fusion Examples", True, 
+                f"6 example prompts returned")
+            print(f"    Examples: {', '.join(example_titles[:3])}...")
+            return True
+        else:
+            print_result("Fusion Examples", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Examples", False, f"Exception: {str(e)}")
+        return False
+
+def test_fusion_analyze_simple():
+    """Test POST /api/creatorone/fusion/analyze - Simple prompt (low complexity)"""
+    print_section("FUSION ENGINE - ANALYZE SIMPLE PROMPT")
+    
+    try:
+        analyze_request = {
+            "prompt": "Create a beautiful cinematic landscape video with dramatic lighting",
+            "resolution": "720p",
+            "fps": 24
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/creatorone/fusion/analyze",
+            json=analyze_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["selected_models", "reasoning", "total_models", "estimated_complexity", "estimated_time_minutes"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Fusion Analyze Simple", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            selected_models = data.get("selected_models", [])
+            total_models = data.get("total_models")
+            complexity = data.get("estimated_complexity")
+            
+            # Should select 2-3 models for simple scene
+            if total_models < 2 or total_models > 3:
+                print_result("Fusion Analyze Simple", False, f"Expected 2-3 models for simple prompt, got {total_models}")
+                return False
+            
+            # Should be low complexity
+            if complexity != "low":
+                print_result("Fusion Analyze Simple", False, f"Expected 'low' complexity, got '{complexity}'")
+                return False
+            
+            # Should include LTX Studio and WAN 2.2 for cinematic landscape
+            expected_models = ["LTX Studio", "WAN 2.2"]
+            missing_models = [m for m in expected_models if m not in selected_models]
+            if missing_models:
+                print_result("Fusion Analyze Simple", False, f"Missing expected models: {missing_models}")
+                return False
+            
+            print_result("Fusion Analyze Simple", True, 
+                f"Selected {total_models} models, complexity: {complexity}")
+            print(f"    Models: {', '.join(selected_models)}")
+            return True
+        else:
+            print_result("Fusion Analyze Simple", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Analyze Simple", False, f"Exception: {str(e)}")
+        return False
+
+def test_fusion_analyze_complex():
+    """Test POST /api/creatorone/fusion/analyze - Complex prompt (high complexity)"""
+    print_section("FUSION ENGINE - ANALYZE COMPLEX PROMPT")
+    
+    try:
+        analyze_request = {
+            "prompt": "Create a cinematic hero walking through dramatic landscapes with facial expressions and epic orchestral music",
+            "resolution": "720p",
+            "fps": 24
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/creatorone/fusion/analyze",
+            json=analyze_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["selected_models", "reasoning", "total_models", "estimated_complexity", "estimated_time_minutes"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Fusion Analyze Complex", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            selected_models = data.get("selected_models", [])
+            total_models = data.get("total_models")
+            complexity = data.get("estimated_complexity")
+            reasoning = data.get("reasoning", {})
+            
+            # Should select multiple models for complex prompt
+            if total_models < 4:
+                print_result("Fusion Analyze Complex", False, f"Expected 4+ models for complex prompt, got {total_models}")
+                return False
+            
+            # Should be high complexity
+            if complexity != "high":
+                print_result("Fusion Analyze Complex", False, f"Expected 'high' complexity, got '{complexity}'")
+                return False
+            
+            # Should detect multiple capabilities
+            expected_models = ["LTX Studio", "UniAnimate-DiT", "SkyReels", "OVI Video", "WAN 2.2"]
+            found_models = [m for m in expected_models if m in selected_models]
+            
+            if len(found_models) < 4:
+                print_result("Fusion Analyze Complex", False, 
+                    f"Expected to find most of {expected_models}, found: {found_models}")
+                return False
+            
+            # Check reasoning explains model selection
+            if len(reasoning) < 3:
+                print_result("Fusion Analyze Complex", False, f"Expected reasoning for multiple models, got {len(reasoning)}")
+                return False
+            
+            print_result("Fusion Analyze Complex", True, 
+                f"Selected {total_models} models, complexity: {complexity}")
+            print(f"    Models: {', '.join(selected_models)}")
+            print(f"    Reasoning keys: {', '.join(reasoning.keys())}")
+            return True
+        else:
+            print_result("Fusion Analyze Complex", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Analyze Complex", False, f"Exception: {str(e)}")
+        return False
+
+def test_fusion_analyze_infinite():
+    """Test POST /api/creatorone/fusion/analyze - Infinite loop prompt"""
+    print_section("FUSION ENGINE - ANALYZE INFINITE LOOP")
+    
+    try:
+        analyze_request = {
+            "prompt": "Generate an infinite seamless loop of clouds moving across the sky with ambient sound",
+            "resolution": "720p",
+            "fps": 24
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/creatorone/fusion/analyze",
+            json=analyze_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            selected_models = data.get("selected_models", [])
+            
+            # Should detect infinite, audio, and scene capabilities
+            expected_models = ["Stable Video Infinite", "OVI Video", "LTX Studio"]
+            found_models = [m for m in expected_models if m in selected_models]
+            
+            if len(found_models) < 2:
+                print_result("Fusion Analyze Infinite", False, 
+                    f"Expected to find {expected_models}, found: {found_models}")
+                return False
+            
+            print_result("Fusion Analyze Infinite", True, 
+                f"Detected infinite and audio capabilities")
+            print(f"    Models: {', '.join(selected_models)}")
+            return True
+        else:
+            print_result("Fusion Analyze Infinite", False, f"Status: {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Analyze Infinite", False, f"Exception: {str(e)}")
+        return False
+
+def test_fusion_analyze_multishot():
+    """Test POST /api/creatorone/fusion/analyze - Multi-shot narrative"""
+    print_section("FUSION ENGINE - ANALYZE MULTI-SHOT NARRATIVE")
+    
+    try:
+        analyze_request = {
+            "prompt": "Create a multi-shot story sequence of a space explorer discovering a new planet",
+            "resolution": "720p",
+            "fps": 24
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/creatorone/fusion/analyze",
+            json=analyze_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            selected_models = data.get("selected_models", [])
+            
+            # Should detect multi-shot, character, and scene capabilities
+            expected_models = ["HoloCine", "UniAnimate-DiT", "LTX Studio"]
+            found_models = [m for m in expected_models if m in selected_models]
+            
+            if len(found_models) < 2:
+                print_result("Fusion Analyze Multi-Shot", False, 
+                    f"Expected to find {expected_models}, found: {found_models}")
+                return False
+            
+            print_result("Fusion Analyze Multi-Shot", True, 
+                f"Detected multi-shot and character capabilities")
+            print(f"    Models: {', '.join(selected_models)}")
+            return True
+        else:
+            print_result("Fusion Analyze Multi-Shot", False, f"Status: {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Analyze Multi-Shot", False, f"Exception: {str(e)}")
+        return False
+
+def test_fusion_create_and_start():
+    """Test POST /api/creatorone/fusion/create - Create and start fusion"""
+    print_section("FUSION ENGINE - CREATE AND START")
+    
+    try:
+        create_request = {
+            "prompt": "Create a cinematic landscape with dramatic lighting",
+            "resolution": "720p",
+            "fps": 24,
+            "guidance_scale": 7.5,
+            "num_inference_steps": 50
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/creatorone/fusion/create",
+            json=create_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["fusion_id", "status", "prompt", "analysis", "message", "created_at"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Fusion Create", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            fusion_id = data.get("fusion_id")
+            status = data.get("status")
+            analysis = data.get("analysis", {})
+            
+            # Should have valid fusion_id
+            if not fusion_id or len(fusion_id) < 10:
+                print_result("Fusion Create", False, f"Invalid fusion_id: {fusion_id}")
+                return False
+            
+            # Should be processing status (automatically started)
+            if status != "processing":
+                print_result("Fusion Create", False, f"Expected 'processing' status, got '{status}'")
+                return False
+            
+            # Should have analysis with selected models
+            if "selected_models" not in analysis or "total_models" not in analysis:
+                print_result("Fusion Create", False, f"Missing analysis fields. Got: {list(analysis.keys())}")
+                return False
+            
+            print_result("Fusion Create", True, 
+                f"Fusion created and started: {fusion_id[:8]}..., Status: {status}")
+            print(f"    Models: {analysis.get('total_models')}, Analysis: {analysis.get('selected_models')}")
+            
+            # Return fusion_id for status testing
+            return fusion_id
+        else:
+            print_result("Fusion Create", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Create", False, f"Exception: {str(e)}")
+        return False
+
+def test_fusion_status(fusion_id):
+    """Test GET /api/creatorone/fusion/status/{fusion_id}"""
+    print_section("FUSION ENGINE - STATUS CHECK")
+    
+    if not fusion_id:
+        print_result("Fusion Status", False, "No fusion_id provided")
+        return False
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/creatorone/fusion/status/{fusion_id}",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = [
+                "fusion_id", "prompt", "status", "analysis", "current_model_index",
+                "total_models", "progress_percentage", "model_outputs", "final_output",
+                "error_message", "created_at"
+            ]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                missing_fields = [f for f in required_fields if f not in data]
+                print_result("Fusion Status", False, f"Missing fields: {missing_fields}")
+                return False
+            
+            fusion_id_resp = data.get("fusion_id")
+            status = data.get("status")
+            current_model_index = data.get("current_model_index")
+            total_models = data.get("total_models")
+            progress_percentage = data.get("progress_percentage")
+            
+            # Validate response
+            if fusion_id_resp != fusion_id:
+                print_result("Fusion Status", False, f"Fusion ID mismatch: {fusion_id_resp} != {fusion_id}")
+                return False
+            
+            if not isinstance(current_model_index, int) or current_model_index < 0:
+                print_result("Fusion Status", False, f"Invalid current_model_index: {current_model_index}")
+                return False
+            
+            if not isinstance(total_models, int) or total_models <= 0:
+                print_result("Fusion Status", False, f"Invalid total_models: {total_models}")
+                return False
+            
+            if not isinstance(progress_percentage, (int, float)) or progress_percentage < 0:
+                print_result("Fusion Status", False, f"Invalid progress_percentage: {progress_percentage}")
+                return False
+            
+            print_result("Fusion Status", True, 
+                f"Status: {status}, Progress: {progress_percentage:.1f}%, Model: {current_model_index}/{total_models}")
+            return True
+        else:
+            print_result("Fusion Status", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Fusion Status", False, f"Exception: {str(e)}")
+        return False
+
+def test_fusion_validation():
+    """Test validation for fusion endpoints"""
+    print_section("FUSION ENGINE - VALIDATION TESTS")
     
     results = []
     
+    # Test 1: Empty prompt (should fail validation)
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/creatorone/fusion/create",
+            json={
+                "prompt": "short",  # Below min_length=10
+                "resolution": "720p"
+            },
+            timeout=10
+        )
+        
+        if response.status_code == 422:  # Validation error
+            print_result("Empty Prompt Validation", True, "Correctly rejected short prompt")
+            results.append(True)
+        else:
+            print_result("Empty Prompt Validation", False, f"Expected 422, got {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Empty Prompt Validation", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    # Test 2: Invalid resolution (should handle gracefully)
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/creatorone/fusion/analyze",
+            json={
+                "prompt": "Create a beautiful landscape",
+                "resolution": "invalid",
+                "fps": 24
+            },
+            timeout=10
+        )
+        
+        # Should either work (resolution not strictly validated) or return proper error
+        if response.status_code in [200, 422]:
+            print_result("Invalid Resolution", True, f"Handled gracefully (status: {response.status_code})")
+            results.append(True)
+        else:
+            print_result("Invalid Resolution", False, f"Unexpected status: {response.status_code}")
+            results.append(False)
+    except Exception as e:
+        print_result("Invalid Resolution", False, f"Exception: {str(e)}")
+        results.append(False)
+    
+    return all(results)
+
+def test_fusion_engine():
+    """Test all Fusion Engine endpoints"""
+    print_section("CREATORONE FUSION ENGINE - COMPLETE TEST SUITE")
+    
+    results = []
+    
+    # Test 1: Get Fusion Capabilities
+    results.append(test_fusion_capabilities())
+    
+    # Test 2: Get Example Prompts
+    results.append(test_fusion_examples())
+    
+    # Test 3: Analyze Simple Prompt (Low Complexity)
+    results.append(test_fusion_analyze_simple())
+    
+    # Test 4: Analyze Complex Prompt (High Complexity)
+    results.append(test_fusion_analyze_complex())
+    
+    # Test 5: Analyze Infinite Loop Prompt
+    results.append(test_fusion_analyze_infinite())
+    
+    # Test 6: Analyze Multi-Shot Narrative
+    results.append(test_fusion_analyze_multishot())
+    
+    # Test 7: Create and Start Fusion
+    fusion_id = test_fusion_create_and_start()
+    results.append(bool(fusion_id))
+    
+    # Test 8: Check Fusion Status
+    if fusion_id:
+        results.append(test_fusion_status(fusion_id))
+    else:
+        results.append(False)
+    
+    # Test 9: Validation Tests
+    results.append(test_fusion_validation())
+    
+    return all(results)
+
+def main():
+    """Run all tests"""
+    print_section("CREATORONE FUSION ENGINE - AI-DRIVEN VIDEO GENERATION TESTING")
+    print(f"Backend URL: {BACKEND_URL}")
+    print(f"Test User: {TEST_EMAIL}")
+    
+    all_results = []
+    
     # Test authentication first
     auth_success = test_authentication()
-    results.append(auth_success)
+    all_results.append(auth_success)
     
     if not auth_success:
-        print("\n❌ Authentication failed - skipping other tests")
+        print("\n❌ Authentication failed - cannot proceed with other tests")
         return
     
-    # Test Pipeline System - Manual Model Chaining (as requested in review)
-    results.append(test_pipeline_system())
+    # Test Fusion Engine (as requested in review)
+    fusion_success = test_fusion_engine()
+    all_results.append(fusion_success)
     
     # Final summary
     print_section("FINAL SUMMARY")
-    passed = sum(results)
-    total = len(results)
+    total_tests = len(all_results)
+    passed_tests = sum(all_results)
     
-    print(f"Tests passed: {passed}/{total}")
+    print(f"Total Test Categories: {total_tests}")
+    print(f"Passed: {passed_tests}")
+    print(f"Failed: {total_tests - passed_tests}")
     
-    if passed == total:
-        print("🎉 ALL TESTS PASSED!")
+    if all(all_results):
+        print("\n🎉 ALL TESTS PASSED! Fusion Engine is fully functional.")
     else:
-        print("⚠️  Some tests failed - check logs above")
+        print(f"\n⚠️  {total_tests - passed_tests} test categories failed. Check logs above.")
 
 if __name__ == "__main__":
     main()
