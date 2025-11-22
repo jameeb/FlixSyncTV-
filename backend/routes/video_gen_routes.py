@@ -659,17 +659,48 @@ async def generate_ovi(request: OVIVideoRequest, background_tasks: BackgroundTas
 @router.post("/stable-video-infinite")
 async def generate_stable_infinite(request: StableVideoInfiniteRequest, background_tasks: BackgroundTasks):
     """Generate infinite-length video using Stable Video Infinite"""
-    job_id = str(uuid.uuid4())
-    
     try:
-        logger.info(f"Stable Video Infinite generation requested: {job_id}")
+        queue = get_video_gen_queue()
+        
+        # Prepare parameters
+        params = {
+            "prompt": request.prompt,
+            "num_frames": request.num_frames,
+            "resolution": request.resolution,
+            "fps": request.fps,
+            "guidance_scale": request.guidance_scale,
+            "num_inference_steps": request.num_inference_steps,
+            "storyline": request.storyline,
+            "seed": request.seed
+        }
+        
+        # Create job
+        job_id = await queue.create_job("Stable Video Infinite", params)
+        
+        # Estimate generation time
+        estimated_time = stable_video_infinite_service.estimate_generation_time(
+            request.resolution,
+            request.num_frames,
+            request.num_inference_steps
+        )
+        
+        logger.info(f"Stable Video Infinite generation queued: {job_id}")
+        
+        # Check if model is installed
+        service_info = stable_video_infinite_service.get_service_info()
+        if not service_info['model_installed']:
+            message = "Video generation queued. Stable Video Infinite model not yet installed. Install ROCm and download from HuggingFace: vita-video-gen/svi-model"
+        elif not service_info['gpu_available']:
+            message = f"Video generation queued. Warning: {service_info['gpu_message']}"
+        else:
+            message = "Video generation queued and will begin processing shortly."
         
         return VideoGenerationResponse(
             job_id=job_id,
             status="queued",
-            message="Video generation queued. Stable Video Infinite model not yet installed. Install ROCm and download from HuggingFace: vita-epfl/Stable-Video-Infinity",
+            message=message,
             created_at=datetime.utcnow(),
-            estimated_time_seconds=240
+            estimated_time_seconds=int(estimated_time)
         )
     except Exception as e:
         logger.error(f"Stable Video Infinite generation failed: {str(e)}")
