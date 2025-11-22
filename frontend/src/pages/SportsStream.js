@@ -18,15 +18,39 @@ import { toast } from 'sonner';
 
 const SportsStream = () => {
   const { api } = useAuth();
+  const navigate = useNavigate();
   
+  // Legal pre-configured streams
   const [streams, setStreams] = useState({ pluto_tv: [], youtube: [], twitch: [] });
   const [publicDomain, setPublicDomain] = useState([]);
+  
+  // Live Sports Engine streams
+  const [liveStreams, setLiveStreams] = useState([]);
+  const [legalSources, setLegalSources] = useState({});
+  
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [loading, setLoading] = useState(true);
   const [multiScreenMode, setMultiScreenMode] = useState(false);
   const [selectedStreams, setSelectedStreams] = useState([]);
-  const [gridLayout, setGridLayout] = useState(2); // 1, 2, or 4 screens
+  const [gridLayout, setGridLayout] = useState(2);
+  
+  // Live Sports controls
+  const [viewMode, setViewMode] = useState('public'); // 'public' or 'private'
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showPlayer, setShowPlayer] = useState(false);
+  const [currentStream, setCurrentStream] = useState(null);
+  
+  // Add stream form
+  const [newStream, setNewStream] = useState({
+    title: '',
+    stream_url: '',
+    sport: 'NFL',
+    is_private: false,
+    stream_type: 'embed',
+    quality: '720p',
+    teams: []
+  });
 
   useEffect(() => {
     fetchData();
