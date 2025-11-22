@@ -429,7 +429,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Pipeline System - Manual Model Chaining"
+    - "CreatorOne Fusion Engine - AI-Driven Video Generation"
   stuck_tasks:
     - "Phase 4 - SkyReels Service Implementation"
     - "Phase 4 - FramePack Service Implementation"
