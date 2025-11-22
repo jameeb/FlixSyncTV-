@@ -238,18 +238,73 @@ const FlixSyncTV = () => {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 py-8">
-        {/* Search Bar */}
+        {/* Unified Search Bar - FlixSyncTV Only */}
         <div className="mb-8">
           <div className="relative max-w-2xl">
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
             <Input
-              placeholder="Search for movies, series, or creators..."
+              placeholder="Request any movie, show, or sports stream (FlixSyncTV only)..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                handleUnifiedSearch(e.target.value);
+              }}
+              onKeyPress={handleSearchKeyPress}
               className="pl-12 py-6 bg-slate-800/50 border-slate-700 text-white text-lg"
               data-testid="search-input"
             />
+            {searchQuery && (
+              <Button
+                size="sm"
+                onClick={() => handleContentRequest(searchQuery)}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-blue-600 hover:bg-blue-700"
+              >
+                Find on FlixSyncTV
+              </Button>
+            )}
           </div>
+          <p className="text-xs text-gray-500 mt-2">
+            🔒 Showing only official FlixSyncTV content - No external links or unauthorized streams
+          </p>
+          
+          {/* Search Results Dropdown */}
+          {showSearchResults && searchResults.length > 0 && (
+            <div className="mt-4 bg-slate-800/90 border border-slate-700 rounded-lg shadow-xl max-h-96 overflow-y-auto">
+              <div className="p-4">
+                <p className="text-sm text-gray-400 mb-3">
+                  Found {searchResults.length} results in FlixSyncTV catalog
+                </p>
+                {searchResults.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => {
+                      setSearchQuery(item.title);
+                      handleContentRequest(item.title);
+                    }}
+                    className="p-3 hover:bg-slate-700/50 rounded cursor-pointer mb-2 transition-all"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="flex-1">
+                        <h4 className="text-white font-semibold">{item.title}</h4>
+                        <p className="text-sm text-gray-400 line-clamp-1">{item.description}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-xs px-2 py-0.5 bg-blue-600/30 text-blue-300 rounded">
+                            {item.type}
+                          </span>
+                          <span className="text-xs text-gray-500">{item.source}</span>
+                          {item.match_score && (
+                            <span className="text-xs text-green-400">
+                              {Math.round(item.match_score * 100)}% match
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Content Type Tabs */}
