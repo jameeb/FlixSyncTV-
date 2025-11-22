@@ -486,7 +486,6 @@ metadata:
 
 test_plan:
   current_focus:
-    - "SportsStream API - Legal Sports & Entertainment Hub"
     - "SportsStream Frontend Integration"
   stuck_tasks:
     - "Phase 4 - SkyReels Service Implementation"
