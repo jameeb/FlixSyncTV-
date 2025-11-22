@@ -262,7 +262,7 @@ async def get_available_models():
             vram_required="32GB (optimized) / 64GB (full)",
             typical_generation_time="4-8 minutes for multi-shot @ 720p",
             supported_features=["multi-shot", "narrative", "camera control", "FlashAttention-3"],
-            status="not_installed"
+            status="available" if services_info["HoloCine"]['model_installed'] else "not_installed"
         ),
         ModelInfo(
             name="SkyReels",
@@ -280,7 +280,7 @@ async def get_available_models():
             vram_required="20GB (optimized) / 32GB (full)",
             typical_generation_time="3-5 minutes for 5 seconds @ 720p",
             supported_features=["audio-sync", "lip-sync", "audio-driven", "video-audio generation"],
-            status="not_installed"
+            status="available" if services_info["OVI Video"]['model_installed'] else "not_installed"
         ),
         ModelInfo(
             name="Stable Video Infinite",
@@ -289,7 +289,7 @@ async def get_available_models():
             vram_required="16GB (FP16) / 24GB (FP32)",
             typical_generation_time="Variable (depends on length)",
             supported_features=["infinite length", "seamless looping", "error recycling"],
-            status="not_installed"
+            status="available" if services_info["Stable Video Infinite"]['model_installed'] else "not_installed"
         ),
         ModelInfo(
             name="MoCha",
@@ -298,7 +298,7 @@ async def get_available_models():
             vram_required="24GB (FP16) / 40GB (FP32)",
             typical_generation_time="3-6 minutes for 5 seconds @ 720p",
             supported_features=["character transfer", "face replacement", "identity preservation"],
-            status="not_installed"
+            status="available" if services_info["MoCha"]['model_installed'] else "not_installed"
         ),
         ModelInfo(
             name="FramePack",
@@ -316,7 +316,7 @@ async def get_available_models():
             vram_required="24GB (FP16) / 40GB (FP32)",
             typical_generation_time="3-5 minutes for 5 seconds @ 720p",
             supported_features=["personalization", "identity preservation", "single-image reference"],
-            status="not_installed"
+            status="available" if services_info["Lynx"]['model_installed'] else "not_installed"
         ),
         ModelInfo(
             name="Lucy Edit",
