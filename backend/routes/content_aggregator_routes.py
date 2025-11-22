@@ -1,17 +1,164 @@
 """
-Content Aggregator Routes
-API endpoints for legal content from licensed sources
+Content Aggregator API Routes
+Fetches legal content from Pluto TV API and other sources
 """
 
 from fastapi import APIRouter, HTTPException, Query
-from typing import Optional
+from pydantic import BaseModel, Field
+from typing import Optional, List, Dict, Any
+from datetime import datetime, timedelta, timezone
 import logging
+import httpx
+import asyncio
+from pathlib import Path
+import json
 
 from services.content_aggregator_service import get_content_aggregator_service
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/content-aggregator", tags=["Content Aggregator"])
+
+# Cache configuration
+CACHE_DIR = Path("/mnt/encrypted_data/aggregator_cache")
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
+PLUTO_CACHE_FILE = CACHE_DIR / "pluto_channels_cache.json"
+CACHE_DURATION_HOURS = 1  # Refresh cache every hour
+
+# Pluto TV API Configuration
+PLUTO_TV_API_BASE = "https://api.pluto.tv"
+PLUTO_TV_CHANNELS_ENDPOINT = f"{PLUTO_TV_API_BASE}/v2/channels"
+
+
+class PlutoTVChannel(BaseModel):
+    """Pluto TV channel model"""
+    id: str
+    name: str
+    description: Optional[str] = ""
+    category: Optional[str] = "General"
+    thumbnail: Optional[str] = None
+    stream_url: Optional[str] = None
+    current_program: Optional[Dict[str, Any]] = None
+    next_program: Optional[Dict[str, Any]] = None
+    slug: Optional[str] = None
+
+
+async def fetch_pluto_tv_channels(force_refresh: bool = False) -> List[PlutoTVChannel]:
+    """
+    Fetch channels from Pluto TV API with caching
+    
+    Args:
+        force_refresh: Force refresh cache ignoring cache duration
+    
+    Returns:
+        List of PlutoTVChannel objects
+    """
+    # Check cache first
+    if not force_refresh and PLUTO_CACHE_FILE.exists():
+        try:
+            with open(PLUTO_CACHE_FILE, 'r') as f:
+                cache_data = json.load(f)
+            
+            # Check if cache is still valid
+            cached_time = datetime.fromisoformat(cache_data.get('cached_at'))
+            cache_age = datetime.now(timezone.utc) - cached_time
+            
+            if cache_age < timedelta(hours=CACHE_DURATION_HOURS):
+                logger.info(f"Using cached Pluto TV data (age: {cache_age.total_seconds() / 60:.1f} minutes)")
+                return [PlutoTVChannel(**ch) for ch in cache_data.get('channels', [])]
+        except Exception as e:
+            logger.warning(f"Cache read failed, fetching fresh data: {e}")
+    
+    # Fetch fresh data from Pluto TV API
+    try:
+        logger.info("Fetching fresh data from Pluto TV API...")
+        
+        # Calculate time window for EPG data (current time + 8 hours)
+        now = datetime.now(timezone.utc)
+        start_time = now - timedelta(minutes=now.minute % 30, seconds=now.second, microseconds=now.microsecond)
+        stop_time = start_time + timedelta(hours=8)
+        
+        epg_begin = start_time.strftime("%Y-%m-%dT%H:%M:%S-00:00")
+        epg_end = stop_time.strftime("%Y-%m-%dT%H:%M:%S-00:00")
+        
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.get(
+                PLUTO_TV_CHANNELS_ENDPOINT,
+                params={
+                    "start": epg_begin,
+                    "stop": epg_end
+                }
+            )
+            response.raise_for_status()
+            channels_data = response.json()
+        
+        # Parse channels
+        channels = []
+        for ch_data in channels_data:
+            try:
+                # Extract channel info
+                channel = PlutoTVChannel(
+                    id=ch_data.get('_id', ch_data.get('id', 'unknown')),
+                    name=ch_data.get('name', 'Unknown Channel'),
+                    description=ch_data.get('summary', ch_data.get('description', '')),
+                    category=ch_data.get('category', 'General'),
+                    thumbnail=ch_data.get('images', [{}])[0].get('url') if ch_data.get('images') else None,
+                    stream_url=f"{PLUTO_TV_API_BASE}/v2/channels/{ch_data.get('_id', ch_data.get('id'))}/master.m3u8",
+                    slug=ch_data.get('slug', '')
+                )
+                
+                # Extract current program info
+                timelines = ch_data.get('timelines', [])
+                if timelines:
+                    current_time = datetime.now(timezone.utc)
+                    
+                    for i, program in enumerate(timelines):
+                        start = datetime.fromisoformat(program.get('start', '').replace('Z', '+00:00'))
+                        stop = datetime.fromisoformat(program.get('stop', '').replace('Z', '+00:00'))
+                        
+                        if start <= current_time < stop:
+                            # This is the current program
+                            channel.current_program = {
+                                'title': program.get('title', 'Unknown'),
+                                'episode': program.get('episode', {}),
+                                'start': start.isoformat(),
+                                'stop': stop.isoformat()
+                            }
+                            
+                            # Next program is the following one
+                            if i + 1 < len(timelines):
+                                next_program = timelines[i + 1]
+                                channel.next_program = {
+                                    'title': next_program.get('title', 'Unknown'),
+                                    'episode': next_program.get('episode', {}),
+                                    'start': datetime.fromisoformat(next_program.get('start', '').replace('Z', '+00:00')).isoformat(),
+                                    'stop': datetime.fromisoformat(next_program.get('stop', '').replace('Z', '+00:00')).isoformat()
+                                }
+                            break
+                
+                channels.append(channel)
+            except Exception as e:
+                logger.warning(f"Error parsing channel {ch_data.get('name', 'unknown')}: {e}")
+                continue
+        
+        # Cache the results
+        cache_data = {
+            'cached_at': datetime.now(timezone.utc).isoformat(),
+            'channels': [ch.model_dump() for ch in channels]
+        }
+        
+        with open(PLUTO_CACHE_FILE, 'w') as f:
+            json.dump(cache_data, f, indent=2)
+        
+        logger.info(f"Successfully fetched and cached {len(channels)} Pluto TV channels")
+        return channels
+        
+    except httpx.HTTPError as e:
+        logger.error(f"HTTP error fetching Pluto TV channels: {e}")
+        raise HTTPException(status_code=503, detail="Failed to fetch Pluto TV channels")
+    except Exception as e:
+        logger.error(f"Error fetching Pluto TV channels: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 
 @router.get("/sources")
