@@ -414,7 +414,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "PictureMe Panel UI - Phase 1"
+    - "Pipeline System - Manual Model Chaining"
   stuck_tasks:
     - "Phase 4 - SkyReels Service Implementation"
     - "Phase 4 - FramePack Service Implementation"
