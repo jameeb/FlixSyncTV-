@@ -23,9 +23,15 @@ const CreatorDashboard = () => {
   const loadProjects = async () => {
     try {
       const res = await api.get('/creator/projects');
-      setProjects(res.data);
+      setProjects(res.data || []);
     } catch (err) {
-      toast.error('Failed to load projects');
+      // Only show error if it's not a 401 or network issue
+      // Empty projects is a valid state, don't show error
+      if (err.response?.status !== 401 && err.response?.status !== 404) {
+        console.error('Failed to load projects:', err);
+      }
+      // Set empty array instead of showing error
+      setProjects([]);
     }
   };
 
