@@ -13,6 +13,11 @@ from services.skyreels_service import SkyReelsService
 from services.framepack_service import FramePackService
 from services.lucy_edit_service import LucyEditService
 from services.unianimate_service import UniAnimateService
+from services.holocine_service import HoloCineService
+from services.ovi_video_service import OVIVideoService
+from services.stable_video_infinite_service import StableVideoInfiniteService
+from services.mocha_service import MoChaService
+from services.lynx_service import LynxService
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +30,11 @@ skyreels_service = SkyReelsService()
 framepack_service = FramePackService()
 lucy_edit_service = LucyEditService()
 unianimate_service = UniAnimateService()
+holocine_service = HoloCineService()
+ovi_video_service = OVIVideoService()
+stable_video_infinite_service = StableVideoInfiniteService()
+mocha_service = MoChaService()
+lynx_service = LynxService()
 
 # Map model names to services
 model_services = {
@@ -33,7 +43,12 @@ model_services = {
     "SkyReels": skyreels_service,
     "FramePack": framepack_service,
     "Lucy Edit": lucy_edit_service,
-    "UniAnimate-DiT": unianimate_service
+    "UniAnimate-DiT": unianimate_service,
+    "HoloCine": holocine_service,
+    "OVI Video": ovi_video_service,
+    "Stable Video Infinite": stable_video_infinite_service,
+    "MoCha": mocha_service,
+    "Lynx": lynx_service
 }
 
 # ============ Request Models ============
