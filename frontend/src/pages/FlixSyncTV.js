@@ -499,30 +499,8 @@ const FlixSyncTV = () => {
             </div>
           )}
           
-          {selectedTab === 'live_tv' ? (
-            loadingPluto ? (
-              <div className="text-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-400 mx-auto mb-4"></div>
-                <p className="text-gray-400">Loading Pluto TV channels...</p>
-              </div>
-            ) : plutoChannels.length === 0 ? (
-              <div className="text-center py-20">
-                <Radio className="w-20 h-20 text-gray-600 mx-auto mb-4" />
-                <h3 className="text-2xl font-semibold text-gray-400 mb-2">No channels available</h3>
-                <p className="text-gray-500">Pluto TV channels will appear here</p>
-              </div>
-            ) : (
-              <div className="content-grid" data-testid="pluto-channels-grid">
-                {plutoChannels.map((channel) => (
-                  <PlutoChannelCard 
-                    key={channel.id} 
-                    channel={channel}
-                    onPlayPluto={(ch) => setPlutoPlayer(ch)}
-                  />
-                ))}
-              </div>
-            )
-          ) : selectedTab === 'channels' ? (
+          {/* Live TV section removed - external streaming disabled */}
+          {selectedTab === 'channels' ? (
             externalChannels.length === 0 ? (
               <div className="text-center py-20" data-testid="empty-channels">
                 <Film className="w-20 h-20 text-gray-600 mx-auto mb-4" />
