@@ -17,7 +17,8 @@ class SportsStreamService:
     
     def __init__(self):
         self.pluto_tv_channels = self._init_pluto_channels()
-        self.youtube_channels = self._init_youtube_channels()
+        # YouTube embeds disabled - iframe not allowed
+        self.youtube_channels = []
         self.twitch_channels = self._init_twitch_channels()
         self.public_domain_sources = self._init_public_domain()
         logger.info("SportsStream Service initialized")
