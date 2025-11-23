@@ -491,6 +491,18 @@ frontend:
       - working: true
         agent: "testing"
         comment: "✅ VERIFIED - SportsStream successfully moved to FlixSyncTV and working correctly. Navigation: SportsStream button found in FlixSyncTV header (blue theme, Tv icon), successfully navigates to /flixsync/sportsstream. UI Components: Header displays 'SportsStream | Legal Sports & Entertainment', category filter buttons present (All Sports, Baseball, NBA, NFL, Soccer), content sections loaded (Pluto TV Sports Channels, Official YouTube Channels, Public Domain Archives), legal content banner present, multi-screen viewer info displayed. API Integration: Backend APIs working correctly (/api/sportsstream/streams, /api/sportsstream/categories, /api/sportsstream/public-domain all return 200 OK). Cross-platform verification: SportsStream button correctly NOT present in CreatorHub header, confirming successful move from CreatorHub to FlixSyncTV. Direct URL access working (/flixsync/sportsstream). All requirements from review request satisfied."
+
+  - task: "FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/FlixSyncTV.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "User reported two issues: 1) Live TV channels not playing when clicked, 2) SportsStream link not visible. Fixes implemented: Fixed SportsStream navigation from '/sportsstream' to '/flixsync/sportsstream' (line 302 in FlixSyncTV.js), Installed hls.js library (yarn add hls.js), Integrated hls.js to handle HLS stream playbook for Pluto TV channels (.m3u8 format), Added video ref and HLS initialization logic in useEffect. Ready for comprehensive testing."
   
   - task: "Movie Mode Frontend"
     implemented: true
