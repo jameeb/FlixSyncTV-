@@ -537,9 +537,11 @@ metadata:
 
 test_plan:
   current_focus:
-    - "FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation"
+    - "Phase 4 - SkyReels Service Implementation"
+    - "Phase 4 - FramePack Service Implementation"
+    - "Phase 4 - Lucy Edit Service Implementation"
+    - "Phase 4 - UniAnimate Service Implementation"
   stuck_tasks:
-    - "FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation"
     - "Phase 4 - SkyReels Service Implementation"
     - "Phase 4 - FramePack Service Implementation"
     - "Phase 4 - Lucy Edit Service Implementation"
