@@ -21,7 +21,7 @@ const SportsStream = () => {
   const navigate = useNavigate();
   
   // Legal pre-configured streams
-  const [streams, setStreams] = useState({ pluto_tv: [], twitch: [] });
+  const [streams, setStreams] = useState({ pluto_tv: [] });
   const [publicDomain, setPublicDomain] = useState([]);
   
   // Live Sports Engine streams
