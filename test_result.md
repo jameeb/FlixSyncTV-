@@ -757,6 +757,76 @@ test_plan:
           
           All 11 Content Aggregator API endpoints are fully functional and ready for production use.
 
+  - agent: "main"
+    message: |
+      FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation Testing Request
+      
+      **User Issues Reported:**
+      1. Live TV channels not playing when clicked
+      2. SportsStream link not visible
+      
+      **Fixes Implemented:**
+      1. ✅ Fixed SportsStream navigation from '/sportsstream' to '/flixsync/sportsstream' (line 302 in FlixSyncTV.js)
+      2. ✅ Installed hls.js library (yarn add hls.js) - version 1.6.15 confirmed in package.json
+      3. ✅ Integrated hls.js to handle HLS stream playback for Pluto TV channels (.m3u8 format)
+      4. ✅ Added video ref and HLS initialization logic in useEffect
+      
+      **Testing Requirements:**
+      
+      **Test 1: SportsStream Navigation**
+      - Navigate to /flixsync
+      - Scroll down to "Browse Categories" section
+      - Verify "Sports" category card is visible
+      - Click on "Sports" category
+      - Verify navigation to /flixsync/sportsstream
+      - Verify SportsStream page loads correctly with sports content
+      
+      **Test 2: Live TV Channels Visibility**
+      - Navigate to /flixsync
+      - Scroll to find "Live TV" section
+      - Verify the section title shows "Live TV - X Channels" where X > 0
+      - Verify channel cards are displayed with thumbnails
+      - Verify channels show Pluto TV as creator
+      - Take screenshot of Live TV section
+      
+      **Test 3: Live TV Channel Playback**
+      - From the Live TV section, click on the first channel card
+      - Verify player dialog opens
+      - Verify video element is present
+      - Check browser console for HLS initialization logs
+      - Verify no fatal errors in console
+      - Verify video controls are visible
+      - Wait 5 seconds for stream to start loading
+      - Take screenshot of player with channel playing
+      - Close player dialog
+      
+      **Test 4: Multiple Channel Testing**
+      - Click on second channel from Live TV section
+      - Verify player opens with new channel
+      - Verify previous HLS instance is cleaned up (check console)
+      - Close player
+      
+      **Expected Results:**
+      ✅ SportsStream navigation works correctly
+      ✅ Live TV section displays channels
+      ✅ Clicking a channel opens player dialog
+      ✅ HLS.js initializes correctly (check console logs)
+      ✅ Video element uses ref and has controls
+      ✅ No fatal HLS errors in console
+      ✅ Stream attempts to play (may take time to buffer)
+      
+      **Test Credentials:**
+      Email: creator@test.com
+      Password: password123
+      
+      **Important Notes:**
+      - HLS streams may take 5-10 seconds to start buffering
+      - Check browser console for HLS events (MANIFEST_PARSED, FRAG_LOADED)
+      - Pluto TV stream URLs use format: https://api.pluto.tv/v2/channels/{id}/master.m3u8
+      - The player should show loading state while stream initializes
+      
+      Ready for comprehensive testing by testing agent.
+
 agent_communication:
   - agent: "main"
     message: |
