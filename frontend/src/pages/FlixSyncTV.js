@@ -228,6 +228,10 @@ const FlixSyncTVEnhanced = () => {
   }, [showPlayer, selectedContent]);
 
   const playContent = (content) => {
+    console.log('🎬 Playing content:', content);
+    console.log('🎬 Creator:', content.creator);
+    console.log('🎬 Slug:', content.slug);
+    console.log('🎬 ID:', content.id);
     setSelectedContent(content);
     setShowPlayer(true);
   };
