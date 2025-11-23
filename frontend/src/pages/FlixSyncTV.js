@@ -293,10 +293,15 @@ const FlixSyncTVEnhanced = () => {
                 <Compass className="w-6 h-6" />
                 Browse Categories
               </h2>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 {categories.map(cat => (
                   <div
                     key={cat.id}
+                    onClick={() => {
+                      if (cat.id === 'sports') {
+                        navigate('/sportsstream');
+                      }
+                    }}
                     className="aspect-video bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:scale-105 transition-transform"
                   >
                     <cat.icon className="w-12 h-12 text-white mb-2" />
