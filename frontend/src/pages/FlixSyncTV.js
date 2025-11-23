@@ -457,14 +457,14 @@ const FlixSyncTVEnhanced = () => {
 
       {/* PLAYER DIALOG */}
       <Dialog open={showPlayer} onOpenChange={setShowPlayer}>
-        <DialogContent className="max-w-6xl max-h-[90vh]">
+        <DialogContent className="max-w-6xl max-h-[90vh] bg-gray-900 text-white border-gray-800">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3">
               <Button variant="ghost" size="sm" onClick={() => setShowPlayer(false)}>
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back
               </Button>
-              <span>{selectedContent?.title}</span>
+              <span className="text-white">{selectedContent?.title}</span>
             </DialogTitle>
           </DialogHeader>
           
@@ -473,10 +473,12 @@ const FlixSyncTVEnhanced = () => {
               <div className="aspect-video bg-black rounded-lg overflow-hidden">
                 {selectedContent.video_url ? (
                   <video
+                    key={selectedContent.id}
                     ref={videoRef}
-                    className="w-full h-full"
+                    className="w-full h-full bg-black"
                     controls
                     playsInline
+                    crossOrigin="anonymous"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-white">
