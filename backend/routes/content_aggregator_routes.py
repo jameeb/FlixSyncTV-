@@ -200,20 +200,9 @@ async def get_pluto_tv_channels(
 
 @router.get("/pluto-tv/categories")
 async def get_pluto_tv_categories():
-    """
-    Get available Pluto TV categories - DISABLED
-    External streaming services removed
-    """
-    return {
-        "success": False,
-        "source": "Pluto TV",
-        "categories": [],
-        "total_categories": 0,
-        "note": "External streaming integrations disabled"
-    }
-    
-    # ARCHIVED CODE - External streaming services removed
-    # Original implementation was here but has been disabled
+    """Get available categories from Pluto TV"""
+    try:
+        channels = await fetch_pluto_tv_channels()
 
 
 @router.get("/sources")
