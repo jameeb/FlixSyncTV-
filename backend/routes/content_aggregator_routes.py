@@ -103,7 +103,16 @@ async def fetch_pluto_tv_channels(force_refresh: bool = False) -> List[PlutoTVCh
                     urls = stitched.get('urls', [])
                     for url_obj in urls:
                         if url_obj.get('type') == 'hls':
-                            stream_url = url_obj.get('url')
+                            raw_url = url_obj.get('url', '')
+                            # Update URL parameters with proper values for better compatibility
+                            if raw_url:
+                                # Replace empty deviceId with a generated one for better stream access
+                                import uuid
+                                device_id = str(uuid.uuid4())
+                                stream_url = raw_url.replace('deviceId=unknown', f'deviceId={device_id}')
+                                stream_url = stream_url.replace('appName=&', 'appName=web&')
+                                stream_url = stream_url.replace('appVersion=unknown', 'appVersion=1.0.0')
+                                stream_url = stream_url.replace('deviceType=&', 'deviceType=web&')
                             break
                 
                 # Extract channel info
