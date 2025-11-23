@@ -126,8 +126,9 @@ const FlixSyncTVEnhanced = () => {
           });
 
           hls.on(Hls.Events.ERROR, (event, data) => {
-            console.error('HLS error:', data);
+            console.error('❌ HLS error:', data);
             if (data.fatal) {
+              console.error('💀 FATAL HLS ERROR:', data.type, data.details);
               switch (data.type) {
                 case Hls.ErrorTypes.NETWORK_ERROR:
                   toast.error('Network error loading stream');
