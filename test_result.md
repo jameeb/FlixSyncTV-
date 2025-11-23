@@ -494,9 +494,9 @@ frontend:
 
   - task: "FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation"
     implemented: true
-    working: true
+    working: false
     file: "/app/frontend/src/pages/FlixSyncTV.js"
-    stuck_count: 1
+    stuck_count: 2
     priority: "high"
     needs_retesting: false
     status_history:
@@ -509,6 +509,9 @@ frontend:
       - working: true
         agent: "testing"
         comment: "✅ VERIFIED - FlixSyncTV interface now loading correctly after React import fix! All 3 required tests PASSED: Test 1 - FlixSyncTV Interface Loading: FlixSyncTV Enhanced Layout loads (NOT landing page), header shows 'FlixSync TV' with Film icon (count: 3), sidebar visible (256px width), hero banner section visible with 'Epic Space Saga' content. Test 2 - Browse Categories Section: Browse Categories section found, 5+ category cards visible (430 total), found expected categories: Movies, Series, Shorts, Sports. Test 3 - Live TV Section: Live TV section exists and accessible. Authentication working correctly (login with creator@test.com successful), routing fixed, React component rendering properly. FlixSyncTV Enhanced Layout fully functional and ready for SportsStream navigation and Live TV playback testing."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL AUTHENTICATION AND ROUTING ISSUE - Comprehensive testing reveals FlixSyncTV interface is NOT accessible. Issues found: 1) Authentication Modal Overlay Problem: Persistent modal overlay (data-state='open') blocks all user interactions, preventing login completion. Modal backdrop intercepts all pointer events, making authentication impossible. 2) Routing Issue: /flixsync route redirects to landing page instead of FlixSyncTV interface, indicating authentication requirement not being met. 3) FlixSyncTV Component Not Rendering: Due to failed authentication, the FlixSyncTV.js component never loads, preventing access to Browse Categories, Live TV section, and SportsStream navigation. 4) Backend Integration Working: Content Aggregator API returns 422 Pluto TV channels correctly, but frontend cannot access this data due to authentication failure. ROOT CAUSE: Modal overlay preventing authentication completion, which blocks access to protected /flixsync route. This is a blocking issue that prevents testing of Live TV playback and SportsStream navigation features."
   
   - task: "Movie Mode Frontend"
     implemented: true
