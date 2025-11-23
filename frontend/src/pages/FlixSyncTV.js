@@ -56,35 +56,43 @@ const FlixSyncTVEnhanced = () => {
       const creatorRes = await api.get('/vod/content?limit=20&sort=recent');
       setCreatorUploads(creatorRes.data);
 
-      // Load Pluto TV channels
-      try {
-        console.log('📡 Fetching Pluto TV channels...');
-        const plutoRes = await api.get('/content-aggregator/pluto-tv/channels');
-        console.log('📡 Pluto TV API response:', plutoRes.data);
-        
-        if (plutoRes.data.success && plutoRes.data.channels) {
-          console.log(`✅ Loaded ${plutoRes.data.channels.length} Pluto TV channels`);
-          
-          // Add a test stream at the beginning to verify HLS works
-          const testChannel = {
-            id: 'test-stream',
-            name: '🧪 TEST STREAM (Click to verify player works)',
-            description: 'Public test HLS stream to verify player functionality',
-            category: 'Test',
-            thumbnail: 'https://via.placeholder.com/400x225/4F46E5/FFFFFF?text=TEST+STREAM',
-            stream_url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
-            slug: 'test'
-          };
-          
-          setPlutoChannels([testChannel, ...plutoRes.data.channels]);
-          setLiveNow([testChannel, ...plutoRes.data.channels.slice(0, 9)]);
-        } else {
-          console.warn('⚠️ Pluto TV API returned no channels');
+      // Load Live TV channels (Public HLS streams that work)
+      const publicStreams = [
+        {
+          id: 'bigbuck-bunny',
+          name: '🎬 Big Buck Bunny (Demo)',
+          description: 'Open source animated short film',
+          category: 'Entertainment',
+          thumbnail: 'https://via.placeholder.com/400x225/FF6B6B/FFFFFF?text=Big+Buck+Bunny',
+          stream_url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+          creator: 'Public Domain',
+          slug: 'demo1'
+        },
+        {
+          id: 'tears-of-steel',
+          name: '🎥 Tears of Steel (Demo)',
+          description: 'Open source sci-fi short film',
+          category: 'Sci-Fi',
+          thumbnail: 'https://via.placeholder.com/400x225/4ECDC4/FFFFFF?text=Tears+of+Steel',
+          stream_url: 'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8',
+          creator: 'Public Domain',
+          slug: 'demo2'
+        },
+        {
+          id: 'sintel',
+          name: '🐉 Sintel (Demo)',
+          description: 'Open source fantasy short film',
+          category: 'Fantasy',
+          thumbnail: 'https://via.placeholder.com/400x225/95E1D3/FFFFFF?text=Sintel',
+          stream_url: 'https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8',
+          creator: 'Public Domain',
+          slug: 'demo3'
         }
-      } catch (err) {
-        console.error('❌ Failed to load Pluto TV:', err);
-        toast.error('Could not load live TV channels');
-      }
+      ];
+      
+      console.log('✅ Loaded public demo streams');
+      setPlutoChannels(publicStreams);
+      setLiveNow(publicStreams);
 
       // Categories
       setCategories([
