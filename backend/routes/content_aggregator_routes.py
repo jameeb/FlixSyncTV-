@@ -104,15 +104,14 @@ async def fetch_pluto_tv_channels(force_refresh: bool = False) -> List[PlutoTVCh
                     for url_obj in urls:
                         if url_obj.get('type') == 'hls':
                             raw_url = url_obj.get('url', '')
-                            # Update URL parameters with proper values for better compatibility
-                            if raw_url:
-                                # Replace empty deviceId with a generated one for better stream access
-                                import uuid
-                                device_id = str(uuid.uuid4())
-                                stream_url = raw_url.replace('deviceId=unknown', f'deviceId={device_id}')
-                                stream_url = stream_url.replace('appName=&', 'appName=web&')
-                                stream_url = stream_url.replace('appVersion=unknown', 'appVersion=1.0.0')
-                                stream_url = stream_url.replace('deviceType=&', 'deviceType=web&')
+                            # Proxy through our backend to add proper headers and bypass CORS
+                            if raw_url and 'pluto.tv' in raw_url:
+                                # Extract path after the domain
+                                path = raw_url.split('pluto.tv/', 1)[1] if 'pluto.tv/' in raw_url else ''
+                                # Use our proxy endpoint
+                                stream_url = f"/api/stream-proxy/pluto/{path}"
+                            else:
+                                stream_url = raw_url
                             break
                 
                 # Extract channel info
