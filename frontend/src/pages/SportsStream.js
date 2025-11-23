@@ -558,7 +558,6 @@ const SportsStream = () => {
                   </p>
                   <ul className="text-sm text-gray-600 mt-2 space-y-1">
                     <li>• Free, legal sports channels (Pluto TV)</li>
-                    <li>• Official sports organization channels (YouTube)</li>
                     <li>• Licensed sports streaming platforms (Twitch)</li>
                     <li>• Public domain historic content (Archive.org)</li>
                   </ul>
