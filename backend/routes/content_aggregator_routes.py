@@ -364,15 +364,15 @@ async def get_public_domain_movies(
 
 @router.get("/old-tv-shows")
 async def get_old_tv_shows():
-    """
-    Get old TV shows from the 1940s to 1960s
+    """Get old TV shows - DISABLED"""
+    return {
+        "success": False,
+        "tv_shows": [],
+        "total_shows": 0,
+        "note": "External content disabled"
+    }
     
-    Sources:
-    - Archive.org
-    - Prelinger Archives
-    - Public domain broadcasts
-    
-    All verified as legal/public domain
+    # ARCHIVED CODE
     """
     try:
         service = get_content_aggregator_service()
@@ -382,7 +382,7 @@ async def get_old_tv_shows():
             "success": True,
             "tv_shows": shows,
             "total_shows": len(shows),
-            "era": "1940s-1960s",
+            "era": "classic",
             "note": "Public domain and educational content"
         }
     except Exception as e:
