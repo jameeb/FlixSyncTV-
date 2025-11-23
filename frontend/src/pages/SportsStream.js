@@ -492,21 +492,7 @@ const SportsStream = () => {
 
           {/* YouTube Channels - REMOVED (iframe embedding not allowed) */}
 
-          {/* Twitch Streams */}
-          {streams.twitch && streams.twitch.length > 0 && (
-            <div className="mb-8">
-              <div className="flex items-center gap-2 mb-4">
-                <TrendingUp className="h-5 w-5 text-purple-500" />
-                <h2 className="text-2xl font-bold">Twitch Sports Streams</h2>
-                <Badge className="bg-purple-500 text-white">Live Commentary</Badge>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {streams.twitch.map((stream) => (
-                  <StreamCard key={stream.id} stream={stream} source="twitch" />
-                ))}
-              </div>
-            </div>
-          )}
+          {/* Twitch Streams - REMOVED (iframe embedding not allowed) */}
 
           {/* Public Domain Content */}
           {publicDomain.length > 0 && (
