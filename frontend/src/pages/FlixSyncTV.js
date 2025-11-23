@@ -267,6 +267,25 @@ const FlixSyncTVEnhanced = () => {
               onPlay={playContent}
             />
 
+            {/* Live TV Channels */}
+            {plutoChannels.length > 0 && (
+              <ContentRow
+                title={`Live TV - ${plutoChannels.length} Channels`}
+                icon={Radio}
+                items={plutoChannels.map(ch => ({
+                  id: ch.id,
+                  title: ch.name,
+                  thumbnail: ch.thumbnail,
+                  creator: 'Pluto TV',
+                  description: ch.description,
+                  video_url: ch.stream_url,
+                  duration: 'LIVE',
+                  views: ch.current_program?.title || 'Live Stream'
+                }))}
+                onPlay={playContent}
+              />
+            )}
+
             {/* Categories */}
             <section>
               <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
