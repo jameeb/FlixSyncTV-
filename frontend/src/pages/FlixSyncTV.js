@@ -58,13 +58,20 @@ const FlixSyncTVEnhanced = () => {
 
       // Load Pluto TV channels
       try {
+        console.log('📡 Fetching Pluto TV channels...');
         const plutoRes = await api.get('/content-aggregator/pluto-tv/channels');
-        if (plutoRes.data.success) {
-          setPlutoChannels(plutoRes.data.channels || []);
-          setLiveNow(plutoRes.data.channels?.slice(0, 10) || []);
+        console.log('📡 Pluto TV API response:', plutoRes.data);
+        
+        if (plutoRes.data.success && plutoRes.data.channels) {
+          console.log(`✅ Loaded ${plutoRes.data.channels.length} Pluto TV channels`);
+          setPlutoChannels(plutoRes.data.channels);
+          setLiveNow(plutoRes.data.channels.slice(0, 10));
+        } else {
+          console.warn('⚠️ Pluto TV API returned no channels');
         }
       } catch (err) {
-        console.error('Failed to load Pluto TV:', err);
+        console.error('❌ Failed to load Pluto TV:', err);
+        toast.error('Could not load live TV channels');
       }
 
       // Categories
