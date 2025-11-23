@@ -530,13 +530,25 @@ const FlixSyncTVEnhanced = () => {
             <div className="space-y-4">
               <div className="aspect-video bg-black rounded-lg overflow-hidden">
                 {selectedContent.video_url ? (
-                  <video
-                    key={selectedContent.id}
-                    ref={videoRef}
-                    className="w-full h-full bg-black"
-                    controls
-                    playsInline
-                  />
+                  selectedContent.creator === 'Pluto TV' && selectedContent.slug ? (
+                    // Use Pluto TV embed player for better compatibility
+                    <iframe
+                      key={selectedContent.id}
+                      src={`https://pluto.tv/en/live-tv/${selectedContent.slug}`}
+                      className="w-full h-full"
+                      frameBorder="0"
+                      allow="autoplay; encrypted-media"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <video
+                      key={selectedContent.id}
+                      ref={videoRef}
+                      className="w-full h-full bg-black"
+                      controls
+                      playsInline
+                    />
+                  )
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-white">
                     <Play className="w-20 h-20 opacity-50" />
