@@ -489,13 +489,21 @@ const FlixSyncTVEnhanced = () => {
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="col-span-2">
-                  <h3 className="text-xl font-semibold mb-2">{selectedContent.title}</h3>
-                  <p className="text-gray-600">{selectedContent.description}</p>
+                  <h3 className="text-xl font-semibold mb-2 text-white">{selectedContent.title}</h3>
+                  <p className="text-gray-300">{selectedContent.description}</p>
+                  {selectedContent.views && (
+                    <p className="text-sm text-blue-400 mt-2">Now: {selectedContent.views}</p>
+                  )}
                 </div>
                 <div>
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <p className="text-sm text-gray-500 mb-1">Creator</p>
-                    <p className="font-semibold">{selectedContent.creator || 'FlixSync Studios'}</p>
+                  <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+                    <p className="text-sm text-gray-400 mb-1">Channel</p>
+                    <p className="font-semibold text-white">{selectedContent.creator || 'FlixSync Studios'}</p>
+                    {selectedContent.duration === 'LIVE' && (
+                      <div className="mt-2">
+                        <span className="px-2 py-1 bg-red-600 text-white text-xs font-bold rounded">● LIVE</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
