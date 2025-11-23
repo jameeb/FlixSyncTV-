@@ -531,8 +531,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "SportsStream Frontend Integration"
-    - "Movie Mode Frontend"
+    - "FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation"
   stuck_tasks:
     - "Phase 4 - SkyReels Service Implementation"
     - "Phase 4 - FramePack Service Implementation"
@@ -540,7 +539,7 @@ test_plan:
     - "Phase 4 - UniAnimate Service Implementation"
   test_all: false
   test_priority: "high_first"
-  testing_complete: true
+  testing_complete: false
   last_tested_by: "testing_agent"
   test_date: "2025-11-22"
 
