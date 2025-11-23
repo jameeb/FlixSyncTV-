@@ -491,21 +491,7 @@ const SportsStream = () => {
             </div>
           )}
 
-          {/* YouTube Channels */}
-          {streams.youtube && streams.youtube.length > 0 && (
-            <div className="mb-8">
-              <div className="flex items-center gap-2 mb-4">
-                <Youtube className="h-5 w-5 text-red-500" />
-                <h2 className="text-2xl font-bold">Official YouTube Channels</h2>
-                <Badge className="bg-red-500 text-white">Highlights & Updates</Badge>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {streams.youtube.map((stream) => (
-                  <StreamCard key={stream.id} stream={stream} source="youtube" />
-                ))}
-              </div>
-            </div>
-          )}
+          {/* YouTube Channels - REMOVED (iframe embedding not allowed) */}
 
           {/* Twitch Streams */}
           {streams.twitch && streams.twitch.length > 0 && (
