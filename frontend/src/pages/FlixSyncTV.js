@@ -81,6 +81,87 @@ const FlixSyncTVEnhanced = () => {
     }
   };
 
+  // Handle HLS video playback
+  useEffect(() => {
+    if (showPlayer && selectedContent && videoRef.current) {
+      const videoElement = videoRef.current;
+      const videoUrl = selectedContent.video_url;
+
+      // Cleanup previous HLS instance
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+
+      if (!videoUrl) return;
+
+      // Check if it's an HLS stream
+      if (videoUrl.includes('.m3u8')) {
+        if (Hls.isSupported()) {
+          // Use hls.js for HLS playback
+          const hls = new Hls({
+            enableWorker: true,
+            lowLatencyMode: true,
+          });
+          
+          hls.loadSource(videoUrl);
+          hls.attachMedia(videoElement);
+          
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            videoElement.play().catch(err => {
+              console.error('Autoplay failed:', err);
+              toast.error('Click play to start the stream');
+            });
+          });
+
+          hls.on(Hls.Events.ERROR, (event, data) => {
+            console.error('HLS error:', data);
+            if (data.fatal) {
+              switch (data.type) {
+                case Hls.ErrorTypes.NETWORK_ERROR:
+                  toast.error('Network error loading stream');
+                  hls.startLoad();
+                  break;
+                case Hls.ErrorTypes.MEDIA_ERROR:
+                  toast.error('Media error, attempting recovery');
+                  hls.recoverMediaError();
+                  break;
+                default:
+                  toast.error('Cannot play this stream');
+                  hls.destroy();
+                  break;
+              }
+            }
+          });
+
+          hlsRef.current = hls;
+        } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
+          // Native HLS support (Safari)
+          videoElement.src = videoUrl;
+          videoElement.addEventListener('loadedmetadata', () => {
+            videoElement.play().catch(err => {
+              console.error('Autoplay failed:', err);
+              toast.error('Click play to start the stream');
+            });
+          });
+        } else {
+          toast.error('HLS not supported in this browser');
+        }
+      } else {
+        // Regular video file
+        videoElement.src = videoUrl;
+      }
+    }
+
+    // Cleanup on unmount or when player closes
+    return () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
+  }, [showPlayer, selectedContent]);
+
   const playContent = (content) => {
     setSelectedContent(content);
     setShowPlayer(true);
