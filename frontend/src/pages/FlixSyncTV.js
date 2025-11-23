@@ -169,25 +169,31 @@ const FlixSyncTVEnhanced = () => {
           hlsRef.current = hls;
         } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
           // Native HLS support (Safari)
+          console.log('🍎 Using native HLS support (Safari)');
           videoElement.src = videoUrl;
           videoElement.addEventListener('loadedmetadata', () => {
             videoElement.play().catch(err => {
-              console.error('Autoplay failed:', err);
-              toast.error('Click play to start the stream');
+              console.error('❌ Autoplay failed:', err);
+              toast.info('Click the play button to start the stream');
             });
           });
         } else {
-          toast.error('HLS not supported in this browser');
+          console.error('❌ HLS not supported in this browser');
+          toast.error('HLS streaming not supported in this browser. Please use Chrome, Firefox, or Safari.');
         }
       } else {
         // Regular video file
+        console.log('📹 Regular video file detected');
         videoElement.src = videoUrl;
       }
-    }
+    };
+
+    initVideo();
 
     // Cleanup on unmount or when player closes
     return () => {
       if (hlsRef.current) {
+        console.log('🧹 Cleanup: Destroying HLS instance');
         hlsRef.current.destroy();
         hlsRef.current = null;
       }
