@@ -96,6 +96,16 @@ async def fetch_pluto_tv_channels(force_refresh: bool = False) -> List[PlutoTVCh
         channels = []
         for ch_data in channels_data:
             try:
+                # Extract stream URL from stitched.urls (correct format from Pluto TV API)
+                stream_url = None
+                stitched = ch_data.get('stitched', {})
+                if stitched and 'urls' in stitched:
+                    urls = stitched.get('urls', [])
+                    for url_obj in urls:
+                        if url_obj.get('type') == 'hls':
+                            stream_url = url_obj.get('url')
+                            break
+                
                 # Extract channel info
                 channel = PlutoTVChannel(
                     id=ch_data.get('_id', ch_data.get('id', 'unknown')),
@@ -103,7 +113,7 @@ async def fetch_pluto_tv_channels(force_refresh: bool = False) -> List[PlutoTVCh
                     description=ch_data.get('summary', ch_data.get('description', '')),
                     category=ch_data.get('category', 'General'),
                     thumbnail=ch_data.get('images', [{}])[0].get('url') if ch_data.get('images') else None,
-                    stream_url=f"{PLUTO_TV_API_BASE}/v2/channels/{ch_data.get('_id', ch_data.get('id'))}/master.m3u8",
+                    stream_url=stream_url,
                     slug=ch_data.get('slug', '')
                 )
                 
