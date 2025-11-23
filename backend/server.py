@@ -762,6 +762,7 @@ from routes.live_sports_routes import router as live_sports_router
 app.include_router(live_sports_router)
 
 from routes.content_aggregator_routes import router as content_aggregator_router
+from routes.stream_proxy_routes import router as stream_proxy_router
 app.include_router(content_aggregator_router)
 
 app.add_middleware(
