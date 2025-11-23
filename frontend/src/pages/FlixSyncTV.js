@@ -106,18 +106,21 @@ const FlixSyncTVEnhanced = () => {
       if (videoUrl.includes('.m3u8')) {
         console.log('🎥 HLS stream detected');
         if (Hls.isSupported()) {
+          console.log('✅ HLS.js is supported');
           // Use hls.js for HLS playback
           const hls = new Hls({
             enableWorker: true,
             lowLatencyMode: true,
           });
           
+          console.log('📡 Loading HLS source:', videoUrl);
           hls.loadSource(videoUrl);
           hls.attachMedia(videoElement);
           
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            console.log('✅ HLS manifest parsed, attempting to play');
             videoElement.play().catch(err => {
-              console.error('Autoplay failed:', err);
+              console.error('❌ Autoplay failed:', err);
               toast.error('Click play to start the stream');
             });
           });
