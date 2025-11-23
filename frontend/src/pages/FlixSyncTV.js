@@ -154,11 +154,17 @@ const FlixSyncTVEnhanced = () => {
           hls.attachMedia(videoElement);
           
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            console.log('✅ HLS manifest parsed, attempting to play');
+            console.log('✅ HLS manifest parsed successfully!');
+            console.log('🎵 Available quality levels:', hls.levels.length);
+            toast.success('Stream loaded! Starting playback...');
             videoElement.play().catch(err => {
               console.error('❌ Autoplay failed:', err);
               toast.info('Click the play button to start the stream');
             });
+          });
+          
+          hls.on(Hls.Events.FRAG_LOADED, (event, data) => {
+            console.log('📦 Fragment loaded:', data.frag.sn);
           });
 
           hls.on(Hls.Events.ERROR, (event, data) => {
