@@ -184,7 +184,6 @@ const SportsStream = () => {
   const getSourceBadge = (source) => {
     const badges = {
       pluto_tv: { color: 'bg-blue-500', label: 'Pluto TV' },
-      youtube: { color: 'bg-red-500', label: 'YouTube' },
       twitch: { color: 'bg-purple-500', label: 'Twitch' }
     };
     return badges[source] || { color: 'bg-gray-500', label: 'Unknown' };
