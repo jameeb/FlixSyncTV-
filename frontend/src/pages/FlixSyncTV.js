@@ -24,6 +24,7 @@ const FlixSyncTVEnhanced = () => {
   const [continueWatching, setContinueWatching] = useState([]);
   const [creatorUploads, setCreatorUploads] = useState([]);
   const [liveNow, setLiveNow] = useState([]);
+  const [plutoChannels, setPlutoChannels] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedContent, setSelectedContent] = useState(null);
   const [showPlayer, setShowPlayer] = useState(false);
