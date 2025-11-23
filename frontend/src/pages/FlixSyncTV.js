@@ -501,7 +501,6 @@ const FlixSyncTVEnhanced = () => {
                     className="w-full h-full bg-black"
                     controls
                     playsInline
-                    crossOrigin="anonymous"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-white">
