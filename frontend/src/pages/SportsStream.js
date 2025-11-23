@@ -62,7 +62,7 @@ const SportsStream = () => {
       // Fetch pre-configured legal streams
       const categoryParam = selectedCategory !== 'all' ? `?sport=${selectedCategory}` : '';
       const streamsRes = await api.get(`/sportsstream/streams${categoryParam}`);
-      setStreams(streamsRes.data.streams || { pluto_tv: [], youtube: [], twitch: [] });
+      setStreams(streamsRes.data.streams || { pluto_tv: [], twitch: [] });
 
       // Fetch categories
       const categoriesRes = await api.get('/sportsstream/categories');
