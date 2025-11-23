@@ -53,6 +53,17 @@ const FlixSyncTVEnhanced = () => {
       const creatorRes = await api.get('/vod/content?limit=20&sort=recent');
       setCreatorUploads(creatorRes.data);
 
+      // Load Pluto TV channels
+      try {
+        const plutoRes = await api.get('/content-aggregator/pluto-tv/channels');
+        if (plutoRes.data.success) {
+          setPlutoChannels(plutoRes.data.channels || []);
+          setLiveNow(plutoRes.data.channels?.slice(0, 10) || []);
+        }
+      } catch (err) {
+        console.error('Failed to load Pluto TV:', err);
+      }
+
       // Categories
       setCategories([
         { id: 'movies', name: 'Movies', icon: Film },
