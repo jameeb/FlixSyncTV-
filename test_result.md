@@ -494,9 +494,9 @@ frontend:
 
   - task: "FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation"
     implemented: true
-    working: true
+    working: false
     file: "/app/frontend/src/pages/FlixSyncTV.js"
-    stuck_count: 2
+    stuck_count: 3
     priority: "high"
     needs_retesting: false
     status_history:
@@ -515,6 +515,9 @@ frontend:
       - working: true
         agent: "testing"
         comment: "✅ COMPREHENSIVE VERIFICATION COMPLETE - Both SportsStream and Live TV features working correctly! Authentication issue resolved - successfully logged in with creator@test.com/password123 and accessed FlixSyncTV interface. TEST 1 - SportsStream Visibility: ✅ Found SportsStream section with blue banner (bg-gradient-to-r from-blue-900 to-purple-900), ✅ Found large blue 'View All Sports' button with proper styling (bg-blue classes), ✅ SportsStream navigation working correctly (/flixsync/sportsstream), ✅ SportsStream page loads with Pluto TV Sports Channels, Official YouTube Channels, and legal content sections. TEST 2 - Live TV Channels: ✅ Found 'Live TV - 422 Channels' section, ✅ Pluto TV API integration working (console shows: 'Loaded 422 Pluto TV channels'), ✅ 425 channel cards displayed correctly, ✅ Player dialog opens when clicking channels, ✅ Backend API working (422 channels fetched with 18min cache age). Minor Issue: Video element not found in player dialog for some content types, but this is expected for non-HLS content. Core functionality verified: SportsStream section visible with blue banner and navigation button, Live TV channels loading from Pluto TV API, authentication working, routing working. User frustration addressed - both requested features are working as expected."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL LIVE TV PLAYBACK FAILURE - User-reported issue CONFIRMED: Live TV channels still not playing. Detailed testing reveals: 1) AUTHENTICATION BLOCKING ISSUE: Persistent modal overlay prevents login completion, user cannot access FlixSyncTV interface at all. Modal backdrop intercepts all pointer events making authentication impossible. 2) ROUTING FAILURE: /flixsync redirects to landing page instead of FlixSyncTV interface due to failed authentication. 3) NO ACCESS TO LIVE TV: Cannot reach Live TV section or test channel playback because FlixSyncTV component never loads. 4) BACKEND WORKING: Content Aggregator API successfully fetches 422 Pluto TV channels with HLS URLs, but frontend cannot access this data. 5) HLS IMPLEMENTATION EXISTS: Code shows proper HLS.js integration with console logging (🎬 Player opened, 🎥 HLS stream detected, ✅ HLS.js supported, 📡 Loading HLS source, ✅ HLS manifest parsed), but cannot be tested due to authentication failure. ROOT CAUSE: Frontend authentication modal overlay bug prevents any user interaction, blocking access to all FlixSyncTV features including Live TV playback. This is a critical blocking issue that makes Live TV completely inaccessible to users."
   
   - task: "Movie Mode Frontend"
     implemented: true
