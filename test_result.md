@@ -494,15 +494,18 @@ frontend:
 
   - task: "FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/frontend/src/pages/FlixSyncTV.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "User reported two issues: 1) Live TV channels not playing when clicked, 2) SportsStream link not visible. Fixes implemented: Fixed SportsStream navigation from '/sportsstream' to '/flixsync/sportsstream' (line 302 in FlixSyncTV.js), Installed hls.js library (yarn add hls.js), Integrated hls.js to handle HLS stream playbook for Pluto TV channels (.m3u8 format), Added video ref and HLS initialization logic in useEffect. Ready for comprehensive testing."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL ISSUE - FlixSyncTV interface not loading properly. When navigating to /flixsync, the page redirects to landing page instead of showing the FlixSyncTV Enhanced Layout. Backend is working correctly (422 Pluto TV channels fetched successfully), but frontend routing/authentication issue prevents access to the actual FlixSyncTV interface. The FlixSyncTV.js component is not being rendered. Issues found: 1) /flixsync route shows landing page instead of FlixSyncTV interface, 2) Browse Categories section not found, 3) Live TV section not found, 4) Cannot test SportsStream navigation or Live TV playback due to interface not loading. Root cause: Authentication or routing configuration issue preventing FlixSyncTV component from rendering."
   
   - task: "Movie Mode Frontend"
     implemented: true
