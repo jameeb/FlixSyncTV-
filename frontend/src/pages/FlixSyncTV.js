@@ -68,8 +68,9 @@ const FlixSyncTVEnhanced = () => {
       setCategories([
         { id: 'movies', name: 'Movies', icon: Film },
         { id: 'series', name: 'Series', icon: Tv },
-        { id: 'live', name: 'Live', icon: Radio },
-        { id: 'shorts', name: 'Shorts', icon: Video }
+        { id: 'live', name: 'Live TV', icon: Radio },
+        { id: 'shorts', name: 'Shorts', icon: Video },
+        { id: 'sports', name: 'Sports', icon: TrendingUp }
       ]);
 
     } catch (err) {
