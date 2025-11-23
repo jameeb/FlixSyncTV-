@@ -536,6 +536,7 @@ test_plan:
   current_focus:
     - "FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation"
   stuck_tasks:
+    - "FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation"
     - "Phase 4 - SkyReels Service Implementation"
     - "Phase 4 - FramePack Service Implementation"
     - "Phase 4 - Lucy Edit Service Implementation"
@@ -544,7 +545,7 @@ test_plan:
   test_priority: "high_first"
   testing_complete: false
   last_tested_by: "testing_agent"
-  test_date: "2025-11-22"
+  test_date: "2025-11-23"
 
   - task: "EasyEdit Backend API - AI-Powered Video Editing"
     implemented: true
