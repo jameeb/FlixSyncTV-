@@ -90,7 +90,18 @@ const FlixSyncTVEnhanced = () => {
 
   // Handle HLS video playback
   useEffect(() => {
-    if (showPlayer && selectedContent && videoRef.current) {
+    // Small delay to ensure video element is mounted
+    const initVideo = async () => {
+      if (!showPlayer || !selectedContent) return;
+      
+      // Wait a tick for video element to be available
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      if (!videoRef.current) {
+        console.error('❌ Video element not found');
+        return;
+      }
+
       const videoElement = videoRef.current;
       const videoUrl = selectedContent.video_url;
 
@@ -106,6 +117,7 @@ const FlixSyncTVEnhanced = () => {
 
       if (!videoUrl) {
         console.warn('⚠️ No video URL provided');
+        toast.error('No stream URL available');
         return;
       }
 
@@ -118,6 +130,7 @@ const FlixSyncTVEnhanced = () => {
           const hls = new Hls({
             enableWorker: true,
             lowLatencyMode: true,
+            debug: false,
           });
           
           console.log('📡 Loading HLS source:', videoUrl);
@@ -128,7 +141,7 @@ const FlixSyncTVEnhanced = () => {
             console.log('✅ HLS manifest parsed, attempting to play');
             videoElement.play().catch(err => {
               console.error('❌ Autoplay failed:', err);
-              toast.error('Click play to start the stream');
+              toast.info('Click the play button to start the stream');
             });
           });
 
