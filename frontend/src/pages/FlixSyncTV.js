@@ -518,17 +518,17 @@ const FlixSyncTVEnhanced = () => {
             <div className="space-y-4">
               <div className="aspect-video bg-black rounded-lg overflow-hidden">
                 {selectedContent.video_url ? (
-                  (selectedContent.creator === 'Pluto TV' && selectedContent.id) ? (
-                    // Pluto TV iframe using channel ID (more reliable)
+                  (selectedContent.creator === 'Pluto TV') ? (
+                    // Pluto TV embed using direct player
                     <iframe
                       key={selectedContent.id}
                       className="w-full h-full"
-                      src={`https://pluto.tv/en/on-demand/series/${selectedContent.id}/season/1/episode/live-1`}
+                      src={`https://pluto.tv/live-tv/${selectedContent.slug || selectedContent.id}`}
                       frameBorder="0"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      scrolling="no"
+                      allow="autoplay; encrypted-media"
                       allowFullScreen
                       title={selectedContent.title}
-                      referrerPolicy="no-referrer-when-downgrade"
                     />
                   ) : selectedContent.video_url.includes('.m3u8') ? (
                     // HLS.js player for HLS streams
