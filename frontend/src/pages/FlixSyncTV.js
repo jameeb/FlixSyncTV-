@@ -87,16 +87,24 @@ const FlixSyncTVEnhanced = () => {
       const videoElement = videoRef.current;
       const videoUrl = selectedContent.video_url;
 
+      console.log('🎬 Player opened with content:', selectedContent);
+      console.log('🎬 Video URL:', videoUrl);
+
       // Cleanup previous HLS instance
       if (hlsRef.current) {
+        console.log('🧹 Destroying previous HLS instance');
         hlsRef.current.destroy();
         hlsRef.current = null;
       }
 
-      if (!videoUrl) return;
+      if (!videoUrl) {
+        console.warn('⚠️ No video URL provided');
+        return;
+      }
 
       // Check if it's an HLS stream
       if (videoUrl.includes('.m3u8')) {
+        console.log('🎥 HLS stream detected');
         if (Hls.isSupported()) {
           // Use hls.js for HLS playback
           const hls = new Hls({
