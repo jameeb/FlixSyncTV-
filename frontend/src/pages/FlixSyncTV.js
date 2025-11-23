@@ -64,8 +64,20 @@ const FlixSyncTVEnhanced = () => {
         
         if (plutoRes.data.success && plutoRes.data.channels) {
           console.log(`✅ Loaded ${plutoRes.data.channels.length} Pluto TV channels`);
-          setPlutoChannels(plutoRes.data.channels);
-          setLiveNow(plutoRes.data.channels.slice(0, 10));
+          
+          // Add a test stream at the beginning to verify HLS works
+          const testChannel = {
+            id: 'test-stream',
+            name: '🧪 TEST STREAM (Click to verify player works)',
+            description: 'Public test HLS stream to verify player functionality',
+            category: 'Test',
+            thumbnail: 'https://via.placeholder.com/400x225/4F46E5/FFFFFF?text=TEST+STREAM',
+            stream_url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+            slug: 'test'
+          };
+          
+          setPlutoChannels([testChannel, ...plutoRes.data.channels]);
+          setLiveNow([testChannel, ...plutoRes.data.channels.slice(0, 9)]);
         } else {
           console.warn('⚠️ Pluto TV API returned no channels');
         }
