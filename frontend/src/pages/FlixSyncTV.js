@@ -518,23 +518,32 @@ const FlixSyncTVEnhanced = () => {
             <div className="space-y-4">
               <div className="aspect-video bg-black rounded-lg overflow-hidden">
                 {selectedContent.video_url ? (
-                  (selectedContent.creator === 'Pluto TV' && selectedContent.slug) ? (
-                    // Pluto TV iframe embed with proper URL format
+                  (selectedContent.creator === 'Pluto TV' && selectedContent.id) ? (
+                    // Pluto TV iframe using channel ID (more reliable)
                     <iframe
                       key={selectedContent.id}
                       className="w-full h-full"
-                      src={`https://pluto.tv/en/live-tv/${selectedContent.slug}`}
+                      src={`https://pluto.tv/en/on-demand/series/${selectedContent.id}/season/1/episode/live-1`}
                       frameBorder="0"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
                       title={selectedContent.title}
-                      sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+                      referrerPolicy="no-referrer-when-downgrade"
                     />
-                  ) : (
-                    // HLS.js player for other streams
+                  ) : selectedContent.video_url.includes('.m3u8') ? (
+                    // HLS.js player for HLS streams
                     <video
                       key={selectedContent.id}
                       ref={videoRef}
+                      className="w-full h-full bg-black"
+                      controls
+                      playsInline
+                    />
+                  ) : (
+                    // Regular video player
+                    <video
+                      key={selectedContent.id}
+                      src={selectedContent.video_url}
                       className="w-full h-full bg-black"
                       controls
                       playsInline
