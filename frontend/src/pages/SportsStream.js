@@ -713,7 +713,6 @@ const SportsStream = () => {
                   <div className="w-full h-full">
                     {/* Check if it's an embed URL (Pluto TV, YouTube, Twitch, etc) */}
                     {(currentStream.stream_url?.includes('pluto.tv') ||
-                      currentStream.stream_url?.includes('twitch.tv') ||
                       currentStream.embed_url ||
                       currentStream.channel_url) ? (
                       <iframe
