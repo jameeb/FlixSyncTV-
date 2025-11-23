@@ -339,16 +339,7 @@ async def get_public_domain_movies(
 
 @router.get("/old-tv-shows")
 async def get_old_tv_shows():
-    """Get old TV shows - DISABLED"""
-    return {
-        "success": False,
-        "tv_shows": [],
-        "total_shows": 0,
-        "note": "External content disabled"
-    }
-    
-    # ARCHIVED CODE
-    """
+    """Get classic TV shows from public archives"""
     try:
         service = get_content_aggregator_service()
         shows = service.get_old_tv_shows()
