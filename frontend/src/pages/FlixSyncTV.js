@@ -416,10 +416,10 @@ const FlixSyncTVEnhanced = () => {
               <div className="aspect-video bg-black rounded-lg overflow-hidden">
                 {selectedContent.video_url ? (
                   <video
+                    ref={videoRef}
                     className="w-full h-full"
-                    src={selectedContent.video_url}
                     controls
-                    autoPlay
+                    playsInline
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-white">
