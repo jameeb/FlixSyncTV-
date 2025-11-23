@@ -1996,3 +1996,40 @@ agent_communication:
       
       **SUMMARY:**
       EasyEdit Backend API is fully functional with comprehensive AI-powered video editing pipeline. All endpoints return proper responses, validation works correctly, and business logic operates as expected. The system supports both auto mode (AI-driven with presets) and manual mode (step-by-step control) with three integrated tools: KeyOut (background removal), Frame (transitions), and Natron (compositing).
+frontend:
+  - task: "FlixSyncTV Enhanced Layout - Live TV Integration"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/pages/FlixSyncTV.js"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "user"
+        comment: "User reported: 'nothing playing when you click on the channel and i dont see sportstream'. Two issues identified: 1) Live TV channels not playing - HLS streams (.m3u8) not supported by standard HTML5 video element, needs hls.js integration. 2) SportsStream link not visible - navigation path incorrect, uses '/sportsstream' but should be '/flixsync/sportsstream' based on App.js routing."
+
+agent_communication:
+  - agent: "main"
+    message: |
+      User Reported Issues on FlixSyncTV Enhanced Layout:
+      
+      **Issue 1: Live TV Channels Not Playing**
+      - Root Cause: Pluto TV streams use HLS format (.m3u8)
+      - Standard HTML5 video element doesn't support HLS in Chrome/Firefox
+      - Fix Required: Install and integrate hls.js library for HLS playback
+      
+      **Issue 2: SportsStream Not Visible**
+      - Root Cause: Navigation path mismatch in FlixSyncTV.js line 302
+      - Current: navigate('/sportsstream')
+      - Correct: navigate('/flixsync/sportsstream')
+      - FlixSyncRoutes are under '/flixsync/*' parent route in App.js
+      
+      **Plan:**
+      1. Fix SportsStream navigation path
+      2. Install hls.js (yarn add hls.js)
+      3. Integrate hls.js in player dialog to handle HLS streams
+      4. Test both fixes
+      
+      Starting implementation now.
+
