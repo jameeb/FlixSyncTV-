@@ -155,15 +155,19 @@ const FlixSyncTVEnhanced = () => {
               console.error('💀 FATAL HLS ERROR:', data.type, data.details);
               switch (data.type) {
                 case Hls.ErrorTypes.NETWORK_ERROR:
-                  toast.error('Network error loading stream');
-                  hls.startLoad();
+                  console.log('🔄 Attempting to recover from network error...');
+                  // Try to reload the source
+                  setTimeout(() => {
+                    hls.startLoad();
+                  }, 1000);
                   break;
                 case Hls.ErrorTypes.MEDIA_ERROR:
-                  toast.error('Media error, attempting recovery');
+                  console.log('🔄 Attempting to recover from media error...');
                   hls.recoverMediaError();
                   break;
                 default:
-                  toast.error('Cannot play this stream');
+                  console.error('💥 Unrecoverable error:', data);
+                  toast.error('This stream is currently unavailable. Try another channel.');
                   hls.destroy();
                   break;
               }
