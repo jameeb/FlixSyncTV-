@@ -16,6 +16,8 @@ import {
 const FlixSyncTVEnhanced = () => {
   const { user, logout, api } = useAuth();
   const navigate = useNavigate();
+  const videoRef = useRef(null);
+  const hlsRef = useRef(null);
 
   // State
   const [sidebarOpen, setSidebarOpen] = useState(true);
