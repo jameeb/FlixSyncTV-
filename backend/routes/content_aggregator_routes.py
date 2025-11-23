@@ -203,6 +203,22 @@ async def get_pluto_tv_categories():
     """Get available categories from Pluto TV"""
     try:
         channels = await fetch_pluto_tv_channels()
+        
+        # Extract unique categories
+        categories = set()
+        for ch in channels:
+            if ch.category:
+                categories.add(ch.category)
+        
+        return {
+            "success": True,
+            "source": "Pluto TV",
+            "categories": sorted(list(categories)),
+            "total_categories": len(categories)
+        }
+    except Exception as e:
+        logger.error(f"Error getting categories: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get categories")
 
 
 @router.get("/sources")
