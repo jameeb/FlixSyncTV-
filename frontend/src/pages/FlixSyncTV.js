@@ -131,6 +131,10 @@ const FlixSyncTVEnhanced = () => {
             enableWorker: true,
             lowLatencyMode: true,
             debug: false,
+            xhrSetup: function(xhr, url) {
+              // Add headers for CORS
+              xhr.withCredentials = false;
+            },
           });
           
           console.log('📡 Loading HLS source:', videoUrl);
