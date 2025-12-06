@@ -353,6 +353,51 @@ class IPTVService:
     async def get_sports_channels(self, force_refresh: bool = False) -> List[Dict[str, Any]]:
         """Get only sports channels"""
         return await self.get_channels(category="sports", force_refresh=force_refresh)
+    
+    async def get_sports_channels_by_language(self, force_refresh: bool = False) -> Dict[str, List[Dict[str, Any]]]:
+        """
+        Get sports channels organized by language
+        
+        Returns:
+            Dictionary with language codes as keys and list of channels as values
+            Example: {
+                "English": [...],
+                "Spanish": [...],
+                "Arabic": [...]
+            }
+        """
+        sports_channels = await self.get_sports_channels(force_refresh=force_refresh)
+        
+        # Group channels by language
+        channels_by_language = {}
+        
+        for channel in sports_channels:
+            language = channel.get('language') or 'Unknown'
+            
+            # Normalize language names
+            if not language or language == 'Unknown' or language == '':
+                language = 'International'
+            
+            if language not in channels_by_language:
+                channels_by_language[language] = []
+            
+            channels_by_language[language].append(channel)
+        
+        # Sort languages alphabetically, but keep English and International first
+        sorted_languages = {}
+        
+        # Priority languages first
+        priority_langs = ['English', 'International']
+        for lang in priority_langs:
+            if lang in channels_by_language:
+                sorted_languages[lang] = channels_by_language[lang]
+        
+        # Then other languages alphabetically
+        for lang in sorted(channels_by_language.keys()):
+            if lang not in priority_langs:
+                sorted_languages[lang] = channels_by_language[lang]
+        
+        return sorted_languages
 
     async def get_categories(self, force_refresh: bool = False) -> List[str]:
         """Get list of available categories"""
