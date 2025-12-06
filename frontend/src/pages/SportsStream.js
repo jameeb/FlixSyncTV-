@@ -520,20 +520,56 @@ const SportsStream = () => {
             </div>
           )}
 
-          {/* IPTV Channels (Replaces Pluto TV) */}
-          {streams.iptv && streams.iptv.length > 0 && (
-            <div className="mb-8">
-              <div className="flex items-center gap-2 mb-4">
-                <Tv className="h-5 w-5 text-green-500" />
-                <h2 className="text-2xl font-bold">IPTV Sports Channels</h2>
-                <Badge className="bg-green-500 text-white">Free Legal Streams</Badge>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {streams.iptv.map((stream) => (
-                  <StreamCard key={stream.id} stream={stream} source="iptv" />
-                ))}
-              </div>
-            </div>
+          {/* IPTV Channels Organized by Language */}
+          {Object.keys(channelsByLanguage).length > 0 && (
+            selectedLanguage === 'all' ? (
+              // Show all languages as separate sections
+              Object.entries(channelsByLanguage).map(([language, channels]) => {
+                // Apply category filter if selected
+                const filteredChannels = selectedCategory === 'all' 
+                  ? channels 
+                  : channels.filter(ch => ch.category?.toLowerCase().includes(selectedCategory.toLowerCase()));
+                
+                if (filteredChannels.length === 0) return null;
+                
+                return (
+                  <div key={language} className="mb-8">
+                    <div className="flex items-center gap-2 mb-4">
+                      <Tv className="h-5 w-5 text-green-500" />
+                      <h2 className="text-2xl font-bold">{language} Sports Channels</h2>
+                      <Badge className="bg-green-500 text-white">
+                        {filteredChannels.length} Channels
+                      </Badge>
+                      <Badge variant="outline">IPTV-org</Badge>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {filteredChannels.map((stream) => (
+                        <StreamCard key={stream.id} stream={stream} source="iptv" />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              // Show only selected language
+              channelsByLanguage[selectedLanguage] && (
+                <div className="mb-8">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Tv className="h-5 w-5 text-green-500" />
+                    <h2 className="text-2xl font-bold">{selectedLanguage} Sports Channels</h2>
+                    <Badge className="bg-green-500 text-white">
+                      {channelsByLanguage[selectedLanguage].length} Channels
+                    </Badge>
+                    <Badge variant="outline">IPTV-org</Badge>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {channelsByLanguage[selectedLanguage].map((stream) => (
+                      <StreamCard key={stream.id} stream={stream} source="iptv" />
+                    ))}
+                  </div>
+                </div>
+              )
+            )
           )}
 
           {/* YouTube Channels - REMOVED (iframe embedding not allowed) */}
