@@ -521,21 +521,9 @@ const FlixSyncTVEnhanced = () => {
           {selectedContent && (
             <div className="space-y-4">
               <div className="aspect-video bg-black rounded-lg overflow-hidden">
-                {selectedContent.video_url ? (
-                  (selectedContent.creator === 'Pluto TV') ? (
-                    // Pluto TV embed using direct player
-                    <iframe
-                      key={selectedContent.id}
-                      className="w-full h-full"
-                      src={`https://pluto.tv/live-tv/${selectedContent.slug || selectedContent.id}`}
-                      frameBorder="0"
-                      scrolling="no"
-                      allow="autoplay; encrypted-media"
-                      allowFullScreen
-                      title={selectedContent.title}
-                    />
-                  ) : selectedContent.video_url.includes('.m3u8') ? (
-                    // HLS.js player for HLS streams
+                {selectedContent.video_url || selectedContent.stream_url ? (
+                  selectedContent.video_url?.includes('.m3u8') || selectedContent.stream_url?.includes('.m3u8') ? (
+                    // HLS.js player for HLS streams (IPTV channels)
                     <video
                       key={selectedContent.id}
                       ref={videoRef}
@@ -547,7 +535,7 @@ const FlixSyncTVEnhanced = () => {
                     // Regular video player
                     <video
                       key={selectedContent.id}
-                      src={selectedContent.video_url}
+                      src={selectedContent.video_url || selectedContent.stream_url}
                       className="w-full h-full bg-black"
                       controls
                       playsInline
