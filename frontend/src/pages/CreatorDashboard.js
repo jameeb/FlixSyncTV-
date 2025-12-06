@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Film, LogOut, User, Sparkles, FolderOpen, Radio, Download, Upload, TrendingUp, Wand2, Scissors } from 'lucide-react';
+import { Plus, Film, LogOut, User, Sparkles, FolderOpen, Radio, Download, Upload, TrendingUp, Wand2, Scissors, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 
 const CreatorDashboard = () => {
