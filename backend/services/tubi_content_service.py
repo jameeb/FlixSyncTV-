@@ -118,24 +118,24 @@ class TubiContentService:
             "note": "Watch live on Tubi's official website. Deep links direct users to tubitv.com."
         }
     
-    def get_embed_url(self, content_id: str) -> Optional[str]:
+    def get_watch_url(self, content_id: str) -> Optional[str]:
         """
-        Get official Tubi embed URL for a content ID
+        Get Tubi watch URL for a channel
         
         Args:
-            content_id: Tubi content identifier
+            content_id: Tubi channel identifier
             
         Returns:
-            Full embed URL with Tubi's official player
+            Deep link to watch on tubitv.com
         """
         
-        all_content = self.get_classic_sports_content() + self.get_sports_documentaries()
+        all_channels = self.get_live_sports_channels()
         
-        for item in all_content:
-            if item["id"] == content_id:
-                return item["embed_url"]
+        for channel in all_channels:
+            if channel["id"] == content_id:
+                return channel["watch_url"]
         
-        return None
+        return self.live_channels_url
     
     def filter_by_category(self, category: str) -> List[Dict]:
         """
