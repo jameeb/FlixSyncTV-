@@ -65,7 +65,7 @@ const SubtitleEditor = ({ api }) => {
       return;
     }
 
-    try:
+    try {
       toast.info(`Exporting as ${format.toUpperCase()}...`);
       const res = await api.post('/subtitles/export', {
         subtitles: subtitles,
