@@ -771,6 +771,10 @@ from routes.content_policy_routes import router as content_policy_router, set_mo
 app.include_router(content_policy_router)
 set_mongo_client(client)
 
+# Subtitle Editor
+from routes.subtitle_routes import router as subtitle_router
+app.include_router(subtitle_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
