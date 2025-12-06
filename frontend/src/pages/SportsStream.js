@@ -500,31 +500,24 @@ const SportsStream = () => {
 
           {/* Twitch Streams - REMOVED (iframe embedding not allowed) */}
 
-          {/* Tubi Classic Sports - Official Embed */}
+          {/* Tubi Live Sports - Official Platform */}
           {tubiContent.length > 0 && (
             <div className="mb-8">
               <div className="flex items-center gap-2 mb-4">
                 <Sparkles className="h-5 w-5 text-purple-500" />
-                <h2 className="text-2xl font-bold">Tubi Classic & Vintage Sports</h2>
-                <Badge className="bg-purple-500 text-white">Official Tubi Embed</Badge>
+                <h2 className="text-2xl font-bold">Tubi Live Sports Channels</h2>
+                <Badge className="bg-purple-500 text-white">Watch on Tubi</Badge>
               </div>
               <p className="text-gray-400 text-sm mb-4">
-                Classic and vintage sports content from the golden ages. 
-                All content uses official Tubi player with 100% preserved branding, ads, and controls.
+                Live sports channels available 24/7 on Tubi. 
+                Click to watch on Tubi's official website (tubitv.com/live).
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {tubiContent.map((content) => (
+                {tubiContent.map((channel) => (
                   <Card 
-                    key={content.id} 
+                    key={channel.id} 
                     className="hover:border-purple-500 transition-all cursor-pointer"
-                    onClick={() => {
-                      setCurrentStream({
-                        ...content,
-                        stream_url: content.embed_url,
-                        source: 'tubi'
-                      });
-                      setShowPlayer(true);
-                    }}
+                    onClick={() => window.open(channel.watch_url, '_blank')}
                   >
                     <CardContent className="p-0">
                       <div 
