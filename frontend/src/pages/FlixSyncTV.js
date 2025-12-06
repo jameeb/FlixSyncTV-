@@ -60,17 +60,27 @@ const FlixSyncTVEnhanced = () => {
       const creatorRes = await api.get('/vod/content?limit=20&sort=recent');
       setCreatorUploads(creatorRes.data);
 
-      // Load IPTV channels (NON-SPORTS ONLY - Sports are exclusively in SportsStream)
+      // Load IPTV channels organized by category and language
       try {
-        console.log('📡 Fetching IPTV non-sports channels (Entertainment, News, Movies, etc.)...');
-        const iptvRes = await api.get('/iptv/non-sports');
+        console.log('📡 Fetching organized IPTV channels (by category & language)...');
+        const iptvRes = await api.get('/iptv/non-sports/by-category-language');
         console.log('📡 IPTV API response:', iptvRes.data);
         
-        if (iptvRes.data.success && iptvRes.data.channels) {
-          console.log(`✅ Loaded ${iptvRes.data.channels.length} non-sports IPTV channels`);
-          console.log('ℹ️  Sports channels are available in SportsStream');
-          setPlutoChannels(iptvRes.data.channels);
-          setLiveNow(iptvRes.data.channels.slice(0, 10));
+        if (iptvRes.data.success && iptvRes.data.channels_by_category_and_language) {
+          const organized = iptvRes.data.channels_by_category_and_language;
+          console.log(`✅ Loaded ${iptvRes.data.total_channels} channels in ${iptvRes.data.total_categories} categories`);
+          setOrganizedChannels(organized);
+          setAvailableCategories(iptvRes.data.categories || []);
+          
+          // Also set flat list for backward compatibility
+          const allChannels = [];
+          Object.values(organized).forEach(languages => {
+            Object.values(languages).forEach(channels => {
+              allChannels.push(...channels);
+            });
+          });
+          setPlutoChannels(allChannels);
+          setLiveNow(allChannels.slice(0, 10));
         } else {
           console.warn('⚠️ IPTV API returned no channels');
         }
