@@ -14,6 +14,7 @@ import {
   Settings, RefreshCw
 } from 'lucide-react';
 import { toast } from 'sonner';
+import SACARROptimizer from '@/components/SACARROptimizer';
 
 const AIToolsPanel = () => {
   const { api } = useAuth();
