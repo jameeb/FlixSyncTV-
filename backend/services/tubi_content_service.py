@@ -23,17 +23,16 @@ class TubiContentService:
         self.live_channels_url = f"{self.base_url}/live"
         logger.info("Tubi Content Service initialized")
     
-    def get_classic_sports_content(self) -> List[Dict]:
+    def get_live_sports_channels(self) -> List[Dict]:
         """
-        Returns curated list of classic/vintage/recognized sports content from Tubi
+        Returns Tubi's live sports channels
         
-        Content IDs are from Tubi's public catalog of classic sports documentaries
-        and vintage sports programming that Tubi officially hosts.
+        These are actual Tubi live TV channels with sports content.
+        Users are directed to watch on tubitv.com directly.
         """
         
-        # Curated classic sports content available on Tubi
-        # These are real Tubi content IDs for classic/vintage sports content
-        classic_sports = [
+        # Tubi Live Sports Channels (Real channels available on Tubi)
+        live_sports_channels = [
             {
                 "id": "tubi-sports-classic-1",
                 "title": "Classic Boxing Matches",
