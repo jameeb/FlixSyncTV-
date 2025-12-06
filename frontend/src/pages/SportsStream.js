@@ -476,17 +476,17 @@ const SportsStream = () => {
             </div>
           )}
 
-          {/* Pluto TV Channels */}
-          {streams.pluto_tv && streams.pluto_tv.length > 0 && (
+          {/* IPTV Channels (Replaces Pluto TV) */}
+          {streams.iptv && streams.iptv.length > 0 && (
             <div className="mb-8">
               <div className="flex items-center gap-2 mb-4">
-                <Tv className="h-5 w-5 text-blue-500" />
-                <h2 className="text-2xl font-bold">Pluto TV Sports Channels</h2>
-                <Badge className="bg-blue-500 text-white">Free Live TV</Badge>
+                <Tv className="h-5 w-5 text-green-500" />
+                <h2 className="text-2xl font-bold">IPTV Sports Channels</h2>
+                <Badge className="bg-green-500 text-white">Free Legal Streams</Badge>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {streams.pluto_tv.map((stream) => (
-                  <StreamCard key={stream.id} stream={stream} source="pluto_tv" />
+                {streams.iptv.map((stream) => (
+                  <StreamCard key={stream.id} stream={stream} source="iptv" />
                 ))}
               </div>
             </div>
