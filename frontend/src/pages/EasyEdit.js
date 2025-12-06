@@ -263,6 +263,28 @@ const EasyEdit = () => {
             </div>
           </CardContent>
         </Card>
+
+        <Card 
+          className="border-purple-500/30 bg-purple-950/10 cursor-pointer hover:border-purple-500 transition-colors"
+          onClick={() => navigate('/creator/subtitle-editor')}
+        >
+          <CardContent className="pt-6">
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-purple-500/20 rounded-lg">
+                <FileText className="h-5 w-5 text-purple-500" />
+              </div>
+              <div>
+                <h3 className="font-semibold mb-1 text-purple-700 flex items-center gap-2">
+                  Subtitle Editor
+                  <Badge className="bg-purple-600 text-white text-xs">New</Badge>
+                </h3>
+                <p className="text-sm text-gray-600">
+                  Sync, translate, edit subtitles - SRT, VTT, SSA/ASS formats
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Projects Grid */}
