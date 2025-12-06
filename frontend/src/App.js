@@ -19,6 +19,7 @@ import SportsStream from '@/pages/SportsStream';
 import LiveSports from '@/pages/LiveSports';
 import MovieMode from '@/pages/MovieMode';
 import EasyEdit from '@/pages/EasyEdit';
+import SubtitleEditorPage from '@/pages/SubtitleEditorPage';
 import LiveStreaming from '@/pages/LiveStreaming';
 import ExportCenter from '@/pages/ExportCenter';
 import ContentUpload from '@/pages/ContentUpload';
