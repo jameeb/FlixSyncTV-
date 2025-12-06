@@ -24,6 +24,8 @@ import ExportCenter from '@/pages/ExportCenter';
 import ContentUpload from '@/pages/ContentUpload';
 import MonetizationDashboard from '@/pages/MonetizationDashboard';
 import ModerationDashboard from '@/pages/ModerationDashboard';
+import ContentPolicyDashboard from '@/pages/ContentPolicyDashboard';
+import PolicyDocument from '@/pages/PolicyDocument';
 import FlixSyncTV from '@/pages/FlixSyncTV';
 import ContentPlayer from '@/pages/ContentPlayer';
 import AccountPage from '@/pages/AccountPage';
