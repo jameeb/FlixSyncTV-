@@ -1,6 +1,6 @@
 """
 Tubi Content Service
-Fetches classic, vintage, and recognized sports content from Tubi
+Provides deep links to Tubi's official live sports channels and content
 """
 
 import logging
@@ -13,12 +13,14 @@ class TubiContentService:
     """
     Service to manage Tubi content integration
     
-    NOTE: This uses Tubi's official embed system via their content IDs.
-    All player functionality, branding, ads, and controls remain 100% Tubi-hosted.
+    NOTE: Tubi does not provide public API or embeds.
+    This service provides deep links to official Tubi live sports channels.
+    Users are directed to watch on tubitv.com directly.
     """
     
     def __init__(self):
-        self.base_embed_url = "https://tubitv.com/embed/"
+        self.base_url = "https://tubitv.com"
+        self.live_channels_url = f"{self.base_url}/live"
         logger.info("Tubi Content Service initialized")
     
     def get_classic_sports_content(self) -> List[Dict]:
