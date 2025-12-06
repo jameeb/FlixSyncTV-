@@ -3615,17 +3615,318 @@ The final battle takes place among the stars, with the fate of two worlds hangin
     
     return all(results)
 
+def test_content_policy_document():
+    """Test GET /api/content-policy/policy/document"""
+    print_section("CONTENT POLICY - POLICY DOCUMENT TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/content-policy/policy/document",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["policy_code", "title", "issued_by", "summary", "key_points"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Policy Document", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Verify policy code
+            if data.get("policy_code") != "FS-AICCS-12.9":
+                print_result("Policy Document", False, f"Wrong policy code: {data.get('policy_code')}")
+                return False
+            
+            # Check key points structure
+            key_points = data.get("key_points", [])
+            if not isinstance(key_points, list) or len(key_points) == 0:
+                print_result("Policy Document", False, "Missing or empty key_points")
+                return False
+            
+            print_result("Policy Document", True, 
+                f"Policy Code: {data.get('policy_code')}, Key Points: {len(key_points)}")
+            return True
+        else:
+            print_result("Policy Document", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Policy Document", False, f"Exception: {str(e)}")
+        return False
+
+def test_content_policy_stats():
+    """Test GET /api/content-policy/stats/overview"""
+    print_section("CONTENT POLICY - PLATFORM STATS TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/content-policy/stats/overview",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["total_content", "public_content", "approved_content", "pending_moderation", "policy_version"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Platform Stats", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Verify policy version
+            if data.get("policy_version") != "FS-AICCS-12.9":
+                print_result("Platform Stats", False, f"Wrong policy version: {data.get('policy_version')}")
+                return False
+            
+            # Check that counts are numbers
+            total_content = data.get("total_content")
+            public_content = data.get("public_content")
+            
+            if not isinstance(total_content, int) or not isinstance(public_content, int):
+                print_result("Platform Stats", False, "Content counts are not integers")
+                return False
+            
+            print_result("Platform Stats", True, 
+                f"Total: {total_content}, Public: {public_content}, Policy: {data.get('policy_version')}")
+            return True
+        else:
+            print_result("Platform Stats", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Platform Stats", False, f"Exception: {str(e)}")
+        return False
+
+def test_content_policy_register():
+    """Test POST /api/content-policy/upload/register"""
+    print_section("CONTENT POLICY - CONTENT REGISTRATION TEST")
+    
+    try:
+        register_request = {
+            "title": "Test Video Content",
+            "description": "A test video for compliance checking",
+            "is_adult": False,
+            "visibility_mode": "private",
+            "content_type": "video"
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/content-policy/upload/register",
+            json=register_request,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["content_id", "status", "message", "content"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Content Registration", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Verify response values
+            if data.get("status") != "success":
+                print_result("Content Registration", False, f"Wrong status: {data.get('status')}")
+                return False
+            
+            # Check content object
+            content = data.get("content", {})
+            if not content.get("content_id"):
+                print_result("Content Registration", False, "Missing content_id in content object")
+                return False
+            
+            # Verify visibility mode
+            if content.get("visibility_mode") != "private":
+                print_result("Content Registration", False, f"Wrong visibility mode: {content.get('visibility_mode')}")
+                return False
+            
+            content_id = content.get("content_id")
+            print_result("Content Registration", True, 
+                f"Content ID: {content_id[:8]}..., Status: {data.get('status')}, Mode: {content.get('visibility_mode')}")
+            
+            # Return content_id for use in compliance check
+            return content_id
+        else:
+            print_result("Content Registration", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Content Registration", False, f"Exception: {str(e)}")
+        return False
+
+def test_content_policy_compliance_check(content_id):
+    """Test POST /api/content-policy/compliance/check/{content_id}"""
+    print_section("CONTENT POLICY - COMPLIANCE CHECK TEST")
+    
+    if not content_id:
+        print_result("Compliance Check", False, "No content_id available from registration")
+        return False
+    
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/content-policy/compliance/check/{content_id}",
+            timeout=15  # Longer timeout for AI processing
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["content_id", "compliance_status", "sacarr_scores", "prohibited_flags"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Compliance Check", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Verify content_id matches
+            if data.get("content_id") != content_id:
+                print_result("Compliance Check", False, f"Content ID mismatch: {data.get('content_id')} != {content_id}")
+                return False
+            
+            # Check S.A.C.A.R.R scores structure
+            sacarr_scores = data.get("sacarr_scores", {})
+            sacarr_fields = ["stimulation", "anticipation", "captivation", "affection", "revelation", "resolution"]
+            has_sacarr_fields = all(field in sacarr_scores for field in sacarr_fields)
+            
+            if not has_sacarr_fields:
+                print_result("Compliance Check", False, f"Missing S.A.C.A.R.R fields. Got: {list(sacarr_scores.keys())}")
+                return False
+            
+            # Verify scores are numbers between 0-10
+            for field in sacarr_fields:
+                score = sacarr_scores.get(field)
+                if not isinstance(score, (int, float)) or score < 0 or score > 10:
+                    print_result("Compliance Check", False, f"Invalid {field} score: {score}")
+                    return False
+            
+            # Check prohibited flags structure
+            prohibited_flags = data.get("prohibited_flags", {})
+            prohibited_fields = ["graphic_gore", "torture", "illegal_acts", "copyright_piracy", "hate_speech", "political_extremism"]
+            has_prohibited_fields = all(field in prohibited_flags for field in prohibited_fields)
+            
+            if not has_prohibited_fields:
+                print_result("Compliance Check", False, f"Missing prohibited flags. Got: {list(prohibited_flags.keys())}")
+                return False
+            
+            # Verify compliance status is valid
+            compliance_status = data.get("compliance_status")
+            if compliance_status not in ["approved", "rejected", "pending"]:
+                print_result("Compliance Check", False, f"Invalid compliance status: {compliance_status}")
+                return False
+            
+            # Calculate average S.A.C.A.R.R score
+            avg_score = sum(sacarr_scores[field] for field in sacarr_fields) / len(sacarr_fields)
+            
+            print_result("Compliance Check", True, 
+                f"Status: {compliance_status}, Avg S.A.C.A.R.R: {avg_score:.1f}, "
+                f"Prohibited Flags: {sum(1 for v in prohibited_flags.values() if v)}")
+            
+            # Print S.A.C.A.R.R scores
+            print(f"    S.A.C.A.R.R Scores: S:{sacarr_scores['stimulation']:.1f} "
+                  f"A:{sacarr_scores['anticipation']:.1f} C:{sacarr_scores['captivation']:.1f} "
+                  f"A:{sacarr_scores['affection']:.1f} R:{sacarr_scores['revelation']:.1f} "
+                  f"R:{sacarr_scores['resolution']:.1f}")
+            
+            return True
+        else:
+            print_result("Compliance Check", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Compliance Check", False, f"Exception: {str(e)}")
+        return False
+
+def test_content_policy_public_list():
+    """Test GET /api/content-policy/content/public/list"""
+    print_section("CONTENT POLICY - PUBLIC CONTENT LIST TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/content-policy/content/public/list",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Should return a list (may be empty initially)
+            if not isinstance(data, list):
+                print_result("Public Content List", False, f"Expected list, got: {type(data)}")
+                return False
+            
+            # If there are items, check structure of first one
+            if len(data) > 0:
+                first_item = data[0]
+                required_fields = ["content_id", "title", "visibility_mode", "compliance_status"]
+                has_required_fields = all(field in first_item for field in required_fields)
+                
+                if not has_required_fields:
+                    print_result("Public Content List", False, f"Missing fields in content item. Got: {list(first_item.keys())}")
+                    return False
+                
+                # Verify it's actually public content
+                if first_item.get("visibility_mode") != "public":
+                    print_result("Public Content List", False, f"Non-public content in public list: {first_item.get('visibility_mode')}")
+                    return False
+            
+            print_result("Public Content List", True, f"Returned {len(data)} public content items")
+            return True
+        else:
+            print_result("Public Content List", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Public Content List", False, f"Exception: {str(e)}")
+        return False
+
+def test_content_policy_system():
+    """Test all Content Policy System endpoints"""
+    print_section("CONTENT POLICY SYSTEM TESTS - FS-AICCS-12.9")
+    
+    results = []
+    
+    # Test 1: Get Policy Document
+    results.append(test_content_policy_document())
+    
+    # Test 2: Get Platform Stats
+    results.append(test_content_policy_stats())
+    
+    # Test 3: Register Content Upload
+    content_id = test_content_policy_register()
+    results.append(bool(content_id))
+    
+    # Test 4: Run Compliance Check (use content_id from Test 3)
+    if content_id:
+        results.append(test_content_policy_compliance_check(content_id))
+    else:
+        results.append(False)
+    
+    # Test 5: List Public Content
+    results.append(test_content_policy_public_list())
+    
+    return all(results)
+
 def main():
-    """Run Movie Mode Backend API Tests"""
-    print_section("MOVIE MODE BACKEND API TESTING")
+    """Run Content Policy System API Tests"""
+    print_section("CONTENT POLICY SYSTEM API TESTING - FS-AICCS-12.9")
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
     
     all_results = []
     
-    # Test Movie Mode API (as requested in review)
-    movie_mode_success = test_movie_mode_endpoints()
-    all_results.append(movie_mode_success)
+    # Test Content Policy System API (as requested in review)
+    content_policy_success = test_content_policy_system()
+    all_results.append(content_policy_success)
     
     # Final summary
     print_section("FINAL SUMMARY")
@@ -3637,7 +3938,7 @@ def main():
     print(f"Failed: {total_tests - passed_tests}")
     
     if all(all_results):
-        print("\n🎉 ALL TESTS PASSED! Movie Mode Backend API is fully functional.")
+        print("\n🎉 ALL TESTS PASSED! Content Policy System API is fully functional.")
     else:
         print(f"\n⚠️  {total_tests - passed_tests} test categories failed. Check logs above.")
 
