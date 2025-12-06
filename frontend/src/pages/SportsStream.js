@@ -182,9 +182,12 @@ const SportsStream = () => {
 
   const getSourceBadge = (source) => {
     const badges = {
-      pluto_tv: { color: 'bg-blue-500', label: 'Pluto TV' }
+      iptv: { color: 'bg-green-500', label: 'IPTV-org' },
+      'IPTV-org Sports': { color: 'bg-green-500', label: 'IPTV' },
+      'IPTV-org News': { color: 'bg-blue-500', label: 'IPTV News' },
+      'IPTV-org Entertainment': { color: 'bg-purple-500', label: 'IPTV' }
     };
-    return badges[source] || { color: 'bg-gray-500', label: 'Unknown' };
+    return badges[source] || { color: 'bg-gray-500', label: 'IPTV' };
   };
 
   const StreamCard = ({ stream, source }) => {
