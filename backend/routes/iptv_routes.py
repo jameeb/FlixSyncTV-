@@ -186,6 +186,66 @@ async def get_non_sports_channels(
         raise HTTPException(status_code=500, detail="Failed to fetch non-sports channels")
 
 
+@router.get("/non-sports/by-category-language")
+async def get_non_sports_by_category_and_language(
+    force_refresh: bool = Query(False, description="Force refresh cache")
+):
+    """
+    Get non-sports channels organized by category and language
+
+    Returns channels organized in a nested structure for FlixSyncTV
+    First level: Category (News, Movies, Entertainment, Anime, etc.)
+    Second level: Language (English, Spanish, French, etc.)
+
+    Example response:
+    {
+        "News": {
+            "English": [list of English news channels],
+            "Spanish": [list of Spanish news channels]
+        },
+        "Movies": {
+            "English": [list of English movie channels],
+            "French": [list of French movie channels]
+        },
+        "Anime": {
+            "Japanese": [list of Japanese anime channels],
+            "English": [list of English anime channels]
+        }
+    }
+
+    Sports channels are exclusively in SportsStream
+    """
+    try:
+        service = get_iptv_service()
+        organized_channels = await service.get_channels_by_category_and_language(
+            exclude_sports=True,
+            force_refresh=force_refresh
+        )
+
+        # Calculate statistics
+        total_channels = 0
+        total_categories = len(organized_channels)
+        categories = list(organized_channels.keys())
+        
+        for category_data in organized_channels.values():
+            for language_channels in category_data.values():
+                total_channels += len(language_channels)
+
+        return {
+            "success": True,
+            "source": "IPTV-org (Non-Sports)",
+            "total_channels": total_channels,
+            "total_categories": total_categories,
+            "categories": categories,
+            "channels_by_category_and_language": organized_channels,
+            "legal_status": "All channels are legally available",
+            "note": "Organized by category then language. Sports are exclusively in SportsStream."
+        }
+    except Exception as e:
+        logger.error(f"Error getting organized non-sports channels: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch organized channels")
+
+
 @router.get("/categories")
 async def get_categories(
     force_refresh: bool = Query(False, description="Force refresh cache")
