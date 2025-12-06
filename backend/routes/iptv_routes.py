@@ -98,6 +98,47 @@ async def get_sports_channels(
         raise HTTPException(status_code=500, detail="Failed to fetch sports channels")
 
 
+@router.get("/sports/by-language")
+async def get_sports_by_language(
+    force_refresh: bool = Query(False, description="Force refresh cache")
+):
+    """
+    Get sports channels organized by language
+
+    Returns sports channels grouped by language for easy filtering
+    Perfect for multi-language SportsStream interface
+
+    Example response:
+    {
+        "English": [list of English sports channels],
+        "Spanish": [list of Spanish sports channels],
+        "Arabic": [list of Arabic sports channels],
+        ...
+    }
+    """
+    try:
+        service = get_iptv_service()
+        channels_by_language = await service.get_sports_channels_by_language(force_refresh=force_refresh)
+
+        # Calculate statistics
+        total_channels = sum(len(channels) for channels in channels_by_language.values())
+        languages = list(channels_by_language.keys())
+
+        return {
+            "success": True,
+            "source": "IPTV-org Sports",
+            "total_channels": total_channels,
+            "total_languages": len(languages),
+            "languages": languages,
+            "channels_by_language": channels_by_language,
+            "legal_status": "All channels are legally available",
+            "note": "Channels organized by language for easy filtering"
+        }
+    except Exception as e:
+        logger.error(f"Error getting sports by language: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch sports channels by language")
+
+
 @router.get("/categories")
 async def get_categories(
     force_refresh: bool = Query(False, description="Force refresh cache")
