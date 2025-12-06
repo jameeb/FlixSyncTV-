@@ -139,14 +139,14 @@ class TubiContentService:
     
     def filter_by_category(self, category: str) -> List[Dict]:
         """
-        Filter content by sports category
+        Filter channels by sports category
         """
         
-        all_content = self.get_classic_sports_content() + self.get_sports_documentaries()
+        all_channels = self.get_live_sports_channels()
         
         return [
-            item for item in all_content
-            if item["category"].lower() == category.lower()
+            channel for channel in all_channels
+            if channel["category"].lower() == category.lower()
         ]
 
 
