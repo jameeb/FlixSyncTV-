@@ -504,75 +504,38 @@ const FlixSyncTVEnhanced = () => {
               </div>
             </section>
 
-            {/* Live TV Channels - Organized by Category & Language */}
-            {organizedChannels && Object.keys(organizedChannels).length > 0 && (
-              <div className="space-y-12">
-                <h2 className="text-3xl font-bold text-white flex items-center gap-2">
-                  <Radio className="w-8 h-8 text-blue-500" />
-                  Live TV Channels
-                  <Badge className="bg-blue-600">{plutoChannels.length} Channels</Badge>
-                  <Badge className="bg-green-600">{Object.keys(organizedChannels).length} Categories</Badge>
-                </h2>
+            {/* Live TV Channels (IPTV) - Organized by Category */}
+            {plutoChannels.length > 0 && (
+              <div className="space-y-8">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-3xl font-bold text-white flex items-center gap-2">
+                    <Radio className="w-8 h-8 text-blue-500" />
+                    Live TV Channels
+                    <Badge className="bg-blue-600">{plutoChannels.length} Channels</Badge>
+                  </h2>
+                </div>
 
-                {/* Show top categories (News, Entertainment, Movies, etc.) */}
-                {Object.entries(organizedChannels).slice(0, 8).map(([category, languages]) => {
-                  if (!languages || typeof languages !== 'object') return null;
-                  
-                  const totalInCategory = Object.values(languages).reduce((sum, chs) => sum + (chs?.length || 0), 0);
-                  
-                  return (
-                    <div key={category} className="space-y-6">
-                      <div className="border-t border-gray-800 pt-8">
-                        <h3 className="text-2xl font-bold text-white mb-6 flex items-center gap-3">
-                          <span className="text-blue-400">{category}</span>
-                          <Badge className="bg-gray-700">{totalInCategory} channels</Badge>
-                          <Badge variant="outline">{Object.keys(languages).length} languages</Badge>
-                        </h3>
+                <ContentRow
+                  title="Live TV - All Channels"
+                  icon={Radio}
+                  items={plutoChannels.slice(0, 20).map(ch => ({
+                    id: ch.id,
+                    title: ch.name,
+                    thumbnail: ch.thumbnail,
+                    creator: ch.source || 'IPTV',
+                    description: ch.description || ch.category,
+                    stream_url: ch.stream_url,
+                    video_url: ch.stream_url,
+                    duration: 'LIVE',
+                    views: ch.category || 'Live Stream'
+                  }))}
+                  onPlay={playContent}
+                />
 
-                        {/* Show languages within category */}
-                        {Object.entries(languages).slice(0, 3).map(([language, channels]) => {
-                          if (!channels || !Array.isArray(channels) || channels.length === 0) return null;
-                          
-                          return (
-                            <div key={`${category}-${language}`} className="mb-8">
-                              <ContentRow
-                                title={`${category} - ${language}`}
-                                icon={Radio}
-                                items={channels.slice(0, 10).map(ch => ({
-                                  id: ch.id,
-                                  title: ch.name,
-                                  thumbnail: ch.thumbnail,
-                                  creator: `${language} • IPTV`,
-                                  description: ch.description || `${category} channel`,
-                                  stream_url: ch.stream_url,
-                                  video_url: ch.stream_url,
-                                  duration: 'LIVE',
-                                  views: language
-                                }))}
-                                onPlay={playContent}
-                              />
-                            </div>
-                          );
-                        })}
-
-                        {/* Show "more languages" indicator */}
-                        {Object.keys(languages).length > 3 && (
-                          <div className="text-center mt-4">
-                            <Badge className="bg-gray-800">
-                              + {Object.keys(languages).length - 3} more languages in {category}
-                            </Badge>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* Show "more categories" indicator */}
-                {Object.keys(organizedChannels).length > 8 && (
-                  <div className="text-center py-8 border-t border-gray-800">
-                    <Badge className="bg-blue-800 text-lg py-2 px-4">
-                      + {Object.keys(organizedChannels).length - 8} more categories available
+                {plutoChannels.length > 20 && (
+                  <div className="text-center">
+                    <Badge className="bg-gray-800">
+                      + {plutoChannels.length - 20} more live TV channels available
                     </Badge>
                   </div>
                 )}
