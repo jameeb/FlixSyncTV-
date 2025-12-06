@@ -59,35 +59,36 @@ async def get_documentaries():
         raise HTTPException(status_code=500, detail="Failed to fetch documentaries")
 
 
-@router.get("/all-content")
-async def get_all_content(category: Optional[str] = None):
+@router.get("/all-channels")
+async def get_all_channels(category: Optional[str] = None):
     """
-    Get all curated Tubi sports content
+    Get all Tubi live sports channels
     
     Query params:
-        category: Filter by category (Boxing, Wrestling, Olympics, etc.)
+        category: Filter by category (Combat Sports, Racing, etc.)
     """
     try:
         service = get_tubi_service()
         
         if category:
-            content = service.filter_by_category(category)
+            channels = service.filter_by_category(category)
             return {
                 "success": True,
-                "content": content,
-                "total": len(content),
-                "category": category
+                "channels": channels,
+                "total": len(channels),
+                "category": category,
+                "watch_url": "https://tubitv.com/live"
             }
         
-        all_content = service.get_all_curated_content()
+        all_channels = service.get_all_live_sports()
         return {
             "success": True,
-            **all_content
+            **all_channels
         }
         
     except Exception as e:
-        logger.error(f"Failed to fetch Tubi content: {e}")
-        raise HTTPException(status_code=500, detail="Failed to fetch content")
+        logger.error(f"Failed to fetch Tubi channels: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch channels")
 
 
 @router.get("/embed-url/{content_id}")
