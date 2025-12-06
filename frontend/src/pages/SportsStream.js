@@ -12,7 +12,7 @@ import {
   Filter, TrendingUp, Clock, Film, Youtube, 
   MonitorPlay, Sparkles, Radio, Plus, Trash2,
   Shield, Eye, EyeOff, Activity, AlertCircle,
-  CheckCircle2, ArrowLeft
+  CheckCircle2, ArrowLeft, ExternalLink
 } from 'lucide-react';
 import { toast } from 'sonner';
 import TubiPlayer from '@/components/TubiPlayer';
