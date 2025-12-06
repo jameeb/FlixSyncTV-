@@ -28,6 +28,10 @@ const FlixSyncTVEnhanced = () => {
   const [creatorUploads, setCreatorUploads] = useState([]);
   const [liveNow, setLiveNow] = useState([]);
   const [plutoChannels, setPlutoChannels] = useState([]);
+  const [organizedChannels, setOrganizedChannels] = useState({});
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedLanguage, setSelectedLanguage] = useState('all');
+  const [availableCategories, setAvailableCategories] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedContent, setSelectedContent] = useState(null);
   const [showPlayer, setShowPlayer] = useState(false);
