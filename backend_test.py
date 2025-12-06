@@ -3916,17 +3916,347 @@ def test_content_policy_system():
     
     return all(results)
 
+def test_tubi_classic_sports():
+    """Test GET /api/tubi/classic-sports"""
+    print_section("TUBI INTEGRATION - CLASSIC SPORTS TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/tubi/classic-sports",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "content", "total", "note"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Classic Sports", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success flag
+            if not data.get("success"):
+                print_result("Classic Sports", False, "Success flag is False")
+                return False
+            
+            # Check content array
+            content = data.get("content", [])
+            if not isinstance(content, list) or len(content) == 0:
+                print_result("Classic Sports", False, f"Content should be non-empty array, got: {type(content)}")
+                return False
+            
+            # Check content structure
+            first_item = content[0]
+            required_content_fields = ["id", "title", "description", "category", "embed_url", "thumbnail"]
+            has_content_fields = all(field in first_item for field in required_content_fields)
+            
+            if not has_content_fields:
+                print_result("Classic Sports", False, f"Missing content fields. Got: {list(first_item.keys())}")
+                return False
+            
+            # Check total count matches
+            if data.get("total") != len(content):
+                print_result("Classic Sports", False, f"Total count mismatch: {data.get('total')} vs {len(content)}")
+                return False
+            
+            # Check note about official embeds
+            note = data.get("note", "")
+            if "official" not in note.lower() or "embed" not in note.lower():
+                print_result("Classic Sports", False, "Missing note about official embeds")
+                return False
+            
+            print_result("Classic Sports", True, 
+                f"Returned {len(content)} classic sports items with official embed URLs")
+            print(f"    Sample: {first_item['title']} ({first_item['category']})")
+            return True
+        else:
+            print_result("Classic Sports", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Classic Sports", False, f"Exception: {str(e)}")
+        return False
+
+def test_tubi_all_content():
+    """Test GET /api/tubi/all-content"""
+    print_section("TUBI INTEGRATION - ALL CONTENT TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/tubi/all-content",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "classic_sports", "documentaries", "total_count", "categories"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("All Content", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success flag
+            if not data.get("success"):
+                print_result("All Content", False, "Success flag is False")
+                return False
+            
+            # Check classic_sports array
+            classic_sports = data.get("classic_sports", [])
+            if not isinstance(classic_sports, list):
+                print_result("All Content", False, f"classic_sports should be array, got: {type(classic_sports)}")
+                return False
+            
+            # Check documentaries array
+            documentaries = data.get("documentaries", [])
+            if not isinstance(documentaries, list):
+                print_result("All Content", False, f"documentaries should be array, got: {type(documentaries)}")
+                return False
+            
+            # Check categories array
+            categories = data.get("categories", [])
+            expected_categories = ["Boxing", "Wrestling", "Olympics", "Motor Sports", "Basketball", "Football", "Documentary"]
+            
+            if not isinstance(categories, list):
+                print_result("All Content", False, f"categories should be array, got: {type(categories)}")
+                return False
+            
+            # Check if expected categories are present
+            missing_categories = [cat for cat in expected_categories if cat not in categories]
+            if missing_categories:
+                print_result("All Content", False, f"Missing categories: {missing_categories}")
+                return False
+            
+            # Check total count
+            expected_total = len(classic_sports) + len(documentaries)
+            if data.get("total_count") != expected_total:
+                print_result("All Content", False, f"Total count mismatch: {data.get('total_count')} vs {expected_total}")
+                return False
+            
+            print_result("All Content", True, 
+                f"Classic Sports: {len(classic_sports)}, Documentaries: {len(documentaries)}, "
+                f"Categories: {len(categories)}")
+            return True
+        else:
+            print_result("All Content", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("All Content", False, f"Exception: {str(e)}")
+        return False
+
+def test_tubi_categories():
+    """Test GET /api/tubi/categories"""
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/tubi/categories",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "categories", "total_categories"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Categories", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success flag
+            if not data.get("success"):
+                print_result("Categories", False, "Success flag is False")
+                return False
+            
+            # Check categories array
+            categories = data.get("categories", [])
+            expected_categories = ["Boxing", "Wrestling", "Olympics", "Motor Sports", "Basketball", "Football", "Documentary"]
+            
+            if not isinstance(categories, list):
+                print_result("Categories", False, f"categories should be array, got: {type(categories)}")
+                return False
+            
+            # Check if expected categories are present
+            for expected_cat in expected_categories:
+                if expected_cat not in categories:
+                    print_result("Categories", False, f"Missing category: {expected_cat}")
+                    return False
+            
+            # Check total count
+            if data.get("total_categories") != len(categories):
+                print_result("Categories", False, f"Total categories mismatch: {data.get('total_categories')} vs {len(categories)}")
+                return False
+            
+            print_result("Categories", True, f"Returned {len(categories)} categories: {', '.join(categories)}")
+            return True
+        else:
+            print_result("Categories", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Categories", False, f"Exception: {str(e)}")
+        return False
+
+def test_tubi_category_filter():
+    """Test GET /api/tubi/all-content?category=Boxing"""
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/tubi/all-content?category=Boxing",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "content", "total", "category"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Category Filter (Boxing)", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success flag
+            if not data.get("success"):
+                print_result("Category Filter (Boxing)", False, "Success flag is False")
+                return False
+            
+            # Check category matches
+            if data.get("category") != "Boxing":
+                print_result("Category Filter (Boxing)", False, f"Category mismatch: {data.get('category')}")
+                return False
+            
+            # Check content array
+            content = data.get("content", [])
+            if not isinstance(content, list):
+                print_result("Category Filter (Boxing)", False, f"content should be array, got: {type(content)}")
+                return False
+            
+            # Check that all content items are Boxing category
+            for item in content:
+                if item.get("category") != "Boxing":
+                    print_result("Category Filter (Boxing)", False, f"Non-Boxing item found: {item.get('category')}")
+                    return False
+            
+            # Check total count matches
+            if data.get("total") != len(content):
+                print_result("Category Filter (Boxing)", False, f"Total count mismatch: {data.get('total')} vs {len(content)}")
+                return False
+            
+            print_result("Category Filter (Boxing)", True, f"Returned {len(content)} Boxing items")
+            return True
+        else:
+            print_result("Category Filter (Boxing)", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Category Filter (Boxing)", False, f"Exception: {str(e)}")
+        return False
+
+def test_tubi_embed_url():
+    """Test GET /api/tubi/embed-url/tubi-sports-classic-1"""
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/tubi/embed-url/tubi-sports-classic-1",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "content_id", "embed_url", "player_info"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Embed URL", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success flag
+            if not data.get("success"):
+                print_result("Embed URL", False, "Success flag is False")
+                return False
+            
+            # Check content_id matches
+            if data.get("content_id") != "tubi-sports-classic-1":
+                print_result("Embed URL", False, f"Content ID mismatch: {data.get('content_id')}")
+                return False
+            
+            # Check embed_url is present and valid
+            embed_url = data.get("embed_url")
+            if not embed_url or not isinstance(embed_url, str):
+                print_result("Embed URL", False, f"Invalid embed_url: {embed_url}")
+                return False
+            
+            # Check player_info structure
+            player_info = data.get("player_info", {})
+            required_player_fields = ["type", "branding", "ads", "controls", "hosted_by"]
+            has_player_fields = all(field in player_info for field in required_player_fields)
+            
+            if not has_player_fields:
+                print_result("Embed URL", False, f"Missing player_info fields. Got: {list(player_info.keys())}")
+                return False
+            
+            # Check for Tubi branding preservation
+            branding = player_info.get("branding", "")
+            if "100%" not in branding or "tubi" not in branding.lower():
+                print_result("Embed URL", False, f"Invalid branding info: {branding}")
+                return False
+            
+            print_result("Embed URL", True, 
+                f"Embed URL: {embed_url}, Branding: {branding}")
+            return True
+        else:
+            print_result("Embed URL", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Embed URL", False, f"Exception: {str(e)}")
+        return False
+
+def test_tubi_integration():
+    """Test all Tubi Integration API endpoints"""
+    print_section("TUBI INTEGRATION API TESTS")
+    
+    results = []
+    
+    # Test 1: Get Classic Sports Content
+    results.append(test_tubi_classic_sports())
+    
+    # Test 2: Get All Content
+    results.append(test_tubi_all_content())
+    
+    # Test 3: Get Categories
+    results.append(test_tubi_categories())
+    
+    # Test 4: Filter by Category
+    results.append(test_tubi_category_filter())
+    
+    # Test 5: Get Embed URL
+    results.append(test_tubi_embed_url())
+    
+    return all(results)
+
 def main():
-    """Run Content Policy System API Tests"""
-    print_section("CONTENT POLICY SYSTEM API TESTING - FS-AICCS-12.9")
+    """Run Tubi Integration API Tests"""
+    print_section("TUBI INTEGRATION API TESTING")
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
     
     all_results = []
     
-    # Test Content Policy System API (as requested in review)
-    content_policy_success = test_content_policy_system()
-    all_results.append(content_policy_success)
+    # Test Tubi Integration API (as requested in review)
+    tubi_success = test_tubi_integration()
+    all_results.append(tubi_success)
     
     # Final summary
     print_section("FINAL SUMMARY")
@@ -3938,7 +4268,7 @@ def main():
     print(f"Failed: {total_tests - passed_tests}")
     
     if all(all_results):
-        print("\n🎉 ALL TESTS PASSED! Content Policy System API is fully functional.")
+        print("\n🎉 ALL TESTS PASSED! Tubi Integration API is fully functional.")
     else:
         print(f"\n⚠️  {total_tests - passed_tests} test categories failed. Check logs above.")
 
