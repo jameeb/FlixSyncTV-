@@ -23,8 +23,6 @@ const SportsStream = () => {
   
   // Legal pre-configured streams
   const [streams, setStreams] = useState({ pluto_tv: [] });
-  const [publicDomain, setPublicDomain] = useState([]);
-  const [tubiContent, setTubiContent] = useState([]);
   
   // Live Sports Engine streams
   const [liveStreams, setLiveStreams] = useState([]);
