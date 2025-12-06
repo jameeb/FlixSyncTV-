@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { 
   Scissors, Upload, Play, Wand2, Settings, CheckCircle2,
   XCircle, Loader2, ArrowLeft, Video, Film, Sparkles,
-  Trash2, Edit, Eye, Target, Layers, Palette
+  Trash2, Edit, Eye, Target, Layers, Palette, FileText
 } from 'lucide-react';
 import { toast } from 'sonner';
 
