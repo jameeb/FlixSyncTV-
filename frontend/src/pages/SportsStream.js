@@ -491,41 +491,6 @@ const SportsStream = () => {
 
           {/* Public Domain & Archive.org - REMOVED */}
 
-          {/* Streaming continues with Pluto TV only */}
-          {streams.pluto_tv.length === 0 && (
-            <div className="mb-8">
-              <div className="flex items-center gap-2 mb-4">
-                <Film className="h-5 w-5 text-yellow-500" />
-                <h2 className="text-2xl font-bold">Public Domain Archives</h2>
-                <Badge className="bg-yellow-500 text-white">Classic Content</Badge>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {publicDomain.map((source) => (
-                  <Card key={source.id} className="hover:border-yellow-500 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Clock className="h-4 w-4 text-yellow-500" />
-                        <h3 className="font-semibold text-sm">{source.name}</h3>
-                      </div>
-                      <p className="text-xs text-gray-500 mb-3">{source.description}</p>
-                      <Badge variant="outline" className="text-xs mb-3">
-                        {source.content_type}
-                      </Badge>
-                      <Button 
-                        size="sm" 
-                        className="w-full"
-                        onClick={() => window.open(source.url, '_blank')}
-                      >
-                        <Play className="w-3 h-3 mr-2" />
-                        Browse Archive
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* Info Banner */}
           <Card className="border-green-500/30 bg-green-950/10">
             <CardContent className="pt-6">
