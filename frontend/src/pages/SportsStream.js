@@ -489,63 +489,10 @@ const SportsStream = () => {
 
           {/* Twitch Streams - REMOVED (iframe embedding not allowed) */}
 
-          {/* Tubi Live Sports - Official Platform */}
-          {tubiContent.length > 0 && (
-            <div className="mb-8">
-              <div className="flex items-center gap-2 mb-4">
-                <Sparkles className="h-5 w-5 text-purple-500" />
-                <h2 className="text-2xl font-bold">Tubi Live Sports Channels</h2>
-                <Badge className="bg-purple-500 text-white">Watch on Tubi</Badge>
-              </div>
-              <p className="text-gray-400 text-sm mb-4">
-                Live sports channels available 24/7 on Tubi. 
-                Click to watch on Tubi's official website (tubitv.com/live).
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {tubiContent.map((channel) => (
-                  <Card 
-                    key={channel.id} 
-                    className="hover:border-purple-500 transition-all cursor-pointer"
-                    onClick={() => window.open(channel.watch_url, '_blank')}
-                  >
-                    <CardContent className="p-0">
-                      <div 
-                        className="aspect-video bg-cover bg-center relative"
-                        style={{backgroundImage: `url(${channel.thumbnail})`}}
-                      >
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4">
-                          {channel.is_live && (
-                            <Badge className="bg-red-600 text-white text-xs animate-pulse">
-                              ● LIVE
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                          <div className="bg-purple-600 rounded-full p-4 hover:bg-purple-700 transition-colors">
-                            <Play className="w-8 h-8 text-white" />
-                          </div>
-                        </div>
-                      </div>
-                      <div className="p-4">
-                        <h3 className="font-semibold mb-1">{channel.title}</h3>
-                        <p className="text-xs text-gray-500 mb-2">{channel.description}</p>
-                        <div className="flex items-center justify-between text-xs">
-                          <Badge variant="outline">{channel.category}</Badge>
-                          <span className="text-purple-400 flex items-center gap-1">
-                            <ExternalLink className="w-3 h-3" />
-                            Watch on Tubi
-                          </span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          )}
+          {/* Public Domain & Archive.org - REMOVED */}
 
-          {/* Public Domain Content */}
-          {publicDomain.length > 0 && (
+          {/* Streaming continues with Pluto TV only */}
+          {streams.pluto_tv.length === 0 && (
             <div className="mb-8">
               <div className="flex items-center gap-2 mb-4">
                 <Film className="h-5 w-5 text-yellow-500" />
