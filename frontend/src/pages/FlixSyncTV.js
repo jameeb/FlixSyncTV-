@@ -56,21 +56,21 @@ const FlixSyncTVEnhanced = () => {
       const creatorRes = await api.get('/vod/content?limit=20&sort=recent');
       setCreatorUploads(creatorRes.data);
 
-      // Load Pluto TV channels
+      // Load IPTV channels (replaces Pluto TV)
       try {
-        console.log('📡 Fetching Pluto TV channels...');
-        const plutoRes = await api.get('/content-aggregator/pluto-tv/channels');
-        console.log('📡 Pluto TV API response:', plutoRes.data);
+        console.log('📡 Fetching IPTV channels...');
+        const iptvRes = await api.get('/iptv/channels');
+        console.log('📡 IPTV API response:', iptvRes.data);
         
-        if (plutoRes.data.success && plutoRes.data.channels) {
-          console.log(`✅ Loaded ${plutoRes.data.channels.length} Pluto TV channels`);
-          setPlutoChannels(plutoRes.data.channels);
-          setLiveNow(plutoRes.data.channels.slice(0, 10));
+        if (iptvRes.data.success && iptvRes.data.channels) {
+          console.log(`✅ Loaded ${iptvRes.data.channels.length} IPTV channels`);
+          setPlutoChannels(iptvRes.data.channels);
+          setLiveNow(iptvRes.data.channels.slice(0, 10));
         } else {
-          console.warn('⚠️ Pluto TV API returned no channels');
+          console.warn('⚠️ IPTV API returned no channels');
         }
       } catch (err) {
-        console.error('❌ Failed to load Pluto TV:', err);
+        console.error('❌ Failed to load IPTV channels:', err);
         toast.error('Could not load live TV channels');
       }
 
