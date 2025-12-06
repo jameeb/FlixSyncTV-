@@ -378,12 +378,47 @@ const SportsStream = () => {
         </Card>
       )}
 
+      {/* Language Filter Tabs */}
+      <Card className="mb-6 border-2 border-blue-500/30">
+        <CardContent className="pt-6">
+          <div className="flex items-center gap-2 mb-4">
+            <Filter className="h-4 w-4 text-blue-500" />
+            <span className="font-semibold">Filter by Language:</span>
+            <Badge className="bg-blue-500 text-white">{availableLanguages.length} Languages</Badge>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant={selectedLanguage === 'all' ? 'default' : 'outline'}
+              onClick={() => setSelectedLanguage('all')}
+              className={selectedLanguage === 'all' ? 'bg-blue-600 hover:bg-blue-700' : ''}
+            >
+              All Languages
+            </Button>
+            {availableLanguages.map((language) => (
+              <Button
+                key={language}
+                size="sm"
+                variant={selectedLanguage === language ? 'default' : 'outline'}
+                onClick={() => setSelectedLanguage(language)}
+                className={selectedLanguage === language ? 'bg-blue-600 hover:bg-blue-700' : ''}
+              >
+                {language}
+                <Badge variant="secondary" className="ml-2">
+                  {channelsByLanguage[language]?.length || 0}
+                </Badge>
+              </Button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Category Filters */}
       <Card className="mb-6">
         <CardContent className="pt-6">
           <div className="flex items-center gap-2 mb-4">
             <Filter className="h-4 w-4 text-gray-500" />
-            <span className="font-semibold text-sm">Filter by Sport:</span>
+            <span className="font-semibold text-sm">Filter by Sport Type:</span>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
