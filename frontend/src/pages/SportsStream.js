@@ -20,8 +20,10 @@ const SportsStream = () => {
   const { api } = useAuth();
   const navigate = useNavigate();
   
-  // Legal pre-configured streams
-  const [streams, setStreams] = useState({ pluto_tv: [] });
+  // IPTV sports channels organized by language
+  const [channelsByLanguage, setChannelsByLanguage] = useState({});
+  const [availableLanguages, setAvailableLanguages] = useState([]);
+  const [selectedLanguage, setSelectedLanguage] = useState('all');
   
   // Live Sports Engine streams
   const [liveStreams, setLiveStreams] = useState([]);
