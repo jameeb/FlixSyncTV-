@@ -220,6 +220,11 @@ const SportsStream = () => {
                 <Badge className={`${badge.color} text-white text-xs`}>
                   {badge.label}
                 </Badge>
+                {stream.language && (
+                  <Badge className="bg-blue-500 text-white text-xs">
+                    {stream.language}
+                  </Badge>
+                )}
                 {(stream.sport || stream.category) && (
                   <Badge variant="outline" className="text-xs">
                     {stream.sport || stream.category}
