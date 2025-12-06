@@ -91,42 +91,37 @@ async def get_all_channels(category: Optional[str] = None):
         raise HTTPException(status_code=500, detail="Failed to fetch channels")
 
 
-@router.get("/embed-url/{content_id}")
-async def get_embed_url(content_id: str):
+@router.get("/watch-url/{channel_id}")
+async def get_watch_url(channel_id: str):
     """
-    Get official Tubi embed URL for specific content
+    Get Tubi watch URL for specific channel
     
     Args:
-        content_id: Tubi content identifier
+        channel_id: Tubi channel identifier
         
     Returns:
-        Official Tubi embed URL with 100% preserved player
+        Deep link to watch on tubitv.com
     """
     try:
         service = get_tubi_service()
-        embed_url = service.get_embed_url(content_id)
+        watch_url = service.get_watch_url(channel_id)
         
-        if not embed_url:
-            raise HTTPException(status_code=404, detail="Content not found")
+        if not watch_url:
+            raise HTTPException(status_code=404, detail="Channel not found")
         
         return {
             "success": True,
-            "content_id": content_id,
-            "embed_url": embed_url,
-            "player_info": {
-                "type": "Official Tubi Embed",
-                "branding": "100% Tubi-preserved",
-                "ads": "Included (as per Tubi terms)",
-                "controls": "Full Tubi player controls",
-                "hosted_by": "Tubi servers"
-            }
+            "channel_id": channel_id,
+            "watch_url": watch_url,
+            "platform": "Tubi",
+            "note": "Opens Tubi's official website to watch live sports"
         }
         
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Failed to get embed URL: {e}")
-        raise HTTPException(status_code=500, detail="Failed to get embed URL")
+        logger.error(f"Failed to get watch URL: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get watch URL")
 
 
 @router.get("/categories")
