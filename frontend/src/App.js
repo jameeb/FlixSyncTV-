@@ -169,6 +169,7 @@ function CreatorRoutes() {
       <Route path="/fusion" element={<FusionEngine />} />
       <Route path="/moviemode" element={<MovieMode />} />
       <Route path="/easyedit" element={<EasyEdit />} />
+      <Route path="/subtitle-editor" element={<SubtitleEditorPage />} />
       <Route path="/upload" element={<ContentUpload />} />
       <Route path="/live" element={<LiveStreaming />} />
       <Route path="/export" element={<ExportCenter />} />
