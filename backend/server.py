@@ -769,7 +769,7 @@ app.include_router(stream_proxy_router)
 # Content Policy System (FS-AICCS-12.9)
 from routes.content_policy_routes import router as content_policy_router, set_mongo_client
 app.include_router(content_policy_router)
-set_mongo_client(mongo_client)
+set_mongo_client(client)
 
 app.add_middleware(
     CORSMiddleware,
