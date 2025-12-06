@@ -83,7 +83,7 @@ const SACARROptimizer = ({ onOptimize, initialPrompt = '' }) => {
     }
   ];
 
-  const optimizeForSAC ARR = () => {
+  const optimizeForSACARR = () => {
     setAnalyzing(true);
 
     // Add S.A.C.A.R.R framework to prompt
