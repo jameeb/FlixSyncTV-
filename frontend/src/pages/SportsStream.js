@@ -60,17 +60,17 @@ const SportsStream = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch IPTV sports channels (NEW - replaces Pluto TV)
-      console.log('📡 Fetching IPTV sports channels...');
-      const iptvRes = await api.get('/iptv/sports');
-      console.log(`✅ Loaded ${iptvRes.data.total_channels} IPTV sports channels`);
+      // Fetch IPTV sports channels organized by language
+      console.log('📡 Fetching IPTV sports channels by language...');
+      const iptvRes = await api.get('/iptv/sports/by-language');
+      console.log(`✅ Loaded ${iptvRes.data.total_channels} sports channels in ${iptvRes.data.total_languages} languages`);
       
-      // Structure IPTV channels in the expected format
-      const iptvChannels = iptvRes.data.channels || [];
-      setStreams({ iptv: iptvChannels });
+      // Store channels organized by language
+      setChannelsByLanguage(iptvRes.data.channels_by_language || {});
+      setAvailableLanguages(iptvRes.data.languages || []);
 
-      // Fetch categories from IPTV
-      const categoriesRes = await api.get('/iptv/categories');
+      // Fetch categories (sports types)
+      const categoriesRes = await api.get('/sportsstream/categories');
       setCategories(categoriesRes.data.categories || []);
 
       // Fetch Live Sports Engine streams
