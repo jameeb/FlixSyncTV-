@@ -103,17 +103,19 @@ class TubiContentService:
         
         return live_sports_channels
     
-    def get_all_curated_content(self) -> Dict:
+    def get_all_live_sports(self) -> Dict:
         """
-        Returns all curated classic, vintage, and recognized sports content
+        Returns all Tubi live sports channels
         """
         
+        channels = self.get_live_sports_channels()
+        
         return {
-            "classic_sports": self.get_classic_sports_content(),
-            "documentaries": self.get_sports_documentaries(),
-            "total_count": len(self.get_classic_sports_content()) + len(self.get_sports_documentaries()),
-            "categories": ["Boxing", "Wrestling", "Olympics", "Motor Sports", "Basketball", "Football", "Documentary"],
-            "note": "All content uses official Tubi embed player with 100% preserved branding, ads, and controls"
+            "live_channels": channels,
+            "total_count": len(channels),
+            "categories": list(set([ch["category"] for ch in channels])),
+            "watch_on_tubi": self.live_channels_url,
+            "note": "Watch live on Tubi's official website. Deep links direct users to tubitv.com."
         }
     
     def get_embed_url(self, content_id: str) -> Optional[str]:
