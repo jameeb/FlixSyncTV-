@@ -74,9 +74,9 @@ const SportsStream = () => {
       const pdRes = await api.get('/sportsstream/public-domain');
       setPublicDomain(pdRes.data.sources || []);
       
-      // Fetch Tubi classic/vintage sports content
-      const tubiRes = await api.get('/tubi/classic-sports');
-      setTubiContent(tubiRes.data.content || []);
+      // Fetch Tubi live sports channels
+      const tubiRes = await api.get('/tubi/live-sports');
+      setTubiContent(tubiRes.data.channels || []);
       
       // Fetch Live Sports Engine streams
       const liveParams = {
