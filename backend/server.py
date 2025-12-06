@@ -766,6 +766,11 @@ from routes.stream_proxy_routes import router as stream_proxy_router
 app.include_router(content_aggregator_router)
 app.include_router(stream_proxy_router)
 
+# Content Policy System (FS-AICCS-12.9)
+from routes.content_policy_routes import router as content_policy_router, set_mongo_client
+app.include_router(content_policy_router)
+set_mongo_client(mongo_client)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
