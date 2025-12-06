@@ -103,7 +103,7 @@ const FlixSyncTVEnhanced = () => {
       }
 
       const videoElement = videoRef.current;
-      const videoUrl = selectedContent.video_url;
+      const videoUrl = selectedContent.video_url || selectedContent.stream_url;
 
       console.log('🎬 Player opened with content:', selectedContent);
       console.log('🎬 Video URL:', videoUrl);
