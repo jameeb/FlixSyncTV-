@@ -775,8 +775,16 @@ const SportsStream = () => {
               <div className="bg-black rounded-lg overflow-hidden aspect-video">
                 {currentStream.stream_url || currentStream.embed_url || currentStream.channel_url ? (
                   <div className="w-full h-full">
-                    {/* Check if it's an embed URL (Pluto TV, YouTube, Twitch, etc) */}
-                    {(currentStream.stream_url?.includes('pluto.tv') ||
+                    {/* Tubi Official Embed Player */}
+                    {currentStream.source === 'tubi' ? (
+                      <TubiPlayer 
+                        embedUrl={currentStream.stream_url || currentStream.embed_url}
+                        title={currentStream.title}
+                        onClose={() => setShowPlayer(false)}
+                      />
+                    ) : 
+                    /* Check if it's an embed URL (Pluto TV, etc) */
+                    (currentStream.stream_url?.includes('pluto.tv') ||
                       currentStream.embed_url ||
                       currentStream.channel_url) ? (
                       <iframe
