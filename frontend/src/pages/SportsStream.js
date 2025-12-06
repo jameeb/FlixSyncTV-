@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/App';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import {
   CheckCircle2, ArrowLeft, ExternalLink
 } from 'lucide-react';
 import { toast } from 'sonner';
+import Hls from 'hls.js';
 
 const SportsStream = () => {
   const { api } = useAuth();
