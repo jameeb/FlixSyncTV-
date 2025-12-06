@@ -197,9 +197,9 @@ const SportsStream = () => {
       <Card className="hover:border-blue-500 transition-all group">
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
-            {stream.logo && (
+            {(stream.logo || stream.thumbnail) && (
               <img 
-                src={stream.logo} 
+                src={stream.logo || stream.thumbnail} 
                 alt={stream.name}
                 className="w-16 h-16 rounded-lg object-cover"
                 onError={(e) => e.target.style.display = 'none'}
@@ -208,21 +208,24 @@ const SportsStream = () => {
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
                 <h3 className="font-semibold group-hover:text-blue-500">{stream.name}</h3>
-                {stream.is_live && (
-                  <Badge variant="destructive" className="animate-pulse">
-                    <span className="w-2 h-2 bg-white rounded-full mr-1"></span>
-                    LIVE
-                  </Badge>
-                )}
+                <Badge variant="destructive" className="animate-pulse">
+                  <span className="w-2 h-2 bg-white rounded-full mr-1"></span>
+                  LIVE
+                </Badge>
               </div>
               <p className="text-xs text-gray-500 mb-2">{stream.description}</p>
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge className={`${badge.color} text-white text-xs`}>
                   {badge.label}
                 </Badge>
-                {stream.sport && (
+                {(stream.sport || stream.category) && (
                   <Badge variant="outline" className="text-xs">
-                    {stream.sport}
+                    {stream.sport || stream.category}
+                  </Badge>
+                )}
+                {stream.country && (
+                  <Badge variant="outline" className="text-xs">
+                    {stream.country}
                   </Badge>
                 )}
               </div>
@@ -241,7 +244,11 @@ const SportsStream = () => {
             <Button 
               size="sm" 
               variant="outline"
-              onClick={() => addToMultiScreen(stream)}
+              onClick={() => addToMultiScreen({
+                ...stream,
+                embed_url: stream.stream_url,
+                channel_url: stream.stream_url
+              })}
             >
               <Grid2x2 className="w-4 h-4" />
             </Button>
