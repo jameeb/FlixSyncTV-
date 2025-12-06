@@ -494,9 +494,9 @@ frontend:
   
   - task: "SportsStream Frontend Integration"
     implemented: true
-    working: true
+    working: false
     file: "/app/frontend/src/pages/SportsStream.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
     needs_retesting: false
     status_history:
@@ -506,6 +506,9 @@ frontend:
       - working: true
         agent: "testing"
         comment: "✅ VERIFIED - SportsStream successfully moved to FlixSyncTV and working correctly. Navigation: SportsStream button found in FlixSyncTV header (blue theme, Tv icon), successfully navigates to /flixsync/sportsstream. UI Components: Header displays 'SportsStream | Legal Sports & Entertainment', category filter buttons present (All Sports, Baseball, NBA, NFL, Soccer), content sections loaded (Pluto TV Sports Channels, Official YouTube Channels, Public Domain Archives), legal content banner present, multi-screen viewer info displayed. API Integration: Backend APIs working correctly (/api/sportsstream/streams, /api/sportsstream/categories, /api/sportsstream/public-domain all return 200 OK). Cross-platform verification: SportsStream button correctly NOT present in CreatorHub header, confirming successful move from CreatorHub to FlixSyncTV. Direct URL access working (/flixsync/sportsstream). All requirements from review request satisfied."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL AUTHENTICATION ISSUE - IPTV Integration Testing Failed. Backend IPTV API working correctly (325 sports channels available at /api/iptv/sports), but frontend authentication prevents access to FlixSyncTV interface. Issues found: 1) Authentication Modal Overlay: Persistent modal overlay blocks user interactions, preventing successful login completion even with correct credentials (creator@test.com/password123). 2) Protected Route Access: Cannot access /flixsync or /flixsync/sportsstream due to authentication failure - routes redirect to landing page. 3) SportsStream Component: Code correctly updated to use IPTV API (/api/iptv/sports, /api/iptv/categories) instead of Pluto TV, but component never loads due to auth issues. 4) IPTV Features Ready: Backend logs show IPTV API calls working, 325 channels with HLS streams (.m3u8), green IPTV badges implemented, but UI not accessible. ROOT CAUSE: Frontend authentication system has modal overlay bug preventing login completion, blocking access to all protected routes including SportsStream with new IPTV integration."
 
   - task: "FlixSyncTV Enhanced Layout - Live TV Integration and SportsStream Navigation"
     implemented: true
