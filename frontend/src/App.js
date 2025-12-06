@@ -136,6 +136,14 @@ function App() {
               path="/admin/moderation" 
               element={user?.role === 'admin' ? <ModerationDashboard /> : <Navigate to="/" />} 
             />
+            <Route 
+              path="/content-policy" 
+              element={user ? <ContentPolicyDashboard /> : <Navigate to="/" />} 
+            />
+            <Route 
+              path="/policy" 
+              element={<PolicyDocument />} 
+            />
           </Routes>
         </BrowserRouter>
         <Toaster position="top-center" richColors />
