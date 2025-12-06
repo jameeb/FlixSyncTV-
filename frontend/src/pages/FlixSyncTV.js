@@ -60,33 +60,47 @@ const FlixSyncTVEnhanced = () => {
       const creatorRes = await api.get('/vod/content?limit=20&sort=recent');
       setCreatorUploads(creatorRes.data);
 
-      // Load IPTV channels organized by category and language
+      // Load IPTV channels - Use simpler endpoint to avoid large payload
       try {
-        console.log('📡 Fetching organized IPTV channels (by category & language)...');
-        const iptvRes = await api.get('/iptv/non-sports/by-category-language');
+        console.log('📡 Fetching IPTV non-sports channels...');
+        const iptvRes = await api.get('/iptv/non-sports', {
+          timeout: 30000 // 30 second timeout
+        });
         console.log('📡 IPTV API response:', iptvRes.data);
         
-        if (iptvRes.data.success && iptvRes.data.channels_by_category_and_language) {
-          const organized = iptvRes.data.channels_by_category_and_language;
-          console.log(`✅ Loaded ${iptvRes.data.total_channels} channels in ${iptvRes.data.total_categories} categories`);
-          setOrganizedChannels(organized);
-          setAvailableCategories(iptvRes.data.categories || []);
+        if (iptvRes.data.success && iptvRes.data.channels) {
+          const channels = iptvRes.data.channels;
+          console.log(`✅ Loaded ${channels.length} non-sports IPTV channels`);
           
-          // Also set flat list for backward compatibility
-          const allChannels = [];
-          Object.values(organized).forEach(languages => {
-            Object.values(languages).forEach(channels => {
-              allChannels.push(...channels);
-            });
+          // Organize channels by category on the frontend
+          const organized = {};
+          channels.forEach(ch => {
+            const category = ch.category || 'General';
+            const language = ch.detected_language || ch.language || 'International';
+            
+            if (!organized[category]) {
+              organized[category] = {};
+            }
+            if (!organized[category][language]) {
+              organized[category][language] = [];
+            }
+            organized[category][language].push(ch);
           });
-          setPlutoChannels(allChannels);
-          setLiveNow(allChannels.slice(0, 10));
+          
+          setOrganizedChannels(organized);
+          setAvailableCategories(Object.keys(organized));
+          setPlutoChannels(channels);
+          setLiveNow(channels.slice(0, 10));
         } else {
           console.warn('⚠️ IPTV API returned no channels');
         }
       } catch (err) {
         console.error('❌ Failed to load IPTV channels:', err);
-        toast.error('Could not load live TV channels');
+        if (err.message.includes('abort')) {
+          toast.error('Request took too long. Please refresh the page.');
+        } else {
+          toast.error('Could not load live TV channels');
+        }
       }
 
       // Categories
