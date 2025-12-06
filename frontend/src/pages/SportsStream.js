@@ -499,6 +499,65 @@ const SportsStream = () => {
 
           {/* Twitch Streams - REMOVED (iframe embedding not allowed) */}
 
+          {/* Tubi Classic Sports - Official Embed */}
+          {tubiContent.length > 0 && (
+            <div className="mb-8">
+              <div className="flex items-center gap-2 mb-4">
+                <Sparkles className="h-5 w-5 text-purple-500" />
+                <h2 className="text-2xl font-bold">Tubi Classic & Vintage Sports</h2>
+                <Badge className="bg-purple-500 text-white">Official Tubi Embed</Badge>
+              </div>
+              <p className="text-gray-400 text-sm mb-4">
+                Classic and vintage sports content from the golden ages. 
+                All content uses official Tubi player with 100% preserved branding, ads, and controls.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {tubiContent.map((content) => (
+                  <Card 
+                    key={content.id} 
+                    className="hover:border-purple-500 transition-all cursor-pointer"
+                    onClick={() => {
+                      setCurrentStream({
+                        ...content,
+                        stream_url: content.embed_url,
+                        source: 'tubi'
+                      });
+                      setShowPlayer(true);
+                    }}
+                  >
+                    <CardContent className="p-0">
+                      <div 
+                        className="aspect-video bg-cover bg-center relative"
+                        style={{backgroundImage: `url(${content.thumbnail})`}}
+                      >
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4">
+                          {content.vintage && (
+                            <Badge className="bg-yellow-600 text-white text-xs">
+                              Vintage
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                          <div className="bg-purple-600 rounded-full p-4 hover:bg-purple-700 transition-colors">
+                            <Play className="w-8 h-8 text-white" />
+                          </div>
+                        </div>
+                      </div>
+                      <div className="p-4">
+                        <h3 className="font-semibold mb-1">{content.title}</h3>
+                        <p className="text-xs text-gray-500 mb-2">{content.description}</p>
+                        <div className="flex items-center justify-between text-xs">
+                          <Badge variant="outline">{content.category}</Badge>
+                          <span className="text-gray-400">{content.year}</span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Public Domain Content */}
           {publicDomain.length > 0 && (
             <div className="mb-8">
