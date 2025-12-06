@@ -15,7 +15,6 @@ import {
   CheckCircle2, ArrowLeft, ExternalLink
 } from 'lucide-react';
 import { toast } from 'sonner';
-import TubiPlayer from '@/components/TubiPlayer';
 
 const SportsStream = () => {
   const { api } = useAuth();
