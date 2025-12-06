@@ -284,10 +284,28 @@ const SportsStream = () => {
             </div>
           </div>
         </h1>
-        <p className="text-gray-600 ml-14">
-          <strong>100% Legal Streaming</strong> - Free sports channels, official highlights, and public domain content. 
-          Watch up to 4 streams simultaneously!
-        </p>
+        <div className="ml-14 space-y-2">
+          <p className="text-gray-600">
+            <strong>100% Legal Streaming</strong> - Free sports channels, official highlights, and public domain content. 
+            Watch up to 4 streams simultaneously!
+          </p>
+          {!loading && Object.keys(channelsByLanguage).length > 0 && (
+            <div className="flex items-center gap-3 flex-wrap">
+              <Badge className="bg-green-600 text-white">
+                <CheckCircle2 className="w-3 h-3 mr-1" />
+                {Object.values(channelsByLanguage).flat().length} Sports Channels
+              </Badge>
+              <Badge className="bg-blue-600 text-white">
+                <Activity className="w-3 h-3 mr-1" />
+                {availableLanguages.length} Languages Available
+              </Badge>
+              <Badge className="bg-purple-600 text-white">
+                <Shield className="w-3 h-3 mr-1" />
+                IPTV-org Verified
+              </Badge>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Live Sports Controls */}
