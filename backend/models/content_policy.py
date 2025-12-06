@@ -28,7 +28,7 @@ class LicensingStatus(str, Enum):
     REJECTED = "rejected"
 
 
-class SAC ARRScores(BaseModel):
+class SACARRScores(BaseModel):
     """S.A.C.A.R.R 6-Stage Structural Analysis"""
     stimulation: float = Field(0.0, ge=0, le=10, description="Immediate hook quality")
     anticipation: float = Field(0.0, ge=0, le=10, description="Suspense & motivation")
