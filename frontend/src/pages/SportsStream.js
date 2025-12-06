@@ -73,6 +73,10 @@ const SportsStream = () => {
       const pdRes = await api.get('/sportsstream/public-domain');
       setPublicDomain(pdRes.data.sources || []);
       
+      // Fetch Tubi classic/vintage sports content
+      const tubiRes = await api.get('/tubi/classic-sports');
+      setTubiContent(tubiRes.data.content || []);
+      
       // Fetch Live Sports Engine streams
       const liveParams = {
         include_private: viewMode === 'private',
