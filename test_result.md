@@ -417,6 +417,21 @@ backend:
         agent: "testing"
         comment: "✅ VERIFIED - All SportsStream API endpoints working correctly. Tested: GET /api/sportsstream/streams (returns 13 total streams: 6 Pluto TV, 5 YouTube, 2 Twitch with correct structure - streams, total_streams, sources, filter), GET /api/sportsstream/streams?sport=NFL (filtering works correctly, returns 6 NFL streams), GET /api/sportsstream/categories (returns 5 categories: Baseball, Combat Sports, NBA, NFL, Soccer), GET /api/sportsstream/public-domain (returns 4 sources: Archive.org Sports, Classic Cinema, Classic TV Shows, Prelinger Archives with proper note about public domain), GET /api/sportsstream/info (returns platform info with correct structure - platform: SportsStream, 4 sources with descriptions/examples, content policy mentions legal content, 5 features including multi-screen viewer). All endpoints return proper HTTP 200 status and expected response structures. Content sources are legal and properly labeled as requested."
 
+  - task: "IPTV Integration Backend API - Free Legal Sports Channels"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/iptv_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "IPTV backend API implemented to replace Pluto TV with IPTV-org free channels. Features: GET /api/iptv/sports (returns 325+ sports channels), GET /api/iptv/channels (all channels with filtering), GET /api/iptv/categories (available categories), GET /api/iptv/countries (available countries), POST /api/iptv/refresh (manual cache refresh), GET /api/iptv/info (service information). All channels from legal, public IPTV sources (IPTV-org, Free-TV/IPTV). Service created at /app/backend/services/iptv_service.py with M3U8 playlist parsing, caching (6-hour refresh), and HLS stream support."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED - IPTV backend API working correctly. Tested: GET /api/iptv/sports returns 325 sports channels with proper structure (id, name, stream_url, thumbnail, category, country, language, source, description, legal=true, type=live_tv). Sample channels verified: '30A Golf Kingdom' (https://30a-tv.com/feeds/vidaa/golf.m3u8), 'A Spor', 'Abu Dhabi Sports 1', 'CBS Sports HQ', etc. All channels have M3U8 HLS stream URLs. API responds correctly with 200 status. Caching working (6-hour refresh). Service integration with SportsStream frontend confirmed - logs show successful API calls from frontend."
+
 frontend:
   - task: "Content Upload Page UI"
     implemented: true
