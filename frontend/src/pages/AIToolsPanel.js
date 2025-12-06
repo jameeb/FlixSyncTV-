@@ -350,7 +350,11 @@ const AIToolsPanel = () => {
 
         {/* AI Tools Tabs */}
         <Tabs defaultValue="text" className="w-full">
-          <TabsList className="bg-slate-900/50 border border-slate-800 mb-6 grid grid-cols-2 md:grid-cols-6 gap-2">
+          <TabsList className="bg-slate-900/50 border border-slate-800 mb-6 grid grid-cols-2 md:grid-cols-7 gap-2">
+            <TabsTrigger value="sacarr" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 border-2 border-purple-500/50">
+              <Sparkles className="w-4 h-4 mr-2" />
+              S.A.C.A.R.R
+            </TabsTrigger>
             <TabsTrigger value="text" className="data-[state=active]:bg-purple-600">
               <FileText className="w-4 h-4 mr-2" />
               Text
