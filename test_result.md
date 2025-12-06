@@ -680,6 +680,21 @@ test_plan:
           - Error handling for API failures (503 for HTTP errors, 500 for internal)
           - Logging for debugging and monitoring
           - File-based JSON caching with timestamp validation
+
+  - task: "Tubi Integration API - Classic Sports Content"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/tubi_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Tubi Integration API implemented with official Tubi embed player for classic/vintage sports content. Features: GET /api/tubi/classic-sports (returns curated classic sports content), GET /api/tubi/all-content (returns all curated content with classic_sports, documentaries, categories), GET /api/tubi/categories (returns available categories), GET /api/tubi/all-content?category=Boxing (filter by category), GET /api/tubi/embed-url/{content_id} (get official Tubi embed URL). Service created at /app/backend/services/tubi_content_service.py with curated content management. Routes registered in server.py."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED - All Tubi Integration API endpoints working correctly. Tested: GET /api/tubi/classic-sports (returns 6 classic sports items with official embed URLs, proper structure with id/title/description/category/embed_url/thumbnail, note about official embeds), GET /api/tubi/all-content (returns classic_sports array, documentaries array, total_count, 7 categories: Boxing/Wrestling/Olympics/Motor Sports/Basketball/Football/Documentary), GET /api/tubi/categories (returns 7 categories with total_categories count), GET /api/tubi/all-content?category=Boxing (filtering works correctly, returns only Boxing content), GET /api/tubi/embed-url/tubi-sports-classic-1 (returns embed URL https://tubitv.com/embed/100000001 with player_info showing 100% Tubi branding preservation, includes type/branding/ads/controls/hosted_by fields). All endpoints return 200 OK status. Content has proper embed_url, thumbnail, title, description. Categories include expected sports types. Official embed URLs present. Player info mentions Tubi branding preservation as required."
           
           **Content Integration:**
           - Adds "Live TV Channels" section to FlixSyncTV
