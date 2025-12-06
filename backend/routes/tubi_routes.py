@@ -14,28 +14,29 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/tubi", tags=["Tubi Integration"])
 
 
-@router.get("/classic-sports")
-async def get_classic_sports():
+@router.get("/live-sports")
+async def get_live_sports():
     """
-    Get curated classic and vintage sports content from Tubi
+    Get Tubi live sports channels
     
     Returns:
-        List of classic sports content with official Tubi embed URLs
+        List of live sports channels with deep links to tubitv.com
     """
     try:
         service = get_tubi_service()
-        content = service.get_classic_sports_content()
+        channels = service.get_live_sports_channels()
         
         return {
             "success": True,
-            "content": content,
-            "total": len(content),
-            "note": "Official Tubi embeds - 100% unmodified player with all branding, ads, and controls preserved"
+            "channels": channels,
+            "total": len(channels),
+            "watch_url": "https://tubitv.com/live",
+            "note": "Watch live on Tubi's official website at tubitv.com/live"
         }
         
     except Exception as e:
-        logger.error(f"Failed to fetch Tubi classic sports: {e}")
-        raise HTTPException(status_code=500, detail="Failed to fetch content")
+        logger.error(f"Failed to fetch Tubi live sports: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch channels")
 
 
 @router.get("/documentaries")
