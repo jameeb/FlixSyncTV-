@@ -459,7 +459,7 @@ const FlixSyncTVEnhanced = () => {
               </div>
             </section>
 
-            {/* Live TV Channels */}
+            {/* Live TV Channels (IPTV) */}
             {plutoChannels.length > 0 && (
               <ContentRow
                 title={`Live TV - ${plutoChannels.length} Channels`}
@@ -467,12 +467,13 @@ const FlixSyncTVEnhanced = () => {
                 items={plutoChannels.map(ch => ({
                   id: ch.id,
                   title: ch.name,
-                  thumbnail: ch.thumbnail,
-                  creator: 'Pluto TV',
+                  thumbnail: ch.thumbnail || ch.logo,
+                  creator: ch.source || 'IPTV',
                   description: ch.description,
+                  stream_url: ch.stream_url,
                   video_url: ch.stream_url,
                   duration: 'LIVE',
-                  views: ch.current_program?.title || 'Live Stream'
+                  views: ch.category || 'Live Stream'
                 }))}
                 onPlay={playContent}
               />
