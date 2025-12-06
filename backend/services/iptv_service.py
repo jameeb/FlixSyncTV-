@@ -361,8 +361,8 @@ class IPTVService:
         Uses heuristics to guess language when not explicitly provided
         """
         channel_name = channel_dict.get('name', '').lower()
-        country = channel_dict.get('country', '').upper()
-        language = channel_dict.get('language', '')
+        country = (channel_dict.get('country') or '').upper()
+        language = channel_dict.get('language') or ''
         
         # If language is already set, normalize and return
         if language:
