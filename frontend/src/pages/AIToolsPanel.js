@@ -381,6 +381,29 @@ const AIToolsPanel = () => {
             </TabsTrigger>
           </TabsList>
 
+          {/* S.A.C.A.R.R Storytelling Framework Tab */}
+          <TabsContent value="sacarr" className="space-y-4">
+            <Card className="bg-slate-900/70 border-purple-500/30">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-white">
+                  <Sparkles className="w-5 h-5 text-purple-400" />
+                  S.A.C.A.R.R Storytelling Optimizer
+                </CardTitle>
+                <CardDescription>
+                  Maximize engagement with the 6-stage storytelling framework
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <SACARROptimizer 
+                  onOptimize={(optimizedPrompt) => {
+                    // User can copy or use the optimized prompt in other tabs
+                    console.log('Optimized:', optimizedPrompt);
+                  }}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           {/* Text Generation Tab */}
           <TabsContent value="text">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
