@@ -257,6 +257,16 @@ const CreatorDashboard = () => {
             <span>Revenue</span>
           </Button>
           <Button 
+            onClick={() => navigate('/content-policy')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-blue-500/50 hover:border-blue-500 hover:bg-blue-500/10"
+            data-testid="quick-content-policy"
+          >
+            <Shield className="w-6 h-6 text-blue-400" />
+            <span className="text-sm font-semibold">Content Policy</span>
+            <span className="text-xs text-gray-500">FS-AICCS-12.9</span>
+          </Button>
+          <Button 
             onClick={() => navigate('/creator/moviemode')}
             variant="outline"
             className="h-24 flex flex-col gap-2 border-purple-500/50 hover:border-purple-500 hover:bg-purple-500/10"
