@@ -489,7 +489,7 @@ const FlixSyncTVEnhanced = () => {
             </section>
 
             {/* Live TV Channels - Organized by Category & Language */}
-            {Object.keys(organizedChannels).length > 0 && (
+            {organizedChannels && Object.keys(organizedChannels).length > 0 && (
               <div className="space-y-12">
                 <h2 className="text-3xl font-bold text-white flex items-center gap-2">
                   <Radio className="w-8 h-8 text-blue-500" />
@@ -500,7 +500,9 @@ const FlixSyncTVEnhanced = () => {
 
                 {/* Show top categories (News, Entertainment, Movies, etc.) */}
                 {Object.entries(organizedChannels).slice(0, 8).map(([category, languages]) => {
-                  const totalInCategory = Object.values(languages).flat().length;
+                  if (!languages || typeof languages !== 'object') return null;
+                  
+                  const totalInCategory = Object.values(languages).reduce((sum, chs) => sum + (chs?.length || 0), 0);
                   
                   return (
                     <div key={category} className="space-y-6">
@@ -512,26 +514,30 @@ const FlixSyncTVEnhanced = () => {
                         </h3>
 
                         {/* Show languages within category */}
-                        {Object.entries(languages).slice(0, 3).map(([language, channels]) => (
-                          <div key={`${category}-${language}`} className="mb-8">
-                            <ContentRow
-                              title={`${category} - ${language}`}
-                              icon={Radio}
-                              items={channels.slice(0, 10).map(ch => ({
-                                id: ch.id,
-                                title: ch.name,
-                                thumbnail: ch.thumbnail,
-                                creator: `${language} • IPTV`,
-                                description: ch.description || `${category} channel`,
-                                stream_url: ch.stream_url,
-                                video_url: ch.stream_url,
-                                duration: 'LIVE',
-                                views: language
-                              }))}
-                              onPlay={playContent}
-                            />
-                          </div>
-                        ))}
+                        {Object.entries(languages).slice(0, 3).map(([language, channels]) => {
+                          if (!channels || !Array.isArray(channels) || channels.length === 0) return null;
+                          
+                          return (
+                            <div key={`${category}-${language}`} className="mb-8">
+                              <ContentRow
+                                title={`${category} - ${language}`}
+                                icon={Radio}
+                                items={channels.slice(0, 10).map(ch => ({
+                                  id: ch.id,
+                                  title: ch.name,
+                                  thumbnail: ch.thumbnail,
+                                  creator: `${language} • IPTV`,
+                                  description: ch.description || `${category} channel`,
+                                  stream_url: ch.stream_url,
+                                  video_url: ch.stream_url,
+                                  duration: 'LIVE',
+                                  views: language
+                                }))}
+                                onPlay={playContent}
+                              />
+                            </div>
+                          );
+                        })}
 
                         {/* Show "more languages" indicator */}
                         {Object.keys(languages).length > 3 && (
