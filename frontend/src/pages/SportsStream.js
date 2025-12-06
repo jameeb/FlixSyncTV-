@@ -522,12 +522,12 @@ const SportsStream = () => {
                     <CardContent className="p-0">
                       <div 
                         className="aspect-video bg-cover bg-center relative"
-                        style={{backgroundImage: `url(${content.thumbnail})`}}
+                        style={{backgroundImage: `url(${channel.thumbnail})`}}
                       >
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4">
-                          {content.vintage && (
-                            <Badge className="bg-yellow-600 text-white text-xs">
-                              Vintage
+                          {channel.is_live && (
+                            <Badge className="bg-red-600 text-white text-xs animate-pulse">
+                              ● LIVE
                             </Badge>
                           )}
                         </div>
@@ -538,11 +538,14 @@ const SportsStream = () => {
                         </div>
                       </div>
                       <div className="p-4">
-                        <h3 className="font-semibold mb-1">{content.title}</h3>
-                        <p className="text-xs text-gray-500 mb-2">{content.description}</p>
+                        <h3 className="font-semibold mb-1">{channel.title}</h3>
+                        <p className="text-xs text-gray-500 mb-2">{channel.description}</p>
                         <div className="flex items-center justify-between text-xs">
-                          <Badge variant="outline">{content.category}</Badge>
-                          <span className="text-gray-400">{content.year}</span>
+                          <Badge variant="outline">{channel.category}</Badge>
+                          <span className="text-purple-400 flex items-center gap-1">
+                            <ExternalLink className="w-3 h-3" />
+                            Watch on Tubi
+                          </span>
                         </div>
                       </div>
                     </CardContent>
