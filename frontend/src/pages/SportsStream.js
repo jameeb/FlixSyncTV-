@@ -53,18 +53,22 @@ const SportsStream = () => {
 
   useEffect(() => {
     fetchData();
-  }, [selectedCategory]);
+  }, [selectedCategory, viewMode]);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch pre-configured legal streams
-      const categoryParam = selectedCategory !== 'all' ? `?sport=${selectedCategory}` : '';
-      const streamsRes = await api.get(`/sportsstream/streams${categoryParam}`);
-      setStreams(streamsRes.data.streams || { pluto_tv: [] });
+      // Fetch IPTV sports channels (NEW - replaces Pluto TV)
+      console.log('📡 Fetching IPTV sports channels...');
+      const iptvRes = await api.get('/iptv/sports');
+      console.log(`✅ Loaded ${iptvRes.data.total_channels} IPTV sports channels`);
+      
+      // Structure IPTV channels in the expected format
+      const iptvChannels = iptvRes.data.channels || [];
+      setStreams({ iptv: iptvChannels });
 
-      // Fetch categories
-      const categoriesRes = await api.get('/sportsstream/categories');
+      // Fetch categories from IPTV
+      const categoriesRes = await api.get('/iptv/categories');
       setCategories(categoriesRes.data.categories || []);
 
       // Fetch Live Sports Engine streams
