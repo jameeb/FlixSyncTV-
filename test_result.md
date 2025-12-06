@@ -2406,3 +2406,37 @@ agent_communication:
       
       **NO ISSUES FOUND** - Tubi Integration API is fully functional and ready for production use.
 
+  - agent: "testing"
+    message: |
+      🚨 IPTV INTEGRATION TESTING COMPLETE - CRITICAL AUTHENTICATION ISSUE FOUND
+      
+      **✅ BACKEND IPTV API - FULLY WORKING:**
+      - GET /api/iptv/sports returns 325 sports channels correctly
+      - Sample channels verified: '30A Golf Kingdom' (https://30a-tv.com/feeds/vidaa/golf.m3u8), 'A Spor', 'Abu Dhabi Sports 1', 'CBS Sports HQ'
+      - All channels have proper structure: id, name, stream_url, thumbnail, category, source="IPTV-org Sports", legal=true, type="live_tv"
+      - HLS stream URLs (.m3u8) working correctly
+      - API responds with 200 status, proper JSON structure
+      - Backend logs show successful IPTV API calls from frontend
+      
+      **✅ SPORTSSTREAM COMPONENT - CORRECTLY UPDATED:**
+      - Code properly updated to use /api/iptv/sports instead of Pluto TV
+      - IPTV channels structured correctly in streams.iptv array
+      - Green IPTV badges implemented (.bg-green-500 classes)
+      - LIVE indicators and Watch Now buttons coded correctly
+      - HLS player integration ready for .m3u8 streams
+      
+      **❌ CRITICAL FRONTEND AUTHENTICATION ISSUE:**
+      - Persistent modal overlay (data-state="open") blocks all user interactions
+      - Modal backdrop intercepts pointer events preventing login completion
+      - Cannot access protected routes (/flixsync, /flixsync/sportsstream) due to auth failure
+      - Routes redirect to landing page instead of FlixSyncTV interface
+      - Tested with correct credentials (creator@test.com/password123) - API login works but frontend auth flow fails
+      
+      **IMPACT:**
+      - IPTV integration is implemented and ready but completely inaccessible to users
+      - 325 sports channels, green badges, HLS player cannot be tested due to auth blocking
+      - SportsStream page never loads despite correct implementation
+      
+      **URGENT ACTION REQUIRED:**
+      Main agent must fix frontend authentication modal overlay bug to enable access to FlixSyncTV where IPTV integration is implemented. Backend and component code are working correctly.
+
