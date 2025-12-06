@@ -505,7 +505,6 @@ const SportsStream = () => {
                   </p>
                   <ul className="text-sm text-gray-600 mt-2 space-y-1">
                     <li>• Free, legal sports channels (Pluto TV)</li>
-                    <li>• Public domain historic content (Archive.org)</li>
                   </ul>
                 </div>
               </div>
