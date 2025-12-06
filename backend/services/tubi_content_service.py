@@ -34,15 +34,14 @@ class TubiContentService:
         # Tubi Live Sports Channels (Real channels available on Tubi)
         live_sports_channels = [
             {
-                "id": "tubi-sports-classic-1",
-                "title": "Classic Boxing Matches",
-                "description": "Vintage boxing matches from the golden age of the sport",
-                "category": "Boxing",
-                "year": "1960s-1980s",
-                "thumbnail": "https://via.placeholder.com/400x225/DC143C/FFFFFF?text=Classic+Boxing",
-                "embed_url": f"{self.base_embed_url}100000001",  # Placeholder - replace with actual Tubi content ID
-                "duration": "Various",
-                "vintage": True,
+                "id": "tubi-live-sports-network",
+                "title": "Sports Network",
+                "description": "24/7 live sports action, highlights, and classic games",
+                "category": "Live Sports",
+                "channel_type": "live",
+                "thumbnail": "https://via.placeholder.com/400x225/DC143C/FFFFFF?text=Sports+Network",
+                "watch_url": f"{self.live_channels_url}",
+                "is_live": True,
                 "recognized": True
             },
             {
