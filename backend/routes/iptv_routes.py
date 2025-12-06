@@ -139,6 +139,53 @@ async def get_sports_by_language(
         raise HTTPException(status_code=500, detail="Failed to fetch sports channels by language")
 
 
+@router.get("/non-sports")
+async def get_non_sports_channels(
+    category: Optional[str] = Query(None, description="Filter by category (Entertainment, News, Movies, etc.)"),
+    force_refresh: bool = Query(False, description="Force refresh cache")
+):
+    """
+    Get non-sports channels only (for FlixSyncTV)
+
+    Returns channels excluding sports category
+    Categories: Entertainment, News, Movies, Music, Kids, Documentary, etc.
+
+    Sports channels are exclusively available in SportsStream
+    """
+    try:
+        service = get_iptv_service()
+        all_channels = await service.get_channels(force_refresh=force_refresh)
+
+        # Filter OUT sports channels
+        non_sports_channels = [
+            ch for ch in all_channels
+            if 'sport' not in (ch.get('category') or '').lower()
+        ]
+
+        # Apply additional category filter if provided
+        if category:
+            non_sports_channels = [
+                ch for ch in non_sports_channels
+                if category.lower() in (ch.get('category') or '').lower()
+            ]
+
+        return {
+            "success": True,
+            "source": "IPTV-org (Non-Sports)",
+            "total_channels": len(non_sports_channels),
+            "channels": non_sports_channels,
+            "filters": {
+                "category": category,
+                "excluded": "Sports (available in SportsStream)"
+            },
+            "legal_status": "All channels are legally available",
+            "note": "Sports channels are exclusively in SportsStream"
+        }
+    except Exception as e:
+        logger.error(f"Error getting non-sports channels: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch non-sports channels")
+
+
 @router.get("/categories")
 async def get_categories(
     force_refresh: bool = Query(False, description="Force refresh cache")
