@@ -491,6 +491,90 @@ class IPTVService:
                 sorted_languages[lang] = channels_by_language[lang]
         
         return sorted_languages
+    
+    async def get_channels_by_category_and_language(
+        self, 
+        exclude_sports: bool = True,
+        force_refresh: bool = False
+    ) -> Dict[str, Dict[str, List[Dict[str, Any]]]]:
+        """
+        Get channels organized by category and language
+        
+        Returns:
+            Nested dictionary: {
+                "News": {
+                    "English": [...],
+                    "Spanish": [...]
+                },
+                "Movies": {
+                    "English": [...],
+                    "French": [...]
+                },
+                ...
+            }
+        """
+        # Get all channels
+        all_channels = await self.fetch_all_channels(force_refresh=force_refresh)
+        
+        # Filter out sports if requested
+        if exclude_sports:
+            all_channels = [
+                ch for ch in all_channels
+                if 'sport' not in (ch.group or '').lower()
+            ]
+        
+        # Organize by category then language
+        organized = {}
+        
+        for channel in all_channels:
+            # Get category
+            category = channel.group or 'General'
+            
+            # Normalize category name
+            category = category.strip()
+            if not category:
+                category = 'General'
+            
+            # Detect language
+            language = self.detect_language_from_channel(channel.to_dict())
+            
+            # Create nested structure
+            if category not in organized:
+                organized[category] = {}
+            
+            if language not in organized[category]:
+                organized[category][language] = []
+            
+            # Add detected language to channel
+            channel_dict = channel.to_dict()
+            channel_dict['detected_language'] = language
+            organized[category][language].append(channel_dict)
+        
+        # Sort categories by channel count (most popular first)
+        category_counts = {cat: sum(len(langs) for langs in langs_dict.values()) 
+                          for cat, langs_dict in organized.items()}
+        sorted_categories = dict(sorted(organized.items(), 
+                                       key=lambda x: category_counts[x[0]], 
+                                       reverse=True))
+        
+        # Sort languages within each category (English first, then others alphabetically)
+        for category in sorted_categories:
+            sorted_langs = {}
+            priority_langs = ['English', 'International']
+            
+            # Add priority languages first
+            for lang in priority_langs:
+                if lang in sorted_categories[category]:
+                    sorted_langs[lang] = sorted_categories[category][lang]
+            
+            # Add other languages alphabetically
+            for lang in sorted(sorted_categories[category].keys()):
+                if lang not in priority_langs:
+                    sorted_langs[lang] = sorted_categories[category][lang]
+            
+            sorted_categories[category] = sorted_langs
+        
+        return sorted_categories
 
     async def get_categories(self, force_refresh: bool = False) -> List[str]:
         """Get list of available categories"""
