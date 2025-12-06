@@ -771,10 +771,6 @@ from routes.content_policy_routes import router as content_policy_router, set_mo
 app.include_router(content_policy_router)
 set_mongo_client(client)
 
-# Tubi Integration
-from routes.tubi_routes import router as tubi_router
-app.include_router(tubi_router)
-
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
