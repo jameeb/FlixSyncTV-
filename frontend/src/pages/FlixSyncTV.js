@@ -56,16 +56,23 @@ const FlixSyncTVEnhanced = () => {
       const creatorRes = await api.get('/vod/content?limit=20&sort=recent');
       setCreatorUploads(creatorRes.data);
 
-      // Load IPTV channels (replaces Pluto TV)
+      // Load IPTV channels (NON-SPORTS ONLY - Sports are in SportsStream)
       try {
-        console.log('📡 Fetching IPTV channels...');
+        console.log('📡 Fetching IPTV non-sports channels...');
+        // Fetch all channels and filter out sports
         const iptvRes = await api.get('/iptv/channels');
         console.log('📡 IPTV API response:', iptvRes.data);
         
         if (iptvRes.data.success && iptvRes.data.channels) {
-          console.log(`✅ Loaded ${iptvRes.data.channels.length} IPTV channels`);
-          setPlutoChannels(iptvRes.data.channels);
-          setLiveNow(iptvRes.data.channels.slice(0, 10));
+          // Filter OUT sports channels - those go to SportsStream only
+          const nonSportsChannels = iptvRes.data.channels.filter(ch => {
+            const category = (ch.category || '').toLowerCase();
+            return !category.includes('sport');
+          });
+          
+          console.log(`✅ Loaded ${nonSportsChannels.length} non-sports IPTV channels (filtered from ${iptvRes.data.channels.length} total)`);
+          setPlutoChannels(nonSportsChannels);
+          setLiveNow(nonSportsChannels.slice(0, 10));
         } else {
           console.warn('⚠️ IPTV API returned no channels');
         }
