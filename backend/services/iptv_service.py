@@ -354,6 +354,100 @@ class IPTVService:
         """Get only sports channels"""
         return await self.get_channels(category="sports", force_refresh=force_refresh)
     
+    def detect_language_from_channel(self, channel_dict: Dict[str, Any]) -> str:
+        """
+        Detect language from channel name, country, or other metadata
+        
+        Uses heuristics to guess language when not explicitly provided
+        """
+        channel_name = channel_dict.get('name', '').lower()
+        country = channel_dict.get('country', '').upper()
+        language = channel_dict.get('language', '')
+        
+        # If language is already set, normalize and return
+        if language:
+            language = language.strip()
+            if language:
+                return language.title()
+        
+        # Country to language mapping (common cases)
+        country_language_map = {
+            'US': 'English',
+            'GB': 'English',
+            'UK': 'English',
+            'CA': 'English',
+            'AU': 'English',
+            'NZ': 'English',
+            'IE': 'English',
+            'ES': 'Spanish',
+            'MX': 'Spanish',
+            'AR': 'Spanish',
+            'CO': 'Spanish',
+            'CL': 'Spanish',
+            'PE': 'Spanish',
+            'VE': 'Spanish',
+            'FR': 'French',
+            'DE': 'German',
+            'IT': 'Italian',
+            'PT': 'Portuguese',
+            'BR': 'Portuguese',
+            'RU': 'Russian',
+            'CN': 'Chinese',
+            'JP': 'Japanese',
+            'KR': 'Korean',
+            'IN': 'Hindi',
+            'SA': 'Arabic',
+            'AE': 'Arabic',
+            'EG': 'Arabic',
+            'TR': 'Turkish',
+            'PL': 'Polish',
+            'NL': 'Dutch',
+            'SE': 'Swedish',
+            'NO': 'Norwegian',
+            'DK': 'Danish',
+            'FI': 'Finnish',
+            'GR': 'Greek',
+            'IL': 'Hebrew',
+            'TH': 'Thai',
+            'VN': 'Vietnamese',
+            'ID': 'Indonesian',
+            'MY': 'Malay',
+            'PH': 'Filipino'
+        }
+        
+        # Try country mapping
+        if country in country_language_map:
+            return country_language_map[country]
+        
+        # Language keyword detection in channel name
+        language_keywords = {
+            'English': ['espn', 'cbs', 'nbc', 'fox', 'abc', 'usa', 'sports hq', 'network', 'tv'],
+            'Spanish': ['deportes', 'espanol', 'latino', 'univision', 'telemundo'],
+            'Portuguese': ['esporte', 'globo', 'sportv'],
+            'French': ['sport', 'france', 'rmc'],
+            'German': ['sport', 'deutschland', 'bundesliga'],
+            'Arabic': ['sport', 'sports', 'رياضة', 'العربية'],
+            'Italian': ['sport', 'calcio', 'italia'],
+            'Turkish': ['spor', 'türk'],
+            'Russian': ['спорт', 'sport'],
+            'Chinese': ['体育', 'sports', 'cctv'],
+            'Japanese': ['スポーツ', 'sports'],
+            'Korean': ['스포츠', 'sports'],
+            'Hindi': ['sports', 'cricket', 'star']
+        }
+        
+        for lang, keywords in language_keywords.items():
+            for keyword in keywords:
+                if keyword in channel_name:
+                    # Only return if it's a strong match
+                    if lang == 'English' and any(k in channel_name for k in ['espn', 'cbs', 'fox', 'nbc']):
+                        return lang
+                    elif lang != 'English':
+                        return lang
+        
+        # Default to International if we can't determine
+        return 'International'
+    
     async def get_sports_channels_by_language(self, force_refresh: bool = False) -> Dict[str, List[Dict[str, Any]]]:
         """
         Get sports channels organized by language
@@ -372,15 +466,14 @@ class IPTVService:
         channels_by_language = {}
         
         for channel in sports_channels:
-            language = channel.get('language') or 'Unknown'
-            
-            # Normalize language names
-            if not language or language == 'Unknown' or language == '':
-                language = 'International'
+            # Detect language using multiple methods
+            language = self.detect_language_from_channel(channel)
             
             if language not in channels_by_language:
                 channels_by_language[language] = []
             
+            # Update channel with detected language
+            channel['detected_language'] = language
             channels_by_language[language].append(channel)
         
         # Sort languages alphabetically, but keep English and International first
