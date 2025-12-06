@@ -231,7 +231,7 @@ const EasyEdit = () => {
       </div>
 
       {/* Info Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <Card className="border-green-500/30 bg-green-950/10">
           <CardContent className="pt-6">
             <div className="flex items-start gap-3">
