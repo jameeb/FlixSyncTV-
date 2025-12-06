@@ -72,8 +72,10 @@ const FlixSyncTVEnhanced = () => {
           const channels = iptvRes.data.channels;
           console.log(`✅ Loaded ${channels.length} non-sports IPTV channels`);
           
-          // Organize channels by category on the frontend
+          // Organize channels by category on the frontend (optimized)
           const organized = {};
+          const maxChannelsPerCategory = 50; // Limit for performance
+          
           channels.forEach(ch => {
             const category = ch.category || 'General';
             const language = ch.detected_language || ch.language || 'International';
@@ -84,11 +86,25 @@ const FlixSyncTVEnhanced = () => {
             if (!organized[category][language]) {
               organized[category][language] = [];
             }
-            organized[category][language].push(ch);
+            
+            // Only add if under limit
+            const categoryTotal = Object.values(organized[category]).flat().length;
+            if (categoryTotal < maxChannelsPerCategory) {
+              organized[category][language].push(ch);
+            }
           });
           
-          setOrganizedChannels(organized);
-          setAvailableCategories(Object.keys(organized));
+          // Sort categories by channel count
+          const sortedCategories = Object.entries(organized)
+            .sort(([, a], [, b]) => {
+              const countA = Object.values(a).flat().length;
+              const countB = Object.values(b).flat().length;
+              return countB - countA;
+            })
+            .reduce((acc, [key, value]) => ({ ...acc, [key]: value }), {});
+          
+          setOrganizedChannels(sortedCategories);
+          setAvailableCategories(Object.keys(sortedCategories));
           setPlutoChannels(channels);
           setLiveNow(channels.slice(0, 10));
         } else {
