@@ -101,41 +101,7 @@ class TubiContentService:
             }
         ]
         
-        return classic_sports
-    
-    def get_sports_documentaries(self) -> List[Dict]:
-        """
-        Returns recognized sports documentaries available on Tubi
-        """
-        
-        documentaries = [
-            {
-                "id": "tubi-doc-1",
-                "title": "Sports Legends",
-                "description": "Documentary series about legendary athletes",
-                "category": "Documentary",
-                "year": "2000s",
-                "thumbnail": "https://via.placeholder.com/400x225/4B0082/FFFFFF?text=Sports+Legends",
-                "embed_url": f"{self.base_embed_url}200000001",
-                "duration": "45-60 min",
-                "vintage": False,
-                "recognized": True
-            },
-            {
-                "id": "tubi-doc-2",
-                "title": "The History of Sports",
-                "description": "Comprehensive look at sports evolution",
-                "category": "Documentary",
-                "year": "2010s",
-                "thumbnail": "https://via.placeholder.com/400x225/8B4513/FFFFFF?text=Sports+History",
-                "embed_url": f"{self.base_embed_url}200000002",
-                "duration": "60 min",
-                "vintage": False,
-                "recognized": True
-            }
-        ]
-        
-        return documentaries
+        return live_sports_channels
     
     def get_all_curated_content(self) -> Dict:
         """
