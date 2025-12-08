@@ -1,12 +1,45 @@
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from datetime import datetime, timezone
 from uuid import uuid4
 from typing import List
 import os
+from jose import JWTError, jwt
+from motor.motor_asyncio import AsyncIOMotorClient
 
 from models.user_profile import UserProfile, CreateProfileRequest, UpdateProfileRequest
 
-router = APIRouter(prefix="/profiles", tags=["profiles"])
+# Get MongoDB and security from environment
+mongo_url = os.environ.get('MONGO_URL')
+client = AsyncIOMotorClient(mongo_url)
+db_client = client[os.environ.get('DB_NAME', 'flixsync')]
+
+SECRET_KEY = os.environ.get('JWT_SECRET_KEY', 'dev-secret-key-change-in-production')
+ALGORITHM = "HS256"
+security = HTTPBearer()
+
+router = APIRouter(prefix="/api/profiles", tags=["profiles"])
+
+# Dependency to get database
+async def get_db():
+    return db_client
+
+# Dependency to get current user
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    token = credentials.credentials
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+    
+    user_doc = await db_client.users.find_one({"id": user_id}, {"_id": 0})
+    if user_doc is None:
+        raise HTTPException(status_code=401, detail="User not found")
+    
+    return user_doc
 
 @router.get("", response_model=List[UserProfile])
 async def get_user_profiles(
