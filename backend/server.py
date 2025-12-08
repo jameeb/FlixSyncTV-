@@ -780,6 +780,7 @@ from routes.content_policy_text_routes import router as content_policy_text_rout
 from routes.passcode_protection_routes import router as passcode_protection_router
 app.include_router(content_policy_router)
 app.include_router(content_policy_text_router)
+app.include_router(passcode_protection_router)
 set_mongo_client(client)
 
 # Subtitle Editor
