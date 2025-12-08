@@ -777,6 +777,7 @@ app.include_router(creator_subscription_router)
 # Content Policy System (FS-AICCS-12.9)
 from routes.content_policy_routes import router as content_policy_router, set_mongo_client
 from routes.content_policy_text_routes import router as content_policy_text_router
+from routes.passcode_protection_routes import router as passcode_protection_router
 app.include_router(content_policy_router)
 app.include_router(content_policy_text_router)
 set_mongo_client(client)
