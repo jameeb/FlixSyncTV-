@@ -120,7 +120,7 @@ const LandingPage = () => {
             ) : (
               <>
                 <Button 
-                  onClick={() => { setAuthRole('creator'); setShowAuth(true); }} 
+                  onClick={() => navigate('/login', { state: { role: 'creator', redirectTo: '/creator' } })} 
                   size="lg" 
                   className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
                   data-testid="creator-hub-btn"
@@ -129,7 +129,7 @@ const LandingPage = () => {
                   Creator Hub
                 </Button>
                 <Button 
-                  onClick={() => { setAuthRole('creator'); setShowAuth(true); }} 
+                  onClick={() => navigate('/login', { state: { role: 'creator', redirectTo: '/creator' } })} 
                   size="lg" 
                   className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700"
                   data-testid="be-a-writer-btn"
@@ -138,7 +138,7 @@ const LandingPage = () => {
                   Be a Writer
                 </Button>
                 <Button 
-                  onClick={() => { setAuthRole('viewer'); setShowAuth(true); }} 
+                  onClick={() => navigate('/login', { state: { role: 'viewer', redirectTo: '/flixsync' } })} 
                   size="lg" 
                   variant="outline" 
                   className="rounded-full px-8 py-6 text-lg border-2"
