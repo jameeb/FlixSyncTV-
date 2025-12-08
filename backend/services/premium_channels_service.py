@@ -43,9 +43,19 @@ class PremiumChannelsService:
     def __init__(self):
         self.iptv_service = get_iptv_service()
     
-    async def get_premium_channels(self, force_refresh: bool = False) -> List[Dict[str, Any]]:
+    async def get_premium_channels(
+        self, 
+        force_refresh: bool = False,
+        tier: Optional[SubscriptionTier] = None,
+        limit: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
         """
         Get curated premium US channels from IPTV sources
+        
+        Args:
+            force_refresh: Force cache refresh
+            tier: Subscription tier (limits channel count)
+            limit: Manual limit override
         
         Returns only channels matching major US networks and cable channels
         """
@@ -68,6 +78,14 @@ class PremiumChannelsService:
                         seen_names.add(channel_name)
                         premium_channels.append(channel_dict)
                         break
+        
+        # Apply tier-based limit
+        if tier:
+            max_channels = get_max_channels_for_tier(tier)
+            if max_channels > 0:
+                premium_channels = premium_channels[:max_channels]
+        elif limit:
+            premium_channels = premium_channels[:limit]
         
         return premium_channels
     
