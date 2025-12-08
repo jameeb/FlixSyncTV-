@@ -1,0 +1,119 @@
+"""
+Premium Channels Service
+Curates popular US TV channels from IPTV sources
+"""
+
+from typing import List, Dict, Any
+from services.iptv_service import get_iptv_service
+
+# Premium channel keywords (major US networks and cable channels)
+PREMIUM_CHANNEL_KEYWORDS = [
+    # Major Networks
+    'CBS', 'NBC', 'ABC', 'Fox News', 'Fox Sports', 'Fox ',
+    
+    # Sports
+    'ESPN', 'TNT', 'TBS',
+    
+    # News
+    'CNN', 'MSNBC', 'Newsmax',
+    
+    # Spanish
+    'Univision', 'Telemundo', 'Unimas',
+    
+    # Entertainment
+    'ION Television', 'Hallmark', 'HGTV', 'USA Network', 'History',
+    'MeTV', 'Discovery', 'INSP', 'TLC', 'Food Network', 'Grit',
+    'The CW', 'Bravo', 'Investigation Discovery', 'TV Land',
+    'A&E', 'FX', 'Paramount', 'Lifetime', 'Game Show', 'AMC',
+    'We TV', 'Reelz', 'Oxygen', 'Syfy', 'BET', 'Bounce TV',
+    'Nat Geo', 'MTV', 'Adult Swim', 'Nick at Nite', 'Freeform',
+    'Comedy Central',
+    
+    # Kids
+    'Nickelodeon', 'Cartoon Network', 'Nick Jr', 'Disney Channel',
+    'Disney Jr', 'Nicktoons', 'Universal Kids'
+]
+
+
+class PremiumChannelsService:
+    """Service for managing premium US TV channels"""
+    
+    def __init__(self):
+        self.iptv_service = get_iptv_service()
+    
+    async def get_premium_channels(self, force_refresh: bool = False) -> List[Dict[str, Any]]:
+        """
+        Get curated premium US channels from IPTV sources
+        
+        Returns only channels matching major US networks and cable channels
+        """
+        # Get all IPTV channels
+        all_channels = await self.iptv_service.fetch_all_channels(force_refresh=force_refresh)
+        
+        # Filter for premium channels
+        premium_channels = []
+        seen_names = set()  # Avoid duplicates
+        
+        for channel in all_channels:
+            channel_dict = channel.to_dict()
+            channel_name = channel_dict.get('name', '').lower()
+            
+            # Check if channel matches any premium keyword
+            for keyword in PREMIUM_CHANNEL_KEYWORDS:
+                if keyword.lower() in channel_name:
+                    # Avoid duplicates
+                    if channel_name not in seen_names:
+                        seen_names.add(channel_name)
+                        premium_channels.append(channel_dict)
+                        break
+        
+        return premium_channels
+    
+    async def get_premium_by_category(self, force_refresh: bool = False) -> Dict[str, List[Dict[str, Any]]]:
+        """
+        Get premium channels organized by category
+        
+        Categories: News, Sports, Entertainment, Kids, Spanish
+        """
+        premium_channels = await self.get_premium_channels(force_refresh=force_refresh)
+        
+        organized = {
+            'News': [],
+            'Sports': [],
+            'Entertainment': [],
+            'Kids': [],
+            'Spanish': []
+        }
+        
+        for channel in premium_channels:
+            name = channel.get('name', '').lower()
+            category = channel.get('category', '').lower()
+            
+            # Categorize channels
+            if any(k in name for k in ['news', 'cnn', 'msnbc', 'newsmax', 'abc news', 'cbs news', 'nbc news']):
+                organized['News'].append(channel)
+            elif any(k in name for k in ['espn', 'sports', 'fox sports', 'nbc sports', 'cbs sports']):
+                organized['Sports'].append(channel)
+            elif any(k in name for k in ['nickelodeon', 'cartoon', 'nick jr', 'disney', 'nicktoons', 'universal kids']):
+                organized['Kids'].append(channel)
+            elif any(k in name for k in ['univision', 'telemundo', 'unimas', 'español', 'deportes']):
+                organized['Spanish'].append(channel)
+            else:
+                organized['Entertainment'].append(channel)
+        
+        # Remove empty categories
+        return {k: v for k, v in organized.items() if v}
+
+
+# Global service instance
+_premium_service = None
+
+
+def get_premium_channels_service() -> PremiumChannelsService:
+    """Get or create PremiumChannelsService instance"""
+    global _premium_service
+    
+    if _premium_service is None:
+        _premium_service = PremiumChannelsService()
+    
+    return _premium_service
