@@ -76,7 +76,7 @@ const LandingPage = () => {
               </Button>
             </div>
           ) : (
-            <Button onClick={() => setShowAuth(true)} variant="outline" className="rounded-full" data-testid="nav-signin-btn">
+            <Button onClick={() => navigate('/login', { state: { role: 'viewer', redirectTo: '/flixsync' } })} variant="outline" className="rounded-full" data-testid="nav-signin-btn">
               Sign In
             </Button>
           )}
