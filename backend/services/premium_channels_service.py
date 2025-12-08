@@ -53,7 +53,8 @@ class PremiumChannelsService:
         self, 
         force_refresh: bool = False,
         tier: Optional[SubscriptionTier] = None,
-        limit: Optional[int] = None
+        limit: Optional[int] = None,
+        validate_streams: bool = True
     ) -> List[Dict[str, Any]]:
         """
         Get curated premium US channels from IPTV sources
@@ -62,6 +63,7 @@ class PremiumChannelsService:
             force_refresh: Force cache refresh
             tier: Subscription tier (limits channel count)
             limit: Manual limit override
+            validate_streams: Validate streams are working (default True)
         
         Returns only channels matching major US networks and cable channels
         """
@@ -84,6 +86,17 @@ class PremiumChannelsService:
                         seen_names.add(channel_name)
                         premium_channels.append(channel_dict)
                         break
+        
+        logger.info(f"Found {len(premium_channels)} premium channels before validation")
+        
+        # Validate streams to filter out non-working channels
+        if validate_streams:
+            logger.info("Validating premium channel streams...")
+            premium_channels = await self.stream_validator.filter_working_channels(
+                premium_channels,
+                validate_all=force_refresh
+            )
+            logger.info(f"After validation: {len(premium_channels)} working channels")
         
         # Apply tier-based limit
         if tier:
