@@ -10,7 +10,7 @@ import os
 from io import BytesIO
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://storytelling-ai.preview.emergentagent.com/api"
+BACKEND_URL = "https://flixhub-182.preview.emergentagent.com/api"
 
 # Test credentials
 TEST_EMAIL = "creator@test.com"
