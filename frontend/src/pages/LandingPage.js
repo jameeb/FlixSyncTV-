@@ -302,7 +302,7 @@ const LandingPage = () => {
               Join creators and viewers building the future of entertainment
             </p>
             <Button 
-              onClick={() => openAuth('creator')} 
+              onClick={() => navigate('/login', { state: { role: 'creator', redirectTo: '/creator' } })} 
               size="lg" 
               className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
               data-testid="cta-signup-btn"
