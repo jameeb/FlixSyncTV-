@@ -746,7 +746,7 @@ const SportsStream = () => {
                       <Card
                         key={source.id}
                         className="cursor-pointer hover:border-green-500 transition-all"
-                        onClick={() => useLegalSource(source)}
+                        onClick={() => selectLegalSource(source)}
                       >
                         <CardContent className="p-3">
                           <div className="flex items-center justify-between">
