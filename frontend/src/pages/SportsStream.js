@@ -865,36 +865,34 @@ const SportsStream = () => {
               <div className="bg-black rounded-lg overflow-hidden aspect-video">
                 {currentStream.stream_url || currentStream.embed_url || currentStream.channel_url ? (
                   <div className="w-full h-full">
-                    {/* Check if it's an embed URL (Pluto TV, etc) */}
-                    {(currentStream.stream_url?.includes('pluto.tv') ||
-                      currentStream.embed_url ||
-                      currentStream.channel_url) ? (
+                    {/* Check if it's an M3U8/HLS stream */}
+                    {currentStream.stream_url?.includes('.m3u8') ? (
+                      /* HLS Stream with HLS.js */
+                      <video
+                        ref={videoRef}
+                        className="w-full h-full bg-black"
+                        controls
+                        playsInline
+                      >
+                        Your browser does not support the video tag.
+                      </video>
+                    ) : currentStream.embed_url || currentStream.channel_url ? (
+                      /* Iframe Embed */
                       <iframe
                         className="w-full h-full"
-                        src={currentStream.stream_url || currentStream.embed_url || currentStream.channel_url}
+                        src={currentStream.embed_url || currentStream.channel_url}
                         frameBorder="0"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowFullScreen
                         title={currentStream.title || currentStream.name}
                       />
-                    ) : currentStream.stream_url?.includes('.m3u8') || currentStream.stream_url?.includes('hls') ? (
-                      /* HLS Stream */
-                      <div className="w-full h-full flex items-center justify-center text-white p-8">
-                        <div className="text-center">
-                          <Play className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                          <p className="text-lg mb-2">HLS Stream</p>
-                          <p className="text-sm text-gray-400 mb-2">{currentStream.stream_url}</p>
-                          <p className="text-xs text-gray-500">
-                            HLS.js player would load here
-                          </p>
-                        </div>
-                      </div>
                     ) : (
                       /* Direct video URL */
                       <video 
                         className="w-full h-full"
                         controls
                         autoPlay
+                        playsInline
                         src={currentStream.stream_url}
                       >
                         Your browser does not support the video tag.
