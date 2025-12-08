@@ -14,7 +14,7 @@ const LoginPage = () => {
   
   // Get the role and redirect path from location state, or use defaults
   const authRole = location.state?.role || 'viewer';
-  const redirectTo = location.state?.redirectTo || '/flixsync';
+  const redirectTo = location.state?.redirectTo || '/profiles';
   
   const [loginData, setLoginData] = useState({ email: '', password: '' });
   const [registerData, setRegisterData] = useState({ email: '', password: '', confirmPassword: '' });
