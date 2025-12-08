@@ -89,13 +89,27 @@ class PremiumChannelsService:
         
         return premium_channels
     
-    async def get_premium_by_category(self, force_refresh: bool = False) -> Dict[str, List[Dict[str, Any]]]:
+    async def get_premium_by_category(
+        self, 
+        force_refresh: bool = False,
+        tier: Optional[SubscriptionTier] = None,
+        limit: Optional[int] = None
+    ) -> Dict[str, List[Dict[str, Any]]]:
         """
         Get premium channels organized by category
         
+        Args:
+            force_refresh: Force cache refresh
+            tier: Subscription tier (limits channel count)
+            limit: Manual limit override
+        
         Categories: News, Sports, Entertainment, Kids, Spanish
         """
-        premium_channels = await self.get_premium_channels(force_refresh=force_refresh)
+        premium_channels = await self.get_premium_channels(
+            force_refresh=force_refresh,
+            tier=tier,
+            limit=limit
+        )
         
         organized = {
             'News': [],
