@@ -47,16 +47,32 @@ async def get_premium_channels(
 
 @router.get("/by-category")
 async def get_premium_by_category(
+    tier: Optional[str] = Query(None, description="Subscription tier (free, basic, plus, premium)"),
+    limit: Optional[int] = Query(None, description="Manual channel limit"),
     force_refresh: bool = Query(False, description="Force refresh cache")
 ):
     """
     Get premium channels organized by category
     
     Categories: News, Sports, Entertainment, Kids, Spanish
+    Supports subscription tier filtering
     """
     try:
         service = get_premium_channels_service()
-        organized = await service.get_premium_by_category(force_refresh=force_refresh)
+        
+        # Parse tier
+        subscription_tier = None
+        if tier:
+            try:
+                subscription_tier = SubscriptionTier(tier.lower())
+            except ValueError:
+                pass
+        
+        organized = await service.get_premium_by_category(
+            force_refresh=force_refresh,
+            tier=subscription_tier,
+            limit=limit
+        )
         
         # Calculate totals
         total_channels = sum(len(channels) for channels in organized.values())
