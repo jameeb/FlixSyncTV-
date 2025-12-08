@@ -47,6 +47,13 @@ class ContentUploadRequest(BaseModel):
     is_adult: bool = Field(False)
     visibility_mode: VisibilityMode = Field(VisibilityMode.PRIVATE)
     content_type: str = Field("video", description="video, audio, image")
+    policy_accepted: bool = Field(False, description="User accepted content policy")
+
+
+class PublicContentRequest(BaseModel):
+    """Request to make content public"""
+    content_id: str
+    policy_accepted: bool = Field(..., description="Must accept policy to go public")
 
 
 class ContentUploadResponse(BaseModel):
