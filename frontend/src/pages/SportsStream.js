@@ -20,6 +20,8 @@ import Hls from 'hls.js';
 const SportsStream = () => {
   const { api } = useAuth();
   const navigate = useNavigate();
+  const videoRef = useRef(null);
+  const hlsRef = useRef(null);
   
   // IPTV sports channels organized by language
   const [channelsByLanguage, setChannelsByLanguage] = useState({});
