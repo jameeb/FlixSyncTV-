@@ -12,9 +12,9 @@ from io import BytesIO
 # Backend URL from frontend/.env
 BACKEND_URL = "https://flixhub-182.preview.emergentagent.com/api"
 
-# Test credentials
-TEST_EMAIL = "creator@test.com"
-TEST_PASSWORD = "password123"
+# Test credentials - Updated for FlixSyncTV testing
+TEST_EMAIL = "quicktest@test.com"
+TEST_PASSWORD = "test123"
 
 # Global auth token
 auth_token = None
