@@ -13,30 +13,6 @@ const LandingPage = () => {
   const navigate = useNavigate();
   const [showChat, setShowChat] = useState(false);
 
-  // Force cleanup on component unmount or when modal closes
-  useEffect(() => {
-    if (!showAuth) {
-      // Clean up any lingering modal artifacts
-      const cleanup = () => {
-        document.body.style.pointerEvents = '';
-        document.body.style.overflow = '';
-        document.body.removeAttribute('data-scroll-locked');
-        
-        // Remove any orphaned modal overlays
-        const overlays = document.querySelectorAll('[data-radix-portal]');
-        overlays.forEach(overlay => {
-          if (!overlay.querySelector('[data-state="open"]')) {
-            overlay.remove();
-          }
-        });
-      };
-      
-      cleanup();
-      const timer = setTimeout(cleanup, 100);
-      return () => clearTimeout(timer);
-    }
-  }, [showAuth]);
-
   // Featured content samples
   const featuredContent = [
     { title: 'Anime Action', video: 'https://www.youtube.com/embed/QhBnZ6NPOY0?autoplay=1&mute=1&loop=1&playlist=QhBnZ6NPOY0', type: 'anime' },
