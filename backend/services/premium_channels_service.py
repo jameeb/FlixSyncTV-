@@ -1,10 +1,12 @@
 """
 Premium Channels Service
 Curates popular US TV channels from IPTV sources
+Supports subscription tier filtering
 """
 
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from services.iptv_service import get_iptv_service
+from models.subscription_plans import SubscriptionTier, get_max_channels_for_tier
 
 # Premium channel keywords (major US networks and cable channels)
 PREMIUM_CHANNEL_KEYWORDS = [
