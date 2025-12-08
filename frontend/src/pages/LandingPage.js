@@ -370,8 +370,15 @@ const LandingPage = () => {
       </div>
 
       {/* Auth Modal */}
-      <Dialog open={showAuth} onOpenChange={setShowAuth}>
+      <Dialog open={showAuth} onOpenChange={closeAuth}>
         <DialogContent className="bg-slate-900 border-slate-700" data-testid="auth-modal">
+          <button
+            onClick={closeAuth}
+            className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
+          >
+            <X className="h-4 w-4 text-white" />
+            <span className="sr-only">Close</span>
+          </button>
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold text-white">
               {authRole === 'creator' ? 'Creator Account' : 'Viewer Account'}
