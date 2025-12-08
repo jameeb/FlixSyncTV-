@@ -47,6 +47,7 @@ class PremiumChannelsService:
     
     def __init__(self):
         self.iptv_service = get_iptv_service()
+        self.stream_validator = get_stream_validator()
     
     async def get_premium_channels(
         self, 
