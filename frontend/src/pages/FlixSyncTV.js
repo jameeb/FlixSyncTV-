@@ -60,63 +60,31 @@ const FlixSyncTVEnhanced = () => {
       const creatorRes = await api.get('/vod/content?limit=20&sort=recent');
       setCreatorUploads(creatorRes.data);
 
-      // Load IPTV channels - Use simpler endpoint to avoid large payload
+      // Load Premium US Channels (curated - CBS, NBC, ABC, Fox, ESPN, etc.)
       try {
-        console.log('📡 Fetching IPTV non-sports channels...');
-        const iptvRes = await api.get('/iptv/non-sports', {
-          timeout: 30000 // 30 second timeout
+        console.log('📡 Fetching Premium US Channels...');
+        const premiumRes = await api.get('/premium-channels/by-category', {
+          timeout: 30000
         });
-        console.log('📡 IPTV API response:', iptvRes.data);
+        console.log('📡 Premium Channels API response:', premiumRes.data);
         
-        if (iptvRes.data.success && iptvRes.data.channels) {
-          const channels = iptvRes.data.channels;
-          console.log(`✅ Loaded ${channels.length} non-sports IPTV channels`);
+        if (premiumRes.data.success && premiumRes.data.channels_by_category) {
+          const categorized = premiumRes.data.channels_by_category;
+          const allChannels = Object.values(categorized).flat();
           
-          // Organize channels by category on the frontend (optimized)
-          const organized = {};
-          const maxChannelsPerCategory = 50; // Limit for performance
+          console.log(`✅ Loaded ${premiumRes.data.total_channels} Premium US Channels`);
+          console.log(`📺 Categories: ${Object.keys(categorized).join(', ')}`);
           
-          channels.forEach(ch => {
-            const category = ch.category || 'General';
-            const language = ch.detected_language || ch.language || 'International';
-            
-            if (!organized[category]) {
-              organized[category] = {};
-            }
-            if (!organized[category][language]) {
-              organized[category][language] = [];
-            }
-            
-            // Only add if under limit
-            const categoryTotal = Object.values(organized[category]).flat().length;
-            if (categoryTotal < maxChannelsPerCategory) {
-              organized[category][language].push(ch);
-            }
-          });
-          
-          // Sort categories by channel count
-          const sortedCategories = Object.entries(organized)
-            .sort(([, a], [, b]) => {
-              const countA = Object.values(a).flat().length;
-              const countB = Object.values(b).flat().length;
-              return countB - countA;
-            })
-            .reduce((acc, [key, value]) => ({ ...acc, [key]: value }), {});
-          
-          setOrganizedChannels(sortedCategories);
-          setAvailableCategories(Object.keys(sortedCategories));
-          setPlutoChannels(channels);
-          setLiveNow(channels.slice(0, 10));
+          setOrganizedChannels(categorized);
+          setAvailableCategories(Object.keys(categorized));
+          setPlutoChannels(allChannels);
+          setLiveNow(allChannels.slice(0, 10));
         } else {
-          console.warn('⚠️ IPTV API returned no channels');
+          console.warn('⚠️ Premium Channels API returned no channels');
         }
       } catch (err) {
-        console.error('❌ Failed to load IPTV channels:', err);
-        if (err.message.includes('abort')) {
-          toast.error('Request took too long. Please refresh the page.');
-        } else {
-          toast.error('Could not load live TV channels');
-        }
+        console.error('❌ Failed to load Premium Channels:', err);
+        toast.error('Could not load premium channels');
       }
 
       // Categories
