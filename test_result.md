@@ -597,6 +597,7 @@ test_plan:
     - "Phase 4 - FramePack Service Implementation"
     - "Phase 4 - Lucy Edit Service Implementation"
     - "Phase 4 - UniAnimate Service Implementation"
+    - "SportsStream Frontend Integration"
   test_all: false
   test_priority: "high_first"
   testing_complete: false
