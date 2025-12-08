@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/App';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,90 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import Hls from 'hls.js';
+
+// Helper function for source badges
+const getSourceBadge = (source) => {
+  const badges = {
+    iptv: { color: 'bg-green-500', label: 'IPTV-org' },
+    'IPTV-org Sports': { color: 'bg-green-500', label: 'IPTV' },
+    'IPTV-org News': { color: 'bg-blue-500', label: 'IPTV News' },
+    'IPTV-org Entertainment': { color: 'bg-purple-500', label: 'IPTV' }
+  };
+  return badges[source] || { color: 'bg-gray-500', label: 'IPTV' };
+};
+
+// StreamCard component - moved outside to fix React error
+const StreamCard = ({ stream, source, onPlay }) => {
+  const badge = getSourceBadge(source);
+  
+  return (
+    <Card className="hover:border-blue-500 transition-all group">
+      <CardContent className="p-4">
+        <div className="flex items-start gap-3">
+          {(stream.logo || stream.thumbnail) && (
+            <img 
+              src={stream.logo || stream.thumbnail} 
+              alt={stream.name}
+              className="w-16 h-16 rounded-lg object-cover"
+              onError={(e) => e.target.style.display = 'none'}
+            />
+          )}
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-1">
+              <h3 className="font-semibold group-hover:text-blue-500">{stream.name}</h3>
+              <Badge variant="destructive" className="animate-pulse">
+                <span className="w-2 h-2 bg-white rounded-full mr-1"></span>
+                LIVE
+              </Badge>
+            </div>
+            <p className="text-xs text-gray-500 mb-2">{stream.description}</p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge className={`${badge.color} text-white text-xs`}>
+                {badge.label}
+              </Badge>
+              {stream.language && (
+                <Badge className="bg-blue-500 text-white text-xs">
+                  {stream.language}
+                </Badge>
+              )}
+              {(stream.sport || stream.category) && (
+                <Badge variant="outline" className="text-xs">
+                  {stream.sport || stream.category}
+                </Badge>
+              )}
+              {stream.country && (
+                <Badge variant="outline" className="text-xs">
+                  {stream.country}
+                </Badge>
+              )}
+            </div>
+          </div>
+        </div>
+        
+        <div className="flex gap-2 mt-3">
+          <Button 
+            size="sm" 
+            className="flex-1"
+            onClick={() => onPlay(stream, false)}
+          >
+            <Play className="w-4 h-4 mr-2" />
+            Watch Now
+          </Button>
+          <Button 
+            size="sm" 
+            variant="outline"
+            onClick={() => {
+              // Add to multi-screen functionality
+              console.log('Add to multi-screen:', stream.name);
+            }}
+          >
+            <Grid2x2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
 
 const SportsStream = () => {
   const { api } = useAuth();
