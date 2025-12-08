@@ -106,15 +106,20 @@ async def register_content_upload(
 ):
     """
     Register uploaded content with policy system
-    Creates entry in Private mode by default
+    
+    Workflow:
+    1. Content always starts in PRIVATE mode
+    2. If user wants public, they must accept policy first
+    3. Content goes to private page after registration
+    4. Separate endpoint to request public visibility
     """
     try:
         service = get_policy_service()
         
-        # For demo, create a placeholder file path
-        # In real implementation, this would come from actual file upload
+        # Always create content in PRIVATE mode first
+        # User will request public separately after accepting policy
         file_path = f"/mnt/encrypted_data/uploads/videos/{request.title.replace(' ', '_')}.mp4"
-        file_size = 0  # Would be actual file size
+        file_size = 0
         
         content = await service.create_content_entry(
             user_id=user_id,
@@ -124,18 +129,77 @@ async def register_content_upload(
             file_size_bytes=file_size,
             content_type=request.content_type,
             is_adult=request.is_adult,
-            visibility_mode=request.visibility_mode
+            visibility_mode=VisibilityMode.PRIVATE  # Always start private
         )
         
         return ContentUploadResponse(
             content_id=content.content_id,
             status="success",
-            message=f"Content registered in {request.visibility_mode.value} mode",
+            message="Content registered in private mode. Review content policy to make public.",
             content=content
         )
         
     except Exception as e:
         logger.error(f"Content registration failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/request-public")
+async def request_public_visibility(
+    request: PublicContentRequest,
+    user_id: str = "test_user"  # TODO: Get from auth token
+):
+    """
+    Request to make content public
+    
+    Workflow:
+    1. User must accept content policy (policy_accepted = true)
+    2. Content visibility set to PENDING (awaiting moderation)
+    3. Content stays on user's private page until approved
+    4. After moderation approval, becomes PUBLIC
+    """
+    try:
+        if not request.policy_accepted:
+            raise HTTPException(
+                status_code=400, 
+                detail="You must accept the content policy before making content public"
+            )
+        
+        service = get_policy_service()
+        
+        # Get content
+        content = await service.get_content(request.content_id)
+        if not content:
+            raise HTTPException(status_code=404, detail="Content not found")
+        
+        # Verify ownership
+        if content.creator_id != user_id:
+            raise HTTPException(status_code=403, detail="Not authorized")
+        
+        # Set to PENDING status (awaiting moderation)
+        content.compliance_status = ComplianceStatus.PENDING
+        content.visibility_mode = VisibilityMode.PRIVATE  # Stays private until approved
+        
+        # Update in database
+        await service.update_content_status(
+            content_id=request.content_id,
+            status=ComplianceStatus.PENDING,
+            notes="User requested public visibility. Policy accepted. Awaiting moderation."
+        )
+        
+        return {
+            "status": "success",
+            "message": "Public visibility requested. Content will remain on your private page until moderation is complete.",
+            "content_id": request.content_id,
+            "current_status": "pending_moderation",
+            "visibility": "private",
+            "note": "Content stays private until approved by moderators"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Request public failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
