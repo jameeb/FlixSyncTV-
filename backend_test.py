@@ -4246,17 +4246,229 @@ def test_tubi_integration():
     
     return all(results)
 
+def test_premium_channels():
+    """Test GET /api/premium-channels - FlixSyncTV Live TV channels"""
+    print_section("FLIXSYNCTV - PREMIUM CHANNELS TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/premium-channels",
+            timeout=15
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["success", "source", "total_channels", "channels", "description"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Premium Channels", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check if successful
+            if not data.get("success"):
+                print_result("Premium Channels", False, f"API returned success=false: {data.get('error', 'Unknown error')}")
+                return False
+            
+            channels = data.get("channels", [])
+            total_channels = data.get("total_channels", 0)
+            
+            # Check if we have around 258 channels as mentioned in review
+            if total_channels < 200:
+                print_result("Premium Channels", False, f"Expected ~258 channels, got {total_channels}")
+                return False
+            
+            # Check structure of first channel
+            if channels:
+                first_channel = channels[0]
+                required_channel_fields = ["id", "name", "stream_url", "category", "country", "language"]
+                has_channel_fields = all(field in first_channel for field in required_channel_fields)
+                
+                if not has_channel_fields:
+                    print_result("Premium Channels", False, f"Missing channel fields. Got: {list(first_channel.keys())}")
+                    return False
+                
+                # Check if stream URL is HLS (.m3u8)
+                stream_url = first_channel.get("stream_url", "")
+                if not stream_url.endswith(".m3u8"):
+                    print_result("Premium Channels", False, f"Expected HLS stream (.m3u8), got: {stream_url}")
+                    return False
+            
+            print_result("Premium Channels", True, 
+                f"Total: {total_channels} channels, Source: {data.get('source')}")
+            print(f"    Sample channel: {channels[0]['name'] if channels else 'None'}")
+            print(f"    Sample stream: {channels[0]['stream_url'] if channels else 'None'}")
+            return True
+        else:
+            print_result("Premium Channels", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Premium Channels", False, f"Exception: {str(e)}")
+        return False
+
+def test_premium_channels_by_category():
+    """Test GET /api/premium-channels/by-category - Organized channels"""
+    print_section("PREMIUM CHANNELS - BY CATEGORY TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/premium-channels/by-category",
+            timeout=15
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check response structure
+            required_fields = ["success", "total_channels", "total_categories", "categories", "channels_by_category"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Premium Channels by Category", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check if successful
+            if not data.get("success"):
+                print_result("Premium Channels by Category", False, f"API returned success=false: {data.get('error')}")
+                return False
+            
+            categories = data.get("categories", [])
+            channels_by_category = data.get("channels_by_category", {})
+            total_categories = data.get("total_categories", 0)
+            
+            # Check if we have expected categories (News, Entertainment, Sports, etc.)
+            expected_categories = ["News", "Entertainment", "Sports"]
+            found_categories = [cat for cat in expected_categories if cat in categories]
+            
+            if len(found_categories) < 2:
+                print_result("Premium Channels by Category", False, 
+                    f"Expected categories like News/Entertainment/Sports, got: {categories}")
+                return False
+            
+            # Check if categories have channels
+            category_with_channels = 0
+            for category, channels_list in channels_by_category.items():
+                if isinstance(channels_list, list) and len(channels_list) > 0:
+                    category_with_channels += 1
+            
+            if category_with_channels == 0:
+                print_result("Premium Channels by Category", False, "No categories have channels")
+                return False
+            
+            print_result("Premium Channels by Category", True, 
+                f"Categories: {total_categories}, Found: {', '.join(found_categories)}")
+            print(f"    Categories with channels: {category_with_channels}")
+            return True
+        else:
+            print_result("Premium Channels by Category", False, f"Status: {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print_result("Premium Channels by Category", False, f"Exception: {str(e)}")
+        return False
+
+def test_hls_stream_validation():
+    """Test HLS stream validation by checking a sample stream"""
+    print_section("HLS STREAM VALIDATION TEST")
+    
+    try:
+        # First get premium channels
+        response = requests.get(f"{BACKEND_URL}/premium-channels", timeout=15)
+        
+        if response.status_code != 200:
+            print_result("HLS Stream Validation", False, "Could not fetch premium channels")
+            return False
+        
+        data = response.json()
+        channels = data.get("channels", [])
+        
+        if not channels:
+            print_result("HLS Stream Validation", False, "No channels available for testing")
+            return False
+        
+        # Test first few channels
+        working_streams = 0
+        tested_streams = 0
+        
+        for channel in channels[:5]:  # Test first 5 channels
+            stream_url = channel.get("stream_url", "")
+            channel_name = channel.get("name", "Unknown")
+            
+            if not stream_url.endswith(".m3u8"):
+                continue
+            
+            tested_streams += 1
+            
+            try:
+                # Test if HLS manifest is accessible
+                stream_response = requests.head(stream_url, timeout=10)
+                
+                if stream_response.status_code == 200:
+                    working_streams += 1
+                    print(f"    ✅ {channel_name}: Stream accessible")
+                else:
+                    print(f"    ❌ {channel_name}: Status {stream_response.status_code}")
+                    
+            except Exception as e:
+                print(f"    ❌ {channel_name}: {str(e)}")
+        
+        if tested_streams == 0:
+            print_result("HLS Stream Validation", False, "No HLS streams found to test")
+            return False
+        
+        success_rate = (working_streams / tested_streams) * 100
+        
+        if success_rate >= 60:  # At least 60% should work
+            print_result("HLS Stream Validation", True, 
+                f"Tested {tested_streams} streams, {working_streams} working ({success_rate:.1f}%)")
+            return True
+        else:
+            print_result("HLS Stream Validation", False, 
+                f"Low success rate: {working_streams}/{tested_streams} ({success_rate:.1f}%)")
+            return False
+            
+    except Exception as e:
+        print_result("HLS Stream Validation", False, f"Exception: {str(e)}")
+        return False
+
+def test_flixsynctv_live_tv_flow():
+    """Test complete FlixSyncTV Live TV flow as requested in review"""
+    print_section("FLIXSYNCTV LIVE TV FLOW - COMPLETE TEST")
+    
+    results = []
+    
+    # Test 1: Premium channels API
+    results.append(test_premium_channels())
+    
+    # Test 2: Channels organized by category
+    results.append(test_premium_channels_by_category())
+    
+    # Test 3: HLS stream validation
+    results.append(test_hls_stream_validation())
+    
+    return all(results)
+
 def main():
-    """Run Tubi Integration API Tests"""
-    print_section("TUBI INTEGRATION API TESTING")
+    """Run FlixSyncTV Live TV Playback Flow Tests"""
+    print_section("FLIXSYNCTV LIVE TV PLAYBACK FLOW TESTING")
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
     
     all_results = []
     
-    # Test Tubi Integration API (as requested in review)
-    tubi_success = test_tubi_integration()
-    all_results.append(tubi_success)
+    # Test authentication first with new credentials
+    auth_success = test_authentication()
+    all_results.append(auth_success)
+    
+    if not auth_success:
+        print("\n❌ Authentication failed - testing non-authenticated endpoints")
+    
+    # Test FlixSyncTV Live TV flow (main focus of review request)
+    flixsynctv_success = test_flixsynctv_live_tv_flow()
+    all_results.append(flixsynctv_success)
     
     # Final summary
     print_section("FINAL SUMMARY")
@@ -4268,7 +4480,7 @@ def main():
     print(f"Failed: {total_tests - passed_tests}")
     
     if all(all_results):
-        print("\n🎉 ALL TESTS PASSED! Tubi Integration API is fully functional.")
+        print("\n🎉 ALL TESTS PASSED! FlixSyncTV Live TV Playback Flow is fully functional.")
     else:
         print(f"\n⚠️  {total_tests - passed_tests} test categories failed. Check logs above.")
 
