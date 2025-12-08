@@ -437,41 +437,47 @@ const FlixSyncTVEnhanced = () => {
 
             {/* SportsStream Section - REMOVED */}
 
-            {/* Live TV Channels (IPTV) - Organized by Category */}
+            {/* Premium US TV Channels - Curated Collection */}
             {plutoChannels.length > 0 && (
               <div className="space-y-8">
                 <div className="flex items-center justify-between">
                   <h2 className="text-3xl font-bold text-white flex items-center gap-2">
                     <Radio className="w-8 h-8 text-blue-500" />
-                    Live TV Channels
+                    Premium US TV Channels
                     <Badge className="bg-blue-600">{plutoChannels.length} Channels</Badge>
                   </h2>
                 </div>
 
-                <ContentRow
-                  title="Live TV - All Channels"
-                  icon={Radio}
-                  items={plutoChannels.slice(0, 20).map(ch => ({
-                    id: ch.id,
-                    title: ch.name,
-                    thumbnail: ch.thumbnail,
-                    creator: ch.source || 'IPTV',
-                    description: ch.description || ch.category,
-                    stream_url: ch.stream_url,
-                    video_url: ch.stream_url,
-                    duration: 'LIVE',
-                    views: ch.category || 'Live Stream'
-                  }))}
-                  onPlay={playContent}
-                />
-
-                {plutoChannels.length > 20 && (
-                  <div className="text-center">
-                    <Badge className="bg-gray-800">
-                      + {plutoChannels.length - 20} more live TV channels available
-                    </Badge>
+                {/* Show channels by category */}
+                {Object.entries(organizedChannels).map(([category, channels]) => (
+                  <div key={category} className="mb-8">
+                    <ContentRow
+                      title={`${category} Channels`}
+                      icon={Radio}
+                      items={channels.map(ch => ({
+                        id: ch.id,
+                        title: ch.name,
+                        thumbnail: ch.thumbnail,
+                        creator: category,
+                        description: ch.description || `${category} Channel`,
+                        stream_url: ch.stream_url,
+                        video_url: ch.stream_url,
+                        duration: 'LIVE',
+                        views: ch.category || category
+                      }))}
+                      onPlay={playContent}
+                    />
                   </div>
-                )}
+                ))}
+
+                <div className="text-center bg-slate-800/50 rounded-lg p-6">
+                  <p className="text-gray-300 mb-2">
+                    <strong className="text-white">{plutoChannels.length} Premium Channels</strong> including CBS, NBC, ABC, Fox, ESPN, CNN, HGTV, Discovery & more
+                  </p>
+                  <p className="text-sm text-gray-400">
+                    All channels are free, legal, and from IPTV-org community repository
+                  </p>
+                </div>
               </div>
             )}
 
