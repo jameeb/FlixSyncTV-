@@ -9,14 +9,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Film, Sparkles, Users, TrendingUp, Play, MessageCircle, Upload, PenTool, ArrowLeft, X } from 'lucide-react';
 
 const LandingPage = () => {
-  const { user, login, register } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const [showAuth, setShowAuth] = useState(false);
   const [showChat, setShowChat] = useState(false);
-  const [authRole, setAuthRole] = useState('viewer');
-  
-  const [loginData, setLoginData] = useState({ email: '', password: '' });
-  const [registerData, setRegisterData] = useState({ email: '', password: '', confirmPassword: '' });
 
   // Force cleanup on component unmount or when modal closes
   useEffect(() => {
