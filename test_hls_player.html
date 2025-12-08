@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HLS.js Test - 30A Golf Kingdom</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.15/dist/hls.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #1a1a1a;
+            color: white;
+        }
+        video {
+            width: 100%;
+            max-width: 640px;
+            height: 360px;
+            background: black;
+            border: 2px solid #333;
+        }
+        .info {
+            margin: 20px 0;
+            padding: 15px;
+            background: #333;
+            border-radius: 5px;
+        }
+        .log {
+            background: #222;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .status {
+            padding: 5px 10px;
+            border-radius: 3px;
+            margin: 5px 0;
+        }
+        .success { background: #2d5a2d; }
+        .error { background: #5a2d2d; }
+        .warning { background: #5a5a2d; }
+    </style>
+</head>
+<body>
+    <h1>🎬 HLS.js Video Player Test</h1>
+    <div class="info">
+        <h3>Testing: 30A Golf Kingdom</h3>
+        <p><strong>Stream URL:</strong> https://30a-tv.com/feeds/vidaa/golf.m3u8</p>
+        <p><strong>Format:</strong> HLS (M3U8)</p>
+        <p><strong>Expected:</strong> HLS.js should initialize and play the stream</p>
+    </div>
+
+    <video id="video" controls muted>
+        Your browser does not support the video tag.
+    </video>
+
+    <div class="info">
+        <h3>📊 Player Status</h3>
+        <div id="status"></div>
+        
+        <h3>📝 Console Logs</h3>
+        <div id="logs" class="log"></div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const statusDiv = document.getElementById('status');
+        const logsDiv = document.getElementById('logs');
+        
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            logsDiv.appendChild(logEntry);
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+            console.log(message);
+        }
+        
+        function updateStatus(message, type = 'info') {
+            const statusEntry = document.createElement('div');
+            statusEntry.className = `status ${type}`;
+            statusEntry.textContent = message;
+            statusDiv.appendChild(statusEntry);
+        }
+        
+        // Test stream URL
+        const streamUrl = 'https://30a-tv.com/feeds/vidaa/golf.m3u8';
+        
+        addLog('🎬 Initializing HLS.js player test...');
+        updateStatus('Initializing player...', 'warning');
+        
+        if (Hls.isSupported()) {
+            addLog('✅ HLS.js is supported in this browser');
+            updateStatus('HLS.js supported', 'success');
+            
+            const hls = new Hls({
+                enableWorker: true,
+                lowLatencyMode: true,
+                backBufferLength: 90,
+                debug: true
+            });
+            
+            // HLS.js event listeners
+            hls.on(Hls.Events.MEDIA_ATTACHED, () => {
+                addLog('📺 Media attached to video element');
+                updateStatus('Media attached', 'success');
+            });
+            
+            hls.on(Hls.Events.MANIFEST_LOADING, () => {
+                addLog('📡 Loading HLS manifest...');
+                updateStatus('Loading manifest...', 'warning');
+            });
+            
+            hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
+                addLog(`✅ HLS manifest parsed successfully`);
+                addLog(`📊 Levels found: ${data.levels.length}`);
+                updateStatus('Manifest parsed - attempting autoplay', 'success');
+                
+                // Try to play
+                video.play().then(() => {
+                    addLog('▶️ Video started playing');
+                    updateStatus('Video playing!', 'success');
+                }).catch(err => {
+                    addLog(`⚠️ Autoplay blocked: ${err.message}`);
+                    updateStatus('Autoplay blocked - click play button', 'warning');
+                });
+            });
+            
+            hls.on(Hls.Events.LEVEL_LOADED, (event, data) => {
+                addLog(`📊 Level loaded: ${data.details.totalduration}s duration`);
+            });
+            
+            hls.on(Hls.Events.FRAG_LOADED, (event, data) => {
+                addLog(`📦 Fragment loaded: ${data.frag.url}`);
+            });
+            
+            hls.on(Hls.Events.ERROR, (event, data) => {
+                addLog(`❌ HLS Error: ${data.type} - ${data.details}`);
+                updateStatus(`Error: ${data.details}`, 'error');
+                
+                if (data.fatal) {
+                    switch (data.type) {
+                        case Hls.ErrorTypes.NETWORK_ERROR:
+                            addLog('🔄 Network error - trying to recover...');
+                            hls.startLoad();
+                            break;
+                        case Hls.ErrorTypes.MEDIA_ERROR:
+                            addLog('🔄 Media error - trying to recover...');
+                            hls.recoverMediaError();
+                            break;
+                        default:
+                            addLog('💥 Fatal error - cannot recover');
+                            updateStatus('Fatal error - stream failed', 'error');
+                            hls.destroy();
+                            break;
+                    }
+                }
+            });
+            
+            // Load the stream
+            addLog(`📡 Loading stream: ${streamUrl}`);
+            hls.loadSource(streamUrl);
+            hls.attachMedia(video);
+            
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            addLog('✅ Native HLS support detected (Safari)');
+            updateStatus('Using native HLS support', 'success');
+            video.src = streamUrl;
+            
+            video.addEventListener('loadstart', () => {
+                addLog('📺 Video load started');
+            });
+            
+            video.addEventListener('canplay', () => {
+                addLog('✅ Video can play');
+                updateStatus('Video ready to play', 'success');
+            });
+            
+        } else {
+            addLog('❌ HLS not supported in this browser');
+            updateStatus('HLS not supported', 'error');
+        }
+        
+        // Video event listeners
+        video.addEventListener('play', () => {
+            addLog('▶️ Video play event');
+            updateStatus('Video playing', 'success');
+        });
+        
+        video.addEventListener('pause', () => {
+            addLog('⏸️ Video pause event');
+        });
+        
+        video.addEventListener('timeupdate', () => {
+            if (video.currentTime > 0) {
+                const duration = video.duration || 0;
+                const current = video.currentTime;
+                addLog(`⏰ Playing: ${current.toFixed(1)}s / ${duration.toFixed(1)}s`);
+            }
+        });
+        
+        video.addEventListener('error', (e) => {
+            addLog(`❌ Video error: ${e.message || 'Unknown error'}`);
+            updateStatus('Video error', 'error');
+        });
+        
+        // Test summary after 10 seconds
+        setTimeout(() => {
+            addLog('📋 === TEST SUMMARY ===');
+            addLog(`Video paused: ${video.paused}`);
+            addLog(`Current time: ${video.currentTime}s`);
+            addLog(`Duration: ${video.duration}s`);
+            addLog(`Ready state: ${video.readyState}`);
+            addLog(`Network state: ${video.networkState}`);
+            addLog(`Video width: ${video.videoWidth}px`);
+            addLog(`Video height: ${video.videoHeight}px`);
+            
+            if (video.currentTime > 0) {
+                updateStatus('✅ TEST PASSED - Video is playing!', 'success');
+            } else if (video.readyState >= 2) {
+                updateStatus('✅ TEST PARTIAL - Video loaded but not playing', 'warning');
+            } else {
+                updateStatus('❌ TEST FAILED - Video not loaded', 'error');
+            }
+        }, 10000);
+    </script>
+</body>
+</html>
