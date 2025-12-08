@@ -25,20 +25,36 @@ const LandingPage = () => {
     { title: 'VFX Inspiration', video: 'https://www.youtube.com/embed/eN1trwnxBhU?autoplay=1&mute=1&loop=1&playlist=eN1trwnxBhU', type: 'vfx' },
   ];
 
+  const forceCleanupModal = () => {
+    // Aggressively clean up modal
+    setShowAuth(false);
+    
+    // Force remove pointer-events block
+    document.body.style.pointerEvents = '';
+    document.body.style.overflow = '';
+    
+    // Remove any Radix Dialog overlays
+    setTimeout(() => {
+      const overlays = document.querySelectorAll('[data-radix-portal]');
+      overlays.forEach(overlay => overlay.remove());
+      
+      // Remove data attributes
+      document.body.removeAttribute('data-scroll-locked');
+      document.body.style.pointerEvents = '';
+      document.body.style.overflow = '';
+    }, 50);
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
       await login(loginData.email, loginData.password);
-      // Force close modal and clear state
-      setShowAuth(false);
       setLoginData({ email: '', password: '' });
-      // Small delay to ensure modal closes properly
-      setTimeout(() => {
-        document.body.style.pointerEvents = 'auto';
-      }, 100);
+      forceCleanupModal();
+      alert('Login successful! You can now access FlixSyncTV.');
     } catch (err) {
       console.error('Login error:', err);
-      alert('Login failed. Please check your credentials.');
+      alert('Login failed: ' + (err.response?.data?.message || 'Please check your credentials'));
     }
   };
 
@@ -50,16 +66,12 @@ const LandingPage = () => {
     }
     try {
       await register(registerData.email, registerData.password, authRole);
-      // Force close modal and clear state
-      setShowAuth(false);
       setRegisterData({ email: '', password: '', confirmPassword: '' });
-      // Small delay to ensure modal closes properly
-      setTimeout(() => {
-        document.body.style.pointerEvents = 'auto';
-      }, 100);
+      forceCleanupModal();
+      alert('Registration successful! You can now access FlixSyncTV.');
     } catch (err) {
       console.error('Registration error:', err);
-      alert('Registration failed. Please try again.');
+      alert('Registration failed: ' + (err.response?.data?.message || 'Please try again'));
     }
   };
 
@@ -69,11 +81,9 @@ const LandingPage = () => {
   };
 
   const closeAuth = () => {
-    setShowAuth(false);
     setLoginData({ email: '', password: '' });
     setRegisterData({ email: '', password: '', confirmPassword: '' });
-    // Force remove any stuck backdrop
-    document.body.style.pointerEvents = 'auto';
+    forceCleanupModal();
   };
 
   // Show homepage for both logged-in and logged-out users
