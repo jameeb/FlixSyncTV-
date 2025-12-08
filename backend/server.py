@@ -766,11 +766,13 @@ from routes.stream_proxy_routes import router as stream_proxy_router
 from routes.iptv_routes import router as iptv_router
 from routes.premium_channels_routes import router as premium_channels_router
 from routes.subscription_plans_routes import router as subscription_plans_router
+from routes.creator_subscription_routes import router as creator_subscription_router
 app.include_router(content_aggregator_router)
 app.include_router(stream_proxy_router)
 app.include_router(iptv_router)
 app.include_router(premium_channels_router)
 app.include_router(subscription_plans_router)
+app.include_router(creator_subscription_router)
 
 # Content Policy System (FS-AICCS-12.9)
 from routes.content_policy_routes import router as content_policy_router, set_mongo_client
