@@ -1,12 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useAuth } from '@/App';
 import { useNavigate } from 'react-router-dom';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Film, Sparkles, Users, TrendingUp, Play, MessageCircle, Upload, PenTool, ArrowLeft, X } from 'lucide-react';
+import { Film, Sparkles, Play, MessageCircle, Upload, PenTool, ArrowLeft, X } from 'lucide-react';
 
 const LandingPage = () => {
   const { user } = useAuth();
