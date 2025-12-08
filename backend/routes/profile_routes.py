@@ -5,7 +5,6 @@ from typing import List
 import os
 
 from models.user_profile import UserProfile, CreateProfileRequest, UpdateProfileRequest
-from routes.server import get_current_user, get_db
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
 
