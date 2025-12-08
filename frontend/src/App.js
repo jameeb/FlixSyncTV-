@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import '@/App.css';
 
 import LandingPage from '@/pages/LandingPage';
+import LoginPage from '@/pages/LoginPage';
 import CreatorDashboard from '@/pages/CreatorDashboard';
 import ProjectEditor from '@/pages/ProjectEditor';
 import SeasonEditor from '@/pages/SeasonEditor';
