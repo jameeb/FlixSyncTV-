@@ -29,10 +29,16 @@ const LandingPage = () => {
     e.preventDefault();
     try {
       await login(loginData.email, loginData.password);
+      // Force close modal and clear state
       setShowAuth(false);
-      // Stay on homepage after login - user can choose where to go
+      setLoginData({ email: '', password: '' });
+      // Small delay to ensure modal closes properly
+      setTimeout(() => {
+        document.body.style.pointerEvents = 'auto';
+      }, 100);
     } catch (err) {
-      console.error(err);
+      console.error('Login error:', err);
+      alert('Login failed. Please check your credentials.');
     }
   };
 
@@ -44,16 +50,30 @@ const LandingPage = () => {
     }
     try {
       await register(registerData.email, registerData.password, authRole);
+      // Force close modal and clear state
       setShowAuth(false);
-      // Stay on homepage after registration - user can choose where to go
+      setRegisterData({ email: '', password: '', confirmPassword: '' });
+      // Small delay to ensure modal closes properly
+      setTimeout(() => {
+        document.body.style.pointerEvents = 'auto';
+      }, 100);
     } catch (err) {
-      console.error(err);
+      console.error('Registration error:', err);
+      alert('Registration failed. Please try again.');
     }
   };
 
   const openAuth = (role) => {
     setAuthRole(role);
     setShowAuth(true);
+  };
+
+  const closeAuth = () => {
+    setShowAuth(false);
+    setLoginData({ email: '', password: '' });
+    setRegisterData({ email: '', password: '', confirmPassword: '' });
+    // Force remove any stuck backdrop
+    document.body.style.pointerEvents = 'auto';
   };
 
   // Show homepage for both logged-in and logged-out users
