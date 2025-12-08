@@ -913,6 +913,10 @@ const SportsStream = () => {
                     <div className="text-center">
                       <Play className="w-16 h-16 mx-auto mb-4 opacity-50" />
                       <p className="text-lg mb-2">No stream URL available</p>
+                      <p className="text-xs text-gray-400">Debug info:</p>
+                      <pre className="text-xs text-left mt-2 p-2 bg-gray-900 rounded">
+                        {JSON.stringify(currentStream, null, 2)}
+                      </pre>
                     </div>
                   </div>
                 )}
