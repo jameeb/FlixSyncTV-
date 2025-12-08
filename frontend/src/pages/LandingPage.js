@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/App';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,6 +17,30 @@ const LandingPage = () => {
   
   const [loginData, setLoginData] = useState({ email: '', password: '' });
   const [registerData, setRegisterData] = useState({ email: '', password: '', confirmPassword: '' });
+
+  // Force cleanup on component unmount or when modal closes
+  useEffect(() => {
+    if (!showAuth) {
+      // Clean up any lingering modal artifacts
+      const cleanup = () => {
+        document.body.style.pointerEvents = '';
+        document.body.style.overflow = '';
+        document.body.removeAttribute('data-scroll-locked');
+        
+        // Remove any orphaned modal overlays
+        const overlays = document.querySelectorAll('[data-radix-portal]');
+        overlays.forEach(overlay => {
+          if (!overlay.querySelector('[data-state="open"]')) {
+            overlay.remove();
+          }
+        });
+      };
+      
+      cleanup();
+      const timer = setTimeout(cleanup, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [showAuth]);
 
   // Featured content samples
   const featuredContent = [
