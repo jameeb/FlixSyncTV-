@@ -316,15 +316,7 @@ const FlixSyncTVEnhanced = () => {
 
           {/* Right */}
           <div className="flex items-center gap-4">
-            <Button 
-              variant="ghost" 
-              size="sm"
-              onClick={() => navigate('/flixsync/sportsstream')}
-              className="text-blue-400 hover:text-blue-300"
-            >
-              <Tv className="w-5 h-5 mr-2" />
-              SportsStream
-            </Button>
+            {/* SportsStream removed due to technical issues */}
             <Button variant="ghost" size="sm">
               <Upload className="w-5 h-5 mr-2" />
               Upload
