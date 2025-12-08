@@ -60,6 +60,87 @@ const SportsStream = () => {
     fetchData();
   }, [selectedCategory, viewMode]);
 
+  // HLS.js player initialization
+  useEffect(() => {
+    if (!showPlayer || !currentStream || !videoRef.current) return;
+
+    const videoElement = videoRef.current;
+    const streamUrl = currentStream.stream_url;
+
+    console.log('🎬 Initializing player for:', currentStream.name || currentStream.title);
+    console.log('🎬 Stream URL:', streamUrl);
+
+    // Check if it's an HLS stream
+    if (streamUrl && streamUrl.includes('.m3u8')) {
+      if (Hls.isSupported()) {
+        console.log('✅ HLS.js is supported, initializing...');
+        
+        // Clean up previous instance
+        if (hlsRef.current) {
+          hlsRef.current.destroy();
+        }
+
+        const hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+          backBufferLength: 90
+        });
+
+        hlsRef.current = hls;
+
+        hls.loadSource(streamUrl);
+        hls.attachMedia(videoElement);
+
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          console.log('✅ HLS manifest parsed, attempting autoplay...');
+          videoElement.play().catch(err => {
+            console.log('⚠️ Autoplay blocked:', err);
+            toast.info('Click play button to start the stream');
+          });
+        });
+
+        hls.on(Hls.Events.ERROR, (event, data) => {
+          console.error('❌ HLS error:', data);
+          if (data.fatal) {
+            switch (data.type) {
+              case Hls.ErrorTypes.NETWORK_ERROR:
+                console.log('🔄 Network error, trying to recover...');
+                hls.startLoad();
+                break;
+              case Hls.ErrorTypes.MEDIA_ERROR:
+                console.log('🔄 Media error, trying to recover...');
+                hls.recoverMediaError();
+                break;
+              default:
+                console.error('💥 Fatal error, cannot recover');
+                toast.error('Stream failed to load');
+                hls.destroy();
+                break;
+            }
+          }
+        });
+      } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
+        console.log('✅ Native HLS support detected (Safari)');
+        videoElement.src = streamUrl;
+        videoElement.play().catch(err => {
+          console.log('⚠️ Autoplay blocked:', err);
+        });
+      } else {
+        console.error('❌ HLS not supported in this browser');
+        toast.error('HLS playback not supported in your browser');
+      }
+    }
+
+    // Cleanup on unmount
+    return () => {
+      if (hlsRef.current) {
+        console.log('🧹 Cleaning up HLS instance');
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
+  }, [showPlayer, currentStream]);
+
   const fetchData = async () => {
     setLoading(true);
     try {
