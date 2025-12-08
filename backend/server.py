@@ -787,6 +787,10 @@ set_mongo_client(client)
 from routes.subtitle_routes import router as subtitle_router
 app.include_router(subtitle_router)
 
+# User Profiles
+from routes.profile_routes import router as profile_router
+app.include_router(profile_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
