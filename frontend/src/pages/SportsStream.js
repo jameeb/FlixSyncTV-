@@ -62,13 +62,22 @@ const SportsStream = () => {
 
   // HLS.js player initialization
   useEffect(() => {
-    if (!showPlayer || !currentStream || !videoRef.current) return;
+    console.log('🎬 Player effect triggered');
+    console.log('🎬 showPlayer:', showPlayer);
+    console.log('🎬 currentStream:', currentStream);
+    console.log('🎬 videoRef.current:', videoRef.current);
+
+    if (!showPlayer || !currentStream || !videoRef.current) {
+      console.log('⚠️ Skipping player init - missing requirements');
+      return;
+    }
 
     const videoElement = videoRef.current;
     const streamUrl = currentStream.stream_url;
 
     console.log('🎬 Initializing player for:', currentStream.name || currentStream.title);
     console.log('🎬 Stream URL:', streamUrl);
+    console.log('🎬 Current stream object:', JSON.stringify(currentStream, null, 2));
 
     // Check if it's an HLS stream
     if (streamUrl && streamUrl.includes('.m3u8')) {
