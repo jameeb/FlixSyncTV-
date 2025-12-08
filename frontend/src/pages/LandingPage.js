@@ -403,111 +403,118 @@ const LandingPage = () => {
         )}
       </div>
 
-      {/* Auth Modal */}
-      <Dialog open={showAuth} onOpenChange={closeAuth}>
-        <DialogContent className="bg-slate-900 border-slate-700" data-testid="auth-modal">
-          <button
-            onClick={closeAuth}
-            className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
-          >
-            <X className="h-4 w-4 text-white" />
-            <span className="sr-only">Close</span>
-          </button>
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-bold text-white">
+      {/* REMOVED PROBLEMATIC MODAL - Now uses inline auth */}
+      {showAuth && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-lg p-6 w-full max-w-md relative">
+            <button
+              onClick={closeAuth}
+              className="absolute right-4 top-4 text-gray-400 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            
+            <h2 className="text-2xl font-bold text-white mb-6">
               {authRole === 'creator' ? 'Creator Account' : 'Viewer Account'}
-            </DialogTitle>
-          </DialogHeader>
-          
-          <Tabs defaultValue="register" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 bg-slate-800">
-              <TabsTrigger value="register" data-testid="register-tab">Register</TabsTrigger>
-              <TabsTrigger value="login" data-testid="login-tab">Login</TabsTrigger>
-            </TabsList>
+            </h2>
             
-            <TabsContent value="register">
-              <form onSubmit={handleRegister} className="space-y-4" data-testid="register-form">
-                <div>
-                  <Label htmlFor="register-email" className="text-gray-300">Email</Label>
-                  <Input
-                    id="register-email"
-                    type="email"
-                    placeholder="your@email.com"
-                    value={registerData.email}
-                    onChange={(e) => setRegisterData({...registerData, email: e.target.value})}
-                    className="bg-slate-800 border-slate-700 text-white"
-                    required
-                    data-testid="register-email-input"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="register-password" className="text-gray-300">Password</Label>
-                  <Input
-                    id="register-password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={registerData.password}
-                    onChange={(e) => setRegisterData({...registerData, password: e.target.value})}
-                    className="bg-slate-800 border-slate-700 text-white"
-                    required
-                    data-testid="register-password-input"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="confirm-password" className="text-gray-300">Confirm Password</Label>
-                  <Input
-                    id="confirm-password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={registerData.confirmPassword}
-                    onChange={(e) => setRegisterData({...registerData, confirmPassword: e.target.value})}
-                    className="bg-slate-800 border-slate-700 text-white"
-                    required
-                    data-testid="register-confirm-password-input"
-                  />
-                </div>
-                <Button type="submit" className="w-full" data-testid="register-submit-btn">
-                  Create Account
-                </Button>
-              </form>
-            </TabsContent>
-            
-            <TabsContent value="login">
-              <form onSubmit={handleLogin} className="space-y-4" data-testid="login-form">
-                <div>
-                  <Label htmlFor="login-email" className="text-gray-300">Email</Label>
-                  <Input
-                    id="login-email"
-                    type="email"
-                    placeholder="your@email.com"
-                    value={loginData.email}
-                    onChange={(e) => setLoginData({...loginData, email: e.target.value})}
-                    className="bg-slate-800 border-slate-700 text-white"
-                    required
-                    data-testid="login-email-input"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="login-password" className="text-gray-300">Password</Label>
-                  <Input
-                    id="login-password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={loginData.password}
-                    onChange={(e) => setLoginData({...loginData, password: e.target.value})}
-                    className="bg-slate-800 border-slate-700 text-white"
-                    required
-                    data-testid="login-password-input"
-                  />
-                </div>
-                <Button type="submit" className="w-full" data-testid="login-submit-btn">
-                  Login
-                </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
-        </DialogContent>
-      </Dialog>
+            <Tabs defaultValue="login" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 bg-slate-800">
+                <TabsTrigger value="login">Login</TabsTrigger>
+                <TabsTrigger value="register">Register</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="login">
+                <form onSubmit={handleLogin} className="space-y-4 mt-4">
+                  <div>
+                    <Label htmlFor="login-email" className="text-gray-300">Email</Label>
+                    <Input
+                      id="login-email"
+                      type="email"
+                      value={loginData.email}
+                      onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
+                      className="bg-slate-800 border-slate-600 text-white mt-1"
+                      placeholder="quicktest@test.com"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="login-password" className="text-gray-300">Password</Label>
+                    <Input
+                      id="login-password"
+                      type="password"
+                      value={loginData.password}
+                      onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
+                      className="bg-slate-800 border-slate-600 text-white mt-1"
+                      placeholder="test123"
+                      required
+                    />
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                  >
+                    Sign In
+                  </Button>
+                  
+                  <p className="text-xs text-gray-400 text-center mt-2">
+                    Test account: quicktest@test.com / test123
+                  </p>
+                </form>
+              </TabsContent>
+
+              <TabsContent value="register">
+                <form onSubmit={handleRegister} className="space-y-4 mt-4">
+                  <div>
+                    <Label htmlFor="register-email" className="text-gray-300">Email</Label>
+                    <Input
+                      id="register-email"
+                      type="email"
+                      value={registerData.email}
+                      onChange={(e) => setRegisterData({ ...registerData, email: e.target.value })}
+                      className="bg-slate-800 border-slate-600 text-white mt-1"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="register-password" className="text-gray-300">Password</Label>
+                    <Input
+                      id="register-password"
+                      type="password"
+                      value={registerData.password}
+                      onChange={(e) => setRegisterData({ ...registerData, password: e.target.value })}
+                      className="bg-slate-800 border-slate-600 text-white mt-1"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="confirm-password" className="text-gray-300">Confirm Password</Label>
+                    <Input
+                      id="confirm-password"
+                      type="password"
+                      value={registerData.confirmPassword}
+                      onChange={(e) => setRegisterData({ ...registerData, confirmPassword: e.target.value })}
+                      className="bg-slate-800 border-slate-600 text-white mt-1"
+                      required
+                    />
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                  >
+                    Create Account
+                  </Button>
+                </form>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+      )}
 
       {/* AI Support Chat */}
       <div className="fixed bottom-6 right-6 z-50">
