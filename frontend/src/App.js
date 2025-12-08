@@ -127,6 +127,10 @@ function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route 
+              path="/profiles" 
+              element={user ? <ProfileSelector /> : <Navigate to="/login" state={{ role: 'viewer', redirectTo: '/profiles' }} />} 
+            />
+            <Route 
               path="/creator/*" 
               element={user?.role === 'creator' || user?.role === 'admin' ? <CreatorRoutes /> : <Navigate to="/login" state={{ role: 'creator', redirectTo: '/creator' }} />} 
             />
