@@ -107,16 +107,27 @@ const FlixSyncTVEnhanced = () => {
     const initVideo = async () => {
       if (!showPlayer || !selectedContent) return;
       
-      // Wait a tick for video element to be available
-      await new Promise(resolve => setTimeout(resolve, 100));
+      const videoUrl = selectedContent.video_url || selectedContent.stream_url;
+      
+      // Only initialize HLS for .m3u8 streams
+      if (!videoUrl || !videoUrl.includes('.m3u8')) {
+        console.log('⏭️ Not an HLS stream, skipping HLS initialization');
+        return;
+      }
+      
+      // Wait for video element to be mounted (with retries)
+      let retries = 0;
+      while (!videoRef.current && retries < 20) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        retries++;
+      }
       
       if (!videoRef.current) {
-        console.error('❌ Video element not found');
+        console.error('❌ Video element not found after retries');
         return;
       }
 
       const videoElement = videoRef.current;
-      const videoUrl = selectedContent.video_url || selectedContent.stream_url;
 
       console.log('🎬 Player opened with content:', selectedContent);
       console.log('🎬 Video URL:', videoUrl);
