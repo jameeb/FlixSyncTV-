@@ -124,25 +124,26 @@ function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
             <Route 
               path="/creator/*" 
-              element={user?.role === 'creator' || user?.role === 'admin' ? <CreatorRoutes /> : <Navigate to="/" />} 
+              element={user?.role === 'creator' || user?.role === 'admin' ? <CreatorRoutes /> : <Navigate to="/login" state={{ role: 'creator', redirectTo: '/creator' }} />} 
             />
             <Route 
               path="/flixsync/*" 
-              element={user ? <FlixSyncRoutes /> : <Navigate to="/" />} 
+              element={user ? <FlixSyncRoutes /> : <Navigate to="/login" state={{ role: 'viewer', redirectTo: '/flixsync' }} />} 
             />
             <Route 
               path="/account" 
-              element={user ? <AccountPage /> : <Navigate to="/" />} 
+              element={user ? <AccountPage /> : <Navigate to="/login" state={{ role: 'viewer', redirectTo: '/account' }} />} 
             />
             <Route 
               path="/admin/moderation" 
-              element={user?.role === 'admin' ? <ModerationDashboard /> : <Navigate to="/" />} 
+              element={user?.role === 'admin' ? <ModerationDashboard /> : <Navigate to="/login" state={{ role: 'admin', redirectTo: '/admin/moderation' }} />} 
             />
             <Route 
               path="/content-policy" 
-              element={user ? <ContentPolicyDashboard /> : <Navigate to="/" />} 
+              element={user ? <ContentPolicyDashboard /> : <Navigate to="/login" state={{ role: 'creator', redirectTo: '/content-policy' }} />} 
             />
             <Route 
               path="/policy" 
