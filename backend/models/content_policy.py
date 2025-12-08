@@ -141,3 +141,35 @@ class UserAgeVerification(BaseModel):
     verification_method: Optional[str] = Field(None, description="checkbox, id_upload, third_party")
     verified_at: Optional[datetime] = None
     date_of_birth: Optional[str] = Field(None, description="DOB for age calculation")
+
+
+class ContentEntry(BaseModel):
+    content_id: str
+    creator_id: str
+    title: str
+    description: Optional[str] = None
+    file_path: str
+    file_size_bytes: int
+    content_type: str  # video, audio, image
+    is_adult: bool = False
+    
+    # Visibility
+    visibility_mode: VisibilityMode = VisibilityMode.PRIVATE
+    
+    # Private Page Passcode Protection
+    is_passcode_protected: bool = False
+    passcode_hash: Optional[str] = None  # Hashed passcode for security
+    
+    # Compliance
+    compliance_status: ComplianceStatus = ComplianceStatus.PENDING
+    sacarr_scores: Optional[Dict[str, float]] = None
+    prohibited_flags: List[str] = []
+    moderation_notes: Optional[str] = None
+    
+    # Timestamps
+    created_at: datetime
+    updated_at: datetime
+    reviewed_at: Optional[datetime] = None
+    
+    # Licensing
+    licensing_info: Optional[Dict[str, Any]] = None
