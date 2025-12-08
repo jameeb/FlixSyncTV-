@@ -20,67 +20,6 @@ const LandingPage = () => {
     { title: 'VFX Inspiration', video: 'https://www.youtube.com/embed/eN1trwnxBhU?autoplay=1&mute=1&loop=1&playlist=eN1trwnxBhU', type: 'vfx' },
   ];
 
-  const forceCleanupModal = () => {
-    // Aggressively clean up modal
-    setShowAuth(false);
-    
-    // Force remove pointer-events block
-    document.body.style.pointerEvents = '';
-    document.body.style.overflow = '';
-    
-    // Remove any Radix Dialog overlays
-    setTimeout(() => {
-      const overlays = document.querySelectorAll('[data-radix-portal]');
-      overlays.forEach(overlay => overlay.remove());
-      
-      // Remove data attributes
-      document.body.removeAttribute('data-scroll-locked');
-      document.body.style.pointerEvents = '';
-      document.body.style.overflow = '';
-    }, 50);
-  };
-
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    try {
-      await login(loginData.email, loginData.password);
-      setLoginData({ email: '', password: '' });
-      forceCleanupModal();
-      alert('Login successful! You can now access FlixSyncTV.');
-    } catch (err) {
-      console.error('Login error:', err);
-      alert('Login failed: ' + (err.response?.data?.message || 'Please check your credentials'));
-    }
-  };
-
-  const handleRegister = async (e) => {
-    e.preventDefault();
-    if (registerData.password !== registerData.confirmPassword) {
-      alert('Passwords do not match');
-      return;
-    }
-    try {
-      await register(registerData.email, registerData.password, authRole);
-      setRegisterData({ email: '', password: '', confirmPassword: '' });
-      forceCleanupModal();
-      alert('Registration successful! You can now access FlixSyncTV.');
-    } catch (err) {
-      console.error('Registration error:', err);
-      alert('Registration failed: ' + (err.response?.data?.message || 'Please try again'));
-    }
-  };
-
-  const openAuth = (role) => {
-    setAuthRole(role);
-    setShowAuth(true);
-  };
-
-  const closeAuth = () => {
-    setLoginData({ email: '', password: '' });
-    setRegisterData({ email: '', password: '', confirmPassword: '' });
-    forceCleanupModal();
-  };
-
   // Show homepage for both logged-in and logged-out users
 
   return (
