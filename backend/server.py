@@ -778,6 +778,7 @@ app.include_router(creator_subscription_router)
 from routes.content_policy_routes import router as content_policy_router, set_mongo_client
 from routes.content_policy_text_routes import router as content_policy_text_router
 app.include_router(content_policy_router)
+app.include_router(content_policy_text_router)
 set_mongo_client(client)
 
 # Subtitle Editor
