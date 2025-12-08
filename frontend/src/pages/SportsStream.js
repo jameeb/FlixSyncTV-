@@ -253,8 +253,14 @@ const SportsStream = () => {
 
   const handlePlayStream = (stream, isLiveEngine = false) => {
     // Prevent external navigation - open in embedded player
+    console.log('🎯 handlePlayStream called with stream:', stream);
+    console.log('🎯 Stream URL:', stream.stream_url);
+    console.log('🎯 Is M3U8?', stream.stream_url?.includes('.m3u8'));
+    
     setCurrentStream({ ...stream, isLiveEngine });
     setShowPlayer(true);
+    
+    toast.info(`Opening player for: ${stream.name || stream.title}`);
   };
 
   const useLegalSource = (source) => {
