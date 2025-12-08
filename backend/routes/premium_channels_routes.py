@@ -95,12 +95,67 @@ async def get_premium_by_category(
         }
 
 
+@router.get("/validation-stats")
+async def get_validation_stats():
+    """
+    Get stream validation statistics
+    Shows how many channels have been validated and success rate
+    """
+    try:
+        service = get_premium_channels_service()
+        stats = service.stream_validator.get_validation_stats()
+        
+        return {
+            "success": True,
+            "validation_stats": stats,
+            "note": "Streams are validated every 12 hours to ensure quality"
+        }
+    except Exception as e:
+        logger.error(f"Error getting validation stats: {e}")
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@router.post("/revalidate")
+async def revalidate_all_channels():
+    """
+    Force revalidation of all premium channels
+    This may take a few minutes
+    """
+    try:
+        service = get_premium_channels_service()
+        
+        # Get all channels and revalidate
+        channels = await service.get_premium_channels(
+            force_refresh=True,
+            validate_streams=True
+        )
+        
+        stats = service.stream_validator.get_validation_stats()
+        
+        return {
+            "success": True,
+            "message": "Revalidation complete",
+            "working_channels": len(channels),
+            "validation_stats": stats
+        }
+    except Exception as e:
+        logger.error(f"Error revalidating channels: {e}")
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
 @router.get("/info")
 async def get_info():
     """Get information about premium channels service"""
     return {
         "service": "Premium US TV Channels",
         "description": "Curated collection of major US TV networks and cable channels",
+        "quality_assurance": "All streams are validated to ensure they work before showing to users",
         "networks_included": [
             "CBS", "NBC", "ABC", "Fox", "Fox News",
             "ESPN", "ESPN2", "MSNBC", "CNN",
@@ -120,5 +175,5 @@ async def get_info():
         ],
         "source": "IPTV-org community repository",
         "legal_status": "All channels are free and legally available",
-        "total_estimated": "260+ premium channels"
+        "validation": "Streams validated every 12 hours - only working channels shown"
     }
