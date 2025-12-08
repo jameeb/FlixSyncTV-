@@ -4,9 +4,11 @@ Provides access to curated US TV channels
 """
 
 from fastapi import APIRouter, Query
+from typing import Optional
 import logging
 
 from services.premium_channels_service import get_premium_channels_service
+from models.subscription_plans import SubscriptionTier
 
 logger = logging.getLogger(__name__)
 
