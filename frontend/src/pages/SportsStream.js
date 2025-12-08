@@ -347,7 +347,7 @@ const SportsStream = () => {
     toast.info(`Opening player for: ${stream.name || stream.title}`);
   };
 
-  const useLegalSource = (source) => {
+  const selectLegalSource = (source) => {
     setNewStream({
       ...newStream,
       title: source.name,
