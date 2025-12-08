@@ -689,7 +689,7 @@ const SportsStream = () => {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {channelsByLanguage[selectedLanguage].map((stream) => (
-                      <StreamCard key={stream.id} stream={stream} source="iptv" />
+                      <StreamCard key={stream.id} stream={stream} source="iptv" onPlay={handlePlayStream} />
                     ))}
                   </div>
                 </div>
