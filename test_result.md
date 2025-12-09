@@ -2427,6 +2427,40 @@ agent_communication:
       - ⚠️ Codec Issue: H.264/AAC content may have browser compatibility issues
       
       **CONCLUSION:** Video playback testing cannot be completed due to authentication system preventing access to SportsStream UI. Backend and frontend code appear correct but verification blocked by modal overlay bug.
+
+  - agent: "testing"
+    message: |
+      ✅ PROFILE SELECTOR WITH CREATORHUB ACCESS TESTING COMPLETE - ALL SCENARIOS PASSED
+      
+      **TESTING REQUEST:** Test updated Profile Selector with CreatorHub access functionality
+      
+      **COMPREHENSIVE TEST RESULTS:**
+      
+      **✅ TEST 1 - Creator Login & Hub Selection: PASSED**
+      - Login: creator@test.com/password123 successfully accesses profile selector
+      - Hub Selection Text: "Choose your destination:" appears for creators
+      - Button Verification: Both FlixSyncTV (blue) and CreatorHub (purple) buttons found under each profile
+      - Visual Design: Correct button colors and positioning confirmed
+      
+      **✅ TEST 2 - FlixSyncTV Access: PASSED**
+      - Navigation: Clicking FlixSyncTV button works correctly
+      - Animation: Smooth transition animation with overlay detected
+      - Redirect: Successfully redirects to /flixsync
+      - Persistence: Profile stored in localStorage correctly
+      
+      **✅ TEST 3 - CreatorHub Access: PASSED**
+      - Navigation: Clicking CreatorHub button works correctly  
+      - Animation: Smooth transition animation with overlay detected
+      - Redirect: Successfully redirects to /creator
+      - Dashboard: CreatorHub dashboard loads with proper navigation and tools
+      
+      **✅ TEST 4 - Regular Viewer (No Hub Selection): PASSED**
+      - Login: quicktest@test.com/test123 accesses profile selector
+      - Hub Buttons: NO hub selection buttons appear (correct behavior)
+      - Direct Navigation: Profile click directly goes to FlixSyncTV as expected
+      - Behavior: Viewer experience works as designed
+      
+      **FEATURE STATUS:** Profile Selector with CreatorHub access is fully functional and ready for production use. All test scenarios from review request completed successfully.
       
       **RECOMMENDATION:** Fix frontend authentication modal overlay to enable SportsStream access for video playback testing.
 
