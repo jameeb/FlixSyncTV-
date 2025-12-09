@@ -200,6 +200,29 @@ const ProfileSelector = () => {
                   </div>
                 )}
               </button>
+              
+              {/* Hub Selection Buttons for Creators */}
+              {isCreator && (
+                <div className="flex gap-2 mt-2">
+                  <Button
+                    size="sm"
+                    onClick={() => handleSelectProfile(profile, 'flixsync')}
+                    disabled={isTransitioning}
+                    className="bg-blue-600 hover:bg-blue-700 text-white text-xs"
+                  >
+                    FlixSyncTV
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => handleSelectProfile(profile, 'creator')}
+                    disabled={isTransitioning}
+                    className="bg-purple-600 hover:bg-purple-700 text-white text-xs"
+                  >
+                    CreatorHub
+                  </Button>
+                </div>
+              )}
+            </div>
             );
           })}
 
