@@ -151,16 +151,17 @@ const ProfileSelector = () => {
           {profiles.map((profile, index) => {
             const Icon = getProfileIcon(profile);
             const isSelected = selectedProfile?.id === profile.id;
+            const isCreator = user?.role === 'creator' || user?.role === 'admin';
             
             return (
-              <button
-                key={profile.id}
-                onClick={() => handleSelectProfile(profile)}
-                disabled={isTransitioning}
-                className={`group relative flex flex-col items-center transition-all duration-300 ${
-                  isSelected ? 'scale-125 z-20' : 'hover:scale-110'
-                }`}
-              >
+              <div key={profile.id} className="flex flex-col items-center gap-4">
+                <button
+                  onClick={() => !isCreator && handleSelectProfile(profile, 'flixsync')}
+                  disabled={isTransitioning}
+                  className={`group relative flex flex-col items-center transition-all duration-300 ${
+                    isSelected ? 'scale-125 z-20' : isCreator ? '' : 'hover:scale-110'
+                  }`}
+                >
                 {/* Avatar Container */}
                 <div className={`relative w-32 h-32 md:w-40 md:h-40 rounded-2xl bg-gradient-to-br ${getProfileColor(profile, index)} p-1 shadow-2xl transition-all duration-300 ${
                   isSelected ? 'ring-4 ring-white shadow-white/50' : 'group-hover:ring-4 group-hover:ring-white/50'
