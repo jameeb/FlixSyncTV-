@@ -135,9 +135,16 @@ const ProfileSelector = () => {
       {/* Main Content */}
       <div className="relative z-10 flex flex-col items-center justify-center min-h-screen p-8">
         {/* Title */}
-        <h1 className="text-5xl md:text-6xl font-bold text-white mb-16 text-center tracking-wide">
+        <h1 className="text-5xl md:text-6xl font-bold text-white mb-8 text-center tracking-wide">
           Who's Watching?
         </h1>
+        
+        {/* Hub Selection for Creators */}
+        {(user?.role === 'creator' || user?.role === 'admin') && (
+          <div className="mb-8 flex gap-4">
+            <p className="text-gray-300 text-lg">Choose your destination:</p>
+          </div>
+        )}
 
         {/* Profile Grid */}
         <div className={`grid grid-cols-2 md:grid-cols-${Math.min(profiles.length + 1, 4)} gap-8 mb-12 transition-all duration-300 ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}>
