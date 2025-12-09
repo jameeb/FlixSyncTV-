@@ -48,9 +48,10 @@ const ProfileSelector = () => {
     }
   };
 
-  const handleSelectProfile = async (profile) => {
+  const handleSelectProfile = async (profile, destination = 'flixsync') => {
     try {
       setSelectedProfile(profile);
+      setSelectedDestination(destination);
       setIsTransitioning(true);
       
       // Call API to mark profile as selected
@@ -61,7 +62,7 @@ const ProfileSelector = () => {
       
       // Wait for transition animation
       setTimeout(() => {
-        navigate('/flixsync');
+        navigate(`/${destination}`);
       }, 400);
     } catch (err) {
       console.error('Failed to select profile:', err);
