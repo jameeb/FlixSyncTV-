@@ -6,11 +6,12 @@ import { Film, Plus, User, Baby, UserCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const ProfileSelector = () => {
-  const { api } = useAuth();
+  const { api, user } = useAuth();
   const navigate = useNavigate();
   const [profiles, setProfiles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedProfile, setSelectedProfile] = useState(null);
+  const [selectedDestination, setSelectedDestination] = useState(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   useEffect(() => {
