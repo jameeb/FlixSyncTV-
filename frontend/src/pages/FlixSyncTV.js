@@ -191,10 +191,19 @@ const FlixSyncTVEnhanced = () => {
             console.error('❌ HLS error:', data);
             if (data.fatal) {
               console.error('💀 FATAL HLS ERROR:', data.type, data.details);
+              
+              // Check for codec/compatibility errors
+              if (data.details === 'bufferAddCodecError' || data.details.includes('Codec')) {
+                console.error('🎬 Codec not supported in this browser');
+                toast.error('This channel uses an unsupported video format. Try another channel.');
+                hls.destroy();
+                return;
+              }
+              
               switch (data.type) {
                 case Hls.ErrorTypes.NETWORK_ERROR:
                   console.log('🔄 Attempting to recover from network error...');
-                  // Try to reload the source
+                  toast.info('Network issue detected, retrying...');
                   setTimeout(() => {
                     hls.startLoad();
                   }, 1000);
