@@ -92,26 +92,14 @@ const LandingPage = () => {
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             {user ? (
               <>
-                {(user.role === 'creator' || user.role === 'admin') && (
-                  <Button 
-                    onClick={() => navigate('/creator')} 
-                    size="lg" 
-                    className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-                    data-testid="go-to-creator-btn"
-                  >
-                    <Upload className="w-5 h-5 mr-2" />
-                    Go to CreatorHub
-                  </Button>
-                )}
                 <Button 
-                  onClick={() => navigate('/flixsync')} 
+                  onClick={() => navigate('/profiles')} 
                   size="lg" 
-                  variant="outline" 
-                  className="rounded-full px-8 py-6 text-lg border-2"
-                  data-testid="go-to-flixsync-btn"
+                  className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                  data-testid="choose-profile-btn"
                 >
                   <Play className="w-5 h-5 mr-2" />
-                  Go to FlixSyncTV
+                  {(user.role === 'creator' || user.role === 'admin') ? 'Choose Hub & Profile' : 'Choose Profile & Watch'}
                 </Button>
               </>
             ) : (
