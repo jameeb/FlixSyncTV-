@@ -156,18 +156,13 @@ const FlixSyncTVEnhanced = () => {
             lowLatencyMode: true,
             debug: false,
             xhrSetup: function(xhr, url) {
-              // Pluto TV specific headers
+              // Set CORS mode
               xhr.withCredentials = false;
-              xhr.setRequestHeader('Origin', window.location.origin);
-              xhr.setRequestHeader('Referer', window.location.origin);
             },
             fetchSetup: function(context, initParams) {
-              // Add headers for fetch requests (for manifest and segments)
+              // CORS requests without unsafe headers
               return new Request(context.url, {
                 ...initParams,
-                headers: {
-                  ...initParams.headers,
-                },
                 mode: 'cors',
                 credentials: 'omit'
               });
