@@ -254,31 +254,19 @@ const LandingPage = () => {
           <>
             <h2 className="text-3xl sm:text-4xl font-bold mb-6">Welcome back, {user.email}!</h2>
             <p className="text-lg text-gray-300 mb-8">
-              Choose your platform to continue your creative journey
+              {(user.role === 'creator' || user.role === 'admin') 
+                ? 'Choose your profile and destination to continue your creative journey'
+                : 'Choose your profile and start watching'}
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              {(user.role === 'creator' || user.role === 'admin') && (
-                <Button 
-                  onClick={() => navigate('/creator')} 
-                  size="lg" 
-                  className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-                  data-testid="cta-creator-btn"
-                >
-                  <Sparkles className="w-5 h-5 mr-2" />
-                  CreatorHub
-                </Button>
-              )}
-              <Button 
-                onClick={() => navigate('/flixsync')} 
-                size="lg" 
-                variant="outline" 
-                className="rounded-full px-8 py-6 text-lg border-2"
-                data-testid="cta-flixsync-btn"
-              >
-                <Play className="w-5 h-5 mr-2" />
-                FlixSyncTV
-              </Button>
-            </div>
+            <Button 
+              onClick={() => navigate('/profiles')} 
+              size="lg" 
+              className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+              data-testid="cta-profiles-btn"
+            >
+              <Sparkles className="w-5 h-5 mr-2" />
+              {(user.role === 'creator' || user.role === 'admin') ? 'Choose Hub & Profile' : 'Choose Profile'}
+            </Button>
           </>
         ) : (
           <>
