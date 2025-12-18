@@ -411,6 +411,135 @@ const SeasonMaker = () => {
           </div>
         </div>
       )}
+
+      {/* AI Content Generation Modal with S.A.C.A.R.R */}
+      {showAITools && (
+        <div className="fixed inset-0 bg-black/80 z-50 overflow-y-auto">
+          <div className="min-h-screen flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+              {/* Header */}
+              <div className="sticky top-0 bg-slate-900 border-b border-slate-700 p-6 flex items-center justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold text-white mb-1">AI Content Generation</h2>
+                  <p className="text-sm text-emerald-400">Powered by S.A.C.A.R.R Storytelling Framework</p>
+                </div>
+                <Button
+                  onClick={() => {
+                    setShowAITools(false);
+                    setAiPrompt('');
+                    setGeneratedContent('');
+                    setSacarrAnalysis(null);
+                  }}
+                  variant="ghost"
+                  className="text-white"
+                >
+                  ✕
+                </Button>
+              </div>
+
+              <div className="p-6 space-y-6">
+                {/* S.A.C.A.R.R Framework Info */}
+                <div className="bg-emerald-600/10 border border-emerald-600/30 rounded-lg p-4">
+                  <h3 className="text-emerald-400 font-bold mb-2">S.A.C.A.R.R Framework</h3>
+                  <p className="text-sm text-gray-300 mb-2">
+                    Every generation automatically includes storytelling analysis:
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-xs text-gray-400">
+                    <div>• <strong>S</strong>ituation - Context</div>
+                    <div>• <strong>A</strong>ction - Plot movement</div>
+                    <div>• <strong>C</strong>onflict - Tension</div>
+                    <div>• <strong>A</strong>rc - Character development</div>
+                    <div>• <strong>R</strong>esolution - Closure</div>
+                    <div>• <strong>R</strong>esonance - Impact</div>
+                  </div>
+                </div>
+
+                {/* Input */}
+                <div>
+                  <label className="block text-sm text-gray-400 mb-2">
+                    Describe what you want to create
+                  </label>
+                  <textarea
+                    value={aiPrompt}
+                    onChange={(e) => setAiPrompt(e.target.value)}
+                    placeholder="Example: Write a pilot episode for a sci-fi series about a detective who can see into parallel universes..."
+                    className="w-full h-32 bg-slate-800 border border-slate-600 rounded-lg p-3 text-white resize-none"
+                    disabled={aiGenerating}
+                  />
+                </div>
+
+                <Button
+                  onClick={handleAIGeneration}
+                  disabled={aiGenerating || !aiPrompt.trim()}
+                  className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700"
+                >
+                  {aiGenerating ? (
+                    <>
+                      <TrendingUp className="w-4 h-4 mr-2 animate-spin" />
+                      Generating with S.A.C.A.R.R...
+                    </>
+                  ) : (
+                    <>
+                      <TrendingUp className="w-4 h-4 mr-2" />
+                      Generate Content
+                    </>
+                  )}
+                </Button>
+
+                {/* Generated Content */}
+                {generatedContent && (
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="text-lg font-bold text-white mb-2">Generated Content</h3>
+                      <div className="bg-slate-800 border border-slate-600 rounded-lg p-4 text-gray-300 whitespace-pre-wrap max-h-64 overflow-y-auto">
+                        {generatedContent}
+                      </div>
+                      <Button
+                        onClick={() => {
+                          navigator.clipboard.writeText(generatedContent);
+                          toast.success('Copied to clipboard!');
+                        }}
+                        variant="outline"
+                        className="mt-2 border-slate-600"
+                        size="sm"
+                      >
+                        Copy to Clipboard
+                      </Button>
+                    </div>
+
+                    {/* S.A.C.A.R.R Analysis */}
+                    {sacarrAnalysis && (
+                      <div className="bg-emerald-600/5 border border-emerald-600/20 rounded-lg p-4">
+                        <h3 className="text-emerald-400 font-bold mb-3 flex items-center gap-2">
+                          <TrendingUp className="w-5 h-5" />
+                          S.A.C.A.R.R Analysis
+                        </h3>
+                        <div className="space-y-3 text-sm">
+                          {Object.entries(sacarrAnalysis).map(([key, value]) => (
+                            <div key={key}>
+                              <strong className="text-emerald-300 capitalize">{key}:</strong>
+                              <p className="text-gray-300 mt-1">{value}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Empty State */}
+                {!generatedContent && !aiGenerating && (
+                  <div className="text-center py-8 text-gray-500">
+                    <TrendingUp className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                    <p>Enter a prompt and click Generate to create content</p>
+                    <p className="text-xs mt-2">S.A.C.A.R.R analysis included automatically</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
