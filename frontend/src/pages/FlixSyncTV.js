@@ -21,6 +21,7 @@ const FlixSyncTVEnhanced = () => {
 
   // State
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [activeSection, setActiveSection] = useState('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [heroContent, setHeroContent] = useState(null);
   const [trendingContent, setTrendingContent] = useState([]);
