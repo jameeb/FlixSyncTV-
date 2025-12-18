@@ -17,36 +17,66 @@ logger = logging.getLogger(__name__)
 
 # Award Eligibility Thresholds
 AWARD_THRESHOLDS = {
-    AwardType.GOLD_SCREEN: {
-        "watch_time_hours": 10000,
-        "quality_score": 4.5,
-        "unique_viewers": 5000,
-        "tier": AwardTier.TOP
-    },
-    AwardType.CINEMA_EXCELLENCE: {
-        "watch_time_hours": 7500,
-        "quality_score": 4.2,
-        "retention_rate": 0.75,
-        "tier": AwardTier.MID
-    },
-    AwardType.FLIXSYNC_FILM_HONORS: {
-        "watch_time_hours": 5000,
-        "quality_score": 4.0,
-        "total_views": 10000,
-        "tier": AwardTier.NOMINEE
-    },
-    AwardType.GOLD_BROADCAST: {
-        "watch_time_hours": 8000,
-        "quality_score": 4.3,
-        "completion_rate": 0.70,
-        "tier": AwardTier.TOP
-    },
+    # Film Trophies
     AwardType.THE_PHIL_AWARD: {
         "watch_time_hours": 15000,
         "quality_score": 4.7,
         "unique_viewers": 10000,
         "engagement_change": 20.0,
-        "tier": AwardTier.TOP
+        "tier": AwardTier.TROPHY
+    },
+    AwardType.THE_GOLD_SCREEN: {
+        "watch_time_hours": 10000,
+        "quality_score": 4.5,
+        "unique_viewers": 5000,
+        "tier": AwardTier.TROPHY
+    },
+    AwardType.THE_FILM_HONORS: {
+        "watch_time_hours": 7500,
+        "quality_score": 4.2,
+        "retention_rate": 0.70,
+        "tier": AwardTier.TROPHY
+    },
+    # TV Trophies
+    AwardType.THE_GOLD_BROADCAST: {
+        "watch_time_hours": 8000,
+        "quality_score": 4.3,
+        "completion_rate": 0.70,
+        "tier": AwardTier.TROPHY
+    },
+    AwardType.THE_BROADCAST_AWARDS: {
+        "watch_time_hours": 6000,
+        "quality_score": 4.0,
+        "retention_rate": 0.65,
+        "tier": AwardTier.TROPHY
+    },
+    AwardType.THE_TV_HONORS: {
+        "watch_time_hours": 5000,
+        "quality_score": 3.8,
+        "total_views": 8000,
+        "tier": AwardTier.TROPHY
+    },
+    # Film Plaques
+    AwardType.CINEMA_EXCELLENCE_AWARDS: {
+        "watch_time_hours": 5000,
+        "quality_score": 4.0,
+        "tier": AwardTier.PLAQUE
+    },
+    AwardType.MOTION_PICTURE_AWARDS: {
+        "watch_time_hours": 4000,
+        "quality_score": 3.8,
+        "tier": AwardTier.PLAQUE
+    },
+    # TV Plaques
+    AwardType.TELEVISION_EXCELLENCE_AWARDS: {
+        "watch_time_hours": 4000,
+        "quality_score": 3.8,
+        "tier": AwardTier.PLAQUE
+    },
+    AwardType.BROADCAST_ACHIEVEMENT_AWARDS: {
+        "watch_time_hours": 3500,
+        "quality_score": 3.5,
+        "tier": AwardTier.PLAQUE
     }
 }
 
