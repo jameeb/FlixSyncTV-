@@ -9,7 +9,7 @@ import json
 import os
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://flixhub-182.preview.emergentagent.com/api"
+BACKEND_URL = "https://creativesync-hub.preview.emergentagent.com/api"
 
 # Test credentials (no auth required for EasyEdit - uses mock user_id)
 TEST_EMAIL = "creator@test.com"
