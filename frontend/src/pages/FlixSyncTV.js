@@ -686,22 +686,26 @@ const FlixSyncTVEnhanced = () => {
         </main>
       </div>
 
-      {/* PLAYER DIALOG */}
-      <Dialog open={showPlayer} onOpenChange={setShowPlayer}>
-        <DialogContent className="max-w-6xl max-h-[90vh] bg-gray-900 text-white border-gray-800">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-3">
-              <Button variant="ghost" size="sm" onClick={() => setShowPlayer(false)}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
-              </Button>
-              <span className="text-white">{selectedContent?.title}</span>
-            </DialogTitle>
-          </DialogHeader>
-          
+      {/* FULLSCREEN PLAYER */}
+      {showPlayer && (
+        <div className="fixed inset-0 z-[100] bg-black flex flex-col">
+          {/* Top Bar */}
+          <div className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-b from-black/80 to-transparent p-4 flex items-center gap-4">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => setShowPlayer(false)}
+              className="text-white hover:bg-white/10"
+            >
+              <ArrowLeft className="w-5 h-5 mr-2" />
+              Back
+            </Button>
+            <h2 className="text-white text-xl font-semibold">{selectedContent?.title}</h2>
+          </div>
+
           {selectedContent && (
-            <div className="space-y-4">
-              <div className="aspect-video bg-black rounded-lg overflow-hidden">
+            <div className="flex-1 flex items-center justify-center">
+              <div className="w-full h-full bg-black">
                 {selectedContent.video_url || selectedContent.stream_url ? (
                   selectedContent.video_url?.includes('.m3u8') || selectedContent.stream_url?.includes('.m3u8') ? (
                     // HLS.js player for HLS streams (IPTV channels)
