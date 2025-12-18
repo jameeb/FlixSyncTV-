@@ -4462,22 +4462,275 @@ def test_flixsynctv_live_tv_flow():
     
     return all(results)
 
+def test_premium_channels_api():
+    """Test GET /api/premium-channels/ endpoint"""
+    print_section("PREMIUM CHANNELS API TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/premium-channels/",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "source", "total_channels", "channels", "description"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Premium Channels API", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success status
+            if not data.get("success"):
+                print_result("Premium Channels API", False, f"API returned success=false: {data.get('error', 'Unknown error')}")
+                return False
+            
+            channels = data.get("channels", [])
+            total_channels = data.get("total_channels", 0)
+            
+            # Verify channel count is reasonable (should be around 129 channels)
+            if total_channels < 50:
+                print_result("Premium Channels API", False, f"Too few channels: {total_channels} (expected ~129)")
+                return False
+            
+            if total_channels > 300:
+                print_result("Premium Channels API", False, f"Too many channels: {total_channels} (expected ~129)")
+                return False
+            
+            # Check channel structure
+            if channels:
+                first_channel = channels[0]
+                required_channel_fields = ["id", "name", "stream_url", "category", "country", "language"]
+                has_channel_fields = all(field in first_channel for field in required_channel_fields)
+                
+                if not has_channel_fields:
+                    print_result("Premium Channels API", False, f"Missing channel fields. Got: {list(first_channel.keys())}")
+                    return False
+                
+                # Verify no problematic sources
+                problematic_count = 0
+                for channel in channels[:10]:  # Check first 10 channels
+                    stream_url = channel.get("stream_url", "")
+                    
+                    # Check for problematic sources
+                    if "mjh.nz" in stream_url.lower():
+                        problematic_count += 1
+                        print(f"    WARNING: Found mjh.nz URL: {channel.get('name')}")
+                    
+                    if "pluto.tv" in stream_url.lower():
+                        problematic_count += 1
+                        print(f"    WARNING: Found pluto.tv URL: {channel.get('name')}")
+                    
+                    if stream_url.startswith("http://"):
+                        problematic_count += 1
+                        print(f"    WARNING: Found http:// URL: {channel.get('name')}")
+                
+                if problematic_count > 0:
+                    print_result("Premium Channels API", False, f"Found {problematic_count} channels with problematic sources")
+                    return False
+            
+            print_result("Premium Channels API", True, 
+                f"Total: {total_channels} channels, Source: {data.get('source')}")
+            print(f"    Sample channels: {', '.join([c.get('name', 'Unknown') for c in channels[:3]])}")
+            return True
+        else:
+            print_result("Premium Channels API", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Premium Channels API", False, f"Exception: {str(e)}")
+        return False
+
+def test_premium_channels_by_category_api():
+    """Test GET /api/premium-channels/by-category endpoint"""
+    print_section("PREMIUM CHANNELS BY CATEGORY API TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/premium-channels/by-category",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "total_channels", "total_categories", "categories", "channels_by_category"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Premium Channels by Category API", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success status
+            if not data.get("success"):
+                print_result("Premium Channels by Category API", False, f"API returned success=false: {data.get('error', 'Unknown error')}")
+                return False
+            
+            categories = data.get("categories", [])
+            channels_by_category = data.get("channels_by_category", {})
+            
+            # Verify expected categories are present
+            expected_categories = ["News", "Sports", "Entertainment", "Kids", "Spanish"]
+            found_categories = [cat for cat in expected_categories if cat in categories]
+            
+            if len(found_categories) < 3:
+                print_result("Premium Channels by Category API", False, 
+                    f"Too few expected categories found: {found_categories}")
+                return False
+            
+            # Verify each category has channels
+            category_counts = {}
+            for category in categories:
+                category_channels = channels_by_category.get(category, [])
+                category_counts[category] = len(category_channels)
+                
+                if len(category_channels) == 0:
+                    print_result("Premium Channels by Category API", False, f"Category '{category}' has no channels")
+                    return False
+            
+            total_channels = data.get("total_channels", 0)
+            
+            print_result("Premium Channels by Category API", True, 
+                f"Categories: {len(categories)}, Total channels: {total_channels}")
+            
+            for category, count in category_counts.items():
+                print(f"    {category}: {count} channels")
+            
+            return True
+        else:
+            print_result("Premium Channels by Category API", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Premium Channels by Category API", False, f"Exception: {str(e)}")
+        return False
+
+def test_premium_channels_stream_validation():
+    """Test that premium channels have valid stream URLs and no problematic sources"""
+    print_section("PREMIUM CHANNELS STREAM VALIDATION TEST")
+    
+    try:
+        # Get channels to test
+        response = requests.get(
+            f"{BACKEND_URL}/premium-channels/",
+            timeout=10
+        )
+        
+        if response.status_code != 200:
+            print_result("Stream Validation", False, "Could not fetch channels for validation")
+            return False
+        
+        data = response.json()
+        channels = data.get("channels", [])
+        
+        if not channels:
+            print_result("Stream Validation", False, "No channels to validate")
+            return False
+        
+        # Test first 7 channels (as mentioned in review request)
+        test_channels = channels[:7]
+        working_count = 0
+        problematic_sources = 0
+        
+        for channel in test_channels:
+            name = channel.get("name", "Unknown")
+            stream_url = channel.get("stream_url", "")
+            
+            if not stream_url:
+                print(f"    {name}: No stream URL")
+                continue
+            
+            # Check for problematic sources first
+            if "mjh.nz" in stream_url.lower():
+                problematic_sources += 1
+                print(f"    ❌ {name}: mjh.nz URL (HEVC codec issues)")
+                continue
+            
+            if "pluto.tv" in stream_url.lower():
+                problematic_sources += 1
+                print(f"    ❌ {name}: pluto.tv URL (dead streams)")
+                continue
+            
+            if stream_url.startswith("http://"):
+                problematic_sources += 1
+                print(f"    ❌ {name}: http:// URL (mixed content security)")
+                continue
+            
+            try:
+                # Test if stream URL is accessible (HEAD request)
+                head_response = requests.head(stream_url, timeout=5, allow_redirects=True)
+                
+                if head_response.status_code in [200, 302, 301]:
+                    working_count += 1
+                    print(f"    ✅ {name}: {head_response.status_code}")
+                else:
+                    print(f"    ⚠️ {name}: {head_response.status_code}")
+                    
+            except Exception as e:
+                print(f"    ❌ {name}: {str(e)[:50]}")
+        
+        # Check if no problematic sources found
+        if problematic_sources > 0:
+            print_result("Stream Validation", False, 
+                f"Found {problematic_sources} channels with problematic sources")
+            return False
+        
+        success_rate = (working_count / len(test_channels)) * 100
+        
+        if success_rate >= 60:  # At least 60% should work
+            print_result("Stream Validation", True, 
+                f"{working_count}/{len(test_channels)} streams working ({success_rate:.1f}%), no problematic sources")
+            return True
+        else:
+            print_result("Stream Validation", False, 
+                f"Low success rate: {working_count}/{len(test_channels)} ({success_rate:.1f}%)")
+            return False
+            
+    except Exception as e:
+        print_result("Stream Validation", False, f"Exception: {str(e)}")
+        return False
+
+def test_live_tv_backend_apis():
+    """Test Live TV backend APIs as requested in review"""
+    print_section("LIVE TV BACKEND API TESTS")
+    
+    results = []
+    
+    # Test 1: GET /api/premium-channels/ endpoint
+    results.append(test_premium_channels_api())
+    
+    # Test 2: GET /api/premium-channels/by-category endpoint  
+    results.append(test_premium_channels_by_category_api())
+    
+    # Test 3: Stream validation and problematic source filtering
+    results.append(test_premium_channels_stream_validation())
+    
+    return all(results)
+
 def main():
-    """Run FlixSyncTV Live TV Playback Flow Tests"""
-    print_section("FLIXSYNCTV LIVE TV PLAYBACK FLOW TESTING")
+    """Run Live TV channels functionality tests as requested in review"""
+    print_section("FLIXSYNC LIVE TV CHANNELS FUNCTIONALITY TESTING")
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
     
     all_results = []
     
-    # Test authentication first with new credentials
+    # Test authentication first with test credentials
     auth_success = test_authentication()
     all_results.append(auth_success)
     
     if not auth_success:
         print("\n❌ Authentication failed - testing non-authenticated endpoints")
     
-    # Test FlixSyncTV Live TV flow (main focus of review request)
+    # Test Live TV Backend APIs (main focus of review request)
+    live_tv_success = test_live_tv_backend_apis()
+    all_results.append(live_tv_success)
+    
+    # Test FlixSyncTV Live TV flow (existing tests)
     flixsynctv_success = test_flixsynctv_live_tv_flow()
     all_results.append(flixsynctv_success)
     
@@ -4491,7 +4744,7 @@ def main():
     print(f"Failed: {total_tests - passed_tests}")
     
     if all(all_results):
-        print("\n🎉 ALL TESTS PASSED! FlixSyncTV Live TV Playback Flow is fully functional.")
+        print("\n🎉 ALL TESTS PASSED! FlixSync Live TV channels functionality is working correctly.")
     else:
         print(f"\n⚠️  {total_tests - passed_tests} test categories failed. Check logs above.")
 
