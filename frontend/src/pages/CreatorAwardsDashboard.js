@@ -55,15 +55,21 @@ const CreatorAwardsDashboard = () => {
   };
 
   const getTierIcon = (tier) => {
-    if (tier === 'top') return Trophy;
-    if (tier === 'mid') return Award;
+    if (tier === 'trophy') return Trophy;
+    if (tier === 'plaque') return Award;
     return Award;
   };
 
   const getTierColor = (tier) => {
-    if (tier === 'top') return 'from-yellow-500 to-amber-600';
-    if (tier === 'mid') return 'from-gray-400 to-gray-600';
+    if (tier === 'trophy') return 'from-yellow-500 to-amber-600';
+    if (tier === 'plaque') return 'from-gray-400 to-gray-600';
     return 'from-blue-500 to-purple-600';
+  };
+
+  const getTierLabel = (tier) => {
+    if (tier === 'trophy') return '🏆 Trophy Winner';
+    if (tier === 'plaque') return '🎖️ Plaque Winner';
+    return '🎗️ Nominee';
   };
 
   if (loading) {
