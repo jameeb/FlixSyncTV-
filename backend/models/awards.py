@@ -5,8 +5,8 @@ from enum import Enum
 
 class AwardTier(str, Enum):
     NOMINEE = "nominee"
-    MID = "mid"  # Plaque
-    TOP = "top"  # Trophy
+    PLAQUE = "plaque"  # Mid-Tier: Plaques
+    TROPHY = "trophy"  # Top-Tier: 3D Trophies
 
 class AwardType(str, Enum):
     # FILM TROPHIES (Top Tier)
