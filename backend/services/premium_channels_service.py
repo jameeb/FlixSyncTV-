@@ -88,6 +88,11 @@ class PremiumChannelsService:
                 logger.debug(f"Skipping HTTP-only stream: {channel_name}")
                 continue
             
+            # Skip MJH.nz streams - they use HEVC codecs not supported in most browsers
+            if 'mjh.nz' in stream_url.lower():
+                logger.debug(f"Skipping HEVC stream: {channel_name}")
+                continue
+            
             # Check if channel matches any premium keyword
             for keyword in PREMIUM_CHANNEL_KEYWORDS:
                 if keyword.lower() in channel_name:
