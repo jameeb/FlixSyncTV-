@@ -323,6 +323,13 @@ const FlixSyncTVEnhanced = () => {
           <nav className="p-4 space-y-2">
             <NavItem icon={Home} label="Home" active />
             <NavItem icon={Compass} label="Explore" />
+            <button 
+              onClick={() => window.location.href = '/flixsync/coming-soon'}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-purple-600/20 text-purple-400 border border-purple-500/30"
+            >
+              <Calendar className="w-5 h-5" />
+              <span className="font-medium">Coming Soon</span>
+            </button>
             <NavItem icon={Users} label="Subscriptions" />
             <NavItem icon={List} label="My List" />
             <div className="border-t border-gray-800 my-4"></div>
