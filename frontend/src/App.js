@@ -107,7 +107,11 @@ function App() {
       toast.success('Account created successfully!');
       return res.data.user;
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Registration failed');
+      const errorMsg = err.response?.data?.detail || err.response?.data?.message || 'Registration failed. Please try again.';
+      toast.error(errorMsg, {
+        duration: 4000,
+        position: 'top-center'
+      });
       throw err;
     }
   };
