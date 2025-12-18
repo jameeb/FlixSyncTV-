@@ -93,6 +93,28 @@ const SeasonMaker = () => {
     }
   };
 
+  const handleCreateProject = async () => {
+    if (!newProjectTitle.trim()) {
+      toast.error('Please enter a project title');
+      return;
+    }
+
+    try {
+      const res = await api.post('/creator/projects', {
+        title: newProjectTitle,
+        type: 'series'
+      });
+      
+      toast.success('Project created successfully!');
+      setShowNewProjectModal(false);
+      setNewProjectTitle('');
+      await loadData();
+    } catch (err) {
+      console.error('Failed to create project:', err);
+      toast.error('Failed to create project');
+    }
+  };
+
   const filteredSeasons = allSeasons.filter(season =>
     season.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     season.projectTitle.toLowerCase().includes(searchQuery.toLowerCase())
