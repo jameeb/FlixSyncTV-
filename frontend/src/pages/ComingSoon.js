@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/App';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Bell, BellOff, Play, Info, Film, Tv, Video, Radio, Calendar, Clock, TrendingUp } from 'lucide-react';
+import { Bell, BellOff, Play, Info, Film, Tv, Video, Radio, Calendar, Clock, TrendingUp, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
 const ComingSoon = () => {
   const { api, user } = useAuth();
+  const navigate = useNavigate();
   const [featured, setFeatured] = useState(null);
   const [timeline, setTimeline] = useState([]);
   const [thisWeek, setThisWeek] = useState({});
