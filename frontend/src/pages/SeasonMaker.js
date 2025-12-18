@@ -21,6 +21,7 @@ const SeasonMaker = () => {
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [newSeasonTitle, setNewSeasonTitle] = useState('');
   const [newSeasonOutline, setNewSeasonOutline] = useState('');
+  const [episodeFormat, setEpisodeFormat] = useState('standard');
   const [showAITools, setShowAITools] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiGenerating, setAiGenerating] = useState(false);
