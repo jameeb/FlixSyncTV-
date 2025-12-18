@@ -120,6 +120,43 @@ const SeasonMaker = () => {
     }
   };
 
+  const handleAIGeneration = async () => {
+    if (!aiPrompt.trim()) {
+      toast.error('Please enter a prompt');
+      return;
+    }
+
+    setAiGenerating(true);
+    setGeneratedContent('');
+    setSacarrAnalysis(null);
+
+    try {
+      // Step 1: Generate content
+      toast.info('Generating content with AI...');
+      const generateRes = await api.post('/ai/generate-script', {
+        prompt: aiPrompt,
+        include_sacarr: true
+      });
+
+      const content = generateRes.data.content;
+      setGeneratedContent(content);
+
+      // Step 2: Automatically run S.A.C.A.R.R analysis
+      toast.info('Analyzing with S.A.C.A.R.R framework...');
+      const analysisRes = await api.post('/ai/sacarr-analysis', {
+        text: content
+      });
+
+      setSacarrAnalysis(analysisRes.data.analysis);
+      toast.success('Content generated and analyzed!');
+    } catch (err) {
+      console.error('AI generation failed:', err);
+      toast.error('Failed to generate content');
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
   const filteredSeasons = allSeasons.filter(season =>
     season.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     season.projectTitle.toLowerCase().includes(searchQuery.toLowerCase())
