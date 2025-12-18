@@ -169,7 +169,7 @@ class AwardsEngine:
         boost_end = None
         boost_active = False
         
-        if tier in [AwardTier.MID, AwardTier.TOP]:
+        if tier in [AwardTier.PLAQUE, AwardTier.TROPHY]:
             boost_percentage = self.boost_config.max_boost_percentage
             boost_start = datetime.now(timezone.utc)
             boost_end = boost_start + timedelta(days=self.boost_config.boost_duration_days)
