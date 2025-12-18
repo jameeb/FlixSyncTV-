@@ -669,11 +669,12 @@ const FlixSyncTVEnhanced = () => {
                   <div
                     key={cat.id}
                     onClick={() => {
-                      if (cat.id === 'sports') {
-                        navigate('/flixsync/sportsstream');
-                      }
+                      setActiveSection(cat.id);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="aspect-video bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:scale-105 transition-transform"
+                    className={`aspect-video bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:scale-105 transition-transform ${
+                      activeSection === cat.id ? 'ring-4 ring-white' : ''
+                    }`}
                   >
                     <cat.icon className="w-12 h-12 text-white mb-2" />
                     <span className="text-white font-semibold text-lg">{cat.name}</span>
