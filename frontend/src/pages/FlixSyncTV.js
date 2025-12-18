@@ -322,24 +322,69 @@ const FlixSyncTVEnhanced = () => {
         {/* SIDEBAR NAVIGATION */}
         <aside className={`fixed left-0 top-16 bottom-0 bg-black/95 border-r border-gray-800 transition-all duration-300 ${sidebarOpen ? 'w-64' : 'w-0 overflow-hidden'} z-40`}>
           <nav className="p-4 space-y-2">
-            <NavItem icon={Home} label="Home" active />
-            <NavItem icon={Compass} label="Explore" />
+            <NavItem 
+              icon={Home} 
+              label="Home" 
+              active={activeSection === 'home'}
+              onClick={() => setActiveSection('home')}
+            />
+            <NavItem 
+              icon={Compass} 
+              label="Explore" 
+              active={activeSection === 'explore'}
+              onClick={() => setActiveSection('explore')}
+            />
             <button 
-              onClick={() => window.location.href = '/flixsync/coming-soon'}
+              onClick={() => navigate('/flixsync/coming-soon')}
               className="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-purple-600/20 text-purple-400 border border-purple-500/30"
             >
               <Calendar className="w-5 h-5" />
               <span className="font-medium">Coming Soon</span>
             </button>
-            <NavItem icon={Users} label="Subscriptions" />
-            <NavItem icon={List} label="My List" />
+            <NavItem 
+              icon={Users} 
+              label="Subscriptions" 
+              active={activeSection === 'subscriptions'}
+              onClick={() => setActiveSection('subscriptions')}
+            />
+            <NavItem 
+              icon={List} 
+              label="My List" 
+              active={activeSection === 'mylist'}
+              onClick={() => setActiveSection('mylist')}
+            />
             <div className="border-t border-gray-800 my-4"></div>
-            <NavItem icon={Film} label="Movies" />
-            <NavItem icon={Tv} label="Series" />
-            <NavItem icon={Video} label="Short Clips" />
-            <NavItem icon={Radio} label="Live" />
+            <NavItem 
+              icon={Film} 
+              label="Movies" 
+              active={activeSection === 'movies'}
+              onClick={() => setActiveSection('movies')}
+            />
+            <NavItem 
+              icon={Tv} 
+              label="Series" 
+              active={activeSection === 'series'}
+              onClick={() => setActiveSection('series')}
+            />
+            <NavItem 
+              icon={Video} 
+              label="Short Clips" 
+              active={activeSection === 'clips'}
+              onClick={() => setActiveSection('clips')}
+            />
+            <NavItem 
+              icon={Radio} 
+              label="Live" 
+              active={activeSection === 'live'}
+              onClick={() => setActiveSection('live')}
+            />
             <div className="border-t border-gray-800 my-4"></div>
-            <NavItem icon={Library} label="My Library" />
+            <NavItem 
+              icon={Library} 
+              label="My Library" 
+              active={activeSection === 'library'}
+              onClick={() => setActiveSection('library')}
+            />
           </nav>
         </aside>
 
