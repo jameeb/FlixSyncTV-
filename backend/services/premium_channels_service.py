@@ -77,6 +77,11 @@ class PremiumChannelsService:
         for channel in all_channels:
             channel_dict = channel.to_dict()
             channel_name = channel_dict.get('name', '').lower()
+            stream_url = channel_dict.get('stream_url', '')
+            
+            # Skip Pluto TV channels - URLs are consistently dead/404
+            if 'pluto.tv' in stream_url.lower():
+                continue
             
             # Check if channel matches any premium keyword
             for keyword in PREMIUM_CHANNEL_KEYWORDS:
