@@ -257,9 +257,9 @@ const SeasonMaker = () => {
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold text-white group-hover:text-purple-400 transition-colors">
-                      Create New Project
+                      Add a Season
                     </h3>
-                    <p className="text-sm text-gray-400">Start a new series or movie</p>
+                    <p className="text-sm text-gray-400">Create a new season with outline</p>
                   </div>
                 </div>
                 <ArrowRight className="w-6 h-6 text-gray-600 group-hover:text-purple-400 transition-colors" />
