@@ -477,31 +477,141 @@ const FlixSyncTVEnhanced = () => {
 
           {/* CONTENT SECTIONS */}
           <div className="px-8 py-12 space-y-12">
-            {/* Continue Watching */}
-            {continueWatching.length > 0 && (
-              <ContentRow
-                title="Continue Watching"
-                items={continueWatching}
-                onPlay={playContent}
-                showProgress
-              />
+            {/* HOME SECTION */}
+            {activeSection === 'home' && (
+              <>
+                {/* Continue Watching */}
+                {continueWatching.length > 0 && (
+                  <ContentRow
+                    title="Continue Watching"
+                    items={continueWatching}
+                    onPlay={playContent}
+                    showProgress
+                  />
+                )}
+
+                {/* Trending Now */}
+                <ContentRow
+                  title="Trending Now"
+                  icon={TrendingUp}
+                  items={trendingContent}
+                  onPlay={playContent}
+                />
+
+                {/* Creator Uploads */}
+                <ContentRow
+                  title="Uploads From Creators You Follow"
+                  icon={Users}
+                  items={creatorUploads}
+                  onPlay={playContent}
+                />
+              </>
             )}
 
-            {/* Trending Now */}
-            <ContentRow
-              title="Trending Now"
-              icon={TrendingUp}
-              items={trendingContent}
-              onPlay={playContent}
-            />
+            {/* MOVIES SECTION */}
+            {activeSection === 'movies' && (
+              <>
+                <div className="mb-8">
+                  <h2 className="text-3xl font-bold mb-2">Movies</h2>
+                  <p className="text-gray-400">Browse all movies</p>
+                </div>
+                <ContentRow
+                  title="Popular Movies"
+                  icon={Film}
+                  items={trendingContent.filter(c => c.type === 'movie' || c.category === 'Movies')}
+                  onPlay={playContent}
+                />
+              </>
+            )}
 
-            {/* Creator Uploads */}
-            <ContentRow
-              title="Uploads From Creators You Follow"
-              icon={Users}
-              items={creatorUploads}
-              onPlay={playContent}
-            />
+            {/* SERIES SECTION */}
+            {activeSection === 'series' && (
+              <>
+                <div className="mb-8">
+                  <h2 className="text-3xl font-bold mb-2">TV Series</h2>
+                  <p className="text-gray-400">Browse all series</p>
+                </div>
+                <ContentRow
+                  title="Popular Series"
+                  icon={Tv}
+                  items={trendingContent.filter(c => c.type === 'series' || c.category === 'Series')}
+                  onPlay={playContent}
+                />
+              </>
+            )}
+
+            {/* LIVE SECTION */}
+            {activeSection === 'live' && (
+              <>
+                <div className="mb-8">
+                  <h2 className="text-3xl font-bold mb-2 flex items-center gap-2">
+                    <Radio className="w-8 h-8 text-red-500" />
+                    Live TV Channels
+                  </h2>
+                  <p className="text-gray-400">{plutoChannels.length} channels available</p>
+                </div>
+              </>
+            )}
+
+            {/* MY LIST SECTION */}
+            {activeSection === 'mylist' && (
+              <>
+                <div className="mb-8">
+                  <h2 className="text-3xl font-bold mb-2">My List</h2>
+                  <p className="text-gray-400">Content you've saved</p>
+                </div>
+                <div className="text-center py-12">
+                  <List className="w-16 h-16 text-gray-600 mx-auto mb-4" />
+                  <p className="text-gray-500">Your list is empty. Add content to watch later!</p>
+                </div>
+              </>
+            )}
+
+            {/* EXPLORE SECTION */}
+            {activeSection === 'explore' && (
+              <>
+                <div className="mb-8">
+                  <h2 className="text-3xl font-bold mb-2">Explore</h2>
+                  <p className="text-gray-400">Discover new content</p>
+                </div>
+                <ContentRow
+                  title="All Content"
+                  icon={Compass}
+                  items={[...trendingContent, ...creatorUploads]}
+                  onPlay={playContent}
+                />
+              </>
+            )}
+
+            {/* SUBSCRIPTIONS SECTION */}
+            {activeSection === 'subscriptions' && (
+              <>
+                <div className="mb-8">
+                  <h2 className="text-3xl font-bold mb-2">Subscriptions</h2>
+                  <p className="text-gray-400">Content from channels you follow</p>
+                </div>
+                <ContentRow
+                  title="Latest from Subscriptions"
+                  icon={Users}
+                  items={creatorUploads}
+                  onPlay={playContent}
+                />
+              </>
+            )}
+
+            {/* LIBRARY SECTION */}
+            {activeSection === 'library' && (
+              <>
+                <div className="mb-8">
+                  <h2 className="text-3xl font-bold mb-2">My Library</h2>
+                  <p className="text-gray-400">Your downloads and saved content</p>
+                </div>
+                <div className="text-center py-12">
+                  <Library className="w-16 h-16 text-gray-600 mx-auto mb-4" />
+                  <p className="text-gray-500">Your library is empty</p>
+                </div>
+              </>
+            )}
 
             {/* SportsStream Section - REMOVED */}
 
