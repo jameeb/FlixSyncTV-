@@ -146,6 +146,15 @@ const CreatorDashboard = () => {
             </Button>
             <Button 
               variant="ghost" 
+              onClick={() => navigate('/creator/awards')}
+              data-testid="awards-btn"
+              className="border border-yellow-500/50 hover:bg-yellow-500/20"
+            >
+              <TrendingUp className="w-4 h-4 mr-2" />
+              Awards & Boosts
+            </Button>
+            <Button 
+              variant="ghost" 
               onClick={() => navigate('/account')}
               data-testid="account-btn"
             >
