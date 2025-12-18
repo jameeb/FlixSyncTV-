@@ -31,15 +31,7 @@ const LandingPage = () => {
 
         {/* Navigation */}
         <nav className="relative z-10 px-6 py-6 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <button 
-              onClick={() => window.history.length > 1 ? navigate(-1) : navigate('/')}
-              className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-              data-testid="back-tab"
-              title="Back"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
+          <div className="flex items-center gap-3">
             <Film className="w-8 h-8 text-purple-400" />
             <span className="text-2xl font-bold gradient-text">FlixSync</span>
           </div>
