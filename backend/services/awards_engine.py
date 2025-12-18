@@ -177,11 +177,28 @@ class AwardsEngine:
             status = AwardStatus.BOOST_ACTIVE
         
         award_names = {
-            AwardType.GOLD_SCREEN: "The Gold Screen Award",
-            AwardType.CINEMA_EXCELLENCE: "Cinema Excellence Award",
-            AwardType.FLIXSYNC_FILM_HONORS: "FlixSync Film Honors",
-            AwardType.GOLD_BROADCAST: "Gold Broadcast Award",
-            AwardType.THE_PHIL_AWARD: "The Phil Award"
+            # Film Trophies
+            AwardType.THE_PHIL_AWARD: "The Phil Award",
+            AwardType.THE_GOLD_SCREEN: "The Gold Screen",
+            AwardType.THE_FILM_HONORS: "The Film Honors",
+            # TV Trophies
+            AwardType.THE_GOLD_BROADCAST: "The Gold Broadcast Award",
+            AwardType.THE_BROADCAST_AWARDS: "The Broadcast Awards",
+            AwardType.THE_TV_HONORS: "The TV Honors",
+            # Film Plaques
+            AwardType.MOTION_PICTURE_AWARDS: "Motion Picture Awards",
+            AwardType.CINEMA_EXCELLENCE_AWARDS: "Cinema Excellence Awards",
+            AwardType.FILM_ACHIEVEMENT_AWARDS: "Film Achievement Awards",
+            AwardType.SCREEN_ARTS_AWARDS: "Screen Arts Awards",
+            AwardType.MOTION_ARTS_HONORS: "Motion Arts Honors",
+            AwardType.CINEMATIC_EXCELLENCE_HONORS: "Cinematic Excellence Honors",
+            # TV Plaques
+            AwardType.TELEVISION_EXCELLENCE_AWARDS: "Television Excellence Awards",
+            AwardType.BROADCAST_ACHIEVEMENT_AWARDS: "Broadcast Achievement Awards",
+            AwardType.SCREEN_PERFORMANCE_AWARDS: "Screen Performance Awards",
+            AwardType.SERIALIZED_CONTENT_AWARDS: "Serialized Content Awards",
+            AwardType.BROADCAST_ARTS_HONORS: "Broadcast Arts Honors",
+            AwardType.TELEVISION_PRODUCTION_AWARDS: "Television Production Awards"
         }
         
         award = ContentAward(
