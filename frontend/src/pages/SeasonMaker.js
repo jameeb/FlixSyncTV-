@@ -329,6 +329,46 @@ const SeasonMaker = () => {
           </div>
         )}
       </main>
+
+      {/* New Project Modal */}
+      {showNewProjectModal && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-lg p-6 w-full max-w-md">
+            <h2 className="text-2xl font-bold text-white mb-4">Create New Project</h2>
+            <div className="mb-4">
+              <label className="block text-sm text-gray-400 mb-2">Project Title</label>
+              <Input
+                value={newProjectTitle}
+                onChange={(e) => setNewProjectTitle(e.target.value)}
+                placeholder="Enter project title..."
+                className="bg-slate-800 border-slate-600 text-white"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleCreateProject();
+                }}
+                autoFocus
+              />
+            </div>
+            <div className="flex gap-3">
+              <Button
+                onClick={handleCreateProject}
+                className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+              >
+                Create Project
+              </Button>
+              <Button
+                onClick={() => {
+                  setShowNewProjectModal(false);
+                  setNewProjectTitle('');
+                }}
+                variant="outline"
+                className="border-slate-600"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
