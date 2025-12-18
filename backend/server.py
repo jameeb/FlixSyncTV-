@@ -791,6 +791,10 @@ app.include_router(subtitle_router)
 from routes.profile_routes import router as profile_router
 app.include_router(profile_router)
 
+# Awards System
+from routes.awards_routes import router as awards_router
+app.include_router(awards_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
