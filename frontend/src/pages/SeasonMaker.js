@@ -99,25 +99,42 @@ const SeasonMaker = () => {
     }
   };
 
-  const handleCreateProject = async () => {
-    if (!newProjectTitle.trim()) {
-      toast.error('Please enter a project title');
+  const handleCreateSeason = async () => {
+    if (!newSeasonTitle.trim()) {
+      toast.error('Please enter a season title');
       return;
     }
 
     try {
-      const res = await api.post('/creator/projects', {
-        title: newProjectTitle,
-        type: 'series'
+      // First, create a project if none exist, or use existing
+      let projectId;
+      
+      if (projects.length === 0) {
+        // Create a default project
+        const projectRes = await api.post('/creator/projects', {
+          title: 'My Series',
+          type: 'series'
+        });
+        projectId = projectRes.data.project.id;
+      } else {
+        // Use the first project
+        projectId = projects[0].id;
+      }
+
+      // Create the season
+      const seasonRes = await api.post(`/creator/projects/${projectId}/seasons`, {
+        title: newSeasonTitle,
+        description: newSeasonOutline || 'Season outline'
       });
       
-      toast.success('Project created successfully!');
+      toast.success('Season created successfully!');
       setShowNewProjectModal(false);
-      setNewProjectTitle('');
+      setNewSeasonTitle('');
+      setNewSeasonOutline('');
       await loadData();
     } catch (err) {
-      console.error('Failed to create project:', err);
-      toast.error('Failed to create project');
+      console.error('Failed to create season:', err);
+      toast.error('Failed to create season');
     }
   };
 
