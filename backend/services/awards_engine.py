@@ -157,8 +157,8 @@ class AwardsEngine:
         # Determine status based on tier
         status_map = {
             AwardTier.NOMINEE: AwardStatus.NOMINEE,
-            AwardTier.MID: AwardStatus.WINNER_PLAQUE,
-            AwardTier.TOP: AwardStatus.WINNER_TROPHY
+            AwardTier.PLAQUE: AwardStatus.WINNER_PLAQUE,
+            AwardTier.TROPHY: AwardStatus.WINNER_TROPHY
         }
         
         status = status_map.get(tier, AwardStatus.NOMINEE)
