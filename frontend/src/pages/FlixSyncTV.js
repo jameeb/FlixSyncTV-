@@ -598,6 +598,26 @@ const FlixSyncTVEnhanced = () => {
               </>
             )}
 
+            {/* MICRO SERIES SECTION */}
+            {activeSection === 'clips' && (
+              <>
+                <div className="mb-8">
+                  <h2 className="text-3xl font-bold mb-2">Micro Series</h2>
+                  <p className="text-gray-400">Quick binge-worthy episodic content</p>
+                </div>
+                <ContentRow
+                  title="Popular Micro Series"
+                  icon={Video}
+                  items={trendingContent.filter(c => c.type === 'short' || c.category === 'Shorts')}
+                  onPlay={playContent}
+                />
+                <div className="text-center py-8">
+                  <Video className="w-12 h-12 text-gray-600 mx-auto mb-3" />
+                  <p className="text-gray-500">More micro series coming soon!</p>
+                </div>
+              </>
+            )}
+
             {/* LIBRARY SECTION */}
             {activeSection === 'library' && (
               <>
