@@ -19,7 +19,8 @@ const SeasonMaker = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
-  const [newProjectTitle, setNewProjectTitle] = useState('');
+  const [newSeasonTitle, setNewSeasonTitle] = useState('');
+  const [newSeasonOutline, setNewSeasonOutline] = useState('');
   const [showAITools, setShowAITools] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiGenerating, setAiGenerating] = useState(false);
