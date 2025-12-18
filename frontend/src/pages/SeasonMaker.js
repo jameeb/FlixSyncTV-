@@ -18,6 +18,8 @@ const SeasonMaker = () => {
   const [allSeasons, setAllSeasons] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [showNewProjectModal, setShowNewProjectModal] = useState(false);
+  const [newProjectTitle, setNewProjectTitle] = useState('');
   const [stats, setStats] = useState({
     totalProjects: 0,
     totalSeasons: 0,
