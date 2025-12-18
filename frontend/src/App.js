@@ -10,6 +10,7 @@ import LoginPage from '@/pages/LoginPage';
 import ProfileSelector from '@/pages/ProfileSelector';
 import ProfileManagement from '@/pages/ProfileManagement';
 import CreatorAwardsDashboard from '@/pages/CreatorAwardsDashboard';
+import ComingSoon from '@/pages/ComingSoon';
 import CreatorDashboard from '@/pages/CreatorDashboard';
 import ProjectEditor from '@/pages/ProjectEditor';
 import SeasonEditor from '@/pages/SeasonEditor';
