@@ -20,6 +20,11 @@ const SeasonMaker = () => {
   const [loading, setLoading] = useState(true);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [newProjectTitle, setNewProjectTitle] = useState('');
+  const [showAITools, setShowAITools] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [generatedContent, setGeneratedContent] = useState('');
+  const [sacarrAnalysis, setSacarrAnalysis] = useState(null);
   const [stats, setStats] = useState({
     totalProjects: 0,
     totalSeasons: 0,
