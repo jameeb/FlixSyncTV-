@@ -187,6 +187,7 @@ function CreatorRoutes() {
       <Route path="/live" element={<LiveStreaming />} />
       <Route path="/export" element={<ExportCenter />} />
       <Route path="/monetization" element={<MonetizationDashboard />} />
+      <Route path="/awards" element={<CreatorAwardsDashboard />} />
     </Routes>
   );
 }
