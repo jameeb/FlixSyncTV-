@@ -605,8 +605,9 @@ const FlixSyncTVEnhanced = () => {
 };
 
 // Helper Components
-const NavItem = ({ icon: Icon, label, active = false }) => (
+const NavItem = ({ icon: Icon, label, active = false, onClick }) => (
   <button
+    onClick={onClick}
     className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
       active ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'
     }`}
