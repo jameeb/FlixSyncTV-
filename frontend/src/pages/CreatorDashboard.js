@@ -239,6 +239,16 @@ const CreatorDashboard = () => {
             <span className="text-xs text-gray-500">Chain Models</span>
           </Button>
           <Button 
+            onClick={() => navigate('/creator/awards')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-yellow-500/50 hover:border-yellow-500 hover:bg-yellow-500/10"
+            data-testid="quick-awards"
+          >
+            <TrendingUp className="w-6 h-6 text-yellow-400" />
+            <span className="text-sm font-semibold">Awards & Boosts</span>
+            <span className="text-xs text-gray-500">Track Recognition</span>
+          </Button>
+          <Button 
             onClick={() => navigate('/creator/live')}
             variant="outline"
             className="h-24 flex flex-col gap-2"
