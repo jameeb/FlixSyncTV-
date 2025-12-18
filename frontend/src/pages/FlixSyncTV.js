@@ -10,7 +10,7 @@ import {
   Play, Film, TrendingUp, Clock, Star, Plus, Search, 
   Bell, Upload, Settings, Menu, Home, Compass, Tv, 
   List, Video, Radio, Library, ArrowLeft, ArrowRight,
-  Eye, ThumbsUp, Users, ChevronRight
+  Eye, ThumbsUp, Users, ChevronRight, Calendar
 } from 'lucide-react';
 
 const FlixSyncTVEnhanced = () => {
