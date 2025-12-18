@@ -182,13 +182,16 @@ const CreatorAwardsDashboard = () => {
                           <div className="flex-1">
                             <p className="font-bold text-lg">{award.award_name}</p>
                             <p className="text-sm text-gray-400">
-                              {award.tier === 'top' && '🏆 Trophy Winner'}
-                              {award.tier === 'mid' && '🥈 Plaque Winner'}
-                              {award.tier === 'nominee' && '🎖️ Nominee'}
+                              {getTierLabel(award.tier)}
                               {' • '}{award.year}
                             </p>
                             {award.boost_active && (
                               <p className="text-xs text-yellow-400 mt-1">⚡ Boost Active</p>
+                            )}
+                            {award.award_name === 'The Phil Award' && (
+                              <p className="text-xs text-gray-500 mt-1 italic">
+                                Dedicated to James Avery (1945–2013)
+                              </p>
                             )}
                           </div>
                         </div>
