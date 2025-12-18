@@ -9,6 +9,7 @@ import LandingPage from '@/pages/LandingPage';
 import LoginPage from '@/pages/LoginPage';
 import ProfileSelector from '@/pages/ProfileSelector';
 import ProfileManagement from '@/pages/ProfileManagement';
+import CreatorAwardsDashboard from '@/pages/CreatorAwardsDashboard';
 import CreatorDashboard from '@/pages/CreatorDashboard';
 import ProjectEditor from '@/pages/ProjectEditor';
 import SeasonEditor from '@/pages/SeasonEditor';
