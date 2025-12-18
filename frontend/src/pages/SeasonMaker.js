@@ -390,35 +390,47 @@ const SeasonMaker = () => {
         )}
       </main>
 
-      {/* New Project Modal */}
+      {/* Add Season Modal */}
       {showNewProjectModal && (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-2xl font-bold text-white mb-4">Create New Project</h2>
-            <div className="mb-4">
-              <label className="block text-sm text-gray-400 mb-2">Project Title</label>
-              <Input
-                value={newProjectTitle}
-                onChange={(e) => setNewProjectTitle(e.target.value)}
-                placeholder="Enter project title..."
-                className="bg-slate-800 border-slate-600 text-white"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleCreateProject();
-                }}
-                autoFocus
-              />
+          <div className="bg-slate-900 border border-slate-700 rounded-lg p-6 w-full max-w-lg">
+            <h2 className="text-2xl font-bold text-white mb-4">Add a Season</h2>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm text-gray-400 mb-2">Title</label>
+                <Input
+                  value={newSeasonTitle}
+                  onChange={(e) => setNewSeasonTitle(e.target.value)}
+                  placeholder="e.g., Season 1: The Beginning"
+                  className="bg-slate-800 border-slate-600 text-white"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm text-gray-400 mb-2">Season Outline</label>
+                <textarea
+                  value={newSeasonOutline}
+                  onChange={(e) => setNewSeasonOutline(e.target.value)}
+                  placeholder="Describe the season arc, key episodes, character development..."
+                  className="w-full h-32 bg-slate-800 border border-slate-600 rounded-lg p-3 text-white resize-none"
+                />
+              </div>
             </div>
-            <div className="flex gap-3">
+
+            <div className="flex gap-3 mt-6">
               <Button
-                onClick={handleCreateProject}
+                onClick={handleCreateSeason}
                 className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
               >
-                Create Project
+                Create Season
               </Button>
               <Button
                 onClick={() => {
                   setShowNewProjectModal(false);
-                  setNewProjectTitle('');
+                  setNewSeasonTitle('');
+                  setNewSeasonOutline('');
                 }}
                 variant="outline"
                 className="border-slate-600"
