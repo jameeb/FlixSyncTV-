@@ -224,42 +224,118 @@ async def get_content_boost_status(
 async def get_award_types():
     """Get all award types and their descriptions"""
     return {
-        "awards": [
-            {
-                "type": "gold_screen",
-                "name": "The Gold Screen Award",
-                "tier": "top",
-                "description": "Highest honor for exceptional cinematic achievement",
-                "icon": "trophy"
-            },
-            {
-                "type": "gold_broadcast",
-                "name": "Gold Broadcast Award",
-                "tier": "top",
-                "description": "Excellence in television and series content",
-                "icon": "trophy"
-            },
-            {
-                "type": "cinema_excellence",
-                "name": "Cinema Excellence Award",
-                "tier": "mid",
-                "description": "Outstanding filmmaking and storytelling",
-                "icon": "plaque"
-            },
-            {
-                "type": "flixsync_film_honors",
-                "name": "FlixSync Film Honors",
-                "tier": "nominee",
-                "description": "Recognition of emerging creative talent",
-                "icon": "badge"
-            },
+        "film_trophies": [
             {
                 "type": "the_phil_award",
                 "name": "The Phil Award",
-                "tier": "top",
-                "description": "Special recognition for cultural impact and community engagement",
-                "icon": "trophy",
-                "special": "Dedicated to Phil - a tribute to excellence"
+                "tier": "trophy",
+                "category": "film",
+                "rank": 1,
+                "description": "Highest Film Honor - Depth, dignity, timeless performance",
+                "dedication": "Dedicated to the legacy of James Avery (1945–2013)",
+                "design": "Matte black base with rising gold column",
+                "icon": "🏆"
+            },
+            {
+                "type": "the_gold_screen",
+                "name": "The Gold Screen",
+                "tier": "trophy",
+                "category": "film",
+                "rank": 2,
+                "description": "Second-highest Film Honor - Visual storytelling & cinematic impact",
+                "design": "Polished gold rectangular screen frame",
+                "icon": "🏆"
+            },
+            {
+                "type": "the_film_honors",
+                "name": "The Film Honors",
+                "tier": "trophy",
+                "category": "film",
+                "rank": 3,
+                "description": "Third-highest Film Honor - Craft, consistency, overall excellence",
+                "design": "Brushed metal film-strip arc",
+                "icon": "🏆"
+            }
+        ],
+        "tv_trophies": [
+            {
+                "type": "the_gold_broadcast",
+                "name": "The Gold Broadcast Award",
+                "tier": "trophy",
+                "category": "television",
+                "rank": 1,
+                "description": "Highest Television Honor - Reach & sustained engagement",
+                "design": "Gold vertical pillar with signal-wave cutouts",
+                "icon": "📺"
+            },
+            {
+                "type": "the_broadcast_awards",
+                "name": "The Broadcast Awards",
+                "tier": "trophy",
+                "category": "television",
+                "rank": 2,
+                "description": "Second-highest Television Honor - Performance across episodes",
+                "design": "Wide base with ascending signal bars",
+                "icon": "📺"
+            },
+            {
+                "type": "the_tv_honors",
+                "name": "The TV Honors",
+                "tier": "trophy",
+                "category": "television",
+                "rank": 3,
+                "description": "Third-highest Television Honor - Strong series execution",
+                "design": "Compact geometric tower",
+                "icon": "📺"
+            }
+        ],
+        "film_plaques": [
+            {
+                "type": "motion_picture_awards",
+                "name": "Motion Picture Awards",
+                "tier": "plaque",
+                "category": "film",
+                "description": "Category excellence & craft recognition",
+                "design": "Matte black backing with brushed metal plate",
+                "icon": "🎬"
+            },
+            {
+                "type": "cinema_excellence_awards",
+                "name": "Cinema Excellence Awards",
+                "tier": "plaque",
+                "category": "film",
+                "description": "Technical and artistic achievement",
+                "design": "Deep charcoal backing with engraved title",
+                "icon": "🎬"
+            },
+            {
+                "type": "film_achievement_awards",
+                "name": "Film Achievement Awards",
+                "tier": "plaque",
+                "category": "film",
+                "description": "Outstanding filmmaking contributions",
+                "design": "Premium plaque with FlixSync seal",
+                "icon": "🎬"
+            }
+        ],
+        "tv_plaques": [
+            {
+                "type": "television_excellence_awards",
+                "name": "Television Excellence Awards",
+                "tier": "plaque",
+                "category": "television",
+                "description": "Episode, performance, or production excellence",
+                "design": "Matte backing with signal iconography",
+                "icon": "📺"
+            },
+            {
+                "type": "broadcast_achievement_awards",
+                "name": "Broadcast Achievement Awards",
+                "tier": "plaque",
+                "category": "television",
+                "description": "Recognizes mastery without diluting top trophies",
+                "design": "Premium plaque with broadcast grid pattern",
+                "icon": "📺"
             }
         ]
     }
