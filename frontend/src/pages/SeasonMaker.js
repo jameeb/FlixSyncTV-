@@ -419,6 +419,52 @@ const SeasonMaker = () => {
                   className="w-full h-32 bg-slate-800 border border-slate-600 rounded-lg p-3 text-white resize-none"
                 />
               </div>
+
+              <div>
+                <label className="block text-sm text-gray-400 mb-2">Episode Format</label>
+                <div className="grid grid-cols-3 gap-3">
+                  <button
+                    onClick={() => setEpisodeFormat('micro')}
+                    className={`p-4 rounded-lg border-2 transition-all text-left ${
+                      episodeFormat === 'micro'
+                        ? 'border-blue-500 bg-blue-500/20'
+                        : 'border-slate-700 bg-slate-800 hover:border-slate-600'
+                    }`}
+                  >
+                    <div className="text-sm font-bold text-white mb-1">Micro</div>
+                    <div className="text-xs text-gray-400">10–15 min</div>
+                  </button>
+
+                  <button
+                    onClick={() => setEpisodeFormat('standard')}
+                    className={`p-4 rounded-lg border-2 transition-all text-left ${
+                      episodeFormat === 'standard'
+                        ? 'border-purple-500 bg-purple-500/20'
+                        : 'border-slate-700 bg-slate-800 hover:border-slate-600'
+                    }`}
+                  >
+                    <div className="text-sm font-bold text-white mb-1">Standard</div>
+                    <div className="text-xs text-gray-400">20–30 min</div>
+                  </button>
+
+                  <button
+                    onClick={() => setEpisodeFormat('premium')}
+                    className={`p-4 rounded-lg border-2 transition-all text-left ${
+                      episodeFormat === 'premium'
+                        ? 'border-amber-500 bg-amber-500/20'
+                        : 'border-slate-700 bg-slate-800 hover:border-slate-600'
+                    }`}
+                  >
+                    <div className="text-sm font-bold text-white mb-1">Premium</div>
+                    <div className="text-xs text-gray-400">45–60 min</div>
+                  </button>
+                </div>
+                <p className="text-xs text-gray-500 mt-2">
+                  {episodeFormat === 'micro' && '⚡ Quick-watch content, perfect for mobile'}
+                  {episodeFormat === 'standard' && '📺 Traditional TV episode length'}
+                  {episodeFormat === 'premium' && '🎬 Cinematic, feature-length episodes'}
+                </p>
+              </div>
             </div>
 
             <div className="flex gap-3 mt-6">
@@ -433,6 +479,7 @@ const SeasonMaker = () => {
                   setShowNewProjectModal(false);
                   setNewSeasonTitle('');
                   setNewSeasonOutline('');
+                  setEpisodeFormat('standard');
                 }}
                 variant="outline"
                 className="border-slate-600"
