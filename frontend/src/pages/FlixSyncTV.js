@@ -613,18 +613,18 @@ const FlixSyncTVEnhanced = () => {
               </>
             )}
 
-            {/* SportsStream Section - REMOVED */}
-
-            {/* Premium US TV Channels - Curated Collection */}
-            {plutoChannels.length > 0 && (
+            {/* Premium US TV Channels - Show on Home and Live sections */}
+            {(activeSection === 'home' || activeSection === 'live') && plutoChannels.length > 0 && (
               <div className="space-y-8">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-3xl font-bold text-white flex items-center gap-2">
-                    <Radio className="w-8 h-8 text-blue-500" />
-                    Premium US TV Channels
-                    <Badge className="bg-blue-600">{plutoChannels.length} Channels</Badge>
-                  </h2>
-                </div>
+                {activeSection === 'home' && (
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-3xl font-bold text-white flex items-center gap-2">
+                      <Radio className="w-8 h-8 text-blue-500" />
+                      Premium US TV Channels
+                      <Badge className="bg-blue-600">{plutoChannels.length} Channels</Badge>
+                    </h2>
+                  </div>
+                )}
 
                 {/* Show channels by category */}
                 {Object.entries(organizedChannels).map(([category, channels]) => (
