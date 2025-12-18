@@ -83,6 +83,11 @@ class PremiumChannelsService:
             if 'pluto.tv' in stream_url.lower():
                 continue
             
+            # Skip HTTP-only streams (mixed content blocked by browsers on HTTPS sites)
+            if stream_url.startswith('http://'):
+                logger.debug(f"Skipping HTTP-only stream: {channel_name}")
+                continue
+            
             # Check if channel matches any premium keyword
             for keyword in PREMIUM_CHANNEL_KEYWORDS:
                 if keyword.lower() in channel_name:
