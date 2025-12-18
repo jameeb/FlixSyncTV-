@@ -233,7 +233,7 @@ const SeasonMaker = () => {
           <Card className="bg-slate-900/50 border-slate-800 hover:border-emerald-500/50 transition-all cursor-pointer group">
             <CardContent 
               className="p-6"
-              onClick={() => window.open('/creator/ai-tools', '_blank')}
+              onClick={() => setShowAITools(true)}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -244,7 +244,7 @@ const SeasonMaker = () => {
                     <h3 className="text-lg font-semibold text-white group-hover:text-emerald-400 transition-colors">
                       AI Content Generation
                     </h3>
-                    <p className="text-sm text-gray-400">Opens in new tab</p>
+                    <p className="text-sm text-gray-400">Generate scripts with S.A.C.A.R.R framework</p>
                   </div>
                 </div>
                 <ArrowRight className="w-6 h-6 text-gray-600 group-hover:text-emerald-400 transition-colors" />
