@@ -90,7 +90,11 @@ function App() {
       toast.success('Welcome back!');
       return res.data.user;
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Login failed');
+      const errorMsg = err.response?.data?.detail || err.response?.data?.message || 'Login failed. Please check your credentials.';
+      toast.error(errorMsg, {
+        duration: 4000,
+        position: 'top-center'
+      });
       throw err;
     }
   };
