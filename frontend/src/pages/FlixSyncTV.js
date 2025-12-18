@@ -367,7 +367,7 @@ const FlixSyncTVEnhanced = () => {
             />
             <NavItem 
               icon={Video} 
-              label="Short Clips" 
+              label="Micro Series" 
               active={activeSection === 'clips'}
               onClick={() => setActiveSection('clips')}
             />
