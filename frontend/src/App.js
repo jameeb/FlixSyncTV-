@@ -197,6 +197,7 @@ function FlixSyncRoutes() {
   return (
     <Routes>
       <Route path="/" element={<FlixSyncTV />} />
+      <Route path="/coming-soon" element={<ComingSoon />} />
       <Route path="/watch/:contentId" element={<ContentPlayer />} />
       {/* <Route path="/sportsstream" element={<SportsStream />} /> REMOVED */}
       <Route path="/livesports" element={<LiveSports />} />
