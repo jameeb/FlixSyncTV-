@@ -334,15 +334,8 @@ const SeasonMaker = () => {
             <CardContent className="text-center py-16">
               <Layers className="w-16 h-16 mx-auto mb-4 text-gray-600" />
               <p className="text-gray-400 mb-4">
-                {searchQuery ? 'No seasons found matching your search' : 'No seasons yet. Create your first project to get started!'}
+                {searchQuery ? 'No seasons found matching your search' : 'No seasons yet. Click "Add a Season" above to get started!'}
               </p>
-              <Button 
-                onClick={() => navigate('/creator')}
-                className="bg-gradient-to-r from-purple-600 to-blue-600"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Create First Project
-              </Button>
             </CardContent>
           </Card>
         ) : (
