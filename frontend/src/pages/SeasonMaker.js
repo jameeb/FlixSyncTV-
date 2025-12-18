@@ -125,13 +125,21 @@ const SeasonMaker = () => {
       // Create the season
       const seasonRes = await api.post(`/creator/projects/${projectId}/seasons`, {
         title: newSeasonTitle,
-        description: newSeasonOutline || 'Season outline'
+        description: newSeasonOutline || 'Season outline',
+        episode_format: episodeFormat
       });
       
-      toast.success('Season created successfully!');
+      const formatNames = {
+        'micro': 'Micro Series',
+        'standard': 'Standard',
+        'premium': 'Premium Standard'
+      };
+      
+      toast.success(`Season created as ${formatNames[episodeFormat]}!`);
       setShowNewProjectModal(false);
       setNewSeasonTitle('');
       setNewSeasonOutline('');
+      setEpisodeFormat('standard');
       await loadData();
     } catch (err) {
       console.error('Failed to create season:', err);
