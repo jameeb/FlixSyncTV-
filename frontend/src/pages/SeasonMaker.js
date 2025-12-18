@@ -184,7 +184,7 @@ const SeasonMaker = () => {
           <Card className="bg-slate-900/50 border-slate-800 hover:border-purple-500/50 transition-all cursor-pointer group">
             <CardContent 
               className="p-6"
-              onClick={() => navigate('/creator')}
+              onClick={() => setShowNewProjectModal(true)}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -206,7 +206,7 @@ const SeasonMaker = () => {
           <Card className="bg-slate-900/50 border-slate-800 hover:border-emerald-500/50 transition-all cursor-pointer group">
             <CardContent 
               className="p-6"
-              onClick={() => navigate('/creator/ai-tools')}
+              onClick={() => window.open('/creator/ai-tools', '_blank')}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -217,7 +217,7 @@ const SeasonMaker = () => {
                     <h3 className="text-lg font-semibold text-white group-hover:text-emerald-400 transition-colors">
                       AI Content Generation
                     </h3>
-                    <p className="text-sm text-gray-400">Generate scripts, images, and more</p>
+                    <p className="text-sm text-gray-400">Opens in new tab</p>
                   </div>
                 </div>
                 <ArrowRight className="w-6 h-6 text-gray-600 group-hover:text-emerald-400 transition-colors" />
