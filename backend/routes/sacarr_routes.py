@@ -89,18 +89,20 @@ class SAACARROptimizeRequest(BaseModel):
 async def call_llm(prompt: str, system_prompt: str = None) -> str:
     """Call the LLM using Emergent Integration"""
     try:
-        from emergentintegrations.llm.chat import chat, LlmModel
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        import uuid
         
-        messages = []
-        if system_prompt:
-            messages.append({"role": "system", "content": system_prompt})
-        messages.append({"role": "user", "content": prompt})
+        session_id = str(uuid.uuid4())
+        system_msg = system_prompt or "You are a helpful AI assistant specialized in storytelling and screenwriting."
         
-        response = await chat(
+        chat_client = LlmChat(
             api_key=EMERGENT_LLM_KEY,
-            model=LlmModel.GPT4o,
-            messages=messages
-        )
+            session_id=session_id,
+            system_message=system_msg
+        ).with_model("openai", "gpt-4o")
+        
+        user_message = UserMessage(text=prompt)
+        response = await chat_client.send_message(user_message)
         
         return response
     except Exception as e:
