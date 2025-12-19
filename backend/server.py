@@ -799,6 +799,10 @@ app.include_router(awards_router)
 from routes.upcoming_routes import router as upcoming_router
 app.include_router(upcoming_router)
 
+# S.A.C.A.R.R. AI Storytelling Tools
+from routes.sacarr_routes import router as sacarr_router
+app.include_router(sacarr_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
