@@ -4711,11 +4711,319 @@ def test_live_tv_backend_apis():
     
     return all(results)
 
+def test_sacarr_info():
+    """Test GET /api/sacarr/info - Framework information"""
+    print_section("S.A.C.A.R.R. - FRAMEWORK INFO TEST")
+    
+    try:
+        response = requests.get(
+            f"{BACKEND_URL}/sacarr/info",
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["framework", "stages", "available_tools"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("S.A.C.A.R.R. Info", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check framework name
+            if data.get("framework") != "S.A.C.A.R.R.":
+                print_result("S.A.C.A.R.R. Info", False, f"Wrong framework name: {data.get('framework')}")
+                return False
+            
+            # Check stages count (should be 6)
+            stages = data.get("stages", [])
+            if len(stages) != 6:
+                print_result("S.A.C.A.R.R. Info", False, f"Expected 6 stages, got {len(stages)}")
+                return False
+            
+            # Check available tools count (should be 5)
+            tools = data.get("available_tools", [])
+            if len(tools) != 5:
+                print_result("S.A.C.A.R.R. Info", False, f"Expected 5 tools, got {len(tools)}")
+                return False
+            
+            # Verify stage names
+            expected_stages = ["stimulation", "anticipation", "captivation", "affection", "revelation", "retention"]
+            stage_ids = [stage.get("id") for stage in stages]
+            
+            missing_stages = [s for s in expected_stages if s not in stage_ids]
+            if missing_stages:
+                print_result("S.A.C.A.R.R. Info", False, f"Missing stages: {missing_stages}")
+                return False
+            
+            print_result("S.A.C.A.R.R. Info", True, 
+                f"Framework: {data.get('framework')}, Stages: {len(stages)}, Tools: {len(tools)}")
+            return True
+        else:
+            print_result("S.A.C.A.R.R. Info", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("S.A.C.A.R.R. Info", False, f"Exception: {str(e)}")
+        return False
+
+def test_sacarr_generate_script():
+    """Test POST /api/sacarr/generate-script - Script generation"""
+    print_section("S.A.C.A.R.R. - SCRIPT GENERATION TEST")
+    
+    try:
+        script_request = {
+            "concept": "A chef discovers a secret ingredient",
+            "genre": "comedy",
+            "format": "short",
+            "num_scenes": 2
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/sacarr/generate-script",
+            json=script_request,
+            timeout=30  # Allow more time for AI generation
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "script", "metadata"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Script Generation", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success status
+            if not data.get("success"):
+                error = data.get("error", "Unknown error")
+                print_result("Script Generation", False, f"Generation failed: {error}")
+                return False
+            
+            # Check script content
+            script = data.get("script", "")
+            if len(script) < 100:  # Should be substantial content
+                print_result("Script Generation", False, f"Script too short: {len(script)} chars")
+                return False
+            
+            # Check metadata
+            metadata = data.get("metadata", {})
+            if metadata.get("framework") != "S.A.C.A.R.R.":
+                print_result("Script Generation", False, f"Wrong framework in metadata: {metadata.get('framework')}")
+                return False
+            
+            print_result("Script Generation", True, 
+                f"Success: {data.get('success')}, Script length: {len(script)} chars, Framework: S.A.C.A.R.R.")
+            return True
+        else:
+            print_result("Script Generation", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Script Generation", False, f"Exception: {str(e)}")
+        return False
+
+def test_sacarr_dialogue_suggestions():
+    """Test POST /api/sacarr/dialogue-suggestions - Dialogue suggestions"""
+    print_section("S.A.C.A.R.R. - DIALOGUE SUGGESTIONS TEST")
+    
+    try:
+        dialogue_request = {
+            "scene_context": "Two friends argue about a secret",
+            "characters": ["Alex", "Jordan"],
+            "emotion": "tense"
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/sacarr/dialogue-suggestions",
+            json=dialogue_request,
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "suggestions", "characters", "emotion"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Dialogue Suggestions", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success status
+            if not data.get("success"):
+                error = data.get("error", "Unknown error")
+                print_result("Dialogue Suggestions", False, f"Generation failed: {error}")
+                return False
+            
+            # Check suggestions content
+            suggestions = data.get("suggestions", "")
+            if len(suggestions) < 50:  # Should be substantial content
+                print_result("Dialogue Suggestions", False, f"Suggestions too short: {len(suggestions)} chars")
+                return False
+            
+            # Check characters match
+            returned_chars = data.get("characters", [])
+            if returned_chars != ["Alex", "Jordan"]:
+                print_result("Dialogue Suggestions", False, f"Characters mismatch: {returned_chars}")
+                return False
+            
+            print_result("Dialogue Suggestions", True, 
+                f"Success: {data.get('success')}, Characters: {returned_chars}, Emotion: {data.get('emotion')}")
+            return True
+        else:
+            print_result("Dialogue Suggestions", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Dialogue Suggestions", False, f"Exception: {str(e)}")
+        return False
+
+def test_sacarr_character_development():
+    """Test POST /api/sacarr/character-development - Character development"""
+    print_section("S.A.C.A.R.R. - CHARACTER DEVELOPMENT TEST")
+    
+    try:
+        character_request = {
+            "character_name": "Detective Miller",
+            "role": "protagonist",
+            "arc_type": "transformation"
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/sacarr/character-development",
+            json=character_request,
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "character_profile", "character_name", "role", "arc_type"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Character Development", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success status
+            if not data.get("success"):
+                error = data.get("error", "Unknown error")
+                print_result("Character Development", False, f"Generation failed: {error}")
+                return False
+            
+            # Check character profile content
+            profile = data.get("character_profile", "")
+            if len(profile) < 200:  # Should be substantial content
+                print_result("Character Development", False, f"Profile too short: {len(profile)} chars")
+                return False
+            
+            # Check character name match
+            if data.get("character_name") != "Detective Miller":
+                print_result("Character Development", False, f"Name mismatch: {data.get('character_name')}")
+                return False
+            
+            print_result("Character Development", True, 
+                f"Success: {data.get('success')}, Character: {data.get('character_name')}, Role: {data.get('role')}")
+            return True
+        else:
+            print_result("Character Development", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Character Development", False, f"Exception: {str(e)}")
+        return False
+
+def test_sacarr_plot_analysis():
+    """Test POST /api/sacarr/plot-analysis - Plot analysis"""
+    print_section("S.A.C.A.R.R. - PLOT ANALYSIS TEST")
+    
+    try:
+        plot_request = {
+            "plot_summary": "A detective hunts a killer who turns out to be their twin",
+            "genre": "thriller"
+        }
+        
+        response = requests.post(
+            f"{BACKEND_URL}/sacarr/plot-analysis",
+            json=plot_request,
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check required fields
+            required_fields = ["success", "analysis", "genre", "framework_used"]
+            has_all_fields = all(field in data for field in required_fields)
+            
+            if not has_all_fields:
+                print_result("Plot Analysis", False, f"Missing fields. Got: {list(data.keys())}")
+                return False
+            
+            # Check success status
+            if not data.get("success"):
+                error = data.get("error", "Unknown error")
+                print_result("Plot Analysis", False, f"Analysis failed: {error}")
+                return False
+            
+            # Check analysis content
+            analysis = data.get("analysis", "")
+            if len(analysis) < 200:  # Should be substantial content
+                print_result("Plot Analysis", False, f"Analysis too short: {len(analysis)} chars")
+                return False
+            
+            # Check framework used
+            if data.get("framework_used") != "S.A.C.A.R.R.":
+                print_result("Plot Analysis", False, f"Wrong framework: {data.get('framework_used')}")
+                return False
+            
+            print_result("Plot Analysis", True, 
+                f"Success: {data.get('success')}, Genre: {data.get('genre')}, Framework: {data.get('framework_used')}")
+            return True
+        else:
+            print_result("Plot Analysis", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print_result("Plot Analysis", False, f"Exception: {str(e)}")
+        return False
+
+def test_sacarr_endpoints():
+    """Test all S.A.C.A.R.R. AI Tools Panel endpoints"""
+    print_section("S.A.C.A.R.R. AI TOOLS PANEL - COMPREHENSIVE TEST")
+    
+    results = []
+    
+    # Test framework info
+    results.append(test_sacarr_info())
+    
+    # Test script generation
+    results.append(test_sacarr_generate_script())
+    
+    # Test dialogue suggestions
+    results.append(test_sacarr_dialogue_suggestions())
+    
+    # Test character development
+    results.append(test_sacarr_character_development())
+    
+    # Test plot analysis
+    results.append(test_sacarr_plot_analysis())
+    
+    return all(results)
+
 def main():
-    """Run Live TV channels functionality tests as requested in review"""
-    print_section("FLIXSYNC LIVE TV CHANNELS FUNCTIONALITY TESTING")
+    """Run S.A.C.A.R.R. AI Tools Panel API tests as requested in review"""
+    print_section("S.A.C.A.R.R. AI TOOLS PANEL API TESTING")
     print(f"Backend URL: {BACKEND_URL}")
     print(f"Test User: {TEST_EMAIL}")
+    print("Testing S.A.C.A.R.R. Storytelling Framework endpoints")
     
     all_results = []
     
@@ -4724,15 +5032,12 @@ def main():
     all_results.append(auth_success)
     
     if not auth_success:
-        print("\n❌ Authentication failed - testing non-authenticated endpoints")
+        print("\n❌ Authentication failed - Cannot test authenticated endpoints")
+        return False
     
-    # Test Live TV Backend APIs (main focus of review request)
-    live_tv_success = test_live_tv_backend_apis()
-    all_results.append(live_tv_success)
-    
-    # Test FlixSyncTV Live TV flow (existing tests)
-    flixsynctv_success = test_flixsynctv_live_tv_flow()
-    all_results.append(flixsynctv_success)
+    # Test S.A.C.A.R.R. AI Tools Panel endpoints (main focus of review request)
+    sacarr_success = test_sacarr_endpoints()
+    all_results.append(sacarr_success)
     
     # Final summary
     print_section("FINAL SUMMARY")
@@ -4744,7 +5049,7 @@ def main():
     print(f"Failed: {total_tests - passed_tests}")
     
     if all(all_results):
-        print("\n🎉 ALL TESTS PASSED! FlixSync Live TV channels functionality is working correctly.")
+        print("\n🎉 ALL TESTS PASSED! S.A.C.A.R.R. AI Tools Panel is working correctly.")
     else:
         print(f"\n⚠️  {total_tests - passed_tests} test categories failed. Check logs above.")
 
