@@ -1,12 +1,25 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Header
 from typing import List, Optional
 from pydantic import BaseModel
 import logging
+import os
 from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/monetization", tags=["Monetization"])
+
+# Owner Access Configuration
+OWNER_EMAIL = "knightgatetv@gmail.com"
+OWNER_ACCESS_KEY = "is atomic Monetization"
+
+class OwnerAccessRequest(BaseModel):
+    email: str
+    access_key: str
+
+def verify_owner_access(email: str, access_key: str) -> bool:
+    """Verify owner access credentials"""
+    return email == OWNER_EMAIL and access_key == OWNER_ACCESS_KEY
 
 class RevenueStats(BaseModel):
     total_revenue: float
