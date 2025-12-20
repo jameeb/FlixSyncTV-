@@ -803,6 +803,10 @@ app.include_router(upcoming_router)
 from routes.sacarr_routes import router as sacarr_router
 app.include_router(sacarr_router)
 
+# Stripe Payment Integration
+from routes.stripe_routes import router as stripe_router
+app.include_router(stripe_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
