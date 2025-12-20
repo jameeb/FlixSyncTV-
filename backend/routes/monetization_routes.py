@@ -168,3 +168,190 @@ async def get_analytics():
     except Exception as e:
         logger.error(f"Failed to get analytics: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to get analytics")
+
+
+# ==================== OWNER ACCESS ENDPOINTS ====================
+
+@router.post("/owner/verify")
+async def verify_owner(request: OwnerAccessRequest):
+    """
+    Verify owner access credentials for monetization dashboard
+    """
+    if verify_owner_access(request.email, request.access_key):
+        logger.info(f"Owner access verified for {request.email}")
+        return {
+            "verified": True,
+            "message": "Owner access granted",
+            "access_level": "owner",
+            "permissions": [
+                "view_all_creators",
+                "view_platform_revenue",
+                "manage_payouts",
+                "configure_revenue_share",
+                "view_analytics",
+                "manage_subscriptions"
+            ]
+        }
+    else:
+        logger.warning(f"Invalid owner access attempt: {request.email}")
+        raise HTTPException(status_code=401, detail="Invalid owner credentials")
+
+
+@router.get("/owner/platform-stats")
+async def get_platform_stats(owner_email: str = Header(None, alias="X-Owner-Email"), 
+                              owner_key: str = Header(None, alias="X-Owner-Key")):
+    """
+    Get platform-wide monetization statistics (Owner only)
+    """
+    if not verify_owner_access(owner_email, owner_key):
+        raise HTTPException(status_code=401, detail="Owner access required")
+    
+    try:
+        from server import db
+        
+        # Get all creators count
+        creators_count = await db.users.count_documents({"role": "creator"})
+        
+        # Get all content count
+        content_count = await db.content.count_documents({})
+        
+        return {
+            "platform_revenue": {
+                "total": 0.0,
+                "current_month": 0.0,
+                "pending_payouts": 0.0
+            },
+            "creators": {
+                "total": creators_count,
+                "eligible_for_revenue": 0,
+                "pending_approval": 0
+            },
+            "content": {
+                "total": content_count,
+                "monetized": 0,
+                "total_views": 0
+            },
+            "subscriptions": {
+                "active": 0,
+                "churned_this_month": 0,
+                "mrr": 0.0
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to get platform stats: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to get platform stats")
+
+
+@router.get("/owner/creators")
+async def get_all_creators(owner_email: str = Header(None, alias="X-Owner-Email"),
+                           owner_key: str = Header(None, alias="X-Owner-Key")):
+    """
+    Get all creators with their monetization status (Owner only)
+    """
+    if not verify_owner_access(owner_email, owner_key):
+        raise HTTPException(status_code=401, detail="Owner access required")
+    
+    try:
+        from server import db
+        
+        creators = await db.users.find(
+            {"role": "creator"},
+            {"_id": 0, "password": 0}
+        ).to_list(1000)
+        
+        return {
+            "creators": creators,
+            "total": len(creators)
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to get creators: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to get creators")
+
+
+class RevenueShareConfig(BaseModel):
+    creator_share_percent: float = 70.0
+    platform_share_percent: float = 30.0
+    min_payout_amount: float = 50.0
+    payout_frequency: str = "monthly"
+
+
+@router.post("/owner/configure-revenue-share")
+async def configure_revenue_share(config: RevenueShareConfig,
+                                   owner_email: str = Header(None, alias="X-Owner-Email"),
+                                   owner_key: str = Header(None, alias="X-Owner-Key")):
+    """
+    Configure platform revenue sharing settings (Owner only)
+    """
+    if not verify_owner_access(owner_email, owner_key):
+        raise HTTPException(status_code=401, detail="Owner access required")
+    
+    try:
+        from server import db
+        
+        # Validate percentages
+        if config.creator_share_percent + config.platform_share_percent != 100:
+            raise HTTPException(status_code=400, detail="Revenue shares must total 100%")
+        
+        # Save configuration
+        await db.platform_config.update_one(
+            {"type": "revenue_share"},
+            {"$set": {
+                "type": "revenue_share",
+                "creator_share_percent": config.creator_share_percent,
+                "platform_share_percent": config.platform_share_percent,
+                "min_payout_amount": config.min_payout_amount,
+                "payout_frequency": config.payout_frequency,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "updated_by": owner_email
+            }},
+            upsert=True
+        )
+        
+        logger.info(f"Revenue share configured by owner: {config}")
+        
+        return {
+            "message": "Revenue share configuration updated",
+            "config": config.dict()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to configure revenue share: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to configure revenue share")
+
+
+@router.get("/owner/revenue-config")
+async def get_revenue_config(owner_email: str = Header(None, alias="X-Owner-Email"),
+                              owner_key: str = Header(None, alias="X-Owner-Key")):
+    """
+    Get current revenue sharing configuration (Owner only)
+    """
+    if not verify_owner_access(owner_email, owner_key):
+        raise HTTPException(status_code=401, detail="Owner access required")
+    
+    try:
+        from server import db
+        
+        config = await db.platform_config.find_one(
+            {"type": "revenue_share"},
+            {"_id": 0}
+        )
+        
+        if not config:
+            # Return default config
+            config = {
+                "type": "revenue_share",
+                "creator_share_percent": 70.0,
+                "platform_share_percent": 30.0,
+                "min_payout_amount": 50.0,
+                "payout_frequency": "monthly"
+            }
+        
+        return config
+        
+    except Exception as e:
+        logger.error(f"Failed to get revenue config: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to get revenue config")
