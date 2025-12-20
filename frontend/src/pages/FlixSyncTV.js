@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import Hls from 'hls.js';
 import { 
   Play, Film, TrendingUp, Clock, Star, Plus, Search, 
-  Bell, Upload, Settings, Menu, Home, Compass, Tv, 
+  Bell, Settings, Menu, Home, Compass, Tv, 
   List, Video, Radio, Library, ArrowLeft, ArrowRight,
   Eye, ThumbsUp, Users, ChevronRight, Calendar
 } from 'lucide-react';
