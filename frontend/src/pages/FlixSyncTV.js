@@ -299,11 +299,6 @@ const FlixSyncTVEnhanced = () => {
 
           {/* Right */}
           <div className="flex items-center gap-4">
-            {/* SportsStream removed due to technical issues */}
-            <Button variant="ghost" size="sm">
-              <Upload className="w-5 h-5 mr-2" />
-              Upload
-            </Button>
             <Button variant="ghost" size="sm">
               <Bell className="w-5 h-5" />
             </Button>
