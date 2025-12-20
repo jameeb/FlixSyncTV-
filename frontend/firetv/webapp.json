@@ -1,0 +1,34 @@
+{
+  "app": {
+    "id": "com.flixsynctv.app",
+    "name": "FlixSyncTV",
+    "version": "1.0.0",
+    "description": "Stream Movies & Live TV"
+  },
+  "webapp": {
+    "url": "https://flixsynctv.com",
+    "fullscreen": true,
+    "orientation": "landscape",
+    "allowMixedContent": false
+  },
+  "features": {
+    "remoteControl": true,
+    "voiceControl": true,
+    "alexa": true
+  },
+  "display": {
+    "resolution": "1080p",
+    "hdr": true
+  },
+  "media": {
+    "supportedFormats": [
+      "HLS",
+      "DASH",
+      "MP4"
+    ],
+    "drm": [
+      "Widevine",
+      "PlayReady"
+    ]
+  }
+}

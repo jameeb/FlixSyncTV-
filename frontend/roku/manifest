@@ -1,0 +1,22 @@
+# FlixSyncTV Roku Channel Manifest
+title=FlixSyncTV
+major_version=1
+minor_version=0
+build_version=00001
+
+mm_icon_focus_fhd=pkg:/images/icon_focus_fhd.png
+mm_icon_focus_hd=pkg:/images/icon_focus_hd.png
+mm_icon_focus_sd=pkg:/images/icon_focus_sd.png
+
+splash_screen_fhd=pkg:/images/splash_fhd.png
+splash_screen_hd=pkg:/images/splash_hd.png
+splash_screen_sd=pkg:/images/splash_sd.png
+
+splash_color=#0f0f1a
+splash_min_time=1500
+
+ui_resolutions=fhd
+
+screensaver_private=1
+
+bs_libs_required=roku_ads_lib
