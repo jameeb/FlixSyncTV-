@@ -200,6 +200,7 @@ function CreatorRoutes() {
         <Route path="/export" element={<ExportCenter />} />
         <Route path="/monetization" element={<MonetizationDashboard />} />
         <Route path="/awards" element={<CreatorAwardsDashboard />} />
+        <Route path="/reality-show" element={<RealityShowMaker />} />
       </Routes>
     </DesktopOnlyGuard>
   );
