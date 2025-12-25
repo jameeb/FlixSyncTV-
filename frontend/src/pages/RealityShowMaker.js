@@ -228,25 +228,57 @@ const RealityShowMaker = () => {
       <main className="max-w-7xl mx-auto px-6 py-8">
         {/* Engine Status */}
         <div className="grid grid-cols-4 gap-4 mb-8">
-          {[
-            { name: 'Neighborly', desc: 'Character Foundation', icon: Users, color: 'blue', active: contestants.length > 0 },
-            { name: 'AgentSociety', desc: 'Environment Rules', icon: Home, color: 'green', active: !!environment },
-            { name: 'OASIS', desc: 'Social Drama Engine', icon: Drama, color: 'red', active: currentEpisode > 0 },
-            { name: 'GenSim', desc: 'Elimination Logic', icon: BarChart3, color: 'purple', active: currentEpisode > 0 }
-          ].map((engine) => (
-            <Card key={engine.name} className={`bg-slate-900/70 border-${engine.color}-500/30 ${engine.active ? 'ring-2 ring-' + engine.color + '-500/50' : ''}`}>
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className={`p-2 rounded-lg bg-${engine.color}-500/20`}>
-                  <engine.icon className={`w-5 h-5 text-${engine.color}-400`} />
-                </div>
-                <div>
-                  <p className="text-white font-semibold text-sm">{engine.name}</p>
-                  <p className="text-gray-400 text-xs">{engine.desc}</p>
-                </div>
-                {engine.active && <Badge className="ml-auto bg-green-500/20 text-green-400">Active</Badge>}
-              </CardContent>
-            </Card>
-          ))}
+          <Card className={`bg-slate-900/70 border-blue-500/30 ${contestants.length > 0 ? 'ring-2 ring-blue-500/50' : ''}`}>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-blue-500/20">
+                <Users className="w-5 h-5 text-blue-400" />
+              </div>
+              <div>
+                <p className="text-white font-semibold text-sm">Neighborly</p>
+                <p className="text-gray-400 text-xs">Character Foundation</p>
+              </div>
+              {contestants.length > 0 && <Badge className="ml-auto bg-green-500/20 text-green-400">Active</Badge>}
+            </CardContent>
+          </Card>
+          
+          <Card className={`bg-slate-900/70 border-green-500/30 ${environment ? 'ring-2 ring-green-500/50' : ''}`}>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-green-500/20">
+                <Home className="w-5 h-5 text-green-400" />
+              </div>
+              <div>
+                <p className="text-white font-semibold text-sm">AgentSociety</p>
+                <p className="text-gray-400 text-xs">Environment Rules</p>
+              </div>
+              {environment && <Badge className="ml-auto bg-green-500/20 text-green-400">Active</Badge>}
+            </CardContent>
+          </Card>
+          
+          <Card className={`bg-slate-900/70 border-red-500/30 ${currentEpisode > 0 ? 'ring-2 ring-red-500/50' : ''}`}>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-red-500/20">
+                <Drama className="w-5 h-5 text-red-400" />
+              </div>
+              <div>
+                <p className="text-white font-semibold text-sm">OASIS</p>
+                <p className="text-gray-400 text-xs">Social Drama Engine</p>
+              </div>
+              {currentEpisode > 0 && <Badge className="ml-auto bg-green-500/20 text-green-400">Active</Badge>}
+            </CardContent>
+          </Card>
+          
+          <Card className={`bg-slate-900/70 border-purple-500/30 ${currentEpisode > 0 ? 'ring-2 ring-purple-500/50' : ''}`}>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-purple-500/20">
+                <BarChart3 className="w-5 h-5 text-purple-400" />
+              </div>
+              <div>
+                <p className="text-white font-semibold text-sm">GenSim</p>
+                <p className="text-gray-400 text-xs">Elimination Logic</p>
+              </div>
+              {currentEpisode > 0 && <Badge className="ml-auto bg-green-500/20 text-green-400">Active</Badge>}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Main Content */}
