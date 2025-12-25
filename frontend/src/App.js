@@ -36,6 +36,7 @@ import FlixSyncTV from '@/pages/FlixSyncTV';
 import ContentPlayer from '@/pages/ContentPlayer';
 import AccountPage from '@/pages/AccountPage';
 import DesktopOnlyGuard from '@/components/DesktopOnlyGuard';
+import RealityShowMaker from '@/pages/RealityShowMaker';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
