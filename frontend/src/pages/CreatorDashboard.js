@@ -209,6 +209,16 @@ const CreatorDashboard = () => {
             <span>AI Tools</span>
           </Button>
           <Button 
+            onClick={() => navigate('/creator/reality-show')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-red-500/50 hover:border-red-500 hover:bg-red-500/10"
+            data-testid="quick-reality-show"
+          >
+            <Tv className="w-6 h-6 text-red-400" />
+            <span className="text-sm font-semibold">Reality Show</span>
+            <span className="text-xs text-gray-500">AI Drama Maker</span>
+          </Button>
+          <Button 
             onClick={() => navigate('/creator/fusion')}
             variant="outline"
             className="h-24 flex flex-col gap-2 border-purple-500/50 hover:border-purple-500 hover:bg-purple-500/10"
