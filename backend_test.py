@@ -10,7 +10,7 @@ import os
 from io import BytesIO
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://creativesync-hub.preview.emergentagent.com/api"
+BACKEND_URL = "https://creativesync-4.preview.emergentagent.com/api"
 
 # Test credentials - Updated for FlixSyncTV testing
 TEST_EMAIL = "quicktest@test.com"

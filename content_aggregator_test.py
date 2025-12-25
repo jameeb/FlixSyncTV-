@@ -10,7 +10,7 @@ import os
 from datetime import datetime
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://creativesync-hub.preview.emergentagent.com/api"
+BACKEND_URL = "https://creativesync-4.preview.emergentagent.com/api"
 
 # Test credentials
 TEST_EMAIL = "creator@test.com"
