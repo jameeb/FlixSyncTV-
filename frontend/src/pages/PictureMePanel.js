@@ -170,17 +170,21 @@ const PictureMePanel = () => {
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-7xl">
+      {/* Workflow Progress Bar */}
+      {projectIdFromUrl && <WorkflowBar projectId={projectIdFromUrl} />}
+      
       {/* Back Button */}
-      <div className="mb-4">
+      <div className="mb-4 flex justify-between items-center">
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => window.history.back()}
+          onClick={() => navigate('/creator')}
           className="hover:bg-gray-100"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Dashboard
         </Button>
+        {projectIdFromUrl && <NextStepButton projectId={projectIdFromUrl} />}
       </div>
       
       {/* Header */}
@@ -188,7 +192,7 @@ const PictureMePanel = () => {
         <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
           <div className="relative">
             <Palette className="h-10 w-10 text-pink-500" />
-            <Sparkles className="h-5 w-5 text-yellow-400 absolute -top-1 -right-1 animate-pulse" />
+            <Sparkles className="h-5 w-5 text-yellow-400 absolute -top-1 -right-1" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -196,13 +200,13 @@ const PictureMePanel = () => {
                 PictureMe
               </span>
               <span className="text-2xl text-gray-400">|</span>
-              <span className="text-2xl text-gray-300">Cinematic Image Generation</span>
+              <span className="text-2xl text-gray-300">Character Design</span>
             </div>
           </div>
         </h1>
         <p className="text-gray-600 ml-14">
-          <strong>AI-Powered Single-Prompt Image Generation</strong> - Describe your vision, 
-          and our AI automatically selects and combines the perfect models to create your cinematic image.
+          <strong>AI-Powered Character & Image Generation</strong> - Design characters for your project. 
+          Characters will be automatically available in CreatorOne for video generation.
         </p>
       </div>
 
