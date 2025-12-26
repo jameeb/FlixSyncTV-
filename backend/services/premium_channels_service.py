@@ -93,6 +93,16 @@ class PremiumChannelsService:
                 logger.debug(f"Skipping HEVC stream: {channel_name}")
                 continue
             
+            # Skip moveonjoy.com streams - they use incompatible HEVC/H.265 codecs
+            if 'moveonjoy.com' in stream_url.lower():
+                logger.debug(f"Skipping moveonjoy stream (HEVC): {channel_name}")
+                continue
+            
+            # Skip uplynk.com streams - they often use incompatible codecs
+            if 'uplynk.com' in stream_url.lower():
+                logger.debug(f"Skipping uplynk stream (codec issues): {channel_name}")
+                continue
+            
             # Check if channel matches any premium keyword
             for keyword in PREMIUM_CHANNEL_KEYWORDS:
                 if keyword.lower() in channel_name:
