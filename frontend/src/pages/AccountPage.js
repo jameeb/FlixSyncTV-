@@ -148,7 +148,7 @@ const AccountPage = () => {
                     </li>
                   ))}
                 </ul>
-                {subscription?.tier !== tier.id && tier.id !== 'free' && (
+                {subscription?.tier !== tier.id && (
                   <Button 
                     onClick={() => handleUpgrade(tier.id)}
                     className="w-full"
