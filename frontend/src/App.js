@@ -197,26 +197,30 @@ function App() {
 function CreatorRoutes() {
   return (
     <DesktopOnlyGuard>
-      <Routes>
-        <Route path="/" element={<CreatorDashboard />} />
-        <Route path="/season-maker" element={<SeasonMaker />} />
-        <Route path="/project/:projectId" element={<ProjectEditor />} />
-        <Route path="/project/:projectId/season/:seasonId" element={<SeasonEditor />} />
-        <Route path="/ai-tools" element={<AIToolsPanel />} />
-        <Route path="/video-gen" element={<VideoGenPanel />} />
-        <Route path="/picture-me" element={<PictureMePanel />} />
-        <Route path="/pipeline" element={<PipelineStudio />} />
-        <Route path="/fusion" element={<FusionEngine />} />
-        <Route path="/moviemode" element={<MovieMode />} />
-        <Route path="/easyedit" element={<EasyEdit />} />
-        <Route path="/subtitle-editor" element={<SubtitleEditorPage />} />
-        <Route path="/upload" element={<ContentUpload />} />
-        <Route path="/live" element={<LiveStreaming />} />
-        <Route path="/export" element={<ExportCenter />} />
-        <Route path="/monetization" element={<MonetizationDashboard />} />
-        <Route path="/awards" element={<CreatorAwardsDashboard />} />
-        <Route path="/reality-show" element={<RealityShowMaker />} />
-      </Routes>
+      <WorkflowProvider>
+        <Routes>
+          <Route path="/" element={<CreatorDashboard />} />
+          <Route path="/season-maker" element={<SeasonMaker />} />
+          <Route path="/project/:projectId" element={<ProjectEditor />} />
+          <Route path="/project/:projectId/season/:seasonId" element={<SeasonEditor />} />
+          <Route path="/ai-tools" element={<AIToolsPanel />} />
+          <Route path="/video-gen" element={<VideoGenPanel />} />
+          <Route path="/picture-me" element={<PictureMePanel />} />
+          <Route path="/pipeline" element={<PipelineStudio />} />
+          <Route path="/fusion" element={<FusionEngine />} />
+          <Route path="/moviemode" element={<MovieMode />} />
+          <Route path="/easyedit" element={<EasyEdit />} />
+          <Route path="/subtitle-editor" element={<SubtitleEditorPage />} />
+          <Route path="/upload" element={<ContentUpload />} />
+          <Route path="/live" element={<LiveStreaming />} />
+          <Route path="/export" element={<ExportCenter />} />
+          <Route path="/monetization" element={<MonetizationDashboard />} />
+          <Route path="/awards" element={<CreatorAwardsDashboard />} />
+          <Route path="/reality-show" element={<RealityShowMaker />} />
+          <Route path="/preview" element={<WorkflowPreview />} />
+          <Route path="/review" element={<ContentReview />} />
+        </Routes>
+      </WorkflowProvider>
     </DesktopOnlyGuard>
   );
 }
