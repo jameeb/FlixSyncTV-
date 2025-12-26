@@ -50,12 +50,6 @@ const AccountPage = () => {
 
   const tiers = [
     { 
-      id: 'free', 
-      name: 'Free', 
-      price: '$0', 
-      features: ['1080p quality', 'Ad-supported', '1 device', 'Public content only'] 
-    },
-    { 
       id: 'basic', 
       name: 'Basic', 
       price: '$5.99', 
