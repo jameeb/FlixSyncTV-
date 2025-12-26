@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/App';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,10 +13,16 @@ import {
   Trash2, Edit, Eye, Target, Layers, Palette, FileText
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useWorkflow } from '@/contexts/WorkflowContext';
+import { WorkflowBar, NextStepButton } from '@/components/WorkflowBar';
 
 const EasyEdit = () => {
   const { api } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get('project');
+  
+  const { currentWorkflow, loadWorkflow, assets } = useWorkflow();
   
   const [projects, setProjects] = useState([]);
   const [tools, setTools] = useState([]);
