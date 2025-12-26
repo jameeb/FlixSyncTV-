@@ -15,6 +15,10 @@ import { WorkflowBar, NextStepButton } from '@/components/WorkflowBar';
 const SeasonMaker = () => {
   const { api } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get('project');
+  
+  const { currentWorkflow, loadWorkflow, createWorkflow } = useWorkflow();
   
   const [projects, setProjects] = useState([]);
   const [allSeasons, setAllSeasons] = useState([]);
@@ -38,6 +42,13 @@ const SeasonMaker = () => {
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    // Load workflow if project ID is in URL
+    if (projectIdFromUrl) {
+      loadWorkflow(projectIdFromUrl);
+    }
+  }, [projectIdFromUrl, loadWorkflow]);
 
   const loadData = async () => {
     setLoading(true);
