@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/App';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,8 @@ import {
   Layers, ArrowRight, Search, TrendingUp, ArrowLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useWorkflow } from '@/contexts/WorkflowContext';
+import { WorkflowBar, NextStepButton } from '@/components/WorkflowBar';
 
 const SeasonMaker = () => {
   const { api } = useAuth();
