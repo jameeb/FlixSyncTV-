@@ -218,6 +218,9 @@ const SeasonMaker = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950">
+      {/* Workflow Progress Bar */}
+      {projectIdFromUrl && <WorkflowBar projectId={projectIdFromUrl} />}
+      
       {/* Header */}
       <header className="border-b border-slate-800 bg-slate-900/50 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
@@ -236,6 +239,7 @@ const SeasonMaker = () => {
             </div>
           </div>
           <div className="flex items-center gap-4">
+            {projectIdFromUrl && <NextStepButton projectId={projectIdFromUrl} />}
             <Button variant="ghost" onClick={() => navigate('/')}>
               <Home className="w-4 h-4 mr-2" />
               Home
