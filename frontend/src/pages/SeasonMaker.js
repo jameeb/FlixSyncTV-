@@ -142,18 +142,24 @@ const SeasonMaker = () => {
         episode_format: episodeFormat
       });
       
+      // Create workflow for this project
+      await createWorkflow(projectId, 'season', newSeasonTitle);
+      
       const formatNames = {
         'micro': 'Micro Series',
         'standard': 'Standard',
         'premium': 'Premium Standard'
       };
       
-      toast.success(`Season created as ${formatNames[episodeFormat]}!`);
+      toast.success(`Season created as ${formatNames[episodeFormat]}! Workflow started.`);
       setShowNewProjectModal(false);
       setNewSeasonTitle('');
       setNewSeasonOutline('');
       setEpisodeFormat('standard');
       await loadData();
+      
+      // Navigate to the project with workflow
+      navigate(`/creator/season-maker?project=${projectId}`);
     } catch (err) {
       console.error('Failed to create season:', err);
       toast.error('Failed to create season');
