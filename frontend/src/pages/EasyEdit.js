@@ -202,6 +202,9 @@ const EasyEdit = () => {
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-7xl">
+      {/* Workflow Progress Bar */}
+      {projectIdFromUrl && <WorkflowBar projectId={projectIdFromUrl} />}
+      
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-4">
@@ -221,24 +224,27 @@ const EasyEdit = () => {
             <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
               <div className="relative">
                 <Scissors className="h-10 w-10 text-green-500" />
-                <Sparkles className="h-5 w-5 text-yellow-400 absolute -top-1 -right-1 animate-pulse" />
+                <Sparkles className="h-5 w-5 text-yellow-400 absolute -top-1 -right-1" />
               </div>
               <span className="bg-gradient-to-r from-green-600 via-blue-600 to-green-600 bg-clip-text text-transparent">
                 EasyEdit
               </span>
             </h1>
             <p className="text-gray-600">
-              AI-powered video editing pipeline: KeyOut → Frame → Natron
+              AI-powered video editing - Edit and polish your content
             </p>
           </div>
-          <Button
-            size="lg"
-            onClick={() => setShowCreateDialog(true)}
-            className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700"
-          >
-            <Scissors className="w-5 h-5 mr-2" />
-            New Editing Project
-          </Button>
+          <div className="flex items-center gap-3">
+            {projectIdFromUrl && <NextStepButton projectId={projectIdFromUrl} />}
+            <Button
+              size="lg"
+              onClick={() => setShowCreateDialog(true)}
+              className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700"
+            >
+              <Scissors className="w-5 h-5 mr-2" />
+              New Editing Project
+            </Button>
+          </div>
         </div>
       </div>
 
