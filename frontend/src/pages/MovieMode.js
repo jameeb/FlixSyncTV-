@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/App';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -14,10 +14,16 @@ import {
   Music, Wand2, CheckCircle2, XCircle, Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useWorkflow } from '@/contexts/WorkflowContext';
+import { WorkflowBar, NextStepButton } from '@/components/WorkflowBar';
 
 const MovieMode = () => {
   const { api } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get('project');
+  
+  const { currentWorkflow, loadWorkflow, createWorkflow } = useWorkflow();
   
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -36,6 +42,12 @@ const MovieMode = () => {
   useEffect(() => {
     loadProjects();
   }, []);
+
+  useEffect(() => {
+    if (projectIdFromUrl) {
+      loadWorkflow(projectIdFromUrl);
+    }
+  }, [projectIdFromUrl, loadWorkflow]);
 
   const loadProjects = async () => {
     setLoading(true);
