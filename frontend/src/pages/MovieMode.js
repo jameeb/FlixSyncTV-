@@ -173,6 +173,9 @@ const MovieMode = () => {
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-7xl">
+      {/* Workflow Progress Bar */}
+      {projectIdFromUrl && <WorkflowBar projectId={projectIdFromUrl} />}
+      
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-4">
@@ -192,7 +195,7 @@ const MovieMode = () => {
             <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
               <div className="relative">
                 <Film className="h-10 w-10 text-purple-500" />
-                <Sparkles className="h-5 w-5 text-yellow-400 absolute -top-1 -right-1 animate-pulse" />
+                <Sparkles className="h-5 w-5 text-yellow-400 absolute -top-1 -right-1" />
               </div>
               <span className="bg-gradient-to-r from-purple-600 via-blue-600 to-purple-600 bg-clip-text text-transparent">
                 Movie Mode
@@ -202,12 +205,14 @@ const MovieMode = () => {
               Create long-form videos (10-120 min) with AI-powered generation or audio-only stories with synced animations
             </p>
           </div>
-          <Button
-            size="lg"
-            onClick={() => setShowCreateDialog(true)}
-            className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-          >
-            <Plus className="w-5 h-5 mr-2" />
+          <div className="flex items-center gap-3">
+            {projectIdFromUrl && <NextStepButton projectId={projectIdFromUrl} />}
+            <Button
+              size="lg"
+              onClick={() => setShowCreateDialog(true)}
+              className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+            >
+              <Plus className="w-5 h-5 mr-2" />
             New Movie Project
           </Button>
         </div>
