@@ -48,6 +48,12 @@ const EasyEdit = () => {
     loadData();
   }, []);
 
+  useEffect(() => {
+    if (projectIdFromUrl) {
+      loadWorkflow(projectIdFromUrl);
+    }
+  }, [projectIdFromUrl, loadWorkflow]);
+
   const loadData = async () => {
     setLoading(true);
     try {
