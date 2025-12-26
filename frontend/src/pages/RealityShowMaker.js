@@ -206,6 +206,9 @@ const RealityShowMaker = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-red-950/30 to-slate-950">
+      {/* Workflow Progress Bar */}
+      {projectIdFromUrl && <WorkflowBar projectId={projectIdFromUrl} />}
+      
       {/* Header */}
       <header className="border-b border-red-900/50 bg-slate-900/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
@@ -225,6 +228,7 @@ const RealityShowMaker = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            {projectIdFromUrl && <NextStepButton projectId={projectIdFromUrl} />}
             {currentEpisode > 0 && (
               <Badge className="bg-red-600/50 text-red-200 border-red-500">
                 Episode {currentEpisode}
