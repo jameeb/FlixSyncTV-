@@ -37,6 +37,9 @@ import ContentPlayer from '@/pages/ContentPlayer';
 import AccountPage from '@/pages/AccountPage';
 import DesktopOnlyGuard from '@/components/DesktopOnlyGuard';
 import RealityShowMaker from '@/pages/RealityShowMaker';
+import WorkflowPreview from '@/pages/WorkflowPreview';
+import ContentReview from '@/pages/ContentReview';
+import { WorkflowProvider } from '@/contexts/WorkflowContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
