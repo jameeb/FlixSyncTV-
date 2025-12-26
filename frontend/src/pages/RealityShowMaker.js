@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/App';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,10 +17,16 @@ import {
   ChevronRight, Star, Flame, Shield, Target, Zap
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useWorkflow } from '@/contexts/WorkflowContext';
+import { WorkflowBar, NextStepButton } from '@/components/WorkflowBar';
 
 const RealityShowMaker = () => {
   const { api } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get('project');
+  
+  const { currentWorkflow, loadWorkflow, createWorkflow } = useWorkflow();
   
   // Show Setup State
   const [showName, setShowName] = useState('');
@@ -38,6 +44,12 @@ const RealityShowMaker = () => {
   
   // UI State
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (projectIdFromUrl) {
+      loadWorkflow(projectIdFromUrl);
+    }
+  }, [projectIdFromUrl, loadWorkflow]);
   const [loadingStep, setLoadingStep] = useState('');
   const [activeTab, setActiveTab] = useState('setup');
   const [selectedContestant, setSelectedContestant] = useState(null);
