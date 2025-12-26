@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/App';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -7,12 +8,19 @@ import { Badge } from '@/components/ui/badge';
 import { 
   Sparkles, Wand2, Loader2, Play, Eye, CheckCircle2, 
   AlertCircle, Zap, Lightbulb, Image as ImageIcon, Palette,
-  Layers, Maximize, Box, ArrowLeft
+  Layers, Maximize, Box, ArrowLeft, Upload
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useWorkflow } from '@/contexts/WorkflowContext';
+import { WorkflowBar, NextStepButton } from '@/components/WorkflowBar';
 
 const PictureMePanel = () => {
   const { api } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get('project');
+  
+  const { currentWorkflow, loadWorkflow, addAsset, assets } = useWorkflow();
   
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,11 +31,18 @@ const PictureMePanel = () => {
   const [examples, setExamples] = useState([]);
   const [capabilities, setCapabilities] = useState([]);
   const [showExamples, setShowExamples] = useState(true);
+  const [generatedCharacters, setGeneratedCharacters] = useState([]);
 
   useEffect(() => {
     fetchExamples();
     fetchCapabilities();
   }, []);
+
+  useEffect(() => {
+    if (projectIdFromUrl) {
+      loadWorkflow(projectIdFromUrl);
+    }
+  }, [projectIdFromUrl, loadWorkflow]);
 
   useEffect(() => {
     // Poll for fusion status if active
