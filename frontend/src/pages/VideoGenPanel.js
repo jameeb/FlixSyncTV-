@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/App';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -10,12 +11,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { 
   Video, Loader2, Play, Sparkles, Settings, Info, 
-  Cpu, HardDrive, Clock, Zap, Film, Wand2, Edit3
+  Cpu, HardDrive, Clock, Zap, Film, Wand2, Edit3, ArrowLeft, Users
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useWorkflow } from '@/contexts/WorkflowContext';
+import { WorkflowBar, NextStepButton } from '@/components/WorkflowBar';
 
 const VideoGenPanel = () => {
   const { api } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get('project');
+  
+  const { currentWorkflow, loadWorkflow, addAsset, assets } = useWorkflow();
   
   const [models, setModels] = useState([]);
   const [loading, setLoading] = useState(false);
