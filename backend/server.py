@@ -811,6 +811,11 @@ app.include_router(reality_show_router)
 from routes.stripe_routes import router as stripe_router
 app.include_router(stripe_router)
 
+# Creator Workflow System
+from routes.workflow_routes import router as workflow_router, set_mongo_client as set_workflow_mongo
+app.include_router(workflow_router)
+set_workflow_mongo(client)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
