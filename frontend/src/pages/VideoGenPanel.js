@@ -67,6 +67,12 @@ const VideoGenPanel = () => {
     fetchModels();
   }, []);
 
+  useEffect(() => {
+    if (projectIdFromUrl) {
+      loadWorkflow(projectIdFromUrl);
+    }
+  }, [projectIdFromUrl, loadWorkflow]);
+
   const fetchModels = async () => {
     try {
       const res = await api.get('/videogen/models');
