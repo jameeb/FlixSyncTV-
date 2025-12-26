@@ -726,6 +726,54 @@ const VideoGenPanel = () => {
 
   return (
     <div className="container mx-auto py-8 px-4">
+      {/* Workflow Progress Bar */}
+      {projectIdFromUrl && <WorkflowBar projectId={projectIdFromUrl} />}
+      
+      {/* Back button and header */}
+      <div className="mb-4 flex justify-between items-center">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/creator')}
+          className="hover:bg-gray-100"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Dashboard
+        </Button>
+        {projectIdFromUrl && <NextStepButton projectId={projectIdFromUrl} />}
+      </div>
+      
+      {/* Show characters from workflow if available */}
+      {projectIdFromUrl && assets.characters?.length > 0 && (
+        <Card className="mb-6 border-purple-500/30 bg-gradient-to-br from-purple-950/20 to-pink-950/20">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Users className="w-5 h-5 text-purple-400" />
+              Characters from PictureMe
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-4 overflow-x-auto pb-2">
+              {assets.characters.map((char, idx) => (
+                <div key={idx} className="flex-shrink-0 text-center">
+                  <div className="w-16 h-16 rounded-lg bg-slate-800 overflow-hidden mb-1">
+                    {char.url ? (
+                      <img src={char.url} alt={char.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Users className="w-6 h-6 text-gray-600" />
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-400 truncate w-16">{char.name}</p>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500 mt-2">Click a character to use as reference image</p>
+          </CardContent>
+        </Card>
+      )}
+      
       <div className="mb-8">
         <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
           <Sparkles className="h-10 w-10 text-blue-500" />
@@ -735,14 +783,12 @@ const VideoGenPanel = () => {
                 CreatorOne
               </span>
               <span className="text-2xl text-gray-400">|</span>
-              <span className="text-2xl text-gray-300">Cinematic Video Generation</span>
+              <span className="text-2xl text-gray-300">Video Generation</span>
             </div>
           </div>
         </h1>
         <p className="text-gray-600 ml-14">
-          <strong>Your complete video and animation generation hub.</strong> 11 professional open-source AI models for every creative need - 
-          text-to-video, image-to-video, audio-driven, character animation, video editing, and more. 
-          Powered by AMD GPU/ROCm for 100% local processing.
+          <strong>Generate videos from your storyboard.</strong> Use characters from PictureMe and transform them into animated scenes.
         </p>
       </div>
 
