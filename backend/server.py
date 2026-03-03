@@ -816,6 +816,10 @@ from routes.workflow_routes import router as workflow_router, set_mongo_client a
 app.include_router(workflow_router)
 set_workflow_mongo(client)
 
+# Blender 3D Engine Integration
+from routes.blender_routes import router as blender_router
+app.include_router(blender_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
