@@ -192,6 +192,10 @@ function App() {
               path="/awards" 
               element={<AwardsHub />} 
             />
+            <Route 
+              path="/subscribe" 
+              element={<SubscriptionPlans />} 
+            />
           </Routes>
         </BrowserRouter>
         <Toaster position="top-center" richColors />
