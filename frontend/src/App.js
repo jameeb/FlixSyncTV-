@@ -40,6 +40,7 @@ import RealityShowMaker from '@/pages/RealityShowMaker';
 import WorkflowPreview from '@/pages/WorkflowPreview';
 import ContentReview from '@/pages/ContentReview';
 import AwardsHub from '@/pages/AwardsHub';
+import SubscriptionPlans from '@/pages/SubscriptionPlans';
 import { WorkflowProvider } from '@/contexts/WorkflowContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
