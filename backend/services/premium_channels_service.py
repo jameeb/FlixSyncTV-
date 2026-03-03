@@ -103,6 +103,16 @@ class PremiumChannelsService:
                 logger.debug(f"Skipping uplynk stream (codec issues): {channel_name}")
                 continue
             
+            # Skip tvpass.org streams - often have codec compatibility issues
+            if 'tvpass.org' in stream_url.lower():
+                logger.debug(f"Skipping tvpass stream (codec issues): {channel_name}")
+                continue
+            
+            # Skip klowdtv.com streams - frequently have playback issues
+            if 'klowdtv.com' in stream_url.lower():
+                logger.debug(f"Skipping klowdtv stream: {channel_name}")
+                continue
+            
             # Check if channel matches any premium keyword
             for keyword in PREMIUM_CHANNEL_KEYWORDS:
                 if keyword.lower() in channel_name:
