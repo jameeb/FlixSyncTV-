@@ -210,11 +210,19 @@ const FlixSyncTVEnhanced = () => {
             if (data.fatal) {
               console.error('💀 FATAL HLS ERROR:', data.type, data.details);
               
-              // Check for codec/compatibility errors
-              if (data.details === 'bufferAddCodecError' || data.details.includes('Codec')) {
-                console.error('🎬 Codec not supported in this browser');
-                toast.error('This channel uses an unsupported video format. Try another channel.');
+              // Check for codec/compatibility errors - handle various codec error types
+              const codecErrors = [
+                'bufferAddCodecError',
+                'bufferIncompatibleCodecsError', 
+                'manifestIncompatibleCodecsError',
+                'audioTrackLoadError'
+              ];
+              
+              if (codecErrors.some(err => data.details?.includes(err) || data.details === err)) {
+                console.error('🎬 Codec not supported in this browser:', data.details);
+                toast.error('This channel uses an unsupported audio/video format. Please try another channel.');
                 hls.destroy();
+                setShowPlayer(false);
                 return;
               }
               
@@ -228,13 +236,26 @@ const FlixSyncTVEnhanced = () => {
                   break;
                 case Hls.ErrorTypes.MEDIA_ERROR:
                   console.log('🔄 Attempting to recover from media error...');
+                  // Try swapping audio codec if available
+                  if (data.details === 'bufferAddCodecError') {
+                    console.log('🎵 Trying alternative audio track...');
+                    if (hls.audioTracks && hls.audioTracks.length > 1) {
+                      hls.audioTrack = (hls.audioTrack + 1) % hls.audioTracks.length;
+                    }
+                  }
                   hls.recoverMediaError();
                   break;
                 default:
                   console.error('💥 Unrecoverable error:', data);
-                  toast.error('This stream is currently unavailable. Try another channel.');
+                  toast.error('This stream is currently unavailable. Please try another channel.');
                   hls.destroy();
+                  setShowPlayer(false);
                   break;
+              }
+            } else {
+              // Non-fatal errors - try to recover silently
+              if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                hls.recoverMediaError();
               }
             }
           });
