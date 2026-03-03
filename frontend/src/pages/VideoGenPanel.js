@@ -899,6 +899,126 @@ const VideoGenPanel = () => {
         </CardContent>
       </Card>
 
+      {/* Blender 3D Engine Integration */}
+      <Card className="mb-6 border-orange-500/30 bg-gradient-to-br from-orange-950/10 to-slate-900">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Box className="h-5 w-5 text-orange-500" />
+              <CardTitle className="text-orange-100">Blender 3D Engine</CardTitle>
+              <Badge className="bg-orange-500/20 text-orange-300 border-orange-500/30">
+                Deterministic Execution
+              </Badge>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowBlenderOptions(!showBlenderOptions)}
+              className="text-orange-400 hover:text-orange-300"
+            >
+              {showBlenderOptions ? 'Hide Options' : 'Show Options'}
+            </Button>
+          </div>
+          <CardDescription className="text-gray-400">
+            Enable 3D execution for physics, complex cameras, and volumetric effects. Blender executes structured scenes - it does NOT interpret prompts.
+          </CardDescription>
+        </CardHeader>
+        
+        {showBlenderOptions && (
+          <CardContent>
+            {/* Trigger Flags */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+              {[
+                { key: 'physical_simulation', label: 'Physics Simulation', icon: Zap },
+                { key: 'rigid_body', label: 'Rigid Body', icon: Box },
+                { key: 'cloth', label: 'Cloth Simulation', icon: Wind },
+                { key: 'fluid', label: 'Fluid Simulation', icon: Droplets },
+                { key: 'destruction', label: 'Destruction FX', icon: Flame },
+                { key: 'complex_camera_path', label: 'Complex Camera', icon: Camera },
+                { key: 'volumetric_lighting', label: 'Volumetric Light', icon: Sparkles },
+                { key: 'multi_angle_shot', label: 'Multi-Angle Shot', icon: Layers },
+                { key: 'vfx_heavy', label: 'VFX Heavy', icon: Film },
+                { key: 'asset_3d_required', label: '3D Assets', icon: Box },
+                { key: 'requires_spatial_consistency', label: 'Spatial Consistency', icon: Layers },
+              ].map(({ key, label, icon: Icon }) => (
+                <div
+                  key={key}
+                  onClick={() => toggleBlenderFlag(key)}
+                  className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all ${
+                    blenderFlags[key]
+                      ? 'bg-orange-500/20 border border-orange-500/50'
+                      : 'bg-slate-800/50 border border-slate-700/50 hover:border-slate-600'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${blenderFlags[key] ? 'text-orange-400' : 'text-gray-500'}`} />
+                  <span className={`text-sm ${blenderFlags[key] ? 'text-orange-300' : 'text-gray-400'}`}>
+                    {label}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Pipeline Visualization */}
+            {pipelineInfo && (
+              <div className="mt-4 p-4 bg-slate-800/50 rounded-lg border border-orange-500/20">
+                <h4 className="text-sm font-semibold text-orange-300 mb-3 flex items-center gap-2">
+                  <Layers className="w-4 h-4" />
+                  Rendering Pipeline
+                </h4>
+                
+                {/* Pipeline Stages */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-2">
+                  {pipelineInfo.stages?.map((stage, idx) => (
+                    <div key={idx} className="flex items-center">
+                      <div className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap ${
+                        stage.engine === 'blender'
+                          ? 'bg-orange-500/30 text-orange-300 border border-orange-500/50'
+                          : 'bg-slate-700/50 text-gray-300 border border-slate-600/50'
+                      }`}>
+                        {stage.engine.toUpperCase()}
+                        <div className="text-[10px] opacity-70">{stage.role}</div>
+                      </div>
+                      {idx < pipelineInfo.stages.length - 1 && (
+                        <ChevronRight className="w-4 h-4 text-gray-600 mx-1" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Blender Capabilities */}
+                {pipelineInfo.uses_blender && (
+                  <div className="mt-3 pt-3 border-t border-slate-700/50">
+                    <div className="text-xs text-gray-400 mb-2">Blender Capabilities:</div>
+                    <div className="flex flex-wrap gap-2">
+                      {pipelineInfo.blender_capabilities?.map((cap, idx) => (
+                        <Badge key={idx} className="bg-orange-500/10 text-orange-400 border-orange-500/30 text-xs">
+                          {cap.replace(/_/g, ' ')}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <p className="text-xs text-gray-500 mt-3">
+                  {pipelineInfo.routing_reason}
+                </p>
+              </div>
+            )}
+
+            {/* Blender Rules */}
+            <div className="mt-4 p-3 bg-slate-900/50 rounded-lg border border-slate-700/50">
+              <h4 className="text-xs font-semibold text-gray-400 mb-2">Blender Execution Rules:</h4>
+              <ul className="text-xs text-gray-500 space-y-1">
+                <li>• <span className="text-orange-400">Rule 1:</span> Blender never starts a scene - FramePack always starts</li>
+                <li>• <span className="text-orange-400">Rule 2:</span> Blender cannot override visual engines - matches their tone</li>
+                <li>• <span className="text-orange-400">Rule 3:</span> Blender is deterministic - same input = same output</li>
+                <li>• <span className="text-orange-400">Rule 4:</span> Blender does not handle identity - Mocha + Lynx handle that</li>
+              </ul>
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
       {/* Model Selection */}
       <Card className="mb-6">
         <CardHeader>
