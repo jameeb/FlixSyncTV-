@@ -209,6 +209,16 @@ const CreatorDashboard = () => {
             <span>AI Tools</span>
           </Button>
           <Button 
+            onClick={() => navigate('/creator/sacarr-tools')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-yellow-500/50 hover:border-yellow-500 hover:bg-yellow-500/10"
+            data-testid="quick-sacarr-tools"
+          >
+            <Sparkles className="w-6 h-6 text-yellow-400" />
+            <span className="text-sm font-semibold">S.A.C.A.R.R.</span>
+            <span className="text-xs text-gray-500">Story Framework</span>
+          </Button>
+          <Button 
             onClick={() => navigate('/creator/reality-show')}
             variant="outline"
             className="h-24 flex flex-col gap-2 border-red-500/50 hover:border-red-500 hover:bg-red-500/10"
