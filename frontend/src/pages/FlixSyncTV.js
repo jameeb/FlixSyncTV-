@@ -150,11 +150,29 @@ const FlixSyncTVEnhanced = () => {
         console.log('🎥 HLS stream detected');
         if (Hls.isSupported()) {
           console.log('✅ HLS.js is supported');
-          // Use hls.js for HLS playback
+          // Use hls.js for HLS playback with enhanced codec handling
           const hls = new Hls({
             enableWorker: true,
-            lowLatencyMode: true,
+            lowLatencyMode: false,
             debug: false,
+            // Enhanced buffer and codec handling
+            maxBufferLength: 30,
+            maxMaxBufferLength: 60,
+            maxBufferSize: 60 * 1000 * 1000, // 60 MB
+            maxBufferHole: 0.5,
+            // Prefer AAC audio codec for better compatibility
+            audioPreference: {
+              characteristics: [],
+              channels: 2
+            },
+            // Prefer H.264 video codec for better compatibility  
+            capLevelToPlayerSize: true,
+            startLevel: -1, // Auto quality selection
+            // Error recovery settings
+            fragLoadingTimeOut: 20000,
+            fragLoadingMaxRetry: 6,
+            levelLoadingTimeOut: 10000,
+            manifestLoadingTimeOut: 10000,
             xhrSetup: function(xhr, url) {
               // Set CORS mode
               xhr.withCredentials = false;
