@@ -187,6 +187,10 @@ function App() {
               path="/policy" 
               element={<PolicyDocument />} 
             />
+            <Route 
+              path="/awards" 
+              element={<AwardsHub />} 
+            />
           </Routes>
         </BrowserRouter>
         <Toaster position="top-center" richColors />
