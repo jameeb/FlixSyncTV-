@@ -95,6 +95,16 @@ const VideoGenPanel = () => {
     }
   }, [projectIdFromUrl, loadWorkflow]);
 
+  // Check pipeline when Blender flags change
+  useEffect(() => {
+    const anyFlagActive = Object.values(blenderFlags).some(v => v);
+    if (anyFlagActive) {
+      checkBlenderPipeline();
+    } else {
+      setPipelineInfo(null);
+    }
+  }, [blenderFlags]);
+
   const fetchModels = async () => {
     try {
       const res = await api.get('/videogen/models');
@@ -103,6 +113,26 @@ const VideoGenPanel = () => {
       console.error('Failed to fetch models:', err);
       toast.error('Failed to load video generation models');
     }
+  };
+
+  const checkBlenderPipeline = async () => {
+    try {
+      const res = await axios.post(`${API}/api/blender/get-pipeline`, {
+        ...blenderFlags,
+        audio_driven: audioDriven,
+        infinite_length: false
+      });
+      setPipelineInfo(res.data);
+    } catch (err) {
+      console.error('Failed to check Blender pipeline:', err);
+    }
+  };
+
+  const toggleBlenderFlag = (flag) => {
+    setBlenderFlags(prev => ({
+      ...prev,
+      [flag]: !prev[flag]
+    }));
   };
 
   const getModelInfo = () => {
