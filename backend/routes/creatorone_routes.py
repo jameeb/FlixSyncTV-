@@ -62,6 +62,35 @@ class WorldStateRequest(BaseModel):
     assets: List[str] = Field(default_factory=list)
 
 
+class PerformanceSynthesizeRequest(BaseModel):
+    """Request for motion synthesis"""
+    character_ids: List[str]
+    motion_type: str = "walk"
+    intensity: float = Field(default=0.5, ge=0.0, le=1.0)
+    style_preset: str = "cinematic"
+    blender_world_ref: Optional[str] = None
+
+
+class RefinementPolishRequest(BaseModel):
+    """Request for LTX refinement"""
+    frame_refs: List[str]
+    texture_enhancement: float = Field(default=0.5, ge=0.0, le=1.0)
+    micro_expression_polish: bool = True
+    lighting_refinement: float = Field(default=0.3, ge=0.0, le=1.0)
+    temporal_smoothing: float = Field(default=0.5, ge=0.0, le=1.0)
+    emotion_amplification: float = Field(default=0.2, ge=0.0, le=1.0)
+
+
+class OutputEncodeRequest(BaseModel):
+    """Request for output encoding"""
+    refined_frames: List[str]
+    format: str = "film_encode"
+    resolution: List[int] = Field(default=[1920, 1080])
+    fps: int = 24
+    codec: str = "h264"
+    vr_runtime: Optional[str] = None
+
+
 # ============================================================================
 # Architecture Info Endpoint
 # ============================================================================
@@ -312,13 +341,7 @@ async def get_world_state(state_id: str):
 # ============================================================================
 
 @router.post("/performance/synthesize")
-async def synthesize_motion(
-    character_ids: List[str],
-    motion_type: str = "walk",
-    intensity: float = 0.5,
-    style_preset: str = "cinematic",
-    blender_world_ref: str = None
-):
+async def synthesize_motion(request: PerformanceSynthesizeRequest):
     """
     Synthesize motion for characters.
     
@@ -327,16 +350,16 @@ async def synthesize_motion(
     """
     pipeline = get_creatorone_pipeline()
     
-    request = PerformanceRequest(
-        character_ids=character_ids,
-        motion_type=motion_type,
-        intensity=intensity,
-        style_preset=style_preset,
-        blender_world_ref=blender_world_ref
+    perf_request = PerformanceRequest(
+        character_ids=request.character_ids,
+        motion_type=request.motion_type,
+        intensity=request.intensity,
+        style_preset=request.style_preset,
+        blender_world_ref=request.blender_world_ref
     )
     
     result = pipeline.performance.synthesize_motion(
-        request=request,
+        request=perf_request,
         world_constraints={}
     )
     
@@ -372,14 +395,7 @@ async def get_performance_engines():
 # ============================================================================
 
 @router.post("/refinement/polish")
-async def polish_frames(
-    frame_refs: List[str],
-    texture_enhancement: float = 0.5,
-    micro_expression_polish: bool = True,
-    lighting_refinement: float = 0.3,
-    temporal_smoothing: float = 0.5,
-    emotion_amplification: float = 0.2
-):
+async def polish_frames(request: RefinementPolishRequest):
     """
     Apply final visual polish with LTX.
     
@@ -388,16 +404,16 @@ async def polish_frames(
     """
     pipeline = get_creatorone_pipeline()
     
-    request = RefinementRequest(
-        input_frames=frame_refs,
-        texture_enhancement=texture_enhancement,
-        micro_expression_polish=micro_expression_polish,
-        lighting_refinement=lighting_refinement,
-        temporal_smoothing=temporal_smoothing,
-        emotion_amplification=emotion_amplification
+    refine_request = RefinementRequest(
+        input_frames=request.frame_refs,
+        texture_enhancement=request.texture_enhancement,
+        micro_expression_polish=request.micro_expression_polish,
+        lighting_refinement=request.lighting_refinement,
+        temporal_smoothing=request.temporal_smoothing,
+        emotion_amplification=request.emotion_amplification
     )
     
-    result = pipeline.refinement.refine(request)
+    result = pipeline.refinement.refine(refine_request)
     
     return result
 
@@ -407,14 +423,7 @@ async def polish_frames(
 # ============================================================================
 
 @router.post("/output/encode")
-async def encode_output(
-    refined_frames: List[str],
-    format: str = "film_encode",
-    resolution: List[int] = [1920, 1080],
-    fps: int = 24,
-    codec: str = "h264",
-    vr_runtime: str = None
-):
+async def encode_output(request: OutputEncodeRequest):
     """
     Encode/project the final output.
     
@@ -424,18 +433,18 @@ async def encode_output(
     """
     pipeline = get_creatorone_pipeline()
     
-    output_format = OutputFormat.VR_OPENXR if format == "vr_openxr" else OutputFormat.FILM_ENCODE
+    output_format = OutputFormat.VR_OPENXR if request.format == "vr_openxr" else OutputFormat.FILM_ENCODE
     
-    request = OutputRequest(
-        refined_frames=refined_frames,
+    out_request = OutputRequest(
+        refined_frames=request.refined_frames,
         format=output_format,
-        resolution=tuple(resolution),
-        fps=fps,
-        codec=codec,
-        vr_runtime=vr_runtime
+        resolution=tuple(request.resolution),
+        fps=request.fps,
+        codec=request.codec,
+        vr_runtime=request.vr_runtime
     )
     
-    result = pipeline.output.output(request)
+    result = pipeline.output.output(out_request)
     
     return result
 
