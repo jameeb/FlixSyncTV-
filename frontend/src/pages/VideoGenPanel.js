@@ -9,13 +9,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { 
   Video, Loader2, Play, Sparkles, Settings, Info, 
-  Cpu, HardDrive, Clock, Zap, Film, Wand2, Edit3, ArrowLeft, Users
+  Cpu, HardDrive, Clock, Zap, Film, Wand2, Edit3, ArrowLeft, Users,
+  Box, Flame, Wind, Droplets, Camera, ChevronRight, Layers
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useWorkflow } from '@/contexts/WorkflowContext';
 import { WorkflowBar, NextStepButton } from '@/components/WorkflowBar';
+import axios from 'axios';
+
+const API = process.env.REACT_APP_BACKEND_URL;
 
 const VideoGenPanel = () => {
   const { api } = useAuth();
@@ -29,6 +34,23 @@ const VideoGenPanel = () => {
   const [loading, setLoading] = useState(false);
   const [selectedModel, setSelectedModel] = useState('ltx-studio');
   const [jobStatus, setJobStatus] = useState(null);
+  
+  // Blender integration states
+  const [blenderFlags, setBlenderFlags] = useState({
+    physical_simulation: false,
+    complex_camera_path: false,
+    asset_3d_required: false,
+    volumetric_lighting: false,
+    destruction: false,
+    rigid_body: false,
+    cloth: false,
+    fluid: false,
+    requires_spatial_consistency: false,
+    multi_angle_shot: false,
+    vfx_heavy: false
+  });
+  const [pipelineInfo, setPipelineInfo] = useState(null);
+  const [showBlenderOptions, setShowBlenderOptions] = useState(false);
   
   // Common states
   const [prompt, setPrompt] = useState('');
