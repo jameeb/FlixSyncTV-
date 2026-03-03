@@ -9,7 +9,7 @@ import json
 import os
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://creativesync-4.preview.emergentagent.com/api"
+BACKEND_URL = "https://blender-pipeline.preview.emergentagent.com/api"
 
 # Test credentials
 TEST_EMAIL = "quicktest@test.com"

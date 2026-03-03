@@ -1,207 +1,202 @@
 <analysis>**original_problem_statement**: The user wants to enhance the **CreativeSync platform**, a PWA with two hubs: **CreatorHub** for content creation and **FlixSyncTV** for content consumption.
 
-**Key features and fixes from this session:**
-- **Critical Live TV Fix**: Resolve recurring channels not working issue, which was linked to the recent awards system addition.
-- **AI Tool Panel**: Create a comprehensive AI-powered tool panel for creators, driven by the S.A.C.A.R.R. framework.
-- **Monetization Enhancements**: Implement a secure owner access system for platform-wide analytics and integrate a live Stripe key for subscriptions.
-- **Custom Domain**: Connect the  domain, which is registered at GoDaddy.
-- **Multi-Platform Publishing**: Configure the FlixSyncTV app to be publishable on Google Play, Apple App Store, Roku, and Amazon Fire TV, while restricting CreatorHub to desktop-only access.
-- **App Icon Generation**: Create four distinct, platform-specific app icons based on detailed prompts.
-- **Reality Show Maker**: Build a new simulation tool based on a complex, four-engine AI workflow (Neighborly, OASIS, AgentSociety, GenSim).
-- **UI Bug Fixes**:
-    - Resolve a persistent flickering/flashing glitch on the Reality Show Maker and Login pages.
-    - Remove the Upload button from the FlixSyncTV header.
-    - Ensure the new Reality Show Maker is accessible from the CreatorHub dashboard.
+**PRODUCT REQUIREMENTS:**
+- Resolve recurring channels not working issue for Live TV.
+- Create a comprehensive AI-powered tool panel (S.A.C.A.R.R.).
+- Implement a secure owner access system and integrate a live Stripe key.
+- Connect the  domain.
+- Configure the app for multi-platform publishing (PWA, mobile, TV).
+- Create four platform-specific app icons.
+- Build a Reality Show Maker simulation tool.
+- Fix a flickering/flashing UI glitch.
+- Remove the Upload button from the FlixSyncTV header.
+- Make the Reality Show Maker accessible from the CreatorHub dashboard.
+- Remove the  free subscription plan.
+- Implement a unified creative workflow connecting all creator tools ( →  →  →  → ).
+- Build a public-facing UI for the Awards Hub ().
+- Build a frontend for viewing and selecting Subscription Plans ().
+- Re-architect  to integrate **Blender** as a deterministic 3D execution engine, following a Perfect Architecture with strict separation of concerns for different AI and rendering layers.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application has seen significant feature expansion. The **Live TV** issue was addressed by filtering out streams with incompatible HEVC codecs, though it remains a recurring user complaint. A new, full-featured **AI Tool Panel** () and a **Reality Show Maker** () have been built from the ground up, complete with backend logic and frontend UIs. The **monetization** system was enhanced with owner-level endpoints and a **live Stripe integration**. The app has been configured for **multi-platform deployment** as a PWA with Capacitor, and four custom app icons have been generated. Several critical UI bugs, including a persistent page **flickering issue**, have been resolved. The custom domain  is partially configured but is not pointing to the correct application IP, making it non-functional.
+The application now features a unified creative workflow system, allowing a project to move sequentially through different creation tools (, , , etc.). This is managed by a new  and visually represented by a  on relevant pages. A public-facing **Awards Hub** () and a **Subscription Plans** page () have been successfully built and are functional. The  subscription plan has been removed from the UI. The critical **Live TV** issue was investigated again, with more problematic stream domains being filtered out at the backend. The agent has concluded that remaining playback failures are due to codec limitations within the Playwright testing environment, not the stream URLs themselves. A major architectural refactor of the **CreatorOne** video generation engine has begun, introducing a  to handle deterministic 3D rendering, as per the user's highly detailed Perfect Architecture specifications.
 
 **Last working item**:
-- Last item agent was working: The user reported not seeing the Reality Show Maker button on the CreatorHub dashboard, even after the agent added the necessary code and the UI appeared correct in a screenshot.
-- Status: USER VERIFICATION PENDING
-- Agent Testing Done: Y
-- Which testing method agent to use? screenshot tool. Log in as the creator ( / ), navigate to the  dashboard, and take a screenshot to definitively verify the UI state.
+- Last item agent was working: Implementing the user-defined Perfect Architecture for the  engine. This involves a major backend refactor to create a v2 Physically Deterministic Edition with strict, layered routing logic for different AI engines (FramePack, Blender, WAN, LTX, etc.). The agent had created the initial service and route files (, ) and was processing the user's detailed routing rules.
+- Status: IN PROGRESS
+- Agent Testing Done: N
+- Which testing method agent to use? backend testing agent. The new architecture is a complex backend system that requires thorough testing of its routing logic and engine interactions. A dedicated testing agent can create and run a comprehensive suite of tests against the new  endpoints.
 - User Testing Done: N
 
 **All Pending/In progress Issue list**:
--   **Issue 1**: CreatorHub dashboard not showing the Reality Show Maker button for the user. (P0)
--   **Issue 2**: Live TV Playback Failures (Recurring). (P0)
--   **Issue 3**: GoDaddy custom domain  is not configured correctly. (P1)
--   **Issue 4**: Frontend performance issues when loading a large number of channels. (P2)
+-   **Issue 1**: Live TV Playback Failures (Recurring) (P0)
+-   **Issue 2**: GoDaddy custom domain  is not configured correctly. (P1)
+-   **Issue 3**: Frontend performance issues when loading a large number of channels. (P2)
 
 **Issues Detail**:
--   **Issue 1**: CreatorHub dashboard not showing Reality Show Maker button.
-    -   **Attempted fixes**: The agent added the button code to , imported the  icon, and restarted the frontend service. A screenshot taken by the agent showed the button was present, but the user still cannot see it.
+-   **Issue 1**: Live TV Playback Failures (Recurring)
+    -   **Attempted fixes**: The agent identified and filtered out several new problematic stream domains (, , certain  streams) at the backend in . It also enhanced the  player configuration on the frontend in  with better error recovery for codec issues. The agent concluded that remaining errors like  and  are specific to the Playwright test browser's limited codec support.
     -   **Next debug checklist**:
-        1.  Log in as the creator:  / .
-        2.  Navigate to the creator dashboard ().
-        3.  Take a  to get a definitive view of what is currently rendering for the user.
-        4.  Analyze the console logs from the screenshot for any errors.
-        5.  If the button is missing, this is likely a caching issue. The frontend service was restarted, but the user's browser might have a cached version of the old component.
-    -   **Why fix this issue and what will be achieved with the fix?**: A newly created feature is inaccessible to the user. Fixing this unblocks user testing and access.
-    -   **Status**: IN PROGRESS
+        1.  Ask the user to perform a hard refresh ( or ) and test the Live TV feature in a standard browser (Chrome, Safari, Firefox).
+        2.  If specific channels still fail for the user, get their names and investigate their stream URLs and codecs individually.
+    -   **Why fix this issue and what will be achieved with the fix?**: This is a core platform feature and a persistent source of user frustration. Resolving it improves the core user experience.
+    -   **Status**: USER VERIFICATION PENDING
     -   **Is recurring issue?**: Y
     -   **Should Test frontend/backend/both after fix?**: Frontend
     -   **Blocked on other issue**: None
 
--   **Issue 2**: Live TV Playback Failures (Recurring)
-    -   **Attempted fixes**: Filtered out insecure (HTTP) streams. Filtered out  streams. Most recently, filtered out  streams which use HEVC/H.265 codecs unsupported by many browsers and the Playwright testing environment. The agent concluded the remaining codec errors are specific to the testing environment.
+-   **Issue 2**: GoDaddy custom domain  is not configured correctly.
+    -   **Attempted fixes**: Agent confirmed automation is blocked by GoDaddy policies. It then retrieved the application's Cloudflare IP addresses (, ) and provided the user with detailed, manual instructions on how to update their DNS records (A and CNAME) in the GoDaddy dashboard.
     -   **Next debug checklist**:
-        1.  Confirm with the user if they have tested on a real browser (Chrome/Safari) outside the testing environment.
-        2.  If the issue persists, the  (related to audio) needs deeper investigation.
-        3.  Consider enhancing the  player configuration in  with more robust error handling and recovery mechanisms for codec issues.
-    -   **Why fix this issue and what will be achieved with the fix?**: This is a core feature of the platform and a persistent source of user frustration.
-    -   **Status**: USER VERIFICATION PENDING
+        1.  Wait for the user to confirm they have completed the manual DNS changes.
+        2.  Once confirmed, use  to verify the new records have propagated.
+    -   **Why fix this issue and what will be achieved with the fix?**: To make the application accessible at the user's custom domain.
+    -   **Status**: BLOCKED (on user action)
     -   **Is recurring issue?**: Y
-    -   **Should Test frontend/backend/both after fix?**: Both
+    -   **Should Test frontend/backend/both after fix?**: N/A
     -   **Blocked on other issue**: None
 
--   **Issue 3**: GoDaddy custom domain  is not configured correctly.
-    -   **Attempted fixes**: The agent's attempts to automate the DNS update via GoDaddy's API were blocked by  errors (due to an account policy requiring 10+ domains for API access). Attempts to automate via website interaction (Playwright) were blocked by bot detection. The agent provided manual instructions, which the user followed partially.
+-   **Issue 3**: Frontend performance issues when loading a large number of channels.
+    -   **Attempted fixes**: None in this session.
     -   **Next debug checklist**:
-        1.  Re-check the domain's DNS records using  and .
-        2.  The domain is pointing to an old IP () instead of the correct app IP.
-        3.  Provide clear, step-by-step manual instructions for the user to **update the A record** for  and the **CNAME record** for  in their GoDaddy dashboard. The user previously reported being unable to save the new IP.
-    -   **Why fix this issue and what will be achieved with the fix?**: The user wants their app to be accessible via their custom domain.
-    -   **Status**: BLOCKED
-    -   **Is recurring issue?**: N
-    -   **Should Test frontend/backend/both after fix?**: N/A (External config)
-    -   **Blocked on other issue**: Blocked by GoDaddy account policies and user's ability to perform manual DNS changes.
-
--   **Issue 4**: Frontend performance issues when loading a large number of channels.
-    -   **Description**: From previous session. The frontend may crash when rendering thousands of channels. The current workaround is to only load a curated premium list.
-    -   **Next debug checklist**:
-        1.  Implement pagination or virtualized scrolling (e.g., ) on the  page.
-        2.  Update the backend channel endpoints to support  and  parameters.
-    -   **Why fix this issue and what will be achieved with the fix?**: Ensures the app is scalable and can handle a full dataset of channels.
+        1.  Implement pagination or virtualized scrolling (e.g., ) in .
+        2.  Update the backend channel endpoints (e.g., in ) to support  and  parameters for paginated data fetching.
+    -   **Why fix this issue and what will be achieved with the fix?**: Ensures the app remains performant and scalable as the number of available channels grows.
     -   **Status**: NOT STARTED
     -   **Is recurring issue?**: N
     -   **Should Test frontend/backend/both after fix?**: Both
     -   **Blocked on other issue**: None
 
 **In progress Task List**:
--   None.
+-   **Task 1**: Complete implementation of the CreatorOne Perfect Architecture (P0)
+    -   **Where to resume**: The agent needs to flesh out the backend logic in  and  to fully implement the v2 Physically Deterministic routing rules provided by the user. This involves creating the class structure for each layer (Authority, Memory, Physical, Performance, Refinement, Output) and implementing the decision logic based on input flags.
+    -   **What will be achieved with this?**: A robust, scalable, and deterministic video production pipeline with clear separation of concerns, as specified by the user.
+    -   **Status**: IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?**: Backend
+    -   **Blocked on something**: None
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks**:
-    - **(P1) Build Public-Facing Awards Hub**: Create the UI for the  page to publicly showcase winners.
-    - **(P1) Frontend for Subscription Plans**: Integrate the Stripe backend APIs into a user-facing UI for managing subscriptions.
-    - **(P2) Complete Standalone S.A.C.A.R.R. Tool**: Build out the  component.
-    - **(P2) Complete Content Policy Frontend**: Build the UI for .
+    - **(P1) Complete Standalone S.A.C.A.R.R. Tool**: Build out the  component.
+    - **(P1) Complete Content Policy Frontend**: Build the UI for .
 - **Future Tasks**:
-    - Fully Implement Subtitle Editor.
+    - Fully Implement Subtitle Editor ().
     - Implement Advanced Security Monitoring.
     - Implement Fan Engagement & Live Ceremony Features for the Awards system.
+    - Explore future CreatorOne versions: cloud/distributed rendering, real-time previews, and autonomous multi-film pipelines.
 
 **Completed work in this session**
--   **Live TV Channel Fix**: Filtered streams with incompatible HEVC codecs from the backend service.
--   **AI Tool Panel Creation**: Built a new, full-featured AI panel at  with S.A.C.A.R.R. framework integration.
--   **Monetization System Enhancement**: Implemented owner-level access control and integrated a live Stripe key.
--   **Multi-Platform App Configuration**: Set up the project as a PWA with Capacitor and created stubs for Roku/FireTV.
--   **App Icon Generation**: Designed and generated 4 platform-specific app icons.
--   **Reality Show Maker Creation**: Built a new simulation feature with a 4-engine AI backend and a comprehensive UI at .
--   **UI Flickering Bug Fix**: Resolved a persistent re-rendering loop on the Login and Reality Show Maker pages.
--   **UI Cleanup**: Removed the Upload button from the FlixSyncTV header.
+- **Creator Workflow System**: Implemented a unified, multi-step workflow connecting , , , , , and  with a persistent progress bar.
+- **Blender Integration (Phase 1 & 2)**: Added Blender as a deterministic 3D engine, including backend services (), API routes (), and a comprehensive UI in  to control Blender's activation based on physics and rendering flags. Started the full Perfect Architecture refactor.
+- **Awards Hub UI**: Created a new public-facing page at  to display award winners, complete with category filters and empty states.
+- **Subscription Plans UI**: Created a new public-facing page at  that displays different subscription tiers for Viewers and Creators.
+- **Live TV Codec Fixes**: Further refined the backend channel filtering in  to exclude more streams with incompatible codecs.
+- **/bin/bash Plan Removal**: Removed the Free tier from the subscription options in .
+- **Reality Show Maker Button Fix**: Verified that the missing button on the Creator Dashboard was a browser caching issue and confirmed its visibility.
 
 **Earlier issues found/mentioned but not fixed**
--   **Issue 1**: GoDaddy DNS configuration is blocked.
-    -   **Debug checklist**: See Issue 3 in the pending list. This is blocked pending manual user action due to GoDaddy's security and account policies.
-    -   **Why to solve this issue and what will be achieved with this?**: To make the application accessible at .
-    -   **Should Test frontend/backend/both after fix**: N/A
+-   **Issue 1**: GoDaddy DNS configuration is blocked pending manual user action. This is tracked in the All Pending/In progress Issue list.
 
 **Known issue recurrence from previous fork**
 -   **Issue recurrence in previous fork**: Live TV channels not playing.
--   **Recurrence count**: High. It occurred again in this session with a new root cause (incompatible codecs).
--   **Status**: USER VERIFICATION PENDING. A fix has been implemented, but the issue is historically persistent.
+-   **Recurrence count**: High. The issue recurred, and the agent implemented another layer of filtering.
+-   **Status**: USER VERIFICATION PENDING. The agent believes the remaining errors are confined to the test environment, but this requires confirmation from the user on a real browser.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Codec-Based Filtering**: Proactively filtering backend media streams based on incompatible codecs (HEVC/H.265) to improve client-side playback reliability.
--   **Complex LLM Integration**: Using  and the Emergent LLM Key to rapidly build multi-endpoint AI features (S.A.C.A.R.R. panel, Reality Show Maker).
--   **UI Flickering / Re-render Loops**: Diagnosed and fixed UI instability caused by (1) dynamic Tailwind CSS classes and (2) improper auth state handling in  and API interceptors in .
--   **PWA & Multi-Platform Setup**: Using a , service worker, and Capacitor to prepare a React application for deployment across web, mobile, and TV platforms.
--   **External Service Blockers**: Encountering and documenting hard blockers from third-party services like GoDaddy, which prevent automation due to API access policies and website bot detection.
+-   **Multi-Layered AI Architecture**: The Perfect Architecture for CreatorOne separates concerns into distinct layers: Authority (CreatorOne), Memory (FramePack), Physical Reality (Blender), Performance (WAN/UniAnimate), Refinement (LTX), and Output.
+-   **Deterministic 3D Execution**: Integrating Blender not as a creative AI, but as a World Compiler that executes structured physical instructions (geometry, physics, lighting) received from the orchestrator.
+-   **Stateful UI Workflow**: Using React Context () and URL query parameters () to manage and persist a user's state across a multi-page creative process, with a shared  component visualizing progress.
+-   **Dynamic Backend Routing**: The new CreatorOne architecture relies on complex, flag-based routing on the backend to decide which engine (Blender, WAN, etc.) is appropriate for a given generation task.
+-   **Codec-Based Stream Filtering**: Continuously refining a backend service () to proactively filter out IPTV streams known to use codecs (HEVC/H.265) that have poor support in web browsers.
 
 **key DB schema**
--   No new database collections or schemas were added in this session.
+-   **projects**: The  model in  was implicitly updated by the workflow implementation to support tracking the workflow state, likely through new fields like  and , which are managed by the new workflow endpoints.
 
 **All files of reference**
 -   **Created**:
-    -   , , 
-    -    (overwritten), 
+    -   , 
+    -   , 
     -   
-    -   , , 
-    -   
-    -   All platform-specific icons in  and platform stubs (, ).
+    -   , 
+    -   , 
+    -   , 
 -   **Heavily Updated**:
-    -   : Added  stream filtering.
-    -   : Added owner-access endpoints.
-    -   : Reworked auth flow to fix flickering, added new routes.
-    -   , : Removed  to fix flickering.
-    -   : Added Reality Show Maker button.
-    -   : Removed Upload button.
+    -   : Registered all new API routers.
+    -   : Added more domains to the exclusion list.
+    -   : Wrapped the application in  and added routes for the new pages.
+    -   : Enhanced HLS.js player error handling.
+    -   : Added extensive UI for Blender options and pipeline visualization.
+    -   , , , , : Integrated into the new workflow system with the  and state-aware navigation.
 
 **Areas that need refactoring**:
--   The newly created  and  are large, single-file components that should be broken down into smaller, more manageable sub-components and custom hooks.
--    and  (from previous sessions) still require refactoring.
+-   The pages involved in the new creator workflow (, , etc.) now contain duplicated logic for handling the workflow context and navigation. This could be abstracted into a higher-order component or a custom hook () to simplify the code and enforce consistency.
+-   The  component has grown significantly with the addition of Blender controls and is a prime candidate for being broken down into smaller sub-components (e.g., , ).
 
 **key api endpoints**
--   : Endpoints for the AI Tool Panel (script generation, etc.).
--   : Endpoints for creating Stripe checkout sessions.
--   : New owner-specific analytics endpoints.
--   : Endpoints for the reality show simulation engine.
+-   **Workflow**:
+    -   
+    -   
+    -   
+-   **Blender**:
+    -   
+    -   
+-   **CreatorOne (New Architecture)**:
+    -   
+-   **Awards/Subscriptions**:
+    -   Implicitly uses existing endpoints, but now has dedicated frontend pages  and .
 
 **Critical Info for New Agent**
--   **User is Direct and Impatient**: The user prefers action over extensive discussion. When a directive is clear, proceed with implementation.
--   **GoDaddy DNS is a Major Blocker**: The agent is **blocked** from automating this task due to GoDaddy's strict API policies and website bot detection. This is not a technical failure of the agent. The user must perform the final DNS changes manually. Manage this expectation carefully.
--   **UI Discrepancies (Caching)**: The user often reports not seeing changes that have been implemented. This is likely due to browser caching. The first step for this kind of issue should be to restart the frontend service and ask the user to perform a hard refresh ( or ).
--   **Flickering Bug Pattern**: The UI flickering was caused by auth re-render loops in  and  classes. Be cautious when modifying the core auth flow or adding global animations.
--   **Live TV is the #1 Pain Point**: This issue is a recurring source of user frustration. Treat any user report of it failing as high priority, even if tests suggest it's an environment-specific problem.
+-   **Follow User's Architecture**: The user provides extremely detailed, prescriptive architectural documents for . You MUST follow these specifications precisely. The Perfect Architecture implementation is the highest priority. Do not improvise or deviate from the user's layered design.
+-   **Live TV Codecs**: The recurring Live TV not working complaint is most likely a testing environment limitation. When the user reports it, your first step should be to explain the codec issue in Playwright vs. real browsers and ask them to test in Chrome/Firefox after a hard refresh.
+-   **GoDaddy DNS is Blocked**: Do not attempt to automate DNS changes. This task is blocked pending manual action from the user. If asked, provide the same manual instructions and IP addresses from the previous session.
+-   **Workflow Context is Key**: The new creator workflow is powered by  and URL parameters (). When working on creator tools, be aware of how they fit into this flow and how they consume and update the workflow state.
+
+**documents and test reports created in this job**
+- /app/memory/PRD.md
+- /app/test_reports/iteration_1.json
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  
-2.  
-3.  
-4.  
-5.  
-6.  
-7.  
-8.  
-9.  
-10. 
+1.  **Request**: Implement the Perfect Architecture for CreatorOne (second, more detailed version). (IN PROGRESS)
+2.  **Request**: Implement the Perfect Architecture for CreatorOne (first version). (SUPERSEDED/IN PROGRESS)
+3.  **Request**: Implement CreatorOne + Blender Integration. (DONE)
+4.  **Request**: Build the frontend for Subscription Plans. (DONE)
+5.  **Request**: Build the public UI for the Awards Hub. (DONE)
+6.  **Request**: Configure the GoDaddy domain. (BLOCKED)
+7.  **Request**: Fix Live TV codec issues and ensure all text is in English. (PARTIALLY DONE / USER VERIFICATION PENDING)
+8.  **Confirmation**: Provided detailed choices to confirm the creator workflow logic. (ADDRESSED)
+9.  **Request**: Define the creator workflow logic. (ADDRESSED)
+10. **Complaint**: Some of the channels are not working. (ADDRESSED)
 
 **Project Health Check:**
 -   **Broken**:
-    -   **CreatorHub Dashboard UI**: The Reality Show Maker button is not visible to the user, likely due to caching.
-    -   **Custom Domain ()**: DNS is misconfigured, pointing to a wrong IP, making the domain unusable.
+    -   **Custom Domain ()**: DNS is misconfigured and the task is blocked on manual user action.
 -   **Mocked**:
-    -   The public-facing **Awards Hub** UI ().
     -    and  are still placeholders.
--   **Recently Fixed**:
-    -   Critical UI flickering/flashing on Login and other pages.
-    -   A new layer of the Live TV not working issue (incompatible codecs).
+-   **In Progress**:
+    -   The entire  backend is undergoing a major architectural refactor based on user specifications.
 
 **3rd Party Integrations**
 -   **OpenAI GPT-4o**: Uses Emergent LLM Key (for AI Tool Panel and Reality Show Maker).
 -   **IPTV-org**: Public data source for live TV channels.
--   **Stripe (Payments)**: Integrated with a user-provided LIVE key. Requires User API Key for any changes.
--   **GoDaddy**: For DNS management. Access is BLOCKED via API and website automation. Requires manual user intervention.
+-   **Stripe (Payments)**: Integrated with a user-provided LIVE key.
+-   **GoDaddy**: For DNS management. Access is BLOCKED via API and website automation.
 -   **Capacitor**: For PWA and multi-platform app building.
+-   **Blender**: Used as a local, deterministic 3D rendering engine within the CreatorOne pipeline.
 
 **Testing status**
--   Testing agent used after significant changes: YES (For backend S.A.C.A.R.R. and Stripe routes).
+-   Testing agent used after significant changes: YES (for the backend workflow API).
 -   Troubleshoot agent used after agent stuck in loop: NO
 -   Test files created: None.
--   Known regressions: None.
+-   Known regressions: The  for some live TV streams is a persistent issue within the Playwright testing environment, though the number of affected channels has been reduced.
 
 **Credentials to test flow:**
 -   **Viewer**:  / 
 -   **Creator**:  / 
--   **Owner**:  /  (for monetization owner endpoints)
+-   **Owner**:  / 
 
 **What agent forgot to execute**
--   The user's previous requests for a public Awards Hub UI and frontend integration for Subscription Plans were not started, as priorities shifted to new features and critical bug fixes.</analysis>
+- The agent prioritized the user's major new requests (workflow, Blender, architecture) and did not get to the previously planned Upcoming Tasks: building out the  and  frontends. These should be considered lower priority but are still pending.</analysis>

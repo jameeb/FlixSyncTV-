@@ -8,7 +8,7 @@ import requests
 import json
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://creativesync-4.preview.emergentagent.com/api"
+BACKEND_URL = "https://blender-pipeline.preview.emergentagent.com/api"
 
 def print_section(title):
     """Print a formatted section header"""

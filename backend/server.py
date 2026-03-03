@@ -820,6 +820,10 @@ set_workflow_mongo(client)
 from routes.blender_routes import router as blender_router
 app.include_router(blender_router)
 
+# CreatorOne Perfect Architecture
+from routes.creatorone_routes import router as creatorone_router
+app.include_router(creatorone_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
