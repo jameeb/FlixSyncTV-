@@ -13,7 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { 
   Video, Loader2, Play, Sparkles, Settings, Info, 
   Cpu, HardDrive, Clock, Zap, Film, Wand2, Edit3, ArrowLeft, Users,
-  Box, Flame, Wind, Droplets, Camera, ChevronRight, Layers
+  Box, Flame, Wind, Droplets, Camera, ChevronRight, Layers, Music, Volume2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useWorkflow } from '@/contexts/WorkflowContext';
@@ -51,6 +51,17 @@ const VideoGenPanel = () => {
   });
   const [pipelineInfo, setPipelineInfo] = useState(null);
   const [showBlenderOptions, setShowBlenderOptions] = useState(false);
+  
+  // HeartMuLa AI Music states
+  const [showMusicOptions, setShowMusicOptions] = useState(false);
+  const [musicEnabled, setMusicEnabled] = useState(false);
+  const [musicGenre, setMusicGenre] = useState('cinematic');
+  const [musicMood, setMusicMood] = useState('dramatic');
+  const [musicTempo, setMusicTempo] = useState(120);
+  const [musicVocalType, setMusicVocalType] = useState('instrumental');
+  const [musicLyrics, setMusicLyrics] = useState('');
+  const [musicGenerating, setMusicGenerating] = useState(false);
+  const [generatedMusic, setGeneratedMusic] = useState(null);
   
   // Common states
   const [prompt, setPrompt] = useState('');
@@ -133,6 +144,35 @@ const VideoGenPanel = () => {
       ...prev,
       [flag]: !prev[flag]
     }));
+  };
+
+  const generateMusic = async () => {
+    setMusicGenerating(true);
+    try {
+      const res = await axios.post(`${API}/api/heartmula/generate`, {
+        prompt: prompt ? `Background music for: ${prompt}` : 'Cinematic background music',
+        lyrics: musicLyrics || null,
+        genre: musicGenre,
+        mood: musicMood,
+        vocal_type: musicVocalType,
+        tempo_bpm: musicTempo,
+        duration: 'medium',
+        sync_to_video: true,
+        video_duration_seconds: (numFrames / fps)
+      });
+      
+      if (res.data.success) {
+        setGeneratedMusic(res.data);
+        toast.success('Music generated successfully!');
+      } else {
+        toast.error('Music generation failed');
+      }
+    } catch (err) {
+      console.error('Failed to generate music:', err);
+      toast.error('Failed to generate music');
+    } finally {
+      setMusicGenerating(false);
+    }
   };
 
   const getModelInfo = () => {
@@ -1013,6 +1053,154 @@ const VideoGenPanel = () => {
                 <li>• <span className="text-orange-400">Rule 2:</span> Blender cannot override visual engines - matches their tone</li>
                 <li>• <span className="text-orange-400">Rule 3:</span> Blender is deterministic - same input = same output</li>
                 <li>• <span className="text-orange-400">Rule 4:</span> Blender does not handle identity - Mocha + Lynx handle that</li>
+              </ul>
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
+      {/* HeartMuLa AI Music Generation */}
+      <Card className="mb-6 border-purple-500/30 bg-gradient-to-br from-purple-950/10 to-slate-900" data-testid="heartmula-card">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Music className="h-5 w-5 text-purple-500" />
+              <CardTitle className="text-purple-100">HeartMuLa AI Music</CardTitle>
+              <Badge className="bg-purple-500/20 text-purple-300 border-purple-500/30">
+                Open Source
+              </Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch
+                checked={musicEnabled}
+                onCheckedChange={setMusicEnabled}
+                data-testid="music-toggle"
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowMusicOptions(!showMusicOptions)}
+                className="text-purple-400 hover:text-purple-300"
+              >
+                {showMusicOptions ? 'Hide' : 'Options'}
+              </Button>
+            </div>
+          </div>
+          <CardDescription className="text-gray-400">
+            Generate AI music and soundtracks for your videos. HeartMuLa creates studio-quality songs up to 6 minutes.
+          </CardDescription>
+        </CardHeader>
+        
+        {showMusicOptions && (
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+              <div>
+                <Label className="text-xs text-gray-400">Genre</Label>
+                <Select value={musicGenre} onValueChange={setMusicGenre}>
+                  <SelectTrigger className="bg-slate-800 border-slate-700" data-testid="music-genre">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cinematic">Cinematic</SelectItem>
+                    <SelectItem value="electronic">Electronic</SelectItem>
+                    <SelectItem value="orchestral">Orchestral</SelectItem>
+                    <SelectItem value="ambient">Ambient</SelectItem>
+                    <SelectItem value="pop">Pop</SelectItem>
+                    <SelectItem value="rock">Rock</SelectItem>
+                    <SelectItem value="jazz">Jazz</SelectItem>
+                    <SelectItem value="lo-fi">Lo-Fi</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400">Mood</Label>
+                <Select value={musicMood} onValueChange={setMusicMood}>
+                  <SelectTrigger className="bg-slate-800 border-slate-700" data-testid="music-mood">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="dramatic">Dramatic</SelectItem>
+                    <SelectItem value="epic">Epic</SelectItem>
+                    <SelectItem value="energetic">Energetic</SelectItem>
+                    <SelectItem value="calm">Calm</SelectItem>
+                    <SelectItem value="mysterious">Mysterious</SelectItem>
+                    <SelectItem value="romantic">Romantic</SelectItem>
+                    <SelectItem value="tense">Tense</SelectItem>
+                    <SelectItem value="happy">Happy</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400">Vocals</Label>
+                <Select value={musicVocalType} onValueChange={setMusicVocalType}>
+                  <SelectTrigger className="bg-slate-800 border-slate-700" data-testid="music-vocals">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="instrumental">Instrumental</SelectItem>
+                    <SelectItem value="male vocals">Male Vocals</SelectItem>
+                    <SelectItem value="female vocals">Female Vocals</SelectItem>
+                    <SelectItem value="choir">Choir</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-gray-400">Tempo (BPM)</Label>
+                <Input
+                  type="number"
+                  min={60}
+                  max={200}
+                  value={musicTempo}
+                  onChange={(e) => setMusicTempo(parseInt(e.target.value) || 120)}
+                  className="bg-slate-800 border-slate-700"
+                  data-testid="music-tempo"
+                />
+              </div>
+            </div>
+
+            {musicVocalType !== 'instrumental' && (
+              <div className="mb-4">
+                <Label className="text-xs text-gray-400">Lyrics (Optional)</Label>
+                <Textarea
+                  value={musicLyrics}
+                  onChange={(e) => setMusicLyrics(e.target.value)}
+                  placeholder="[Verse]\nYour lyrics here...\n\n[Chorus]\nChorus lyrics..."
+                  className="bg-slate-800 border-slate-700 min-h-[80px]"
+                  data-testid="music-lyrics"
+                />
+              </div>
+            )}
+
+            <div className="flex items-center gap-4">
+              <Button
+                onClick={generateMusic}
+                disabled={musicGenerating}
+                className="bg-purple-600 hover:bg-purple-700"
+                data-testid="generate-music-btn"
+              >
+                {musicGenerating ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating...</>
+                ) : (
+                  <><Music className="w-4 h-4 mr-2" /> Generate Music</>
+                )}
+              </Button>
+              
+              {generatedMusic && (
+                <div className="flex items-center gap-2 text-sm text-green-400">
+                  <Volume2 className="w-4 h-4" />
+                  <span>Music ready: {generatedMusic.duration_seconds}s</span>
+                </div>
+              )}
+            </div>
+
+            {/* HeartMuLa Info */}
+            <div className="mt-4 p-3 bg-slate-900/50 rounded-lg border border-slate-700/50">
+              <h4 className="text-xs font-semibold text-gray-400 mb-2">HeartMuLa Capabilities:</h4>
+              <ul className="text-xs text-gray-500 space-y-1">
+                <li>• <span className="text-purple-400">Full songs:</span> Up to 6 minutes with intros, verses, choruses, bridges</li>
+                <li>• <span className="text-purple-400">Multilingual:</span> English, Chinese, Japanese, Korean, Spanish lyrics</li>
+                <li>• <span className="text-purple-400">Studio quality:</span> 44.1kHz WAV output, royalty-free</li>
+                <li>• <span className="text-purple-400">Pipeline:</span> Runs parallel to Blender & WAN in CreatorOne</li>
               </ul>
             </div>
           </CardContent>

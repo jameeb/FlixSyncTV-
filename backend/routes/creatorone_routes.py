@@ -156,6 +156,32 @@ async def get_architecture():
                 "summary": "Blender executes physical law ONLY."
             },
             {
+                "layer": "III-A. Audio Layer (Parallel)",
+                "name": "HeartMuLa",
+                "role": "AI Music & Sound Generation",
+                "owns": [
+                    "Background music generation",
+                    "Song creation with lyrics",
+                    "Sound design",
+                    "Audio-video synchronization",
+                    "Mood-based scoring",
+                    "Multilingual lyrics support"
+                ],
+                "never": [
+                    "Video rendering",
+                    "Visual effects",
+                    "Camera control",
+                    "Scene composition"
+                ],
+                "summary": "HeartMuLa generates audio PARALLEL to visual layers.",
+                "features": {
+                    "genres": ["pop", "rock", "electronic", "cinematic", "orchestral", "ambient"],
+                    "max_duration": "6 minutes",
+                    "languages": ["English", "Chinese", "Japanese", "Korean", "Spanish"],
+                    "output_format": "WAV 44.1kHz"
+                }
+            },
+            {
                 "layer": "IV. Performance Layer",
                 "name": "WAN / UniAnimate / WAN-Animate",
                 "role": "Motion & Animation",
@@ -206,7 +232,7 @@ async def get_architecture():
                 ]
             }
         ],
-        "pipeline_flow": "CreatorOne → FramePack → Blender → WAN/UniAnimate → LTX → Output Layer",
+        "pipeline_flow": "CreatorOne → FramePack → [HeartMuLa + Blender + WAN/UniAnimate] → LTX → Output Layer",
         "hard_laws": [
             "1. No engine owns more than one domain",
             "2. Physical reality is deterministic",

@@ -142,10 +142,20 @@ class CreatorOneAuthority:
         Decide which engines to activate and in what order.
         
         Clean pipeline:
-        CreatorOne → FramePack → Blender → WAN/UniAnimate → LTX → Output
+        CreatorOne → FramePack → [HeartMuLa + Blender + WAN/UniAnimate] → LTX → Output
+        
+        HeartMuLa (Audio) runs parallel to Blender and Performance layers.
         """
         # Base pipeline - always starts with memory
         pipeline = ["framepack"]
+        
+        # Audio/Music needed? (HeartMuLa)
+        needs_music = requirements.get("music", False)
+        needs_audio = requirements.get("audio", False)
+        needs_soundtrack = requirements.get("soundtrack", False)
+        
+        if needs_music or needs_audio or needs_soundtrack:
+            pipeline.append("heartmula")
         
         # Physical reality needed?
         needs_physics = requirements.get("physics", False)
@@ -686,7 +696,9 @@ class CreatorOnePipeline:
     The complete CreatorOne production pipeline.
     
     Clean System Diagram:
-    CreatorOne → FramePack → Blender → WAN/UniAnimate → LTX → Output Layer
+    CreatorOne → FramePack → [HeartMuLa + Blender + WAN/UniAnimate] → LTX → Output Layer
+    
+    Audio Layer (HeartMuLa) runs parallel to Physical Reality and Performance layers.
     
     Nothing loops backward.
     No runtime mutation.
@@ -761,6 +773,20 @@ class CreatorOnePipeline:
                 "engine": "blender",
                 "action": "compile_world",
                 "result": {"geometry": "compiled", "cameras": "set", "physics": "simulated"}
+            })
+        
+        # Stage 3.5: Audio Layer - HeartMuLa (parallel to physical/performance)
+        needs_music = requirements.get("music", False) or requirements.get("audio", False)
+        if needs_music or "heartmula" in decision.engines_to_activate:
+            execution_log["stages"].append({
+                "layer": "audio",
+                "engine": "heartmula",
+                "action": "generate_music",
+                "result": {
+                    "music_generated": True,
+                    "synced_to_video": True,
+                    "duration_matched": duration
+                }
             })
         
         # Stage 4: Performance Layer - WAN/UniAnimate

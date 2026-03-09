@@ -6,6 +6,11 @@ import uuid
 from datetime import datetime
 
 from services.nano_banana_service import NanoBananaService
+from services.qwen_image_edit_service import (
+    get_qwen_edit_service,
+    QwenEditRequest,
+    EditMode
+)
 
 logger = logging.getLogger(__name__)
 
@@ -13,10 +18,12 @@ router = APIRouter(prefix="/api/pictureme", tags=["PictureMe - Image & Graphics 
 
 # Initialize services
 nano_banana_service = NanoBananaService()
+qwen_edit_service = get_qwen_edit_service()
 
 # Map model names to services
 model_services = {
-    "Nano-Banana": nano_banana_service
+    "Nano-Banana": nano_banana_service,
+    "Qwen-Image-Edit-2511": qwen_edit_service
 }
 
 # ============ Request Models ============
@@ -58,10 +65,20 @@ async def get_available_models():
     services_info = {
         "Nano-Banana": nano_banana_service.get_service_info()
     }
+    qwen_caps = qwen_edit_service.get_capabilities()
     
     models = [
         ModelInfo(
-            name="Nano-Banana (Qwen)",
+            name="Qwen-Image-Edit-2511",
+            description="Production-grade image editing with 20B MMDiT architecture. Appearance editing, semantic editing, precise text editing, multi-image support.",
+            parameters="20B (MMDiT)",
+            vram_required="16GB (FP16) / 24GB (FP32)",
+            typical_generation_time="5-15 seconds",
+            supported_features=["appearance editing", "semantic editing", "text editing", "inpainting", "outpainting", "style transfer", "multi-image input", "LoRA support"],
+            status="available" if qwen_caps.get("is_available") else "not_installed"
+        ),
+        ModelInfo(
+            name="Nano-Banana (Qwen) [Legacy]",
             description="Lightweight and fast image generation with Qwen model",
             parameters="Optimized (lightweight)",
             vram_required="8GB (FP16) / 12GB (FP32)",
@@ -235,3 +252,186 @@ async def health_check():
         "memory_info": service_info['memory_info'],
         "message": "PictureMe ready with open-source AMD GPU/ROCm stack." if service_info['model_installed'] and service_info['gpu_available'] else "PictureMe ready. Install AMD GPU with ROCm and models for full image generation capabilities."
     }
+
+
+# ============================================================================
+# Qwen-Image-Edit-2511 Endpoints
+# ============================================================================
+
+class QwenEditImageRequest(BaseModel):
+    """Request for Qwen-Image-Edit-2511"""
+    image_urls: List[str] = Field(default_factory=list, max_length=3)
+    prompt: str = Field(..., min_length=5, max_length=1000)
+    negative_prompt: str = "low quality, blurry, distorted, artifacts"
+    edit_mode: str = "appearance"  # appearance, semantic, text, inpaint, outpaint, style_transfer
+    size: int = Field(default=1024, ge=256, le=1536)
+    guidance_scale: float = Field(default=4.5, ge=1.0, le=15.0)
+    num_inference_steps: int = Field(default=28, ge=10, le=50)
+    seed: Optional[int] = None
+
+
+@router.get("/qwen-edit/capabilities")
+async def get_qwen_edit_capabilities():
+    """
+    Get Qwen-Image-Edit-2511 capabilities and features.
+    
+    Qwen-Image-Edit-2511 is a production-grade image editing model:
+    - Appearance editing: Add, remove, modify elements
+    - Semantic editing: Style, pose, scene transformations
+    - Text editing: Add, delete, replace on-image text
+    - Multi-image: Up to 3 input images
+    - LoRA support for custom styles
+    """
+    return qwen_edit_service.get_capabilities()
+
+
+@router.get("/qwen-edit/presets")
+async def get_qwen_edit_presets():
+    """
+    Get preset configurations for common editing tasks.
+    
+    Presets: portrait_retouch, background_change, style_artistic,
+    text_overlay, product_enhance, scene_transform
+    """
+    return {"presets": qwen_edit_service.get_presets()}
+
+
+@router.post("/qwen-edit")
+async def qwen_edit_image(request: QwenEditImageRequest):
+    """
+    Edit image using Qwen-Image-Edit-2511.
+    
+    Supports multiple edit modes:
+    - appearance: Add/remove/modify elements
+    - semantic: Style/pose/scene transformations
+    - text: On-image text editing
+    - inpaint: Fill masked regions
+    - outpaint: Extend image boundaries
+    - style_transfer: Apply artistic styles
+    
+    Example request:
+    {
+        "image_urls": ["https://example.com/image.jpg"],
+        "prompt": "Add a red hat to the person",
+        "edit_mode": "appearance",
+        "size": 1024
+    }
+    """
+    try:
+        edit_mode = EditMode(request.edit_mode)
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid edit_mode. Must be one of: {[m.value for m in EditMode]}"
+        )
+    
+    edit_request = QwenEditRequest(
+        image_urls=request.image_urls,
+        prompt=request.prompt,
+        negative_prompt=request.negative_prompt,
+        edit_mode=edit_mode,
+        size=request.size,
+        guidance_scale=request.guidance_scale,
+        num_inference_steps=request.num_inference_steps,
+        seed=request.seed
+    )
+    
+    result = await qwen_edit_service.edit_image(edit_request)
+    
+    return {
+        "success": result.status == "completed",
+        "request_id": result.request_id,
+        "status": result.status,
+        "output_url": result.output_url,
+        "metadata": {
+            "edit_mode": result.edit_mode,
+            "prompt_used": result.prompt_used,
+            "seed_used": result.seed_used,
+            "size": f"{result.width}x{result.height}",
+            "generation_time_seconds": result.generation_time_seconds
+        }
+    }
+
+
+@router.post("/qwen-edit/appearance")
+async def qwen_appearance_edit(image_url: str, prompt: str, size: int = 1024):
+    """
+    Quick appearance editing - add, remove, or modify elements.
+    
+    Example: Add a hat, remove background clutter, change clothing color
+    """
+    result = await qwen_edit_service.appearance_edit(image_url, prompt, size)
+    return {
+        "success": result.status == "completed",
+        "request_id": result.request_id,
+        "output_url": result.output_url
+    }
+
+
+@router.post("/qwen-edit/semantic")
+async def qwen_semantic_edit(image_url: str, prompt: str, size: int = 1024):
+    """
+    Quick semantic editing - style, pose, scene transformations.
+    
+    Example: Change to sunset lighting, make it look like anime style
+    """
+    result = await qwen_edit_service.semantic_edit(image_url, prompt, size)
+    return {
+        "success": result.status == "completed",
+        "request_id": result.request_id,
+        "output_url": result.output_url
+    }
+
+
+@router.post("/qwen-edit/text")
+async def qwen_text_edit(image_url: str, text_instruction: str, size: int = 1024):
+    """
+    Quick text editing - add, delete, replace on-image text.
+    
+    Example: Replace 'SALE' with 'NEW', add company logo text
+    """
+    result = await qwen_edit_service.text_edit(image_url, text_instruction, size)
+    return {
+        "success": result.status == "completed",
+        "request_id": result.request_id,
+        "output_url": result.output_url
+    }
+
+
+@router.post("/qwen-edit/style-transfer")
+async def qwen_style_transfer(
+    content_image_url: str,
+    style_reference_url: str,
+    prompt: str,
+    size: int = 1024
+):
+    """
+    Apply artistic style from a reference image.
+    
+    Takes content image + style reference and blends them.
+    """
+    result = await qwen_edit_service.style_transfer(
+        content_image_url, style_reference_url, prompt, size
+    )
+    return {
+        "success": result.status == "completed",
+        "request_id": result.request_id,
+        "output_url": result.output_url
+    }
+
+
+@router.get("/qwen-edit/status/{request_id}")
+async def get_qwen_edit_status(request_id: str):
+    """Get status of a Qwen-Image-Edit job"""
+    result = qwen_edit_service.get_job_status(request_id)
+    
+    if not result:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    return {
+        "request_id": result.request_id,
+        "status": result.status,
+        "output_url": result.output_url,
+        "edit_mode": result.edit_mode
+    }
+

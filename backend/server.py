@@ -824,6 +824,14 @@ app.include_router(blender_router)
 from routes.creatorone_routes import router as creatorone_router
 app.include_router(creatorone_router)
 
+# HeartMuLa AI Music Generator
+from routes.heartmula_routes import router as heartmula_router
+app.include_router(heartmula_router)
+
+# Cinematography & Storyboarding Guide
+from routes.cinematography_routes import router as cinematography_router
+app.include_router(cinematography_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
