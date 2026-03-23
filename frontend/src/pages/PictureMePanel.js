@@ -8,11 +8,21 @@ import { Badge } from '@/components/ui/badge';
 import { 
   Sparkles, Wand2, Loader2, Play, Eye, CheckCircle2, 
   AlertCircle, Zap, Lightbulb, Image as ImageIcon, Palette,
-  Layers, Maximize, Box, ArrowLeft, Upload
+  Layers, Maximize, Box, ArrowLeft, Upload, Edit3, Type, Paintbrush
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useWorkflow } from '@/contexts/WorkflowContext';
 import { WorkflowBar, NextStepButton } from '@/components/WorkflowBar';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from '@/components/ui/switch';
 
 const PictureMePanel = () => {
   const { api } = useAuth();
@@ -33,9 +43,19 @@ const PictureMePanel = () => {
   const [showExamples, setShowExamples] = useState(true);
   const [generatedCharacters, setGeneratedCharacters] = useState([]);
 
+  // Qwen-Image-Edit-2511 state
+  const [showQwenEdit, setShowQwenEdit] = useState(false);
+  const [qwenEditMode, setQwenEditMode] = useState('appearance');
+  const [qwenEditPrompt, setQwenEditPrompt] = useState('');
+  const [qwenImageUrl, setQwenImageUrl] = useState('');
+  const [qwenEditing, setQwenEditing] = useState(false);
+  const [qwenResult, setQwenResult] = useState(null);
+  const [qwenPresets, setQwenPresets] = useState({});
+
   useEffect(() => {
     fetchExamples();
     fetchCapabilities();
+    fetchQwenPresets();
   }, []);
 
   useEffect(() => {
@@ -69,6 +89,58 @@ const PictureMePanel = () => {
       setCapabilities(res.data.capabilities || []);
     } catch (err) {
       console.error('Failed to fetch capabilities:', err);
+    }
+  };
+
+  const fetchQwenPresets = async () => {
+    try {
+      const res = await api.get('/pictureme/qwen-edit/presets');
+      setQwenPresets(res.data.presets || {});
+    } catch (err) {
+      console.error('Failed to fetch Qwen presets:', err);
+    }
+  };
+
+  const handleQwenEdit = async () => {
+    if (!qwenEditPrompt.trim()) {
+      toast.error('Please enter an edit instruction');
+      return;
+    }
+
+    setQwenEditing(true);
+    setQwenResult(null);
+
+    try {
+      const payload = {
+        image_urls: qwenImageUrl ? [qwenImageUrl] : [],
+        prompt: qwenEditPrompt,
+        edit_mode: qwenEditMode,
+        size: 1024
+      };
+
+      const res = await api.post('/pictureme/qwen-edit', payload);
+      
+      if (res.data.success) {
+        setQwenResult(res.data);
+        toast.success('Image edited successfully!');
+        
+        // Add to workflow assets if in workflow
+        if (currentWorkflow && res.data.output_url) {
+          addAsset({
+            type: 'edited_image',
+            url: res.data.output_url,
+            edit_mode: qwenEditMode,
+            prompt: qwenEditPrompt
+          });
+        }
+      } else {
+        toast.error('Image editing failed');
+      }
+    } catch (err) {
+      console.error('Qwen edit failed:', err);
+      toast.error('Failed to edit image');
+    } finally {
+      setQwenEditing(false);
     }
   };
 
@@ -432,6 +504,167 @@ const PictureMePanel = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Qwen-Image-Edit-2511 Section */}
+      <Card className="mb-6 border-cyan-500/30 bg-gradient-to-br from-cyan-950/10 to-blue-950/10" data-testid="qwen-edit-card">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Edit3 className="h-5 w-5 text-cyan-500" />
+              <CardTitle className="text-cyan-100">Qwen-Image-Edit-2511</CardTitle>
+              <Badge className="bg-cyan-500/20 text-cyan-300 border-cyan-500/30">
+                20B MMDiT
+              </Badge>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowQwenEdit(!showQwenEdit)}
+              className="text-cyan-400 hover:text-cyan-300"
+              data-testid="toggle-qwen-edit"
+            >
+              {showQwenEdit ? 'Hide' : 'Show Editor'}
+            </Button>
+          </div>
+          <CardDescription className="text-gray-400">
+            Production-grade image editing: appearance changes, semantic transforms, text editing, style transfer
+          </CardDescription>
+        </CardHeader>
+        
+        {showQwenEdit && (
+          <CardContent>
+            <div className="space-y-4">
+              {/* Edit Mode Selection */}
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {[
+                  { id: 'appearance', label: 'Appearance', icon: Paintbrush, desc: 'Add/remove/modify' },
+                  { id: 'semantic', label: 'Semantic', icon: Layers, desc: 'Style/pose/scene' },
+                  { id: 'text', label: 'Text Edit', icon: Type, desc: 'On-image text' },
+                  { id: 'inpaint', label: 'Inpaint', icon: Wand2, desc: 'Fill regions' },
+                  { id: 'outpaint', label: 'Outpaint', icon: Maximize, desc: 'Extend boundaries' },
+                  { id: 'style_transfer', label: 'Style Transfer', icon: Palette, desc: 'Apply styles' }
+                ].map((mode) => {
+                  const Icon = mode.icon;
+                  const isActive = qwenEditMode === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      onClick={() => setQwenEditMode(mode.id)}
+                      className={`p-3 rounded-lg border transition-all text-left ${
+                        isActive 
+                          ? 'border-cyan-500 bg-cyan-500/20 text-white' 
+                          : 'border-gray-700 bg-gray-800/50 text-gray-400 hover:border-cyan-500/50'
+                      }`}
+                      data-testid={`edit-mode-${mode.id}`}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <Icon className={`w-4 h-4 ${isActive ? 'text-cyan-400' : 'text-gray-500'}`} />
+                        <span className="font-medium text-sm">{mode.label}</span>
+                      </div>
+                      <p className="text-xs text-gray-500">{mode.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Image URL Input */}
+              <div>
+                <Label className="text-sm text-gray-400 mb-1 block">Source Image URL (optional)</Label>
+                <Input
+                  value={qwenImageUrl}
+                  onChange={(e) => setQwenImageUrl(e.target.value)}
+                  placeholder="https://example.com/image.jpg or leave empty for text-to-image"
+                  className="bg-gray-800 border-gray-700 text-white"
+                  data-testid="qwen-image-url"
+                />
+              </div>
+
+              {/* Edit Prompt */}
+              <div>
+                <Label className="text-sm text-gray-400 mb-1 block">Edit Instruction *</Label>
+                <Textarea
+                  value={qwenEditPrompt}
+                  onChange={(e) => setQwenEditPrompt(e.target.value)}
+                  placeholder={
+                    qwenEditMode === 'appearance' ? "Add a red hat to the person" :
+                    qwenEditMode === 'semantic' ? "Change to sunset lighting with golden hour colors" :
+                    qwenEditMode === 'text' ? "Replace 'SALE' text with 'NEW ARRIVAL'" :
+                    qwenEditMode === 'inpaint' ? "Remove the background clutter" :
+                    qwenEditMode === 'outpaint' ? "Extend the sky upward" :
+                    "Apply oil painting style from reference"
+                  }
+                  className="bg-gray-800 border-gray-700 text-white min-h-[80px]"
+                  data-testid="qwen-edit-prompt"
+                />
+              </div>
+
+              {/* Presets */}
+              {Object.keys(qwenPresets).length > 0 && (
+                <div>
+                  <Label className="text-sm text-gray-400 mb-2 block">Quick Presets</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(qwenPresets).map(([key, preset]) => (
+                      <Button
+                        key={key}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setQwenEditMode(preset.edit_mode);
+                          setQwenEditPrompt(preset.description);
+                        }}
+                        className="text-xs border-gray-600 hover:border-cyan-500"
+                        data-testid={`preset-${key}`}
+                      >
+                        {preset.name}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Generate Button */}
+              <Button
+                onClick={handleQwenEdit}
+                disabled={qwenEditing || !qwenEditPrompt.trim()}
+                className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700"
+                data-testid="qwen-edit-btn"
+              >
+                {qwenEditing ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
+                ) : (
+                  <><Edit3 className="w-4 h-4 mr-2" /> Edit Image</>
+                )}
+              </Button>
+
+              {/* Result */}
+              {qwenResult && (
+                <div className="mt-4 p-4 bg-green-900/20 border border-green-500/30 rounded-lg">
+                  <div className="flex items-center gap-2 text-green-400 mb-2">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span className="font-medium">Edit Complete</span>
+                  </div>
+                  <div className="text-sm text-gray-400 space-y-1">
+                    <p>Mode: <span className="text-white">{qwenResult.metadata?.edit_mode}</span></p>
+                    <p>Size: <span className="text-white">{qwenResult.metadata?.size}</span></p>
+                    <p>Time: <span className="text-white">{qwenResult.metadata?.generation_time_seconds?.toFixed(2)}s</span></p>
+                  </div>
+                </div>
+              )}
+
+              {/* Capabilities Info */}
+              <div className="mt-4 p-3 bg-gray-900/50 rounded-lg border border-gray-700/50">
+                <h4 className="text-xs font-semibold text-gray-400 mb-2">Qwen-Image-Edit-2511 Features:</h4>
+                <ul className="text-xs text-gray-500 space-y-1">
+                  <li>• <span className="text-cyan-400">Multi-image:</span> Up to 3 input images for complex edits</li>
+                  <li>• <span className="text-cyan-400">Character consistency:</span> Enhanced for multi-person scenes</li>
+                  <li>• <span className="text-cyan-400">LoRA support:</span> Custom style fine-tuning</li>
+                  <li>• <span className="text-cyan-400">Multilingual:</span> Prompts in any language</li>
+                </ul>
+              </div>
+            </div>
+          </CardContent>
+        )}
+      </Card>
 
       {/* Examples Section */}
       {showExamples && examples.length > 0 && (
