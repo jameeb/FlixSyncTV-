@@ -836,6 +836,10 @@ app.include_router(cinematography_router)
 from routes.magahuman_routes import router as magahuman_router
 app.include_router(magahuman_router)
 
+# OmniRender - Dual-Style Fusion Engine
+from routes.omnirender_routes import router as omnirender_router
+app.include_router(omnirender_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

@@ -10,125 +10,135 @@ A deterministic AI-directed film production engine with modular output formats, 
 
 ---
 
-## What's Been Implemented
+## CreatorOne Pipeline Architecture (v2.1)
 
-### CreatorOne "Perfect Architecture" (COMPLETED - Dec 2025)
-**Backend Implementation:**
-- `backend/services/creatorone_architecture.py` - Full 6-layer implementation
-- `backend/routes/creatorone_routes.py` - Complete API routes
-
-**Architecture Layers:**
-1. **Authority Layer (CreatorOne)** - Intent interpretation, routing, shot sequencing
-2. **Memory Layer (FramePack)** - World state management, continuity guarantee
-3. **Physical Reality Layer (Blender)** - 3D execution, physics simulation
-4. **Audio Layer (HeartMuLa)** - AI music generation (parallel to Blender)
-5. **Performance Layer (WAN/UniAnimate)** - Motion synthesis, animation
-6. **Refinement Layer (LTX)** - Visual polish, texture enhancement
-7. **Output Layer (Film/VR)** - Encoding/projection
-
-**Pipeline Flow:**
+### Pipeline Flow
 ```
-CreatorOne → FramePack → [HeartMuLa + Blender + WAN/UniAnimate] → LTX → Output
+CreatorOne → FramePack → [MagaHuman] → [HeartMuLa + Blender + UniAnimate] → LTX → OmniRender → Output
 ```
 
-### HeartMuLa AI Music Generator (COMPLETED - Dec 2025)
-- Open-source AI music generation (up to 6 minutes)
-- 15 genres: pop, rock, electronic, cinematic, orchestral, ambient, lo-fi, etc.
-- 12 moods: dramatic, epic, energetic, calm, mysterious, romantic, etc.
-- Multilingual lyrics: English, Chinese, Japanese, Korean, Spanish
-- Integrated into CreatorOne pipeline as Audio Layer
-- **Endpoints:** `/api/heartmula/*`
+### Domain Table
+| Domain | Owner |
+|--------|-------|
+| Intent | CreatorOne |
+| Memory | FramePack |
+| Human Synthesis | MagaHuman |
+| Physical Reality | Blender |
+| Audio | HeartMuLa |
+| Performance | UniAnimate / WAN |
+| Refinement | LTX |
+| Rendering | OmniRender |
+| Identity Lock | Lynx |
+| Motion Transfer | Mocha |
+| Output | OpenXR / Encoder |
 
-### Qwen-Image-Edit-2511 (COMPLETED - Dec 2025)
-- Upgraded from Nano-Banana to production-grade 20B MMDiT architecture
+### One-Sentence Summary
+> CreatorOne directs. FramePack remembers. MagaHuman creates humans. Blender builds reality. HeartMuLa scores. UniAnimate performs. LTX refines. OmniRender renders. Nothing overlaps. Nothing improvises.
+
+---
+
+## Implemented Systems
+
+### 1. CreatorOne Authority Layer (COMPLETED)
+- Intent interpretation, routing, shot sequencing
+- 7 intent types: narrative, action, dialogue, establishing, emotional, transition, vfx
+
+### 2. FramePack Memory Layer (COMPLETED)
+- World state management, continuity guarantee
+- State locking during rendering
+
+### 3. MagaHuman Human Synthesis Layer (COMPLETED - Dec 2025)
+- Human asset generation BEFORE animation
+- Facial structure, skin detail, body mesh, identity seed
+- **Triggers**: human_present, identity_locked, close_up, dialogue_scene
+- **Hard Rule**: WAN-Animate cannot use MagaHuman outputs
+
+### 4. HeartMuLa Audio Layer (COMPLETED - Dec 2025)
+- AI music generation up to 6 minutes
+- 15 genres, 12 moods, multilingual lyrics
+- Parallel to Blender and Performance layers
+
+### 5. Blender Physical Reality Layer (COMPLETED)
+- 3D execution, physics simulation
+- Receives MagaHuman rigged models
+
+### 6. UniAnimate/WAN Performance Layer (COMPLETED)
+- Motion synthesis, animation
+- UniAnimate for MagaHuman humans, WAN for stylized
+
+### 7. LTX Refinement Layer (COMPLETED)
+- Visual polish, texture enhancement, micro-expressions
+
+### 8. OmniRender Output Layer (COMPLETED - Dec 2025)
+**Dual-Style Fusion Rendering System**
+
+#### Owner Version (Full)
+- 6 anime layers + 7 live-action layers
+- Full infrastructure: OpenCue, MoonRay, CrowdRender, MinIO, Ceph, K8s, Docker, Ray, Grafana, Argo, Prometheus, Redis
+- Up to 8K, 4096 samples, virtual production
+
+#### Creator Version (Lite)
+- 4 anime layers + 4 live-action layers
+- Optimized for speed and efficiency
+- Up to 4K, 512 samples
+
+#### Anime Layers (Full)
+1. Base Layer — Painted Reality (Ghibli + CloverWorks)
+2. Lighting Layer — Soft Cinematic (Kyoto + Wit)
+3. Detail Layer — Selective Realism (MAPPA + Madhouse)
+4. FX Layer — Cinematic Effects (Ufotable)
+5. Motion Layer — Animated Priority (Bones)
+6. Stylization Override — Controlled Chaos (Trigger)
+
+#### Live-Action Layers (Full)
+1. Base Lighting — Natural & Organic (A24 + Universal)
+2. Cinematic Depth & Composition (Paramount)
+3. Clean VFX & CGI Integration (Marvel + Lucasfilm)
+4. Scale & Atmospheric (Legendary)
+5. Dark Mode / Contrast & Mood (Warner + Blumhouse)
+6. Real-Time & Virtual Production (Lucasfilm)
+7. Adaptive Balancing (Universal)
+
+### 9. Qwen-Image-Edit-2511 (COMPLETED - Dec 2025)
+- 20B MMDiT architecture
 - Edit modes: appearance, semantic, text, inpaint, outpaint, style_transfer
-- Multi-image input (up to 3 images)
-- LoRA support for custom styles
-- Enhanced character consistency
-- **Endpoints:** `/api/pictureme/qwen-edit/*`
 
-### Master Cinematography Guide (COMPLETED - Dec 2025)
-- 8 lens ranges with emotional meanings (12mm-200mm+)
-- 12+ camera movements with usage guides
-- 11 genre cinematography guides (action, kaiju, horror, thriller, etc.)
-- Anime cinematography system (hybrid kaiju style, pure anime style)
-- Storyboard generation with shot sequences
-- **Endpoints:** `/api/cinematography/*`
+### 10. Cinematography Guide (COMPLETED - Dec 2025)
+- 8 lens ranges with emotional meanings
+- 12+ camera movements
+- 11 genre cinematography guides
+- Anime cinematography system (hybrid + pure)
 
-### S.A.C.A.R.R. AI Tools (COMPLETED - Dec 2025)
-- 6-stage storytelling framework
+### 11. S.A.C.A.R.R. AI Tools (COMPLETED)
 - Script Generator, Character Builder, Dialogue Crafter
 - Plot Analyzer, Content Optimizer
-- **Page:** `/creator/sacarr-tools`
-
-### Custom Domain (COMPLETED - Dec 2025)
-- **flixsynctv.com** - Now live and pointing to FlixSyncTV homepage ✅
-- DNS configured via GoDaddy
-
-### Creator Workflow System (COMPLETED)
-- Unified workflow: SeasonMaker → PictureMePanel → VideoGenPanel → EasyEdit → ContentReview
-- WorkflowContext for state management
-- WorkflowBar component for visual progress
-
-### Awards Hub & Subscription Plans (COMPLETED)
-- Public pages at `/awards` and `/subscribe`
 
 ---
 
-## Resolved Issues
-
-| Issue | Status | Resolution |
-|-------|--------|------------|
-| GoDaddy Domain | ✅ RESOLVED | User configured DNS manually, flixsynctv.com now live |
-| Live TV Codecs | ✅ MITIGATED | Filtered problematic streams, works in real browsers |
-| CreatorOne Architecture | ✅ COMPLETED | Full 7-layer pipeline implemented |
-
----
-
-## Upcoming Tasks
-
-### P1 Priority
-1. Complete Content Policy Frontend (`ContentPolicyDashboard.js`)
-2. Frontend UI for HeartMuLa music generation in VideoGenPanel
-3. Frontend UI for Qwen-Image-Edit in PictureMePanel
-
-### P2 Priority
-1. Subtitle Editor (`SubtitleEditorPage.js`)
-2. Advanced Security Monitoring
-3. Fan Engagement Features for Awards
-4. Frontend pagination for large channel lists
-
----
-
-## Tech Stack
-- **Frontend**: React, Tailwind CSS, Shadcn/UI
-- **Backend**: FastAPI, Python
-- **Database**: MongoDB
-- **AI/ML**: HeartMuLa (music), Qwen-Image-Edit-2511 (images), Blender (3D)
-- **3rd Party**: OpenAI GPT-4o, Stripe, IPTV-org, Capacitor
+## Custom Domain
+- **flixsynctv.com** - Live ✅
 
 ---
 
 ## API Endpoints Summary
 
 ### CreatorOne
-- `GET /api/creatorone/architecture` - Full architecture docs
-- `POST /api/creatorone/authority/decide` - Creative routing
-- `POST /api/creatorone/pipeline/execute` - Full pipeline
+- `/api/creatorone/*` - Pipeline orchestration
+
+### MagaHuman
+- `/api/magahuman/*` - Human synthesis
 
 ### HeartMuLa
-- `GET /api/heartmula/capabilities` - Service info
-- `POST /api/heartmula/generate` - Generate music
-- `POST /api/heartmula/generate-scene-music` - Scene scoring
+- `/api/heartmula/*` - AI music generation
+
+### OmniRender
+- `/api/omnirender/*` - Dual-style rendering
 
 ### Cinematography
-- `GET /api/cinematography/lenses` - Lens guide
-- `GET /api/cinematography/genres/{genre}` - Genre guide
-- `POST /api/cinematography/storyboard/generate-sequence` - Shot planning
+- `/api/cinematography/*` - Shot planning
 
-### PictureMe (Qwen-Edit)
-- `GET /api/pictureme/qwen-edit/capabilities` - Model info
-- `POST /api/pictureme/qwen-edit` - Edit images
+### PictureMe
+- `/api/pictureme/*` - Image generation/editing
 
 ---
 
@@ -143,14 +153,18 @@ CreatorOne → FramePack → [HeartMuLa + Blender + WAN/UniAnimate] → LTX → 
 ```
 /app/backend/services/
 ├── creatorone_architecture.py  # Main pipeline
+├── magahuman_service.py        # Human synthesis
 ├── heartmula_service.py        # AI music
+├── omnirender_service.py       # Dual-style rendering
 ├── qwen_image_edit_service.py  # Image editing
 ├── cinematography_service.py   # Shot planning
 └── blender_service.py          # 3D rendering
 
 /app/backend/routes/
 ├── creatorone_routes.py
+├── magahuman_routes.py
 ├── heartmula_routes.py
+├── omnirender_routes.py
 ├── cinematography_routes.py
 └── pictureme_routes.py
 ```
