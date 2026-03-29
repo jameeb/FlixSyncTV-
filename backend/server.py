@@ -844,6 +844,10 @@ app.include_router(omnirender_router)
 from routes.sacarr_orchestration_routes import router as sacarr_orchestration_router
 app.include_router(sacarr_orchestration_router)
 
+# Unified Security & IP Policy Framework
+from routes.unified_security_routes import router as unified_security_router
+app.include_router(unified_security_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
