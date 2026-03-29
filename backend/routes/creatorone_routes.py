@@ -182,6 +182,47 @@ async def get_architecture():
                 }
             },
             {
+                "layer": "III-B. Human Synthesis Layer",
+                "name": "deVinic MagaHuman",
+                "role": "Human Asset Generator",
+                "owns": [
+                    "Facial structure",
+                    "Skin detail (pores, wrinkles, subsurface)",
+                    "Base body mesh",
+                    "Identity consistency seed",
+                    "Photoreal human generation",
+                    "Texture maps (diffuse, normal, specular)"
+                ],
+                "never": [
+                    "Motion",
+                    "Animation",
+                    "Acting",
+                    "Timing",
+                    "Emotion",
+                    "Lip sync"
+                ],
+                "summary": "MagaHuman creates humans BEFORE animation. UniAnimate performs.",
+                "triggers": [
+                    "human_present = true",
+                    "identity_locked = true",
+                    "high facial realism required",
+                    "close-up shots / dialogue scenes",
+                    "custom character specified"
+                ],
+                "hard_rules": [
+                    "Must run BEFORE UniAnimate",
+                    "Never runs after animation",
+                    "Output is authoritative identity base",
+                    "Only Lynx can correct facial structure",
+                    "WAN-Animate cannot use MagaHuman outputs (style conflict)"
+                ],
+                "integrations": {
+                    "UniAnimate": "MagaHuman creates, UniAnimate animates",
+                    "Lynx": "MagaHuman generates identity, Lynx locks across scenes",
+                    "Blender": "MagaHuman outputs rigged model for Blender"
+                }
+            },
+            {
                 "layer": "IV. Performance Layer",
                 "name": "WAN / UniAnimate / WAN-Animate",
                 "role": "Motion & Animation",
@@ -232,7 +273,7 @@ async def get_architecture():
                 ]
             }
         ],
-        "pipeline_flow": "CreatorOne → FramePack → [HeartMuLa + Blender + WAN/UniAnimate] → LTX → Output Layer",
+        "pipeline_flow": "CreatorOne → FramePack → [MagaHuman] → [HeartMuLa + Blender + UniAnimate] → LTX → Output",
         "hard_laws": [
             "1. No engine owns more than one domain",
             "2. Physical reality is deterministic",

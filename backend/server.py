@@ -832,6 +832,10 @@ app.include_router(heartmula_router)
 from routes.cinematography_routes import router as cinematography_router
 app.include_router(cinematography_router)
 
+# MagaHuman - Human Synthesis Layer
+from routes.magahuman_routes import router as magahuman_router
+app.include_router(magahuman_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

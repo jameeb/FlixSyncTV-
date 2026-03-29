@@ -142,12 +142,37 @@ class CreatorOneAuthority:
         Decide which engines to activate and in what order.
         
         Clean pipeline:
-        CreatorOne → FramePack → [HeartMuLa + Blender + WAN/UniAnimate] → LTX → Output
+        CreatorOne → FramePack → [MagaHuman] → [HeartMuLa + Blender + WAN/UniAnimate] → LTX → Output
         
+        MagaHuman (Human Synthesis) runs BEFORE Blender and UniAnimate.
         HeartMuLa (Audio) runs parallel to Blender and Performance layers.
+        
+        MagaHuman triggers if:
+        - human_present = true
+        - identity_locked = true
+        - high facial realism required
+        - close-up shots / dialogue scenes
+        - custom character specified
         """
         # Base pipeline - always starts with memory
         pipeline = ["framepack"]
+        
+        # Human synthesis needed? (MagaHuman)
+        # CRITICAL: MagaHuman must run BEFORE UniAnimate and cannot be followed by WAN
+        needs_human = requirements.get("human_present", False)
+        needs_identity_lock = requirements.get("identity_locked", False)
+        needs_facial_realism = requirements.get("high_facial_realism", False)
+        needs_close_up = requirements.get("close_up", False)
+        needs_dialogue = requirements.get("dialogue_scene", False)
+        needs_custom_character = requirements.get("custom_character", False)
+        
+        use_magahuman = any([
+            needs_human, needs_identity_lock, needs_facial_realism,
+            needs_close_up, needs_dialogue, needs_custom_character
+        ])
+        
+        if use_magahuman:
+            pipeline.append("magahuman")
         
         # Audio/Music needed? (HeartMuLa)
         needs_music = requirements.get("music", False)
@@ -170,10 +195,12 @@ class CreatorOneAuthority:
         needs_motion = requirements.get("motion_synthesis", True)
         
         if needs_animation or needs_motion:
-            if intent == CreatorOneIntent.ACTION:
-                pipeline.append("wan")  # Better for action
+            if intent == CreatorOneIntent.ACTION and not use_magahuman:
+                # WAN-Animate cannot use MagaHuman outputs (style conflict)
+                pipeline.append("wan")
             else:
-                pipeline.append("unianimate")  # Better for subtle performance
+                # UniAnimate works with MagaHuman humans
+                pipeline.append("unianimate")
         
         # Refinement always happens
         pipeline.append("ltx")
@@ -765,6 +792,24 @@ class CreatorOnePipeline:
             "action": "store_and_lock",
             "result": {"state_id": world_state.state_id, "locked": True}
         })
+        
+        # Stage 2.5: Human Synthesis Layer - MagaHuman (if needed)
+        # CRITICAL: MagaHuman must run BEFORE UniAnimate and Blender
+        if "magahuman" in decision.engines_to_activate:
+            execution_log["stages"].append({
+                "layer": "human_synthesis",
+                "engine": "magahuman",
+                "action": "generate_human",
+                "result": {
+                    "human_generated": True,
+                    "facial_structure": "created",
+                    "skin_detail": "generated",
+                    "identity_locked": True,
+                    "blender_compatible": True,
+                    "unianimate_compatible": True,
+                    "wan_compatible": False  # Hard rule: WAN cannot use MagaHuman outputs
+                }
+            })
         
         # Stage 3: Physical Reality Layer - Blender (if needed)
         if "blender" in decision.engines_to_activate:
