@@ -840,6 +840,10 @@ app.include_router(magahuman_router)
 from routes.omnirender_routes import router as omnirender_router
 app.include_router(omnirender_router)
 
+# S.A.C.A.R.R. Orchestration System (MiniMax + OpenClaw + Nemoclaw)
+from routes.sacarr_orchestration_routes import router as sacarr_orchestration_router
+app.include_router(sacarr_orchestration_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
