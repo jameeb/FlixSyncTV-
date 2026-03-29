@@ -115,6 +115,21 @@ CreatorOne → FramePack → [MagaHuman] → [HeartMuLa + Blender + UniAnimate] 
 
 ---
 
+## Frontend UI Components
+
+### VideoGenPanel (`/creator/video-gen`)
+- **Blender 3D Options**: Physics flags, camera paths, environment controls
+- **HeartMuLa AI Music**: Genre, mood, tempo, lyrics, music generation
+- **OmniRender Engine**: Tier selection (Owner/Creator), style (Anime/Live-Action/Hybrid/Adaptive), studio inspirations, sample control
+
+### PictureMePanel (`/creator/picture-me`)
+- **Qwen-Image-Edit-2511**: 6 edit modes, presets, multi-image support
+
+### S.A.C.A.R.R. Tools (`/creator/sacarr-tools`)
+- Script Generator, Character Builder, Dialogue Crafter, Plot Analyzer, Content Optimizer
+
+---
+
 ## Custom Domain
 - **flixsynctv.com** - Live ✅
 
