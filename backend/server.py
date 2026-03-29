@@ -848,6 +848,10 @@ app.include_router(sacarr_orchestration_router)
 from routes.unified_security_routes import router as unified_security_router
 app.include_router(unified_security_router)
 
+# Perfect Casting System (220 AI Avatars)
+from routes.casting_routes import router as casting_router
+app.include_router(casting_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
