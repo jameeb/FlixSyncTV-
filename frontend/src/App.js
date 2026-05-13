@@ -42,6 +42,8 @@ import ContentReview from '@/pages/ContentReview';
 import AwardsHub from '@/pages/AwardsHub';
 import SubscriptionPlans from '@/pages/SubscriptionPlans';
 import SACARRToolsPage from '@/pages/SACARRToolsPage';
+import CreatorOnboarding from '@/pages/CreatorOnboarding';
+import IndieFilmUpload from '@/pages/IndieFilmUpload';
 import { WorkflowProvider } from '@/contexts/WorkflowContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -231,6 +233,8 @@ function CreatorRoutes() {
           <Route path="/preview" element={<WorkflowPreview />} />
           <Route path="/review" element={<ContentReview />} />
           <Route path="/sacarr-tools" element={<SACARRToolsPage />} />
+          <Route path="/onboarding" element={<CreatorOnboarding />} />
+          <Route path="/indie-film-upload" element={<IndieFilmUpload />} />
         </Routes>
       </WorkflowProvider>
     </DesktopOnlyGuard>

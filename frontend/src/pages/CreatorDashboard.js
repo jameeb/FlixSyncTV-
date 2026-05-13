@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Film, LogOut, User, Sparkles, FolderOpen, Radio, Download, Upload, TrendingUp, Wand2, Scissors, Shield, Tv } from 'lucide-react';
+import { Plus, Film, LogOut, User, Sparkles, FolderOpen, Radio, Download, Upload, TrendingUp, Wand2, Scissors, Shield, Tv, UserPlus, Clapperboard } from 'lucide-react';
 import { toast } from 'sonner';
 
 const CreatorDashboard = () => {
@@ -324,6 +324,26 @@ const CreatorDashboard = () => {
             <Scissors className="w-6 h-6 text-green-400" />
             <span className="text-sm font-semibold">EasyEdit</span>
             <span className="text-xs text-gray-500">Video Editing</span>
+          </Button>
+          <Button 
+            onClick={() => navigate('/onboarding')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-cyan-500/50 hover:border-cyan-500 hover:bg-cyan-500/10"
+            data-testid="quick-onboarding"
+          >
+            <UserPlus className="w-6 h-6 text-cyan-400" />
+            <span className="text-sm font-semibold">Onboarding</span>
+            <span className="text-xs text-gray-500">Creator Setup</span>
+          </Button>
+          <Button 
+            onClick={() => navigate('/indie-film-upload')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-amber-500/50 hover:border-amber-500 hover:bg-amber-500/10"
+            data-testid="quick-indie-film"
+          >
+            <Clapperboard className="w-6 h-6 text-amber-400" />
+            <span className="text-sm font-semibold">Indie Film</span>
+            <span className="text-xs text-gray-500">Upload & Analyze</span>
           </Button>
         </div>
 

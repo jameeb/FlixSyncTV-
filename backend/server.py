@@ -820,8 +820,8 @@ set_workflow_mongo(client)
 from routes.blender_routes import router as blender_router
 app.include_router(blender_router)
 
-# CreatorOne Perfect Architecture
-from routes.creatorone_routes import router as creatorone_router
+# CreatorOne v4.0 — Final System (replaces older creatorone routes)
+from routes.creatorone_v4_routes import router as creatorone_router
 app.include_router(creatorone_router)
 
 # HeartMuLa AI Music Generator
@@ -851,6 +851,10 @@ app.include_router(unified_security_router)
 # Perfect Casting System (220 AI Avatars)
 from routes.casting_routes import router as casting_router
 app.include_router(casting_router)
+
+# Creator Onboarding (Podcast/Live, AI Content, Indie Film, Hybrid)
+from routes.onboarding_routes import router as onboarding_router
+app.include_router(onboarding_router)
 
 app.add_middleware(
     CORSMiddleware,

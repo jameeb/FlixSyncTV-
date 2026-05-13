@@ -23,6 +23,26 @@ import axios from 'axios';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
+// Maps internal engine keys to generic user-facing layer labels (v4.0 architecture).
+// Underlying engine names (LTX, WAN, Blender, etc.) are intentionally hidden from the UI.
+const LAYER_LABELS = {
+  'ltx-studio': { name: 'Cinematic Video Layer', tag: 'Text/Image to Video', color: 'blue' },
+  'wan-2.2': { name: 'Image-to-Video Layer', tag: 'Start/End Frame', color: 'cyan' },
+  'wan': { name: 'Image-to-Video Layer', tag: 'Start/End Frame', color: 'cyan' },
+  'unianimate-dit': { name: 'Performance Animation', tag: 'Pose-Driven', color: 'pink' },
+  'unianimate': { name: 'Performance Animation', tag: 'Pose-Driven', color: 'pink' },
+  'holocine': { name: 'Multi-Shot Narrative', tag: 'Cinematic Planning', color: 'indigo' },
+  'skyreels': { name: 'Facial Performance', tag: 'Expressions & Motion', color: 'purple' },
+  'ovi': { name: 'Audio-Driven Sync', tag: 'Timing Authority', color: 'green' },
+  'stable-video-infinite': { name: 'Infinite Length Generator', tag: 'Looping Output', color: 'red' },
+  'mocha': { name: 'Character Replacement', tag: 'Identity Transfer', color: 'yellow' },
+  'framepack': { name: 'Frame Prediction', tag: 'Temporal Foundation', color: 'orange' },
+  'lynx': { name: 'Identity Preservation', tag: 'Identity Lock', color: 'teal' },
+  'lucy-edit': { name: 'Video Editor', tag: 'Edit & Refine', color: 'rose' }
+};
+
+const getLayerLabel = (modelKey) => LAYER_LABELS[modelKey] || { name: 'Generation Layer', tag: '', color: 'blue' };
+
 const VideoGenPanel = () => {
   const { api } = useAuth();
   const navigate = useNavigate();
@@ -512,7 +532,7 @@ const VideoGenPanel = () => {
                 onChange={(e) => setAudioDriven(e.target.checked)}
                 className="rounded"
               />
-              <Label htmlFor="audioDriven">Audio-Driven (WAN S2V)</Label>
+              <Label htmlFor="audioDriven">Audio-Driven Sync</Label>
             </div>
             {audioDriven && (
               <div>
@@ -940,9 +960,9 @@ const VideoGenPanel = () => {
               <h3 className="text-xl font-semibold mb-2 text-blue-100">What is CreatorOne?</h3>
               <p className="text-gray-300 leading-relaxed mb-3">
                 CreatorOne is your <strong className="text-blue-200">unified hub for ALL video and animation generation</strong> in CreatorHub. 
-                Combining 11 powerful open-source AI models for professional cinematic video creation - from text-to-video generation 
-                to audio-driven animation, human expression control, pose-driven character animation, and intelligent video editing. 
-                All processing happens locally on your AMD GPU with zero external API calls.
+                A cinematic director that orchestrates a full 11-layer pipeline — from script intelligence and temporal foundation to physical
+                reality, motion, facial performance, audio, and final output. All processing happens locally on your AMD GPU with zero external
+                API calls.
               </p>
               <div className="flex flex-wrap gap-2">
                 <span className="px-3 py-1 rounded-full text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30">
@@ -984,13 +1004,13 @@ const VideoGenPanel = () => {
         </CardContent>
       </Card>
 
-      {/* Blender 3D Engine Integration */}
+      {/* Physical Reality Engine */}
       <Card className="mb-6 border-orange-500/30 bg-gradient-to-br from-orange-950/10 to-slate-900">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Box className="h-5 w-5 text-orange-500" />
-              <CardTitle className="text-orange-100">Blender 3D Engine</CardTitle>
+              <CardTitle className="text-orange-100">Physical Reality Engine</CardTitle>
               <Badge className="bg-orange-500/20 text-orange-300 border-orange-500/30">
                 Deterministic Execution
               </Badge>
@@ -1000,12 +1020,13 @@ const VideoGenPanel = () => {
               size="sm"
               onClick={() => setShowBlenderOptions(!showBlenderOptions)}
               className="text-orange-400 hover:text-orange-300"
+              data-testid="physical-reality-toggle"
             >
               {showBlenderOptions ? 'Hide Options' : 'Show Options'}
             </Button>
           </div>
           <CardDescription className="text-gray-400">
-            Enable 3D execution for physics, complex cameras, and volumetric effects. Blender executes structured scenes - it does NOT interpret prompts.
+            Enable 3D execution for physics, complex cameras, and volumetric effects. Routes to the geometry & physics layer for structured scene execution.
           </CardDescription>
         </CardHeader>
         
@@ -1051,7 +1072,7 @@ const VideoGenPanel = () => {
                   Rendering Pipeline
                 </h4>
                 
-                {/* Pipeline Stages */}
+                {/* Pipeline Stages — engine names hidden, generic role labels only */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-2">
                   {pipelineInfo.stages?.map((stage, idx) => (
                     <div key={idx} className="flex items-center">
@@ -1060,8 +1081,7 @@ const VideoGenPanel = () => {
                           ? 'bg-orange-500/30 text-orange-300 border border-orange-500/50'
                           : 'bg-slate-700/50 text-gray-300 border border-slate-600/50'
                       }`}>
-                        {stage.engine.toUpperCase()}
-                        <div className="text-[10px] opacity-70">{stage.role}</div>
+                        <div className="text-[11px] capitalize">{(stage.role || 'Layer').replace(/_/g, ' ')}</div>
                       </div>
                       {idx < pipelineInfo.stages.length - 1 && (
                         <ChevronRight className="w-4 h-4 text-gray-600 mx-1" />
@@ -1070,10 +1090,10 @@ const VideoGenPanel = () => {
                   ))}
                 </div>
 
-                {/* Blender Capabilities */}
+                {/* Capabilities */}
                 {pipelineInfo.uses_blender && (
                   <div className="mt-3 pt-3 border-t border-slate-700/50">
-                    <div className="text-xs text-gray-400 mb-2">Blender Capabilities:</div>
+                    <div className="text-xs text-gray-400 mb-2">Layer Capabilities:</div>
                     <div className="flex flex-wrap gap-2">
                       {pipelineInfo.blender_capabilities?.map((cap, idx) => (
                         <Badge key={idx} className="bg-orange-500/10 text-orange-400 border-orange-500/30 text-xs">
@@ -1090,14 +1110,14 @@ const VideoGenPanel = () => {
               </div>
             )}
 
-            {/* Blender Rules */}
+            {/* Execution Rules — generic, no engine names */}
             <div className="mt-4 p-3 bg-slate-900/50 rounded-lg border border-slate-700/50">
-              <h4 className="text-xs font-semibold text-gray-400 mb-2">Blender Execution Rules:</h4>
+              <h4 className="text-xs font-semibold text-gray-400 mb-2">Physical Reality Execution Rules:</h4>
               <ul className="text-xs text-gray-500 space-y-1">
-                <li>• <span className="text-orange-400">Rule 1:</span> Blender never starts a scene - FramePack always starts</li>
-                <li>• <span className="text-orange-400">Rule 2:</span> Blender cannot override visual engines - matches their tone</li>
-                <li>• <span className="text-orange-400">Rule 3:</span> Blender is deterministic - same input = same output</li>
-                <li>• <span className="text-orange-400">Rule 4:</span> Blender does not handle identity - Mocha + Lynx handle that</li>
+                <li>• <span className="text-orange-400">Rule 1:</span> The physics layer never starts a scene — the temporal layer always opens</li>
+                <li>• <span className="text-orange-400">Rule 2:</span> Cannot override visual layers — must match their tone</li>
+                <li>• <span className="text-orange-400">Rule 3:</span> Deterministic — same input always produces the same output</li>
+                <li>• <span className="text-orange-400">Rule 4:</span> Identity is owned by the identity layer, not the physics layer</li>
               </ul>
             </div>
           </CardContent>
@@ -1238,14 +1258,14 @@ const VideoGenPanel = () => {
               )}
             </div>
 
-            {/* HeartMuLa Info */}
+            {/* Capabilities */}
             <div className="mt-4 p-3 bg-slate-900/50 rounded-lg border border-slate-700/50">
-              <h4 className="text-xs font-semibold text-gray-400 mb-2">HeartMuLa Capabilities:</h4>
+              <h4 className="text-xs font-semibold text-gray-400 mb-2">Soundtrack Capabilities:</h4>
               <ul className="text-xs text-gray-500 space-y-1">
                 <li>• <span className="text-purple-400">Full songs:</span> Up to 6 minutes with intros, verses, choruses, bridges</li>
                 <li>• <span className="text-purple-400">Multilingual:</span> English, Chinese, Japanese, Korean, Spanish lyrics</li>
                 <li>• <span className="text-purple-400">Studio quality:</span> 44.1kHz WAV output, royalty-free</li>
-                <li>• <span className="text-purple-400">Pipeline:</span> Runs parallel to Blender & WAN in CreatorOne</li>
+                <li>• <span className="text-purple-400">Pipeline:</span> Runs in parallel with the visual generation layers</li>
               </ul>
             </div>
           </CardContent>
@@ -1444,13 +1464,13 @@ const VideoGenPanel = () => {
                 </div>
               )}
 
-              {/* Info */}
+              {/* Info — generic, no engine names */}
               <div className="p-3 bg-gray-900/50 rounded-lg border border-gray-700/50">
                 <h4 className="text-xs font-semibold text-gray-400 mb-2">OmniRender Pipeline:</h4>
                 <ul className="text-xs text-gray-500 space-y-1">
                   <li>• <span className="text-pink-400">Anime:</span> Painted Reality → Lighting → Detail → FX → Motion → Stylization</li>
                   <li>• <span className="text-blue-400">Live-Action:</span> Natural Lighting → Depth → VFX → Scale → Mood → Virtual Production</li>
-                  <li>• <span className="text-purple-400">Infrastructure:</span> OpenCue, MoonRay, CrowdRender, MinIO, K8s, Ray</li>
+                  <li>• <span className="text-purple-400">Infrastructure:</span> Distributed render farm with cloud-native scaling</li>
                 </ul>
               </div>
             </div>
@@ -1463,10 +1483,10 @@ const VideoGenPanel = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5" />
-            Select Video Generation Model
+            Select Generation Layer
           </CardTitle>
           <CardDescription>
-            Choose from 11 open-source models. Currently 6 fully implemented and ready to use.
+            Choose a generation layer for your video. Each layer specializes in a distinct part of the cinematic pipeline.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -1474,8 +1494,9 @@ const VideoGenPanel = () => {
             {models.map((model) => {
               const modelKey = model.name.toLowerCase().replace(/\s+/g, '-');
               const isSelected = selectedModel === modelKey;
+              const label = getLayerLabel(modelKey);
               
-              // Check if model is implemented (Phase 3 & 4)
+              // Check if layer is implemented
               const implementedModels = ['ltx-studio', 'wan-2.2', 'skyreels', 'framepack', 'lucy-edit', 'unianimate-dit'];
               const isImplemented = implementedModels.includes(modelKey);
               
@@ -1483,6 +1504,7 @@ const VideoGenPanel = () => {
                 <button
                   key={modelKey}
                   onClick={() => setSelectedModel(modelKey)}
+                  data-testid={`layer-${modelKey}`}
                   className={`p-4 border rounded-lg text-left transition-all ${
                     isSelected 
                       ? 'border-blue-500 bg-blue-50 shadow-md' 
@@ -1492,28 +1514,23 @@ const VideoGenPanel = () => {
                   }`}
                 >
                   <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-semibold text-lg">{model.name}</h3>
+                    <h3 className="font-semibold text-lg">{label.name}</h3>
                     <div className="flex gap-1">
                       {isImplemented && (
                         <Badge className="bg-green-500 text-white text-xs">
-                          Implemented
+                          Active
                         </Badge>
                       )}
                       <Badge variant={model.status === 'available' ? 'default' : 'secondary'}>
-                        {model.status === 'available' ? 'Ready' : 'Not Installed'}
+                        {model.status === 'available' ? 'Ready' : 'Coming Soon'}
                       </Badge>
                     </div>
                   </div>
+                  {label.tag && (
+                    <p className="text-xs uppercase tracking-wide text-gray-500 mb-2">{label.tag}</p>
+                  )}
                   <p className="text-sm text-gray-600 mb-3">{model.description}</p>
                   <div className="space-y-1 text-xs text-gray-500">
-                    <div className="flex items-center gap-1">
-                      <Cpu className="h-3 w-3" />
-                      {model.parameters}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <HardDrive className="h-3 w-3" />
-                      {model.vram_required}
-                    </div>
                     <div className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       {model.typical_generation_time}
@@ -1532,10 +1549,10 @@ const VideoGenPanel = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Settings className="h-5 w-5" />
-              Generate with {modelInfo.name || 'Selected Model'}
+              Configure {getLayerLabel(selectedModel).name}
             </CardTitle>
             <CardDescription>
-              Configure parameters and start video generation
+              Configure parameters and start generation
             </CardDescription>
           </CardHeader>
           <CardContent>

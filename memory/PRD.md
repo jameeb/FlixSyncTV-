@@ -10,24 +10,27 @@ A deterministic AI-directed film production engine with modular output formats, 
 
 ---
 
-## CreatorOne Pipeline Architecture (v2.1)
+## CreatorOne Pipeline Architecture (v4.0 — Final System)
 
-### Pipeline Flow
-```
-CreatorOne → FramePack → [MagaHuman] → [HeartMuLa + Blender + UniAnimate] → LTX → OmniRender → Output
-```
+CreatorOne = Cinematic Director & Orchestrator. **No subsystem thinks. They execute.**
 
-### Domain Table
-| Domain | Owner |
-|--------|-------|
-| Intent | CreatorOne |
-| Memory | FramePack |
-| Human Synthesis | MagaHuman |
-| Physical Reality | Blender |
-| Audio | HeartMuLa |
-| Performance | UniAnimate / WAN |
-| Refinement | LTX |
-| Rendering | OmniRender |
+### 11-Layer Pipeline
+I. Script Intelligence → II. Temporal Foundation → III. Human & Identity → IV. Cinematic Planning → V. Physical World → VI. Motion & Performance → VII. Facial Intelligence Stack → VIII. Audio System → IX. Continuity → X. Output
+
+### Conflict Laws (single authority per domain)
+| Domain | Authority |
+|--------|-----------|
+| Timing | OVI |
+| Emotion | EmotionSync |
+| Voice Detail | OmniVoice |
+| Face Output | SyncMaster |
+| Identity | Lynx |
+| Geometry | Blender |
+| Motion Path | RealisMotion |
+| Execution | Open-Sora |
+| Direction | CreatorOne |
+
+> **Frontend Rule:** All third-party model names are hidden from end users. The UI exposes only generic functional layer labels (e.g., "Cinematic Video Layer", "Physical Reality Engine", "Identity Preservation").
 | Identity Lock | Lynx |
 | Motion Transfer | Mocha |
 | Output | OpenXR / Encoder |
@@ -183,3 +186,36 @@ CreatorOne → FramePack → [MagaHuman] → [HeartMuLa + Blender + UniAnimate] 
 ├── cinematography_routes.py
 └── pictureme_routes.py
 ```
+
+
+---
+
+## CHANGELOG
+
+### 2026-02-02 — CreatorOne v4.0 Final System
+- ✅ Registered `creatorone_v4_routes.py` in `server.py` (replaces older v2/v3 creatorone routes at `/api/creatorone/*`).
+- ✅ Backend validated: 10 layers, 24 engines, 9 conflict laws. `POST /api/creatorone/generate` executes full 24-engine pipeline for prompts with humans + dialogue + 3D world.
+- ✅ Frontend `VideoGenPanel.js` refactored: all third-party model names (LTX, WAN, Blender, SkyReels, FramePack, MoCha, Lynx, OVI, HoloCine, UniAnimate, Lucy Edit) hidden behind a `LAYER_LABELS` mapping. UI now shows generic functional names.
+- ✅ "Blender 3D Engine" card renamed to "Physical Reality Engine" with engine-neutral rules.
+- ✅ Onboarding & Indie Film tiles wired into CreatorDashboard Quick Actions.
+- ✅ Verified existing P1 pages (`ContentPolicyDashboard.js`, `SubtitleEditorPage.js`) already implemented and routed; backends `/api/content-policy/*` and `/api/subtitles/*` operational.
+
+## Active Roadmap
+
+### P0 — DONE
+- CreatorOne v4.0 backend registration ✅
+- Hide AI model names in frontend ✅
+
+### P1 — DONE
+- Content Policy Dashboard ✅
+- Subtitle Editor ✅
+
+### P2 — DONE
+- Onboarding & Indie Film navigation tiles ✅
+
+### Backlog
+- Live TV codec recurring playback (USER VERIFICATION PENDING on Chrome/Safari)
+- FlixSyncTV channel pagination / virtualization for performance
+- Advanced Security Monitoring UI (backend done)
+- Fan Engagement & Live Ceremony for Awards
+- `VideoGenPanel.js` is 1700+ lines — future refactor into subcomponents recommended (logic-only, no UX change)
