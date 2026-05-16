@@ -126,9 +126,9 @@ const ProjectEditor = () => {
   };
 
   const aiTools = [
-    { id: 'ltx-studio', name: 'LTX Studio', description: 'Video generation from text' },
-    { id: 'holocine', name: 'HoloCine', description: 'Cinematic scene creation' },
-    { id: 'skyreel', name: 'SkyReel', description: 'Long-form video generation' },
+    { id: 'ltx-studio', name: 'Cinematic Video Layer', description: 'Video generation from text' },
+    { id: 'holocine', name: 'Multi-Shot Narrative', description: 'Cinematic scene creation' },
+    { id: 'skyreel', name: 'Facial Performance', description: 'Long-form video generation' },
     { id: 'character-design', name: 'Character Design', description: 'Anime & realistic characters' },
     { id: 'omnipaint', name: 'OmniPaint', description: 'Image editing & generation' },
     { id: 'voice-tts', name: 'Voice TTS', description: 'Text-to-speech generation' },

@@ -10,6 +10,7 @@ import {
   User, Layers, Palette, Image as ImageIcon, ArrowLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { humanizeModelName } from '@/utils/layerLabels';
 
 const FusionEngine = () => {
   const { api } = useAuth();
@@ -373,7 +374,7 @@ const FusionEngine = () => {
                         {index + 1}
                       </div>
                       <div className="flex-1">
-                        <p className="font-semibold text-sm">{model}</p>
+                        <p className="font-semibold text-sm">{humanizeModelName(model)}</p>
                         <p className="text-xs text-gray-500">
                           {isCompleted ? 'Completed' : isCurrent ? 'Processing...' : 'Pending'}
                         </p>

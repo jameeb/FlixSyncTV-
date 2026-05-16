@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from '@/components/ui/switch';
+import { humanizeModelName } from '@/utils/layerLabels';
 
 const PictureMePanel = () => {
   const { api } = useAuth();
@@ -463,7 +464,7 @@ const PictureMePanel = () => {
                         {index + 1}
                       </div>
                       <div className="flex-1">
-                        <p className="font-semibold text-sm">{model}</p>
+                        <p className="font-semibold text-sm">{humanizeModelName(model)}</p>
                         <p className="text-xs text-gray-500">
                           {isCompleted ? 'Completed' : isCurrent ? 'Processing...' : 'Pending'}
                         </p>
