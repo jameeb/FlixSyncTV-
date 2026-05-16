@@ -17,23 +17,48 @@ router = APIRouter(prefix="/api/premium-channels", tags=["Premium Channels"])
 
 @router.get("/")
 async def get_premium_channels(
-    force_refresh: bool = Query(False, description="Force refresh cache")
+    force_refresh: bool = Query(False, description="Force refresh cache"),
+    page: int = Query(1, ge=1, description="Page number (1-indexed)"),
+    limit: int = Query(50, ge=1, le=200, description="Channels per page (max 200)"),
+    category: Optional[str] = Query(None, description="Filter by category (news, sports, etc.)"),
+    search: Optional[str] = Query(None, description="Search by channel name")
 ):
     """
-    Get curated premium US TV channels
+    Get curated premium US TV channels with pagination.
     
     Includes major networks: CBS, NBC, ABC, Fox, ESPN, CNN, etc.
-    All channels are free, legal, and embeddable from IPTV-org
+    All channels are free, legal, and embeddable from IPTV-org.
     """
     try:
         service = get_premium_channels_service()
-        channels = await service.get_premium_channels(force_refresh=force_refresh)
+        all_channels = await service.get_premium_channels(force_refresh=force_refresh)
+        
+        # Filter
+        filtered = all_channels
+        if category:
+            cat = category.lower()
+            filtered = [c for c in filtered if str(c.get("category", "")).lower() == cat]
+        if search:
+            q = search.lower()
+            filtered = [c for c in filtered if q in str(c.get("name", "")).lower()]
+        
+        total = len(filtered)
+        total_pages = max(1, (total + limit - 1) // limit)
+        page = min(page, total_pages) if total else 1
+        start = (page - 1) * limit
+        end = start + limit
+        page_items = filtered[start:end]
         
         return {
             "success": True,
             "source": "IPTV-org (Premium Curated)",
-            "total_channels": len(channels),
-            "channels": channels,
+            "total_channels": total,
+            "page": page,
+            "limit": limit,
+            "total_pages": total_pages,
+            "has_next": page < total_pages,
+            "has_prev": page > 1,
+            "channels": page_items,
             "description": "Major US TV networks and cable channels"
         }
     except Exception as e:

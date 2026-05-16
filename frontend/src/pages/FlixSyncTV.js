@@ -679,27 +679,31 @@ const FlixSyncTVEnhanced = () => {
                   </div>
                 )}
 
-                {/* Show channels by category */}
-                {Object.entries(organizedChannels).map(([category, channels]) => (
-                  <div key={category} className="mb-8">
-                    <ContentRow
-                      title={`${category} Channels`}
-                      icon={Radio}
-                      items={channels.map(ch => ({
-                        id: ch.id,
-                        title: ch.name,
-                        thumbnail: ch.thumbnail,
-                        creator: category,
-                        description: ch.description || `${category} Channel`,
-                        stream_url: ch.stream_url,
-                        video_url: ch.stream_url,
-                        duration: 'LIVE',
-                        views: ch.category || category
-                      }))}
-                      onPlay={playContent}
-                    />
-                  </div>
-                ))}
+                {/* Show channels by category — cap each row at 25 for DOM/perf */}
+                {Object.entries(organizedChannels).map(([category, channels]) => {
+                  const visible = (channels || []).slice(0, 25);
+                  const overflow = (channels || []).length - visible.length;
+                  return (
+                    <div key={category} className="mb-8">
+                      <ContentRow
+                        title={overflow > 0 ? `${category} Channels (showing 25 of ${channels.length})` : `${category} Channels`}
+                        icon={Radio}
+                        items={visible.map(ch => ({
+                          id: ch.id,
+                          title: ch.name,
+                          thumbnail: ch.thumbnail,
+                          creator: category,
+                          description: ch.description || `${category} Channel`,
+                          stream_url: ch.stream_url,
+                          video_url: ch.stream_url,
+                          duration: 'LIVE',
+                          views: ch.category || category
+                        }))}
+                        onPlay={playContent}
+                      />
+                    </div>
+                  );
+                })}
 
                 <div className="text-center bg-slate-800/50 rounded-lg p-6">
                   <p className="text-gray-300 mb-2">

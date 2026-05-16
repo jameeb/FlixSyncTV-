@@ -192,6 +192,12 @@ I. Script Intelligence → II. Temporal Foundation → III. Human & Identity →
 
 ## CHANGELOG
 
+### 2026-05-16 — Backlog Sweep (a + b + d)
+- ✅ **Channel pagination**: `GET /api/premium-channels/` now accepts `page`, `limit`, `category`, `search` — verified with 153 channels paginating across 31 pages, category filter (`news`→42), and bounded limit (1–200). Frontend `FlixSyncTV.js` caps each category carousel at 25 items to prevent DOM bloat on slow devices.
+- ✅ **Security Monitoring UI**: New page `/creator/security-monitoring` consuming `/api/security/{health,metrics,alerts,enforcement/stats,audit-log,ip-check/policy}`. Shows real-time health score, 8 key metrics, active alerts (with acknowledge), enforcement breakdown, IP originality policy, and recent audit log. Routed via Quick Action tile.
+- ✅ **VideoGenPanel refactor**: Extracted `OmniRenderCard` (~206 lines) into `/app/frontend/src/components/videogen/OmniRenderCard.js`. Main file shrunk from 1764 → 1578 lines.
+- ✅ Fixed routing bug: Onboarding, Indie Film, and Security Monitor tiles now use `/creator/*` prefix (they're under `CreatorRoutes`).
+
 ### 2026-02-02 — CreatorOne v4.0 Final System
 - ✅ Registered `creatorone_v4_routes.py` in `server.py` (replaces older v2/v3 creatorone routes at `/api/creatorone/*`).
 - ✅ Backend validated: 10 layers, 24 engines, 9 conflict laws. `POST /api/creatorone/generate` executes full 24-engine pipeline for prompts with humans + dialogue + 3D world.

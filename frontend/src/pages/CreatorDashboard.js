@@ -326,7 +326,7 @@ const CreatorDashboard = () => {
             <span className="text-xs text-gray-500">Video Editing</span>
           </Button>
           <Button 
-            onClick={() => navigate('/onboarding')}
+            onClick={() => navigate('/creator/onboarding')}
             variant="outline"
             className="h-24 flex flex-col gap-2 border-cyan-500/50 hover:border-cyan-500 hover:bg-cyan-500/10"
             data-testid="quick-onboarding"
@@ -336,7 +336,7 @@ const CreatorDashboard = () => {
             <span className="text-xs text-gray-500">Creator Setup</span>
           </Button>
           <Button 
-            onClick={() => navigate('/indie-film-upload')}
+            onClick={() => navigate('/creator/indie-film-upload')}
             variant="outline"
             className="h-24 flex flex-col gap-2 border-amber-500/50 hover:border-amber-500 hover:bg-amber-500/10"
             data-testid="quick-indie-film"
@@ -344,6 +344,16 @@ const CreatorDashboard = () => {
             <Clapperboard className="w-6 h-6 text-amber-400" />
             <span className="text-sm font-semibold">Indie Film</span>
             <span className="text-xs text-gray-500">Upload & Analyze</span>
+          </Button>
+          <Button 
+            onClick={() => navigate('/creator/security-monitoring')}
+            variant="outline"
+            className="h-24 flex flex-col gap-2 border-red-500/50 hover:border-red-500 hover:bg-red-500/10"
+            data-testid="quick-security-monitoring"
+          >
+            <Shield className="w-6 h-6 text-red-400" />
+            <span className="text-sm font-semibold">Security Monitor</span>
+            <span className="text-xs text-gray-500">Live Defense</span>
           </Button>
         </div>
 
