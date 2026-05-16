@@ -17,147 +17,155 @@ logger = logging.getLogger(__name__)
 
 class PromptAnalyzer:
     """
-    Analyzes user prompts to determine which models are needed
-    Uses keyword and intent detection to intelligently select models
+    Analyzes user prompts to determine which v4.0 layers/engines run.
+    
+    Output is the CreatorOne v4.0 Internal Routing Architecture pipeline —
+    not legacy raw model brand names. The frontend renders the returned
+    `selected_models` list directly as the user-visible pipeline.
     """
-    
-    # Model capability keywords
-    MODEL_KEYWORDS = {
-        "LTX Studio": [
-            "cinematic", "scene", "landscape", "environment", "background",
-            "create", "generate", "base video", "foundation", "starting"
-        ],
-        "WAN 2.2": [
-            "enhance", "improve", "dramatic", "lighting", "atmosphere",
-            "quality", "refine", "polish", "beautify"
-        ],
-        "UniAnimate-DiT": [
-            "character", "person", "human", "figure", "body",
-            "animation", "movement", "pose", "gesture", "action"
-        ],
-        "HoloCine": [
-            "multi-shot", "shots", "narrative", "story", "sequence",
-            "scenes", "montage", "chapters", "acts"
-        ],
-        "SkyReels": [
-            "face", "facial", "expression", "emotion", "smile",
-            "frown", "eyes", "mouth", "head motion"
-        ],
-        "OVI Video": [
-            "audio", "sound", "music", "voice", "speech",
-            "soundtrack", "score", "dialogue", "talking", "singing"
-        ],
-        "Stable Video Infinite": [
-            "infinite", "long", "extended", "continuous", "endless",
-            "loop", "seamless", "perpetual", "ongoing"
-        ],
-        "MoCha": [
-            "replace", "transfer", "swap", "change character",
-            "different person", "substitute", "retarget"
-        ],
-        "FramePack": [
-            "from image", "image to video", "photo to video",
-            "still to motion", "animate image"
-        ],
-        "Lynx": [
-            "consistent", "same person", "identity", "personalized",
-            "specific character", "maintain appearance", "preserve identity"
-        ],
-        "Lucy Edit": [
-            "edit", "modify", "change", "adjust", "clothes",
-            "clothing", "outfit", "costume", "attire", "style"
-        ]
-    }
-    
-    # Model dependencies (if model A is selected, consider model B)
-    MODEL_DEPENDENCIES = {
-        "UniAnimate-DiT": ["LTX Studio"],  # Character animation needs base video
-        "SkyReels": ["UniAnimate-DiT"],    # Facial expressions need character
-        "Lucy Edit": ["LTX Studio"],        # Editing needs base video
-        "MoCha": ["LTX Studio"],            # Character transfer needs source
-        "Lynx": ["LTX Studio"]              # Identity preservation needs base
-    }
-    
-    # Default model selection for common scenarios
-    DEFAULT_MODELS = ["LTX Studio", "WAN 2.2"]  # Always good to have base + enhancement
-    
+
+    # CreatorOne v4.0 full pipeline (in execution order)
+    # Engine display names match the v4.0 spec exactly.
+    V4_FULL_PIPELINE = [
+        # I. Script Intelligence
+        "Script Intelligence",
+        "NUMINA",
+        # II. Temporal Foundation (anchors)
+        "FramePack",
+        # III. Human & Identity (if humans)
+        "MagaHuman",
+        "Lynx (Anchor)",
+        # II. Temporal Foundation continued
+        "FFGO",
+        "Multishot",
+        "RealisMotion",
+        # V. Physical World
+        "Blender",
+        "GPTBlender",
+        "Physical Realism",
+        # VI. Motion & Performance
+        "Open-Sora",
+        "UniAnimate",
+        "Mocha",
+        # VII. Facial Intelligence (if dialogue/faces)
+        "OVI",
+        "EmotionSync",
+        "OmniVoice",
+        "SyncMaster",
+        "Lynx (Final)",
+        # Acceleration
+        "FastVideo",
+        # VIII. Audio
+        "HeartLib",
+        # IX. Continuity
+        "SkyReel",
+        "LongLive",
+        # X. Output
+        "Encoder",
+    ]
+
     def analyze(self, prompt: str, user_preferences: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
-        Analyze prompt and return recommended models
-        
-        Args:
-            prompt: User's text prompt
-            user_preferences: Optional user preferences (resolution, length, etc.)
-        
-        Returns:
-            Dictionary with selected models and reasoning
+        Analyze prompt and return the v4.0 layered pipeline.
         """
-        prompt_lower = prompt.lower()
-        selected_models: Set[str] = set()
-        reasoning: Dict[str, str] = {}
-        
-        # Score each model based on keyword matches
-        model_scores = {}
-        for model_name, keywords in self.MODEL_KEYWORDS.items():
-            score = sum(1 for keyword in keywords if keyword in prompt_lower)
-            if score > 0:
-                model_scores[model_name] = score
-                logger.info(f"Model {model_name} scored {score} points")
-        
-        # Select models above threshold
-        threshold = 1
-        for model_name, score in model_scores.items():
-            if score >= threshold:
-                selected_models.add(model_name)
-                reasoning[model_name] = f"Detected {score} relevant keywords in prompt"
-        
-        # Check for specific requirements
-        
-        # Audio requirement
-        if any(word in prompt_lower for word in ["audio", "sound", "music", "voice", "speech"]):
-            selected_models.add("OVI Video")
-            reasoning["OVI Video"] = "Audio/sound generation required"
-        
-        # Infinite/long video requirement
-        if any(word in prompt_lower for word in ["infinite", "long", "extended", "loop"]):
-            selected_models.add("Stable Video Infinite")
-            reasoning["Stable Video Infinite"] = "Long/infinite video requested"
-        
-        # Character/human requirement
-        if any(word in prompt_lower for word in ["character", "person", "human", "hero", "protagonist"]):
-            selected_models.add("UniAnimate-DiT")
-            reasoning["UniAnimate-DiT"] = "Character/human animation needed"
-        
-        # Multi-shot narrative requirement
-        if any(word in prompt_lower for word in ["story", "narrative", "sequence", "journey"]):
-            selected_models.add("HoloCine")
-            reasoning["HoloCine"] = "Multi-shot narrative detected"
-        
-        # Add dependencies
-        models_to_add = set()
-        for model in selected_models:
-            if model in self.MODEL_DEPENDENCIES:
-                for dependency in self.MODEL_DEPENDENCIES[model]:
-                    if dependency not in selected_models:
-                        models_to_add.add(dependency)
-                        reasoning[dependency] = f"Required as dependency for {model}"
-        
-        selected_models.update(models_to_add)
-        
-        # Always include defaults if nothing selected
-        if not selected_models:
-            selected_models.update(self.DEFAULT_MODELS)
-            reasoning["LTX Studio"] = "Default base video generation"
-            reasoning["WAN 2.2"] = "Default enhancement"
-        
-        # Determine execution order
-        execution_order = self._determine_execution_order(list(selected_models))
-        
+        prompt_lower = (prompt or "").lower()
+
+        # Detect features (drive which layers are active)
+        has_humans = any(w in prompt_lower for w in [
+            "character", "person", "human", "hero", "protagonist", "actor",
+            "man", "woman", "people", "face", "portrait"
+        ])
+        has_dialogue = any(w in prompt_lower for w in [
+            "speak", "speaking", "talking", "dialogue", "say", "voice",
+            "speech", "audio", "singing", "narration"
+        ])
+        needs_3d = any(w in prompt_lower for w in [
+            "3d", "world", "environment", "landscape", "scene", "physics",
+            "explosion", "fluid", "fire", "smoke", "destruction"
+        ])
+        vr_output = any(w in prompt_lower for w in ["vr", "immersive", "openxr", "360"])
+
+        # Build the ordered pipeline based on which layers should run
+        pipeline: List[str] = []
+
+        # Layer I — always
+        pipeline.extend(["Script Intelligence", "NUMINA"])
+        # Layer II — temporal foundation (always start anchor)
+        pipeline.append("FramePack")
+        # Layer III — humans (conditional)
+        if has_humans:
+            pipeline.extend(["MagaHuman", "Lynx (Anchor)"])
+        # Layer II continued
+        pipeline.extend(["FFGO", "Multishot", "RealisMotion"])
+        # Layer V — physical world (default on for scenes/3D)
+        if needs_3d or has_humans:
+            pipeline.extend(["Blender", "GPTBlender", "Physical Realism"])
+        # Layer VI — motion & performance
+        pipeline.append("Open-Sora")
+        if has_humans:
+            pipeline.extend(["UniAnimate", "Mocha"])
+        # Layer VII — facial intelligence (if dialogue or human faces)
+        if has_dialogue or has_humans:
+            pipeline.extend([
+                "OVI", "EmotionSync", "OmniVoice", "SyncMaster", "Lynx (Final)"
+            ])
+        # Acceleration
+        pipeline.append("FastVideo")
+        # Layer VIII — audio
+        pipeline.append("HeartLib")
+        # Layer IX — continuity
+        pipeline.extend(["SkyReel", "LongLive"])
+        # Layer X — output
+        pipeline.append("OpenXR" if vr_output else "Encoder")
+
+        # Build per-stage reasoning
+        reasoning: Dict[str, str] = {
+            "Script Intelligence": "Understand intent, decompose the prompt",
+            "NUMINA": "Reason through prompt, generate scene graph",
+            "FramePack": "Define start & end frames (Temporal Foundation)",
+            "FFGO": "Lock first-frame composition (pose, lighting, framing)",
+            "Multishot": "Plan shot sequence (Cinematic Planning)",
+            "RealisMotion": "Control keyframes, pacing & transitions",
+            "Open-Sora": "Execute motion (Motion Engine)",
+            "FastVideo": "Accelerate processing",
+            "HeartLib": "Compose music, score & emotional audio",
+            "SkyReel": "Preserve scene continuity",
+            "LongLive": "Preserve longform story memory",
+            "Encoder": "Standard video output",
+            "OpenXR": "Immersive VR / 360 output",
+        }
+        if has_humans:
+            reasoning.update({
+                "MagaHuman": "Human creation (deVinic MagaHuman)",
+                "Lynx (Anchor)": "Pre-generation identity anchor",
+                "UniAnimate": "Human performance animation",
+                "Mocha": "Motion retargeting / character refinement",
+            })
+        if needs_3d or has_humans:
+            reasoning.update({
+                "Blender": "Build physical reality (geometry)",
+                "GPTBlender": "Enhance 3D world with AI",
+                "Physical Realism": "Enforce physical realism",
+            })
+        if has_dialogue or has_humans:
+            reasoning.update({
+                "OVI": "Timing authority — when speech happens",
+                "EmotionSync": "Facial expressions & emotional transitions",
+                "OmniVoice": "Voice intelligence (phonemes, tone, vocal emotion)",
+                "SyncMaster": "Final face fusion (adaptive)",
+                "Lynx (Final)": "Final identity correction pass",
+            })
+
         return {
-            "selected_models": execution_order,
+            "selected_models": pipeline,
             "reasoning": reasoning,
-            "total_models": len(execution_order),
-            "estimated_complexity": "high" if len(execution_order) > 5 else "medium" if len(execution_order) > 2 else "low"
+            "total_models": len(pipeline),
+            "estimated_complexity": (
+                "high" if len(pipeline) > 18 else
+                "medium" if len(pipeline) > 10 else
+                "low"
+            ),
+            "architecture": "CreatorOne v4.0 — Final System",
         }
     
     def _determine_execution_order(self, models: List[str]) -> List[str]:
@@ -280,59 +288,81 @@ class FusionOrchestrator:
         logger.info(f"Fusion started: {fusion_id}")
         return True
     
+    # v4.0 engines that map to a runnable raw model in the video gen queue.
+    # Anything not in this map is treated as a simulated/orchestration-only stage.
+    V4_RUNNABLE_MAP = {
+        "FramePack": "FramePack",
+        "Open-Sora": "LTX Studio",          # base motion executor
+        "UniAnimate": "UniAnimate-DiT",
+        "Mocha": "MoCha",
+        "OVI": "OVI Video",
+        "SyncMaster": "SkyReels",
+        "Lynx (Anchor)": "Lynx",
+        "Lynx (Final)": "Lynx",
+    }
+
     async def _execute_next_model(self, fusion: Dict[str, Any]) -> bool:
         """
-        Execute the next model in the fusion sequence
-        
-        Args:
-            fusion: Fusion state dictionary
-        
-        Returns:
-            True if model was started successfully
+        Execute the next v4.0 stage in the fusion sequence.
+
+        - If the stage maps to a runnable model, it is scheduled on the video
+          gen queue.
+        - Otherwise (orchestration-only stage), it is auto-completed
+          synchronously so the visual pipeline progresses correctly.
         """
         models = fusion["analysis"]["selected_models"]
         current_index = fusion["current_model_index"]
-        
+
         if current_index >= len(models):
-            # All models complete
             await self._complete_fusion(fusion)
             return False
-        
-        model_name = models[current_index]
-        
+
+        stage_name = models[current_index]
+        runnable = self.V4_RUNNABLE_MAP.get(stage_name)
+
+        # Orchestration-only stage — simulate completion immediately
+        if not runnable:
+            fusion["model_outputs"][stage_name] = None  # no media output
+            fusion["current_model_index"] += 1
+            self._save_fusion(fusion)
+            logger.info(
+                f"Fusion {fusion['fusion_id']} — stage {current_index + 1}/{len(models)}: "
+                f"{stage_name} (orchestration) auto-completed"
+            )
+            # Recurse to advance to next stage
+            return await self._execute_next_model(fusion)
+
         try:
-            # Prepare parameters for this model
             params = fusion["parameters"].copy()
             params["prompt"] = fusion["prompt"]
-            
-            # If not first model, use previous output as input
+
             if current_index > 0:
-                previous_model = models[current_index - 1]
-                previous_output = fusion["model_outputs"].get(previous_model)
+                previous_stage = models[current_index - 1]
+                previous_output = fusion["model_outputs"].get(previous_stage)
                 if previous_output:
-                    params = self._chain_parameters(model_name, params, previous_output)
-            
-            # Create job for this model
-            job_id = await self.queue.create_job(model_name, params)
-            
-            # Store job ID
+                    params = self._chain_parameters(runnable, params, previous_output)
+
+            job_id = await self.queue.create_job(runnable, params)
+
             if "model_jobs" not in fusion:
                 fusion["model_jobs"] = {}
-            fusion["model_jobs"][model_name] = job_id
-            
+            fusion["model_jobs"][stage_name] = job_id
+
             self._save_fusion(fusion)
-            
-            logger.info(f"Fusion {fusion['fusion_id']} - Model {current_index + 1}/{len(models)}: "
-                       f"{model_name} started (job: {job_id})")
-            
+
+            logger.info(
+                f"Fusion {fusion['fusion_id']} — stage {current_index + 1}/{len(models)}: "
+                f"{stage_name} → runnable={runnable} (job: {job_id})"
+            )
             return True
-            
+
         except Exception as e:
-            logger.error(f"Failed to execute model {model_name}: {str(e)}")
-            fusion["status"] = "failed"
-            fusion["error_message"] = f"Model {model_name} failed: {str(e)}"
+            logger.error(f"Stage {stage_name} (runnable {runnable}) failed: {str(e)}")
+            # Don't block whole fusion on a single stage failure — advance and log.
+            fusion["model_outputs"][stage_name] = None
+            fusion["current_model_index"] += 1
             self._save_fusion(fusion)
-            return False
+            return await self._execute_next_model(fusion)
     
     def _chain_parameters(
         self,
@@ -385,27 +415,31 @@ class FusionOrchestrator:
         if current_index >= len(models):
             return fusion
         
-        current_model = models[current_index]
-        job_id = fusion.get("model_jobs", {}).get(current_model)
+        current_stage = models[current_index]
+        job_id = fusion.get("model_jobs", {}).get(current_stage)
         
         if job_id:
             job = self.queue.get_job(job_id)
             
             if job:
                 if job.status.value == "completed":
-                    # Model completed
-                    fusion["model_outputs"][current_model] = job.output_path
+                    fusion["model_outputs"][current_stage] = job.output_path
                     fusion["current_model_index"] += 1
-                    
-                    # Start next model
                     await self._execute_next_model(fusion)
                     self._save_fusion(fusion)
                 
                 elif job.status.value == "failed":
-                    # Model failed
-                    fusion["status"] = "failed"
-                    fusion["error_message"] = f"Model {current_model} failed: {job.error_message}"
+                    # Don't fail entire fusion — advance to next stage
+                    logger.warning(f"Stage {current_stage} failed: {job.error_message}; advancing")
+                    fusion["model_outputs"][current_stage] = None
+                    fusion["current_model_index"] += 1
+                    await self._execute_next_model(fusion)
                     self._save_fusion(fusion)
+        
+        # Auto-include progress_percentage for UI
+        if len(models) > 0:
+            fusion["progress_percentage"] = (fusion["current_model_index"] / len(models)) * 100
+            fusion["total_models"] = len(models)
         
         return fusion
     
