@@ -389,13 +389,39 @@ const FusionEngine = () => {
 
             {/* Completion Message */}
             {fusionStatus.status === 'completed' && fusionStatus.final_output && (
-              <div className="mt-4 p-4 bg-green-50/10 border border-green-500 rounded-lg">
-                <p className="font-semibold text-green-700 mb-2 flex items-center gap-2">
+              <div className="mt-4 p-4 bg-green-50/10 border border-green-500 rounded-lg space-y-3">
+                <p className="font-semibold text-green-700 flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5" />
                   Video Generation Complete!
                 </p>
-                <p className="text-sm text-gray-600 mb-2">Your cinematic video has been created successfully.</p>
-                <p className="text-xs text-gray-500">Output: {fusionStatus.final_output}</p>
+                {fusionStatus.output_mode === 'demo' && (
+                  <div className="text-xs text-amber-300 bg-amber-900/20 border border-amber-500/30 rounded px-3 py-2">
+                    <strong>Demo Preview Mode</strong> — this is a placeholder video. The full pipeline ran but no GPU is available
+                    in the preview environment. Deploy to a GPU host (AMD ROCm 6.2+) to generate real cinematic video output.
+                  </div>
+                )}
+                {fusionStatus.final_output_url && (
+                  <video
+                    src={`${process.env.REACT_APP_BACKEND_URL}${fusionStatus.final_output_url}`}
+                    controls
+                    autoPlay
+                    loop
+                    className="w-full rounded-lg border border-slate-700 bg-black"
+                    data-testid="fusion-final-video"
+                  >
+                    Your browser does not support video playback.
+                  </video>
+                )}
+                {fusionStatus.final_output_url && (
+                  <a
+                    href={`${process.env.REACT_APP_BACKEND_URL}${fusionStatus.final_output_url}`}
+                    download
+                    className="inline-block text-sm text-blue-400 hover:text-blue-300 underline"
+                    data-testid="fusion-download-link"
+                  >
+                    Download MP4
+                  </a>
+                )}
               </div>
             )}
 

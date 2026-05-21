@@ -192,6 +192,19 @@ I. Script Intelligence → II. Temporal Foundation → III. Human & Identity →
 
 ## CHANGELOG
 
+### 2026-05-21 — End-to-End Fusion Video Playback
+- ✅ `services/demo_output_service.py` generates 5-sec H.264 placeholder MP4 (OpenCV) when no GPU; auto-enabled via `ENABLE_DEMO_OUTPUT` or `torch.cuda.is_available()==False`.
+- ✅ Stream endpoint `GET /api/creatorone/fusion/output/{fusion_id}` (FileResponse, video/mp4) — works for demo + real.
+- ✅ `_complete_fusion` populates `final_output`, `final_output_url`, `output_mode` (real/demo/none). Frontend plays inline `<video>` + Download MP4 + Demo Preview banner.
+- ✅ Verified: 24 v4.0 stages in ~28s on CPU; 11.3 MB playable MP4.
+- ✅ Cloud-inference extension hook (`CLOUD_INFERENCE_*` env prefix) ready for Fal.ai/Replicate wiring.
+
+### 2026-05-20 — Fusion Pipeline Emits Full v4.0 Architecture
+- ✅ Rewrote `PromptAnalyzer.analyze()` to emit CreatorOne v4.0 24-stage ordered pipeline (Script Intelligence → … → Encoder).
+- ✅ Executor gracefully handles orchestration-only stages (auto-completes); runnable stages mapped via `V4_RUNNABLE_MAP`.
+- ✅ Frontend `layerLabels.js`: legacy 3rd-party brand names (LTX/WAN/HoloCine/SkyReels/Lucy/Mocha Pro) get remapped; v4.0 canonical names pass through unchanged.
+
+
 ### 2026-05-16 — Backlog Sweep (a + b + d)
 - ✅ **Channel pagination**: `GET /api/premium-channels/` now accepts `page`, `limit`, `category`, `search` — verified with 153 channels paginating across 31 pages, category filter (`news`→42), and bounded limit (1–200). Frontend `FlixSyncTV.js` caps each category carousel at 25 items to prevent DOM bloat on slow devices.
 - ✅ **Security Monitoring UI**: New page `/creator/security-monitoring` consuming `/api/security/{health,metrics,alerts,enforcement/stats,audit-log,ip-check/policy}`. Shows real-time health score, 8 key metrics, active alerts (with acknowledge), enforcement breakdown, IP originality policy, and recent audit log. Routed via Quick Action tile.

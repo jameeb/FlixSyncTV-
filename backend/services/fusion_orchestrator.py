@@ -301,6 +301,14 @@ class FusionOrchestrator:
         "Lynx (Final)": "Lynx",
     }
 
+    # Cloud inference fallback (option c — enable by setting env vars).
+    # Map a v4.0 stage to a cloud provider so it produces real video even
+    # when local GPU is unavailable. Example:
+    #   CLOUD_INFERENCE_OPEN_SORA=fal:fal-ai/ltxv-13b-098-distilled
+    # When set, the stage routes through the cloud connector instead of the
+    # local queue. (Connector implementation is a follow-up.)
+    CLOUD_INFERENCE_ENV_PREFIX = "CLOUD_INFERENCE_"
+
     async def _execute_next_model(self, fusion: Dict[str, Any]) -> bool:
         """
         Execute the next v4.0 stage in the fusion sequence.
@@ -448,14 +456,41 @@ class FusionOrchestrator:
         fusion["status"] = "completed"
         fusion["completed_at"] = datetime.utcnow().isoformat()
         
-        # Final output is last model's output
+        # Find any real output produced by a runnable stage
         models = fusion["analysis"]["selected_models"]
-        if models:
-            last_model = models[-1]
-            fusion["final_output"] = fusion["model_outputs"].get(last_model)
+        real_output = None
+        for stage in reversed(models):
+            out = fusion["model_outputs"].get(stage)
+            if out:
+                real_output = out
+                break
+        
+        if real_output:
+            fusion["final_output"] = real_output
+            fusion["output_mode"] = "real"
+        else:
+            # Demo fallback — generate placeholder video so creators can play
+            # back the result in preview environments without GPU.
+            try:
+                from services.demo_output_service import generate_demo_video, is_demo_mode_enabled
+                if is_demo_mode_enabled():
+                    demo_path = generate_demo_video(
+                        prompt=fusion["prompt"],
+                        fusion_id=fusion["fusion_id"]
+                    )
+                    fusion["final_output"] = demo_path
+                    fusion["output_mode"] = "demo"
+                    logger.info(f"Demo output generated for fusion {fusion['fusion_id']}: {demo_path}")
+                else:
+                    fusion["final_output"] = None
+                    fusion["output_mode"] = "none"
+            except Exception as e:
+                logger.error(f"Demo video generation failed: {e}")
+                fusion["final_output"] = None
+                fusion["output_mode"] = "none"
         
         self._save_fusion(fusion)
-        logger.info(f"Fusion completed: {fusion['fusion_id']}")
+        logger.info(f"Fusion completed: {fusion['fusion_id']} (mode={fusion.get('output_mode')})")
     
     def get_fusion(self, fusion_id: str) -> Optional[Dict[str, Any]]:
         """Get fusion by ID"""

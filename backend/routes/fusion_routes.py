@@ -10,6 +10,8 @@ import logging
 from datetime import datetime
 
 from services.fusion_orchestrator import get_fusion_orchestrator
+from fastapi.responses import FileResponse
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -58,8 +60,10 @@ class FusionStatusResponse(BaseModel):
     current_model_index: int
     total_models: int
     progress_percentage: float
-    model_outputs: Dict[str, str]
+    model_outputs: Dict[str, Optional[str]]
     final_output: Optional[str]
+    final_output_url: Optional[str] = None
+    output_mode: Optional[str] = None
     error_message: Optional[str]
     created_at: str
     started_at: Optional[str]
@@ -185,6 +189,12 @@ async def get_fusion_status(fusion_id: str):
         current_index = fusion["current_model_index"]
         progress = (current_index / total_models * 100) if total_models > 0 else 0
         
+        # Build a streamable URL for the final output (if any)
+        final_output = fusion.get("final_output")
+        final_output_url = None
+        if final_output:
+            final_output_url = f"/api/creatorone/fusion/output/{fusion['fusion_id']}"
+        
         return FusionStatusResponse(
             fusion_id=fusion["fusion_id"],
             prompt=fusion["prompt"],
@@ -194,7 +204,9 @@ async def get_fusion_status(fusion_id: str):
             total_models=total_models,
             progress_percentage=progress,
             model_outputs=fusion.get("model_outputs", {}),
-            final_output=fusion.get("final_output"),
+            final_output=final_output,
+            final_output_url=final_output_url,
+            output_mode=fusion.get("output_mode"),
             error_message=fusion.get("error_message"),
             created_at=fusion["created_at"],
             started_at=fusion.get("started_at"),
@@ -206,6 +218,31 @@ async def get_fusion_status(fusion_id: str):
     except Exception as e:
         logger.error(f"Failed to get fusion status: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/output/{fusion_id}")
+async def stream_fusion_output(fusion_id: str):
+    """
+    Stream the final video output of a completed fusion.
+    Works for both demo-mode outputs and real GPU-generated videos.
+    """
+    orchestrator = get_fusion_orchestrator()
+    fusion = orchestrator.get_fusion(fusion_id)
+    if not fusion:
+        raise HTTPException(status_code=404, detail="Fusion not found")
+    
+    final_output = fusion.get("final_output")
+    if not final_output:
+        raise HTTPException(status_code=404, detail="No output available yet")
+    
+    if not os.path.exists(final_output):
+        raise HTTPException(status_code=404, detail="Output file missing on disk")
+    
+    return FileResponse(
+        final_output,
+        media_type="video/mp4",
+        filename=f"creatorone_{fusion_id}.mp4"
+    )
+
 
 @router.get("/examples")
 async def get_example_prompts():
