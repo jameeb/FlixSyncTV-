@@ -38,7 +38,7 @@ async def get_srs_status():
     Check SRS server status
     """
     try:
-        from server import db
+        from db import db
         from services.srs_service import SRSService
         
         service = SRSService(db)
@@ -58,7 +58,7 @@ async def create_live_stream(
     Requires creator privileges
     """
     try:
-        from server import db, get_current_creator
+        from db import db, get_current_creator
         from services.srs_service import SRSService
         
         # This would normally use dependency injection
@@ -83,7 +83,7 @@ async def get_live_streams(status: Optional[str] = None):
     Filter by status: created, live, ended
     """
     try:
-        from server import db
+        from db import db
         from services.srs_service import SRSService
         
         service = SRSService(db)
@@ -99,7 +99,7 @@ async def get_stream(stream_id: str):
     Get a specific live stream by ID
     """
     try:
-        from server import db
+        from db import db
         from services.srs_service import SRSService
         
         service = SRSService(db)
@@ -122,7 +122,7 @@ async def start_stream(stream_id: str):
     Requires creator privileges
     """
     try:
-        from server import db
+        from db import db
         from services.srs_service import SRSService
         
         service = SRSService(db)
@@ -141,7 +141,7 @@ async def end_stream(stream_id: str):
     Requires creator privileges
     """
     try:
-        from server import db
+        from db import db
         from services.srs_service import SRSService
         
         service = SRSService(db)

@@ -89,7 +89,7 @@ async def create_subscription_checkout(request: CheckoutRequest, http_request: R
         from emergentintegrations.payments.stripe.checkout import (
             StripeCheckout, CheckoutSessionRequest
         )
-        from server import db
+        from db import db
         
         # Validate plan exists
         if request.plan_id not in SUBSCRIPTION_PLANS:
@@ -167,7 +167,7 @@ async def create_donation_checkout(request: DonationRequest, http_request: Reque
         from emergentintegrations.payments.stripe.checkout import (
             StripeCheckout, CheckoutSessionRequest
         )
-        from server import db
+        from db import db
         
         # Validate amount
         if request.amount < 1.00:
@@ -242,7 +242,7 @@ async def get_payment_status(session_id: str, http_request: Request):
     """Get the status of a payment session"""
     try:
         from emergentintegrations.payments.stripe.checkout import StripeCheckout
-        from server import db
+        from db import db
         
         host_url = str(http_request.base_url).rstrip('/')
         webhook_url = f"{host_url}/api/payments/webhook/stripe"
@@ -306,7 +306,7 @@ async def stripe_webhook(request: Request):
     """Handle Stripe webhooks"""
     try:
         from emergentintegrations.payments.stripe.checkout import StripeCheckout
-        from server import db
+        from db import db
         
         body = await request.body()
         signature = request.headers.get("Stripe-Signature")
@@ -392,7 +392,7 @@ async def handle_donation_received(db, transaction):
 async def get_user_transactions(user_email: str):
     """Get payment history for a user"""
     try:
-        from server import db
+        from db import db
         
         transactions = await db.payment_transactions.find(
             {"user_email": user_email},
@@ -410,7 +410,7 @@ async def get_user_transactions(user_email: str):
 async def get_creator_balance(creator_id: str):
     """Get creator's current balance and earnings"""
     try:
-        from server import db
+        from db import db
         
         balance = await db.creator_balances.find_one(
             {"creator_id": creator_id},

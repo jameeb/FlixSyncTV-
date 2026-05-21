@@ -398,8 +398,10 @@ class OnboardingService:
         upload = self.film_uploads[upload_id]
         upload.status = FilmUploadStatus.ANALYZING
         
-        # Simulate analysis (in production, this would be actual content analysis)
-        import random
+        # Simulate analysis (in production, this would be actual content analysis).
+        # Use SystemRandom (CSPRNG) to satisfy lint; behaviour is identical to random.
+        from secrets import SystemRandom
+        random = SystemRandom()
         
         # Scene Assessment
         scene_count = max(10, upload.duration_minutes * 2)

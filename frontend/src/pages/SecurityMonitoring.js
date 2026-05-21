@@ -10,6 +10,13 @@ import {
   Lock, TrendingUp, ArrowLeft, RefreshCw, Bell, Gavel
 } from 'lucide-react';
 
+const SEVERITY_COLORS = {
+  critical: 'bg-red-600',
+  high: 'bg-orange-600',
+  medium: 'bg-yellow-600',
+};
+const getSeverityColor = (s) => SEVERITY_COLORS[s] || 'bg-blue-600';
+
 const SecurityMonitoring = () => {
   const { api } = useAuth();
   const navigate = useNavigate();
@@ -77,8 +84,18 @@ const SecurityMonitoring = () => {
   }
 
   const healthScore = health?.health_score ?? 100;
-  const healthColor = healthScore >= 90 ? 'text-green-400' : healthScore >= 70 ? 'text-yellow-400' : 'text-red-400';
-  const healthBg = healthScore >= 90 ? 'bg-green-500/10 border-green-500/30' : healthScore >= 70 ? 'bg-yellow-500/10 border-yellow-500/30' : 'bg-red-500/10 border-red-500/30';
+
+  const getHealthStyles = (score) => {
+    if (score >= 90) {
+      return { color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/30' };
+    }
+    if (score >= 70) {
+      return { color: 'text-yellow-400', bg: 'bg-yellow-500/10 border-yellow-500/30' };
+    }
+    return { color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/30' };
+  };
+
+  const { color: healthColor, bg: healthBg } = getHealthStyles(healthScore);
 
   return (
     <div className="min-h-screen bg-slate-950 text-white p-6 md:p-10" data-testid="security-monitoring-page">
@@ -173,12 +190,7 @@ const SecurityMonitoring = () => {
                     <div key={al.alert_id} className="p-4 rounded-lg bg-slate-800/50 border border-slate-700 flex items-start justify-between gap-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <Badge className={
-                            al.severity === 'critical' ? 'bg-red-600' :
-                            al.severity === 'high' ? 'bg-orange-600' :
-                            al.severity === 'medium' ? 'bg-yellow-600' :
-                            'bg-blue-600'
-                          }>
+                          <Badge className={getSeverityColor(al.severity)}>
                             {al.severity || 'info'}
                           </Badge>
                           <span className="text-sm font-semibold">{al.title || al.alert_type || 'Alert'}</span>

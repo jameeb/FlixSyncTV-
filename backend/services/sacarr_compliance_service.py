@@ -491,7 +491,7 @@ class SACARRComplianceService:
         
         # R — Reproducibility
         import hashlib
-        input_hash = hashlib.md5(str(input_data).encode()).hexdigest()[:8]
+        input_hash = hashlib.sha256(str(input_data).encode()).hexdigest()[:8]
         report.reproducibility_checks = self.check_reproducibility(
             input_hash=input_hash,
             output_hash="pending",

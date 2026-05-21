@@ -8,7 +8,9 @@ from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 import os
 import logging
-import random
+import random as _random_module  # kept for type compatibility
+from secrets import SystemRandom
+random = SystemRandom()  # cryptographically secure drop-in for mock data RNG
 import uuid
 from datetime import datetime, timezone
 

@@ -55,7 +55,7 @@ async def get_export_packs():
     """
     try:
         from services.export_service import ExportService
-        from server import db
+        from db import db
         
         service = ExportService(db)
         packs = service.get_export_packs()
@@ -71,7 +71,7 @@ async def get_style_presets():
     """
     try:
         from services.export_service import ExportService
-        from server import db
+        from db import db
         
         service = ExportService(db)
         styles = service.get_style_presets()
@@ -88,7 +88,7 @@ async def create_export_job(job_data: ExportJobCreate):
     """
     try:
         from services.export_service import ExportService
-        from server import db
+        from db import db
         
         # Mock creator ID for now
         creator_id = "mock-creator-id"
@@ -139,7 +139,7 @@ async def get_export_jobs():
     """
     try:
         from services.export_service import ExportService
-        from server import db
+        from db import db
         
         creator_id = "mock-creator-id"
         
@@ -157,7 +157,7 @@ async def get_export_job(job_id: str):
     """
     try:
         from services.export_service import ExportService
-        from server import db
+        from db import db
         
         creator_id = "mock-creator-id"
         
@@ -181,7 +181,7 @@ async def purchase_export_pack(purchase: ExportPackPurchase):
     """
     try:
         from services.export_service import ExportService
-        from server import db
+        from db import db
         
         creator_id = "mock-creator-id"
         
@@ -201,7 +201,7 @@ async def get_export_credits():
     """
     try:
         from services.export_service import ExportService
-        from server import db
+        from db import db
         
         creator_id = "mock-creator-id"
         

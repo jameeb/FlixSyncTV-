@@ -12,14 +12,14 @@ from bs4 import BeautifulSoup
 import json
 import re
 
+logger = logging.getLogger(__name__)
+
 # Import local scrapers
 try:
     from imdb import Cinemagoer  # IMDb scraper
 except ImportError:
     Cinemagoer = None
     logger.warning("Cinemagoer not installed - IMDb scraping disabled")
-
-logger = logging.getLogger(__name__)
 
 class StremioLocalService:
     """

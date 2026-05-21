@@ -40,7 +40,7 @@ async def verify_age(request: AgeVerificationRequest):
         
         if result.get("verified"):
             # Update user record
-            from server import db
+            from db import db
             # This would need the user ID from auth context
             # For now, return verification result
             return {
@@ -87,7 +87,7 @@ async def flag_content(request: FlagContentRequest, reporter_id: str = "current_
     Flag content for review
     """
     try:
-        from server import db
+        from db import db
         from services.content_moderation import ContentModerationService
         
         result = await ContentModerationService.flag_content(
@@ -111,7 +111,7 @@ async def get_flagged_content(status: str = "pending"):
     Get list of flagged content (Admin only)
     """
     try:
-        from server import db
+        from db import db
         
         query = {"status": status} if status != "all" else {}
         flags = await db.content_flags.find(query, {"_id": 0}).to_list(1000)
@@ -132,7 +132,7 @@ async def review_flag(request: ReviewFlagRequest, reviewer_id: str = "admin"):
     Review and take action on flagged content (Admin only)
     """
     try:
-        from server import db
+        from db import db
         from services.content_moderation import ContentModerationService
         
         result = await ContentModerationService.review_flagged_content(
@@ -170,7 +170,7 @@ async def get_user_strikes(user_id: str):
     Get user's strike history and account status
     """
     try:
-        from server import db
+        from db import db
         
         user = await db.users.find_one({"id": user_id}, {"_id": 0})
         

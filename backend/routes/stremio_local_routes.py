@@ -24,7 +24,7 @@ async def sync_local_content(min_rating: float = 6.0):
     try:
         logger.info(f"Starting local content sync with min rating {min_rating}")
         
-        from server import db
+        from db import db
         from services.stremio_local import StremioLocalService
         
         service = StremioLocalService(db)
@@ -52,7 +52,7 @@ async def get_local_content(
     Get locally synced content with IMDb ratings
     """
     try:
-        from server import db
+        from db import db
         from services.stremio_local import StremioLocalService
         
         service = StremioLocalService(db)
@@ -72,7 +72,7 @@ async def search_local_content(q: str):
         raise HTTPException(status_code=400, detail="Search query too short")
     
     try:
-        from server import db
+        from db import db
         from services.stremio_local import StremioLocalService
         
         service = StremioLocalService(db)

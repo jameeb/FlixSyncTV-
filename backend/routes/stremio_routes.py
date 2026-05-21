@@ -48,7 +48,7 @@ async def sync_external_content(
         logger.info(f"Starting external content sync with min rating {min_rating}")
         
         # This will be injected from main app
-        from server import db
+        from db import db
         from services.stremio_service import StremioService
         
         service = StremioService(db)
@@ -72,7 +72,7 @@ async def get_external_channels():
     Get all synced external live channels
     """
     try:
-        from server import db
+        from db import db
         from services.stremio_service import StremioService
         
         service = StremioService(db)
@@ -93,7 +93,7 @@ async def get_external_content(
     Filter by category and minimum IMDb rating
     """
     try:
-        from server import db
+        from db import db
         from services.stremio_service import StremioService
         
         service = StremioService(db)
@@ -113,7 +113,7 @@ async def search_external_content(q: str):
         raise HTTPException(status_code=400, detail="Search query too short")
     
     try:
-        from server import db
+        from db import db
         from services.stremio_service import StremioService
         
         service = StremioService(db)

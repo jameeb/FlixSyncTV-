@@ -79,8 +79,8 @@ def generate_demo_video(
         b = int(80 + 50 * np.sin(2 * np.pi * t + 1.0))
         frame = np.full((height, width, 3), (b, g, r), dtype=np.uint8)
 
-        # Subtle noise grain
-        noise = np.random.randint(0, 15, (height, width, 1), dtype=np.uint8)
+        # Subtle noise grain (cosmetic — non-security RNG is intentional here)
+        noise = np.random.randint(0, 15, (height, width, 1), dtype=np.uint8)  # noqa: S311
         frame = cv2.add(frame, np.repeat(noise, 3, axis=2))
 
         # Title

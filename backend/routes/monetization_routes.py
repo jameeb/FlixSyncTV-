@@ -53,7 +53,7 @@ async def get_revenue_stats():
     - 10 episodes with 1k+ views each
     """
     try:
-        from server import db
+        from db import db
         
         # Mock creator ID
         creator_id = "mock-creator-id"
@@ -98,7 +98,7 @@ async def get_payouts():
     Get creator payout history
     """
     try:
-        from server import db
+        from db import db
         
         creator_id = "mock-creator-id"
         
@@ -118,7 +118,7 @@ async def get_subscribers():
     Creators can manage (remove) subscribers
     """
     try:
-        from server import db
+        from db import db
         
         creator_id = "mock-creator-id"
         
@@ -137,7 +137,7 @@ async def remove_subscriber(subscriber_id: str):
     Remove a subscriber from creator's channel
     """
     try:
-        from server import db
+        from db import db
         
         creator_id = "mock-creator-id"
         
@@ -207,7 +207,7 @@ async def get_platform_stats(owner_email: str = Header(None, alias="X-Owner-Emai
         raise HTTPException(status_code=401, detail="Owner access required")
     
     try:
-        from server import db
+        from db import db
         
         # Get all creators count
         creators_count = await db.users.count_documents({"role": "creator"})
@@ -253,7 +253,7 @@ async def get_all_creators(owner_email: str = Header(None, alias="X-Owner-Email"
         raise HTTPException(status_code=401, detail="Owner access required")
     
     try:
-        from server import db
+        from db import db
         
         creators = await db.users.find(
             {"role": "creator"},
@@ -288,7 +288,7 @@ async def configure_revenue_share(config: RevenueShareConfig,
         raise HTTPException(status_code=401, detail="Owner access required")
     
     try:
-        from server import db
+        from db import db
         
         # Validate percentages
         if config.creator_share_percent + config.platform_share_percent != 100:
@@ -333,7 +333,7 @@ async def get_revenue_config(owner_email: str = Header(None, alias="X-Owner-Emai
         raise HTTPException(status_code=401, detail="Owner access required")
     
     try:
-        from server import db
+        from db import db
         
         config = await db.platform_config.find_one(
             {"type": "revenue_share"},
