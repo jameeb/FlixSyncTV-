@@ -824,6 +824,10 @@ app.include_router(blender_router)
 from routes.creatorone_v4_routes import router as creatorone_router
 app.include_router(creatorone_router)
 
+# PanelVerse — STATIC / MULTIMEDIA mode system
+from routes.panelverse_routes import router as panelverse_router
+app.include_router(panelverse_router)
+
 # HeartMuLa AI Music Generator
 from routes.heartmula_routes import router as heartmula_router
 app.include_router(heartmula_router)

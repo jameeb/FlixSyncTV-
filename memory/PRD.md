@@ -192,6 +192,18 @@ I. Script Intelligence → II. Temporal Foundation → III. Human & Identity →
 
 ## CHANGELOG
 
+### 2026-05-22 — PanelVerse Mode System (STATIC vs MULTIMEDIA)
+- ✅ New backend service `services/panelverse_service.py` + routes `routes/panelverse_routes.py` at `/api/creatorone/panelverse/*` (info, modes, preview-pipeline, generate, output).
+- ✅ Mode enforcement: STATIC blocks 23 motion/audio engines (Blender, WAN, UniAnimate, LTX, Panels Engine, OVI, S2V, etc.); MULTIMEDIA requires timeline + motion directives.
+- ✅ STATIC pipeline (10 stages): Script Intelligence → NUMINA → FramePack (Memory Only) → PictureMe → comicbubbles → Manga109 Order → LayoutGAN → CreatorOne → Panel Composer → Encoder (PNG/PSD).
+- ✅ MULTIMEDIA pipeline conditionally inserts Blender when `complex_camera` or `environment_heavy`.
+- ✅ Three panel styles implemented with PIL: **Western** (kraft + halftone + speech bubbles), **Manga** (B&W + screentones + speed lines), **Webtoon** (vertical gradient + caption box).
+- ✅ Output: composite PNG (~40 KB) + layered PSD (~4.7 MB, 6 named layers: background/midground/characters/fx/foreground/text) via `psd-tools 1.17`.
+- ✅ Fusion `/create` now accepts `mode` and `panel_style`; STATIC short-circuits to PanelVerse and returns completed with png_url/psd_url; MULTIMEDIA continues to the v4.0 24-stage flow.
+- ✅ Frontend `FusionEngine.js`: Panel Mode selector (Static / Multimedia), Panel Style picker (Western/Manga/Webtoon, shown only for STATIC), button label flips to "Generate Panel Now", static panel preview + Download PNG/PSD rendered inline.
+- ✅ Curl + browser verified: STATIC manga style generated in 1.5s with full pipeline visualization.
+
+
 ### 2026-05-21 — End-to-End Fusion Video Playback
 - ✅ `services/demo_output_service.py` generates 5-sec H.264 placeholder MP4 (OpenCV) when no GPU; auto-enabled via `ENABLE_DEMO_OUTPUT` or `torch.cuda.is_available()==False`.
 - ✅ Stream endpoint `GET /api/creatorone/fusion/output/{fusion_id}` (FileResponse, video/mp4) — works for demo + real.

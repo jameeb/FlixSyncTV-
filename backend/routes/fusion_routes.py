@@ -31,6 +31,10 @@ class FusionRequest(BaseModel):
     fps: Optional[int] = Field(24, ge=1, le=60, description="Frames per second")
     guidance_scale: Optional[float] = Field(7.5, ge=1.0, le=20.0, description="Guidance scale")
     num_inference_steps: Optional[int] = Field(50, ge=10, le=100, description="Inference steps")
+    
+    # PanelVerse mode controls
+    mode: Optional[str] = Field("MULTIMEDIA", description="STATIC (comic panel) or MULTIMEDIA (motion).")
+    panel_style: Optional[str] = Field(None, description="STATIC only: western | manga | webtoon")
 
 # ============ Response Models ============
 
@@ -125,6 +129,49 @@ async def create_fusion(request: FusionRequest):
     - "Make a character animation with facial expressions and audio"
     """
     try:
+        # PanelVerse STATIC mode — short-circuit to image generation
+        if (request.mode or "").upper() == "STATIC":
+            from services.panelverse_service import (
+                execute_panel_request, PanelMode, PanelStyle
+            )
+            style = None
+            if request.panel_style:
+                try:
+                    style = PanelStyle(request.panel_style.lower())
+                except ValueError:
+                    raise HTTPException(status_code=422,
+                                        detail=f"Invalid panel_style '{request.panel_style}'. Use western/manga/webtoon.")
+            
+            result = execute_panel_request(
+                prompt=request.prompt,
+                mode=PanelMode.STATIC,
+                style=style or PanelStyle.WESTERN,
+                has_audio=False,
+            )
+            job_id = result["job_id"]
+            from datetime import datetime
+            now = datetime.utcnow().isoformat()
+            logger.info(f"STATIC panel generated: {job_id}")
+            return FusionCreateResponse(
+                fusion_id=job_id,
+                status="completed",
+                prompt=request.prompt,
+                analysis={
+                    "selected_models": result["pipeline"],
+                    "reasoning": {stage: "STATIC mode pipeline" for stage in result["pipeline"]},
+                    "total_models": len(result["pipeline"]),
+                    "estimated_complexity": "low",
+                    "architecture": "PanelVerse — STATIC",
+                    "mode": "STATIC",
+                    "style": result.get("style"),
+                    "png_url": f"/api/creatorone/panelverse/output/{job_id}.png",
+                    "psd_url": f"/api/creatorone/panelverse/output/{job_id}.psd",
+                    "layers": result.get("layers", []),
+                },
+                message=f"Static panel generated in {result.get('style','western')} style ({len(result['pipeline'])} layers)",
+                created_at=now
+            )
+        
         orchestrator = get_fusion_orchestrator()
         
         # Create fusion

@@ -24,6 +24,8 @@ const FusionEngine = () => {
   const [examples, setExamples] = useState([]);
   const [capabilities, setCapabilities] = useState([]);
   const [showExamples, setShowExamples] = useState(true);
+  const [mode, setMode] = useState('MULTIMEDIA');   // PanelVerse: STATIC | MULTIMEDIA
+  const [panelStyle, setPanelStyle] = useState('western');
 
   useEffect(() => {
     fetchExamples();
@@ -98,16 +100,33 @@ const FusionEngine = () => {
         resolution: '720p',
         fps: 24,
         guidance_scale: 7.5,
-        num_inference_steps: 50
+        num_inference_steps: 50,
+        mode,
+        panel_style: mode === 'STATIC' ? panelStyle : null,
       });
 
       setActiveFusion(res.data.fusion_id);
       setAnalysis(res.data.analysis);
       setShowExamples(false);
-      toast.success('Fusion generation started!');
-
-      // Get initial status
-      await checkFusionStatus(res.data.fusion_id);
+      
+      // STATIC returns completed immediately
+      if (res.data.status === 'completed') {
+        setFusionStatus({
+          ...res.data,
+          fusion_id: res.data.fusion_id,
+          current_model_index: res.data.analysis?.total_models || 0,
+          total_models: res.data.analysis?.total_models || 0,
+          progress_percentage: 100,
+          model_outputs: {},
+          final_output: null,
+          final_output_url: null,
+          output_mode: 'static_panel',
+        });
+        toast.success(`Static panel generated (${res.data.analysis?.style || 'panel'} style)!`);
+      } else {
+        toast.success('Fusion generation started!');
+        await checkFusionStatus(res.data.fusion_id);
+      }
     } catch (err) {
       console.error('Fusion creation failed:', err);
       toast.error(err.response?.data?.detail || 'Failed to create fusion');
@@ -212,6 +231,78 @@ const FusionEngine = () => {
             rows={5}
             className="mb-4 text-base"
           />
+
+          {/* PanelVerse Mode Selector */}
+          <div className="mb-4 p-4 bg-slate-900/40 border border-slate-700/60 rounded-lg space-y-3" data-testid="panelverse-mode-selector">
+            <div className="flex items-center gap-2 text-sm font-semibold text-gray-300">
+              <Layers className="w-4 h-4 text-purple-400" />
+              Panel Mode
+              <span className="text-xs text-gray-500 font-normal">— PanelVerse</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setMode('STATIC')}
+                className={`p-3 rounded-lg border text-left transition-all ${
+                  mode === 'STATIC'
+                    ? 'border-amber-500 bg-amber-500/10 text-white'
+                    : 'border-slate-700 bg-slate-800/40 text-gray-400 hover:border-amber-500/40'
+                }`}
+                data-testid="mode-static-btn"
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <ImageIcon className="w-4 h-4 text-amber-400" />
+                  <span className="font-semibold">Static Panel</span>
+                </div>
+                <p className="text-xs text-gray-500">Reading mode · No animation · PNG + PSD output</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('MULTIMEDIA')}
+                className={`p-3 rounded-lg border text-left transition-all ${
+                  mode === 'MULTIMEDIA'
+                    ? 'border-pink-500 bg-pink-500/10 text-white'
+                    : 'border-slate-700 bg-slate-800/40 text-gray-400 hover:border-pink-500/40'
+                }`}
+                data-testid="mode-multimedia-btn"
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <Film className="w-4 h-4 text-pink-400" />
+                  <span className="font-semibold">Multimedia</span>
+                </div>
+                <p className="text-xs text-gray-500">Watching mode · Full motion · MP4 video output</p>
+              </button>
+            </div>
+
+            {/* Panel Style — only when STATIC */}
+            {mode === 'STATIC' && (
+              <div data-testid="panel-style-selector">
+                <p className="text-xs uppercase tracking-wide text-gray-500 mb-2 mt-1">Panel Style</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'western', label: 'Western', hint: 'Bold inks · Halftone' },
+                    { id: 'manga', label: 'Manga', hint: 'B&W · Screentones' },
+                    { id: 'webtoon', label: 'Webtoon', hint: 'Vertical · Full color' },
+                  ].map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setPanelStyle(s.id)}
+                      className={`p-2 rounded-lg border text-center transition-all ${
+                        panelStyle === s.id
+                          ? 'border-amber-400 bg-amber-400/10 text-white'
+                          : 'border-slate-700 bg-slate-800/30 text-gray-400 hover:border-amber-400/40'
+                      }`}
+                      data-testid={`panel-style-${s.id}`}
+                    >
+                      <div className="text-sm font-semibold">{s.label}</div>
+                      <div className="text-[10px] text-gray-500">{s.hint}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
           
           <div className="flex gap-3 flex-wrap">
             <Button
@@ -238,6 +329,7 @@ const FusionEngine = () => {
               disabled={loading || analyzing || !prompt}
               size="lg"
               className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+              data-testid="generate-fusion-btn"
             >
               {loading ? (
                 <>
@@ -247,7 +339,7 @@ const FusionEngine = () => {
               ) : (
                 <>
                   <Play className="mr-2 h-5 w-5" />
-                  Generate Video Now
+                  {mode === 'STATIC' ? 'Generate Panel Now' : 'Generate Video Now'}
                 </>
               )}
             </Button>
@@ -387,8 +479,51 @@ const FusionEngine = () => {
               </div>
             </div>
 
-            {/* Completion Message */}
-            {fusionStatus.status === 'completed' && fusionStatus.final_output && (
+            {/* Static Panel Completion (PanelVerse STATIC mode) */}
+            {fusionStatus.status === 'completed' && fusionStatus.analysis?.mode === 'STATIC' && (
+              <div className="mt-4 p-4 bg-amber-950/20 border border-amber-500/40 rounded-lg space-y-3">
+                <p className="font-semibold text-amber-300 flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5" />
+                  Static Panel Generated ({fusionStatus.analysis.style})
+                </p>
+                <p className="text-xs text-amber-200/80">
+                  Reading mode · No animation · {fusionStatus.analysis.layers?.length || 0} layers
+                </p>
+                {fusionStatus.analysis.png_url && (
+                  <img
+                    src={`${process.env.REACT_APP_BACKEND_URL}${fusionStatus.analysis.png_url}`}
+                    alt="Static panel preview"
+                    className="w-full rounded-lg border border-slate-700 bg-black"
+                    data-testid="static-panel-preview"
+                  />
+                )}
+                <div className="flex gap-3 flex-wrap">
+                  {fusionStatus.analysis.png_url && (
+                    <a
+                      href={`${process.env.REACT_APP_BACKEND_URL}${fusionStatus.analysis.png_url}`}
+                      download
+                      className="text-sm text-blue-400 hover:text-blue-300 underline"
+                      data-testid="panel-png-download"
+                    >
+                      Download PNG
+                    </a>
+                  )}
+                  {fusionStatus.analysis.psd_url && (
+                    <a
+                      href={`${process.env.REACT_APP_BACKEND_URL}${fusionStatus.analysis.psd_url}`}
+                      download
+                      className="text-sm text-blue-400 hover:text-blue-300 underline"
+                      data-testid="panel-psd-download"
+                    >
+                      Download PSD (layered)
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Completion Message (MULTIMEDIA mode) */}
+            {fusionStatus.status === 'completed' && fusionStatus.final_output && fusionStatus.analysis?.mode !== 'STATIC' && (
               <div className="mt-4 p-4 bg-green-50/10 border border-green-500 rounded-lg space-y-3">
                 <p className="font-semibold text-green-700 flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5" />
