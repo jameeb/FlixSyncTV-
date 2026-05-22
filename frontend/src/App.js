@@ -45,6 +45,7 @@ import SACARRToolsPage from '@/pages/SACARRToolsPage';
 import CreatorOnboarding from '@/pages/CreatorOnboarding';
 import IndieFilmUpload from '@/pages/IndieFilmUpload';
 import SecurityMonitoring from '@/pages/SecurityMonitoring';
+import { PanelVerseLibrary, PanelVerseSeriesDetail, PanelVerseReader } from '@/pages/PanelVerseLibrary';
 import { WorkflowProvider } from '@/contexts/WorkflowContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -160,6 +161,9 @@ function App() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/library" element={<PanelVerseLibrary />} />
+            <Route path="/library/:slug" element={<PanelVerseSeriesDetail />} />
+            <Route path="/library/:slug/:number" element={<PanelVerseReader />} />
             <Route 
               path="/profiles" 
               element={user ? <ProfileSelector /> : <Navigate to="/login" state={{ role: 'viewer', redirectTo: '/profiles' }} />} 

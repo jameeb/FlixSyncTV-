@@ -192,6 +192,19 @@ I. Script Intelligence → II. Temporal Foundation → III. Human & Identity →
 
 ## CHANGELOG
 
+### 2026-05-22 — PanelVerse Library + FlixSyncTV Premium Monetization
+- ✅ New backend `services/panelverse_library_service.py` + `routes/panelverse_library_routes.py` at `/api/panelverse-library/*` (info, series, series/{slug}, chapter, quota).
+- ✅ **Free tier (no account required)**: 10 chapters/week (Sun 00:00 UTC reset), ≤2 distinct titles, ≤10 per title, first 3 chapters of every series always free.
+- ✅ **Premium tier**: subscription_tier=='premium' bypasses quota, ads disabled, early-release flag respected.
+- ✅ **Anonymous tracking**: `pv_did` HttpOnly cookie (1-year) primary + hashed IP secondary cross-check (SHA-256 + env salt).
+- ✅ **402 paywall responses** with explicit reason codes (`weekly_limit`, `title_limit`, `per_title_limit`, `premium_only`) + upgrade CTA.
+- ✅ **Soft upgrade prompt** fires only after 5+ paid reads (don't push login early, push when invested).
+- ✅ Backend curl-verified: free previews don't count, paid reads decrement, 3rd title blocked at 402, exact 10/10 hits weekly cap.
+- ✅ New frontend `pages/PanelVerseLibrary.js` (3 components: Library, SeriesDetail, Reader) wired at public routes `/library`, `/library/:slug`, `/library/:slug/:number` (no auth wall).
+- ✅ Includes quota bar, ad slot for non-premium, paywall screen with upgrade CTA, soft toast prompt after 5 reads.
+- ✅ Browser smoke-tested: 3 seed series load, reader shows ad slot + chapter preview + nav, quota bar shows 0/10 → updates on read.
+
+
 ### 2026-05-22 — PanelVerse Mode System (STATIC vs MULTIMEDIA)
 - ✅ New backend service `services/panelverse_service.py` + routes `routes/panelverse_routes.py` at `/api/creatorone/panelverse/*` (info, modes, preview-pipeline, generate, output).
 - ✅ Mode enforcement: STATIC blocks 23 motion/audio engines (Blender, WAN, UniAnimate, LTX, Panels Engine, OVI, S2V, etc.); MULTIMEDIA requires timeline + motion directives.
