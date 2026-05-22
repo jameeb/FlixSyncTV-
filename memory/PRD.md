@@ -192,6 +192,17 @@ I. Script Intelligence → II. Temporal Foundation → III. Human & Identity →
 
 ## CHANGELOG
 
+### 2026-05-22 (PM) — All Library Action Items Shipped
+- ✅ **Stripe upgrade flow** wired: `/library` paywall + upgrade callouts route to `/subscribe` (existing `viewer_premium` Stripe checkout — $9.99/mo).
+- ✅ **MongoDB persistence**: Library service migrated from in-memory to Mongo (collections: `panelverse_series`, `panelverse_chapters`, `panelverse_reads`, `panelverse_share_redemptions`). Idempotent demo seed on first request.
+- ✅ **Creator publish endpoints**: `POST /api/panelverse-library/publish/series`, `POST /publish/chapter`, `GET /my-series`. Ownership enforced via JWT user_id stored on series.
+- ✅ **Continue Reading shelf** on LandingPage: cookie-aware (`pv_did`), shows up to 4 recently-read series with "Resume Ch. N" CTA. Only renders for returning anonymous readers.
+- ✅ **PanelVerse landing card**: prominent "Read Free" hero card with Open Library CTA above featured content.
+- ✅ **Viral share pass**: `GET /api/panelverse-library/share/issue/{slug}/{n}` issues deterministic SHA-256 token; `?ref=<token>` on chapter URL bypasses quota for one redemption per IP, stored in Mongo. Reader has "Share Free" button that copies URL to clipboard.
+- ✅ Backend curl-verified: share tokens unlock chapters from fresh devices regardless of quota state; redemption is idempotent per IP.
+- ✅ Browser smoke-tested: Continue Reading shelf populated, Share Free button visible, full flow works without login.
+
+
 ### 2026-05-22 — PanelVerse Library + FlixSyncTV Premium Monetization
 - ✅ New backend `services/panelverse_library_service.py` + `routes/panelverse_library_routes.py` at `/api/panelverse-library/*` (info, series, series/{slug}, chapter, quota).
 - ✅ **Free tier (no account required)**: 10 chapters/week (Sun 00:00 UTC reset), ≤2 distinct titles, ≤10 per title, first 3 chapters of every series always free.

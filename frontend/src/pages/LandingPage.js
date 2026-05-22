@@ -1,14 +1,24 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/App';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Film, Sparkles, Play, MessageCircle, Upload, PenTool, ArrowLeft, X } from 'lucide-react';
+import { Film, Sparkles, Play, MessageCircle, Upload, PenTool, ArrowLeft, X, BookOpen, ChevronRight } from 'lucide-react';
 
 const LandingPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [showChat, setShowChat] = useState(false);
+  const [continueReading, setContinueReading] = useState([]);
+
+  // Fetch device's recent reads (anonymous, via pv_did cookie)
+  useEffect(() => {
+    const API = process.env.REACT_APP_BACKEND_URL;
+    axios.get(`${API}/api/panelverse-library/recent?limit=4`, { withCredentials: true })
+      .then((r) => setContinueReading(r.data.items || []))
+      .catch(() => {});
+  }, []);
 
   // Featured content samples
   const featuredContent = [
@@ -129,6 +139,64 @@ const LandingPage = () => {
           </div>
         </div>
       </div>
+
+      {/* PanelVerse — Read Free, No Account Needed */}
+      <div className="relative z-10 max-w-6xl mx-auto px-6 pt-10">
+        <div className="rounded-2xl p-6 md:p-8 bg-gradient-to-br from-amber-500/10 via-pink-500/10 to-purple-500/10 border border-amber-500/30 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <BookOpen className="w-7 h-7 text-amber-300" />
+              <h2 className="text-2xl md:text-3xl font-bold">PanelVerse · Read Free</h2>
+            </div>
+            <p className="text-sm md:text-base text-gray-300 max-w-xl">
+              Comic chapters · no account required · first 3 chapters of every series always free.
+              10 free chapters every week. Go Premium for unlimited reading + streaming.
+            </p>
+          </div>
+          <Button
+            size="lg"
+            onClick={() => navigate('/library')}
+            className="bg-gradient-to-r from-amber-500 to-pink-500 hover:opacity-90"
+            data-testid="landing-library-cta"
+          >
+            <BookOpen className="w-4 h-4 mr-2" /> Open Library
+          </Button>
+        </div>
+      </div>
+
+      {/* Continue Reading shelf — only renders for returning anon readers */}
+      {continueReading.length > 0 && (
+        <div className="relative z-10 max-w-6xl mx-auto px-6 pt-10" data-testid="continue-reading-shelf">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-xl md:text-2xl font-semibold">Continue Reading</h3>
+            <button
+              onClick={() => navigate('/library')}
+              className="text-sm text-amber-300 hover:text-amber-200 flex items-center gap-1"
+              data-testid="continue-see-all"
+            >
+              See all <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {continueReading.map((item) => (
+              <button
+                key={item.series.id}
+                onClick={() => navigate(`/library/${item.series.slug}/${item.last_chapter}`)}
+                className="text-left rounded-lg overflow-hidden border border-slate-800 hover:border-amber-500/50 bg-slate-900/40 transition-all"
+                data-testid={`continue-${item.series.slug}`}
+              >
+                <div className="h-28 bg-gradient-to-br from-amber-900/30 via-pink-900/30 to-purple-900/30 flex items-center justify-center">
+                  <BookOpen className="w-8 h-8 text-amber-400/50" />
+                </div>
+                <div className="p-3">
+                  <div className="font-semibold text-sm truncate">{item.series.title}</div>
+                  <div className="text-xs text-gray-400">Resume Ch. {item.last_chapter}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Features Section */}
       <div className="relative z-10 max-w-6xl mx-auto px-6 py-20">

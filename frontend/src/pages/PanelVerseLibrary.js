@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   BookOpen, Lock, Sparkles, Zap, Crown, ArrowLeft, ChevronLeft, ChevronRight,
-  ArrowUpRight, Eye
+  ArrowUpRight, Eye, Share2
 } from 'lucide-react';
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -101,7 +101,7 @@ export const PanelVerseLibrary = () => {
               <p className="text-sm text-gray-400">Read free. No account needed. First 3 chapters of every series always free.</p>
             </div>
           </div>
-          <QuotaBar quota={quota} onUpgrade={() => navigate('/subscriptions')} />
+          <QuotaBar quota={quota} onUpgrade={() => navigate('/subscribe')} />
         </div>
 
         {loading ? (
@@ -168,7 +168,7 @@ export const PanelVerseSeriesDetail = () => {
           <Button variant="ghost" size="sm" onClick={() => navigate('/library')} data-testid="series-back-btn">
             <ArrowLeft className="w-4 h-4 mr-2" /> Library
           </Button>
-          <QuotaBar quota={quota} onUpgrade={() => navigate('/subscriptions')} />
+          <QuotaBar quota={quota} onUpgrade={() => navigate('/subscribe')} />
         </div>
 
         <div className="mb-8">
@@ -223,16 +223,23 @@ export const PanelVerseReader = () => {
   const [paywall, setPaywall] = useState(null);
   const chapterNum = parseInt(number, 10);
 
+  // Detect ?ref=<token> for share-pass redemption
+  const refToken = new URLSearchParams(window.location.search).get('ref');
+
   useEffect(() => {
     setData(null);
     setPaywall(null);
+    const url = `/api/panelverse-library/series/${slug}/chapter/${number}${refToken ? `?ref=${refToken}` : ''}`;
     api
-      .get(`/api/panelverse-library/series/${slug}/chapter/${number}`)
+      .get(url)
       .then((r) => {
         setData(r.data);
+        if (r.data.is_share_pass) {
+          toast.success('🎁 Free chapter unlocked via share link!');
+        }
         if (r.data.soft_upgrade_prompt) {
           toast('💡 Reading a lot? FlixSyncTV Premium = unlimited.', {
-            action: { label: 'See plans', onClick: () => navigate('/subscriptions') },
+            action: { label: 'See plans', onClick: () => navigate('/subscribe') },
             duration: 6000,
           });
         }
@@ -244,7 +251,23 @@ export const PanelVerseReader = () => {
           toast.error('Failed to load chapter');
         }
       });
-  }, [slug, number, navigate]);
+  }, [slug, number, refToken, navigate]);
+
+  const handleShare = async () => {
+    try {
+      const r = await api.get(`/api/panelverse-library/share/issue/${slug}/${number}`);
+      const fullUrl = `${window.location.origin}${r.data.share_url}`;
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        toast.success('🔗 Share link copied — recipient gets this chapter free (once per IP)');
+      } catch {
+        // Fallback if clipboard API blocked
+        window.prompt('Share this link:', fullUrl);
+      }
+    } catch {
+      toast.error('Failed to generate share link');
+    }
+  };
 
   if (paywall) return <Paywall paywall={paywall} />;
   if (!data) return <div className="min-h-screen bg-slate-950 text-gray-400 p-10">Loading…</div>;
@@ -257,7 +280,18 @@ export const PanelVerseReader = () => {
           <ArrowLeft className="w-4 h-4 mr-2" /> {slug}
         </Button>
         <div className="text-sm font-semibold">Ch. {ch.number} · {ch.title}</div>
-        <QuotaBar quota={data.quota} onUpgrade={() => navigate('/subscriptions')} />
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleShare}
+            className="border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+            data-testid="reader-share-btn"
+          >
+            <Share2 className="w-4 h-4 mr-1" /> Share Free
+          </Button>
+          <QuotaBar quota={data.quota} onUpgrade={() => navigate('/subscribe')} />
+        </div>
       </div>
 
       <div className="max-w-3xl mx-auto p-6 space-y-4">
@@ -311,7 +345,7 @@ const Paywall = ({ paywall }) => {
         </p>
         <Button
           size="lg"
-          onClick={() => navigate(paywall.upgrade_url || '/subscriptions')}
+          onClick={() => navigate(paywall.upgrade_url || '/subscribe')}
           className="bg-gradient-to-r from-amber-500 via-pink-500 to-purple-500 hover:opacity-90 w-full"
           data-testid="paywall-upgrade-btn"
         >
@@ -338,7 +372,7 @@ const UpgradeCallout = ({ quota }) => {
           </div>
           <p className="text-sm text-gray-300">Unlimited PanelVerse · Ad-free · Early releases · Full streaming</p>
         </div>
-        <Button onClick={() => navigate('/subscriptions')} className="bg-gradient-to-r from-amber-500 to-pink-500" data-testid="callout-upgrade-btn">
+        <Button onClick={() => navigate('/subscribe')} className="bg-gradient-to-r from-amber-500 to-pink-500" data-testid="callout-upgrade-btn">
           <ArrowUpRight className="w-4 h-4 mr-2" /> See plans
         </Button>
       </div>
