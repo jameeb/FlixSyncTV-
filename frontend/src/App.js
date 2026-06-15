@@ -46,6 +46,8 @@ import CreatorOnboarding from '@/pages/CreatorOnboarding';
 import IndieFilmUpload from '@/pages/IndieFilmUpload';
 import SecurityMonitoring from '@/pages/SecurityMonitoring';
 import { PanelVerseLibrary, PanelVerseSeriesDetail, PanelVerseReader } from '@/pages/PanelVerseLibrary';
+import CineVersePlaza from '@/pages/CineVersePlaza';
+import CineVerseTheater from '@/pages/CineVerseTheater';
 import { WorkflowProvider } from '@/contexts/WorkflowContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -164,6 +166,8 @@ function App() {
             <Route path="/library" element={<PanelVerseLibrary />} />
             <Route path="/library/:slug" element={<PanelVerseSeriesDetail />} />
             <Route path="/library/:slug/:number" element={<PanelVerseReader />} />
+            <Route path="/cineverse" element={<CineVersePlaza />} />
+            <Route path="/cineverse/:slug" element={<CineVerseTheater />} />
             <Route 
               path="/profiles" 
               element={user ? <ProfileSelector /> : <Navigate to="/login" state={{ role: 'viewer', redirectTo: '/profiles' }} />} 

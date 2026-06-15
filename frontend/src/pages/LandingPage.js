@@ -164,6 +164,30 @@ const LandingPage = () => {
         </div>
       </div>
 
+      {/* FlixSync CineVerse — Virtual Cinema Plaza */}
+      <div className="relative z-10 max-w-6xl mx-auto px-6 pt-10">
+        <div className="rounded-2xl p-6 md:p-8 bg-gradient-to-br from-cyan-500/10 via-blue-500/10 to-purple-500/10 border border-cyan-500/30 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <Theater className="w-7 h-7 text-cyan-300" />
+              <h2 className="text-2xl md:text-3xl font-bold">FlixSync CineVerse</h2>
+            </div>
+            <p className="text-sm md:text-base text-gray-300 max-w-xl">
+              Step into the Virtual Cinema Plaza. 10 themed theaters, synchronized playback,
+              21:9 cinematic screens. The show is already rolling — walk in and watch together.
+            </p>
+          </div>
+          <Button
+            size="lg"
+            onClick={() => navigate('/cineverse')}
+            className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-90"
+            data-testid="landing-cineverse-cta"
+          >
+            <Theater className="w-4 h-4 mr-2" /> Enter the Plaza
+          </Button>
+        </div>
+      </div>
+
       {/* Continue Reading shelf — only renders for returning anon readers */}
       {continueReading.length > 0 && (
         <div className="relative z-10 max-w-6xl mx-auto px-6 pt-10" data-testid="continue-reading-shelf">

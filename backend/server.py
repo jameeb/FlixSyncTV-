@@ -832,6 +832,10 @@ app.include_router(panelverse_router)
 from routes.panelverse_library_routes import router as panelverse_library_router
 app.include_router(panelverse_library_router)
 
+# FlixSync CineVerse — virtual cinema (theaters, plaza, sync playback)
+from routes.cineverse_routes import router as cineverse_router
+app.include_router(cineverse_router)
+
 # HeartMuLa AI Music Generator
 from routes.heartmula_routes import router as heartmula_router
 app.include_router(heartmula_router)

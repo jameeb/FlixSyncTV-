@@ -9,7 +9,7 @@ import {
   Play, Film, TrendingUp, Clock, Star, Plus, Search, 
   Bell, Settings, Menu, Home, Compass, Tv, 
   List, Video, Radio, Library, ArrowLeft, ArrowRight,
-  Eye, ThumbsUp, Users, ChevronRight, Calendar
+  Eye, ThumbsUp, Users, ChevronRight, Calendar, Theater
 } from 'lucide-react';
 
 const FlixSyncTVEnhanced = () => {
@@ -373,6 +373,14 @@ const FlixSyncTVEnhanced = () => {
             >
               <Calendar className="w-5 h-5" />
               <span className="font-medium">Coming Soon</span>
+            </button>
+            <button 
+              onClick={() => navigate('/cineverse')}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-cyan-600/20 text-cyan-400 border border-cyan-500/30"
+              data-testid="nav-cineverse-btn"
+            >
+              <Theater className="w-5 h-5" />
+              <span className="font-medium">CineVerse</span>
             </button>
             <NavItem 
               icon={Users} 
