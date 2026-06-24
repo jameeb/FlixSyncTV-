@@ -840,6 +840,10 @@ app.include_router(cineverse_router)
 from routes.director_routes import router as director_router
 app.include_router(director_router)
 
+# OmniAnime — autonomous anime production OS (scaffold)
+from routes.omnianime_routes import router as omnianime_router
+app.include_router(omnianime_router)
+
 # HeartMuLa AI Music Generator
 from routes.heartmula_routes import router as heartmula_router
 app.include_router(heartmula_router)

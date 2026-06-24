@@ -49,6 +49,7 @@ import { PanelVerseLibrary, PanelVerseSeriesDetail, PanelVerseReader } from '@/p
 import CineVersePlaza from '@/pages/CineVersePlaza';
 import CineVerseTheater from '@/pages/CineVerseTheater';
 import DirectorStudio from '@/pages/DirectorStudio';
+import OmniAnimeStudio from '@/pages/OmniAnimeStudio';
 import { WorkflowProvider } from '@/contexts/WorkflowContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -247,6 +248,7 @@ function CreatorRoutes() {
           <Route path="/indie-film-upload" element={<IndieFilmUpload />} />
           <Route path="/security-monitoring" element={<SecurityMonitoring />} />
           <Route path="/director" element={<DirectorStudio />} />
+          <Route path="/omnianime" element={<OmniAnimeStudio />} />
         </Routes>
       </WorkflowProvider>
     </DesktopOnlyGuard>

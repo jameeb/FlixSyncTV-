@@ -128,6 +128,15 @@ const CreatorDashboard = () => {
             </Button>
             <Button 
               variant="ghost" 
+              onClick={() => navigate('/creator/omnianime')}
+              data-testid="omnianime-studio-nav-btn"
+              className="border border-cyan-500/50 hover:bg-cyan-500/20"
+            >
+              <Sparkles className="w-4 h-4 mr-2" />
+              OmniAnime Studio (Anime OS)
+            </Button>
+            <Button 
+              variant="ghost" 
               onClick={() => navigate('/creator/pipeline')}
               data-testid="pipeline-nav-btn"
               className="border border-green-500/50 hover:bg-green-500/20"
