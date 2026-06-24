@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend Playwright E2E for Creator One Cinema Studios (/creator), Director Studio (/creator/director), OmniAnime Studio (/creator/omnianime) + CineVerse Theater re-verify. 99% of checks PASS. v4.0 nomenclature gate PASSED on all three creator routes (only false-positive substring matches from lucide-wand-sparkles icon class — 'wand' contains 'wan' but that is icon CSS, not the WAN video model — counted as PASS). One MINOR UX observation on Director insert-ref focus behavior. CineVerse theater-video-player has non-empty src on first render (titan-arena -> BigBuckBunny.mp4 served).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DirectorStudio insert-ref-<id>", "issue": "Clicking insert-ref-<id> inserts [Image1] into the LAST focused textarea regardless of whether the caller explicitly calls page.focus() on a different field. In our test we filled all 6 fields in order (subject->...->style_quality), then page.focus('prompt-input-subject') then clicked insert-ref — the [Image1] tag ended up in style_quality, not subject. This is because the insert-ref button click steals focus before the insert handler reads the last activeElement, or the button does not honor a programmatically focused textarea. Real users typing in a field then mouse-clicking insert-ref may still work because the mouse click would normally not blur the textarea if the button uses onMouseDown.preventDefault — but currently it does not. Recommend: in DirectorStudio.js, add onMouseDown={(e)=>e.preventDefault()} on the insert-ref button, OR explicitly track lastFocusedField in state.", "selector": "[data-testid^='insert-ref-']", "priority": "MINOR"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(MINOR) Director Studio: add onMouseDown preventDefault to insert-ref-<id> buttons so [ImageN] insertion targets the textarea the user was actually typing in, not the previously-focused one after a programmatic focus()."
+  ],
+  "critical_code_review_comments": [
+    "Coming Soon nomenclature: page.content() lowercased on /creator contains 'wan' as a substring inside Lucide icon class 'lucide-wand-sparkles'. Strict substring scanning per the v4.0 rule will produce false positives here. Suggest using word-boundary regex (\\bwan\\b) in any automated nomenclature CI check, or remove the wand-sparkles icon import from CreatorDashboard if absolute zero-substring is required by policy.",
+    "Tile testids on /creator are abbreviated (tile-script-intel, tile-budget, tile-cinemacast, tile-crowd, tile-evolution, tile-pictureboardus) which differs from the testid patterns implied by the review request (tile-<full-label>). Naming is consistent internally; consider documenting the canonical list in the page-level comment block.",
+    "Coming Soon toast UI lacks a dismissable [x]; toasts auto-dismiss after a few seconds but back-to-back clicks layer rapidly (in our test the previous toast was still visible when the next click fired). Low priority.",
+    "/api 404 error logged on every page load — likely a non-critical analytics/health probe to a missing path. Worth tracing and silencing to keep prod console clean."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (per request)", "frontend": "~99% (all critical flows pass; 1 minor UX item)"},
+  "test_credentials": "Creator: creator@test.com / password123. Viewer: quicktest@test.com / test123. Both worked.",
+  "seed_data_creation": "Created one TEST_Cinema_Studios_Project via the New Production CTA modal (POST /api/creator/projects). Visible in project grid after submit. Safe to delete.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All three new pages render cleanly with no banned-model nomenclature in the actual text (only icon class string contains the substring 'wan' inside 'wand'). Director generate produces backend MP4 via /api/director/output/demo_*.mp4. OmniAnime render produces /api/omnianime/output/demo_*.mp4. The Hana/Ren sample script correctly classifies scenes 1/3/4 as Calm/Action/Climax and scene 2 as a Dialogue/Neutral row (shown as 'Neutral' badge — minor: text says 'Neutral' rather than 'dialogue'; only scenes 1,3,4 were strictly required by the spec and all pass). Adaptive Renderer mode cards correctly toggle the 9-layer stack: climax activates stylization+fx (cyan border), calm activates base+lighting+adaptive and dims stylization to opacity-50.",
+  "rca of the issue": "Director insert-ref focus drift — root cause: the insert handler likely reads document.activeElement at click time, but the button's mousedown moves focus to the button itself before the click. Fix: add onMouseDown={(e)=>e.preventDefault()} on the insert-ref button OR maintain a lastFocusedPromptField state updated by each textarea's onFocus."
+}
