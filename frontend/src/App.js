@@ -48,6 +48,7 @@ import SecurityMonitoring from '@/pages/SecurityMonitoring';
 import { PanelVerseLibrary, PanelVerseSeriesDetail, PanelVerseReader } from '@/pages/PanelVerseLibrary';
 import CineVersePlaza from '@/pages/CineVersePlaza';
 import CineVerseTheater from '@/pages/CineVerseTheater';
+import DirectorStudio from '@/pages/DirectorStudio';
 import { WorkflowProvider } from '@/contexts/WorkflowContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -245,6 +246,7 @@ function CreatorRoutes() {
           <Route path="/onboarding" element={<CreatorOnboarding />} />
           <Route path="/indie-film-upload" element={<IndieFilmUpload />} />
           <Route path="/security-monitoring" element={<SecurityMonitoring />} />
+          <Route path="/director" element={<DirectorStudio />} />
         </Routes>
       </WorkflowProvider>
     </DesktopOnlyGuard>

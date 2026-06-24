@@ -44,7 +44,7 @@ const PremiumGate = ({ detail, navigate }) => (
 
 const QueueStrip = ({ queue, nowPlayingId }) => (
   <div className="space-y-2" data-testid="theater-queue">
-    <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Tonight's Program</h3>
+    <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Tonight&apos;s Program</h3>
     <div className="flex gap-3 overflow-x-auto pb-2">
       {queue.map((c) => (
         <div
@@ -92,11 +92,11 @@ export default function CineVerseTheater() {
     const v = videoRef.current;
     if (!v || !s?.now_playing) return;
     if (currentContentIdRef.current !== s.now_playing.id) {
+      // New content — React will remount the <video> via key={id}; just remember and seek when ready.
       currentContentIdRef.current = s.now_playing.id;
-      v.src = s.now_playing.video_url;
       const seekTo = s.position_seconds || 0;
-      v.addEventListener('loadedmetadata', () => { v.currentTime = seekTo; }, { once: true });
-      v.play().catch(() => {});
+      const onLoaded = () => { try { v.currentTime = seekTo; v.play().catch(() => {}); } catch (_e) { /* noop */ } };
+      v.addEventListener('loadedmetadata', onLoaded, { once: true });
     } else if (Math.abs(v.currentTime - s.position_seconds) > DRIFT_TOLERANCE_S) {
       v.currentTime = s.position_seconds;
     }
@@ -189,6 +189,8 @@ export default function CineVerseTheater() {
             {nowPlaying ? (
               <video
                 ref={videoRef}
+                key={nowPlaying.id}
+                src={nowPlaying.video_url}
                 className="w-full h-full object-contain"
                 autoPlay
                 muted={muted}

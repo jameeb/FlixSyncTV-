@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Film, LogOut, User, Sparkles, FolderOpen, Radio, Download, Upload, TrendingUp, Wand2, Scissors, Shield, Tv, UserPlus, Clapperboard } from 'lucide-react';
+import { Plus, Film, LogOut, User, Sparkles, FolderOpen, Radio, Download, Upload, TrendingUp, Wand2, Scissors, Shield, Tv, UserPlus, Clapperboard, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 
 const CreatorDashboard = () => {
@@ -116,6 +116,15 @@ const CreatorDashboard = () => {
             >
               <Wand2 className="w-4 h-4 mr-2" />
               PictureMe (Image & Graphics)
+            </Button>
+            <Button 
+              variant="ghost" 
+              onClick={() => navigate('/creator/director')}
+              data-testid="director-studio-nav-btn"
+              className="border border-fuchsia-500/50 hover:bg-fuchsia-500/20"
+            >
+              <Camera className="w-4 h-4 mr-2" />
+              Director Studio (Multimodal Cinema)
             </Button>
             <Button 
               variant="ghost" 

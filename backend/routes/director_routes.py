@@ -1,0 +1,282 @@
+"""
+Director Engine Routes
+======================
+Multimodal cinematic generation scaffold (UI/spec phase).
+
+Real video model integration is deliberately stubbed: this route accepts
+the full multimodal payload (prompt + image/video/audio references +
+output settings) and routes generation through `demo_output_service` to
+return a playable placeholder MP4. The wire-up to a real provider is a
+future task.
+
+Canonical layer name (per CreatorOne v4.0 rule): "Director Engine".
+Third-party model names are never exposed to the UI.
+
+Mounts under /api/director/*.
+"""
+
+from __future__ import annotations
+
+import os
+import uuid
+import shutil
+import logging
+from pathlib import Path
+from typing import List, Optional, Literal
+
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field, field_validator
+
+from services.demo_output_service import generate_demo_video
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/director", tags=["Director Engine"])
+
+# Per-request multimodal limits (real provider limits, intentionally honest).
+MAX_IMAGES = 9
+MAX_VIDEOS = 3
+MAX_AUDIO = 3
+
+ALLOWED_ASPECT_RATIOS = ["16:9", "9:16", "1:1", "21:9", "auto"]
+ALLOWED_MODES = ["standard", "fast"]
+ALLOWED_RESOLUTIONS = ["720p", "1080p"]
+
+REF_DIR = Path(os.environ.get("DIRECTOR_REF_DIR", "/app/backend/static/director_refs"))
+REF_DIR.mkdir(parents=True, exist_ok=True)
+
+ALLOWED_EXT = {
+    "image": {".png", ".jpg", ".jpeg", ".webp"},
+    "video": {".mp4", ".mov", ".webm"},
+    "audio": {".mp3", ".wav", ".m4a", ".aac", ".ogg"},
+}
+
+
+class ReferenceItem(BaseModel):
+    """A reference file already uploaded via /upload."""
+    ref_tag: str = Field(..., description="Tag inserted into prompt, e.g. [Image1]")
+    kind: Literal["image", "video", "audio"]
+    file_id: str
+    url: str
+    label: Optional[str] = None
+
+
+class PromptParts(BaseModel):
+    """Six-part cinematic prompt formula."""
+    subject: str = ""
+    action: str = ""
+    environment: str = ""
+    lighting: str = ""
+    camera_movement: str = ""
+    style_quality: str = ""
+
+    def compose(self) -> str:
+        parts = [
+            self.subject.strip(),
+            self.action.strip(),
+            self.environment.strip(),
+            self.lighting.strip(),
+            self.camera_movement.strip(),
+            self.style_quality.strip(),
+        ]
+        return ". ".join(p for p in parts if p)
+
+
+class GenerateRequest(BaseModel):
+    prompt: str = Field("", description="Free-form prompt; merged with prompt_parts if both given")
+    prompt_parts: Optional[PromptParts] = None
+    references: List[ReferenceItem] = Field(default_factory=list)
+    aspect_ratio: str = "16:9"
+    resolution: str = "1080p"
+    duration_seconds: int = Field(5, ge=2, le=15)
+    mode: str = "standard"
+    negative_prompt: str = ""
+
+    @field_validator("aspect_ratio")
+    @classmethod
+    def _check_ar(cls, v: str) -> str:
+        if v not in ALLOWED_ASPECT_RATIOS:
+            raise ValueError(f"aspect_ratio must be one of {ALLOWED_ASPECT_RATIOS}")
+        return v
+
+    @field_validator("mode")
+    @classmethod
+    def _check_mode(cls, v: str) -> str:
+        if v not in ALLOWED_MODES:
+            raise ValueError(f"mode must be one of {ALLOWED_MODES}")
+        return v
+
+    @field_validator("resolution")
+    @classmethod
+    def _check_res(cls, v: str) -> str:
+        if v not in ALLOWED_RESOLUTIONS:
+            raise ValueError(f"resolution must be one of {ALLOWED_RESOLUTIONS}")
+        return v
+
+
+class GenerateResponse(BaseModel):
+    job_id: str
+    status: str
+    video_url: str
+    composed_prompt: str
+    aspect_ratio: str
+    resolution: str
+    duration_seconds: int
+    mode: str
+    references_used: int
+    engine: str = "Director Engine"
+    note: str
+
+
+@router.get("/info")
+async def info():
+    """Capability surface of the Director Engine (canonical names only)."""
+    return {
+        "engine": "Director Engine",
+        "tagline": "Constraint-based cinematic generation. You give references; the camera obeys.",
+        "modalities": {
+            "image": {"max": MAX_IMAGES, "tag_format": "[Image{n}]", "extensions": sorted(ALLOWED_EXT["image"])},
+            "video": {"max": MAX_VIDEOS, "tag_format": "[Video{n}]", "extensions": sorted(ALLOWED_EXT["video"])},
+            "audio": {"max": MAX_AUDIO, "tag_format": "[Audio{n}]", "extensions": sorted(ALLOWED_EXT["audio"])},
+        },
+        "aspect_ratios": ALLOWED_ASPECT_RATIOS,
+        "resolutions": ALLOWED_RESOLUTIONS,
+        "modes": ALLOWED_MODES,
+        "max_duration_seconds": 15,
+        "prompt_formula": [
+            "Subject",
+            "Precise Action Details",
+            "Environment / Scene",
+            "Lighting & Tone",
+            "Camera Movement",
+            "Style / Quality",
+        ],
+        "capabilities": [
+            "Native audio-video sync",
+            "Director-level control (camera, lighting, shadows, interactions)",
+            "Reference-based identity & motion lock",
+            "Multi-shot continuity",
+        ],
+        "preview_mode": True,
+        "preview_note": "Outputs are placeholder demo MP4s. Real generation is wired during deploy.",
+    }
+
+
+def _kind_for_ext(ext: str) -> Optional[str]:
+    ext = ext.lower()
+    for k, exts in ALLOWED_EXT.items():
+        if ext in exts:
+            return k
+    return None
+
+
+@router.post("/upload")
+async def upload_reference(
+    file: UploadFile = File(...),
+    label: str = Form(""),
+    ref_index: int = Form(1),
+):
+    """
+    Upload a single reference file. Returns the ref_tag the client should
+    insert into the prompt, plus a public URL for preview.
+    """
+    suffix = Path(file.filename or "").suffix.lower()
+    kind = _kind_for_ext(suffix)
+    if kind is None:
+        raise HTTPException(status_code=415, detail=f"Unsupported file type: {suffix}")
+
+    if ref_index < 1:
+        raise HTTPException(status_code=422, detail="ref_index must be >= 1")
+    per_kind_max = {"image": MAX_IMAGES, "video": MAX_VIDEOS, "audio": MAX_AUDIO}[kind]
+    if ref_index > per_kind_max:
+        raise HTTPException(status_code=422, detail=f"{kind} ref_index exceeds max ({per_kind_max})")
+
+    file_id = str(uuid.uuid4())
+    safe_name = f"{file_id}{suffix}"
+    out = REF_DIR / safe_name
+    try:
+        with out.open("wb") as f:
+            shutil.copyfileobj(file.file, f)
+    finally:
+        await file.close()
+
+    tag = f"[{kind.capitalize()}{ref_index}]"
+    return {
+        "ref_tag": tag,
+        "kind": kind,
+        "file_id": file_id,
+        "url": f"/api/director/refs/{safe_name}",
+        "label": label or file.filename,
+    }
+
+
+@router.get("/refs/{filename}")
+async def fetch_reference(filename: str):
+    """Serve an uploaded reference file (no path traversal)."""
+    if "/" in filename or "\\" in filename or ".." in filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    full = REF_DIR / filename
+    if not full.exists():
+        raise HTTPException(status_code=404, detail="Reference not found")
+    return FileResponse(full, filename=filename)
+
+
+@router.post("/generate", response_model=GenerateResponse)
+async def generate(req: GenerateRequest):
+    """
+    Compose the cinematic prompt + references and produce a placeholder MP4.
+
+    NOTE: This is a UI/spec scaffold. The actual provider call is deferred;
+    the placeholder video lets us validate the full UX end-to-end.
+    """
+    # Validate reference counts
+    counts = {"image": 0, "video": 0, "audio": 0}
+    for r in req.references:
+        counts[r.kind] = counts.get(r.kind, 0) + 1
+    if counts["image"] > MAX_IMAGES:
+        raise HTTPException(status_code=422, detail=f"Too many image refs (max {MAX_IMAGES})")
+    if counts["video"] > MAX_VIDEOS:
+        raise HTTPException(status_code=422, detail=f"Too many video refs (max {MAX_VIDEOS})")
+    if counts["audio"] > MAX_AUDIO:
+        raise HTTPException(status_code=422, detail=f"Too many audio refs (max {MAX_AUDIO})")
+
+    formula = req.prompt_parts.compose() if req.prompt_parts else ""
+    base = req.prompt.strip()
+    composed = ". ".join(p for p in [base, formula] if p) or "Untitled cinematic shot"
+    if req.references:
+        composed += " | refs: " + ", ".join(r.ref_tag for r in req.references)
+
+    job_id = str(uuid.uuid4())
+    try:
+        video_path = generate_demo_video(prompt=composed, fusion_id=job_id, duration_seconds=req.duration_seconds)
+    except Exception as e:
+        logger.exception("Director demo render failed")
+        raise HTTPException(status_code=500, detail=f"Render failed: {e}")
+
+    filename = Path(video_path).name
+    return GenerateResponse(
+        job_id=job_id,
+        status="completed",
+        video_url=f"/api/director/output/{filename}",
+        composed_prompt=composed,
+        aspect_ratio=req.aspect_ratio,
+        resolution=req.resolution,
+        duration_seconds=req.duration_seconds,
+        mode=req.mode,
+        references_used=len(req.references),
+        note="Preview render — placeholder MP4 generated for UX validation.",
+    )
+
+
+@router.get("/output/{filename}")
+async def fetch_output(filename: str):
+    """Serve a generated demo video by filename."""
+    if "/" in filename or "\\" in filename or ".." in filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    if not filename.endswith(".mp4"):
+        raise HTTPException(status_code=400, detail="Unsupported extension")
+    demo_dir = Path(os.environ.get("DEMO_OUTPUT_DIR", "/app/backend/static/demo_videos"))
+    full = demo_dir / filename
+    if not full.exists():
+        raise HTTPException(status_code=404, detail="Output not found")
+    return FileResponse(full, media_type="video/mp4", filename=filename)

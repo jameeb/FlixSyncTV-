@@ -836,6 +836,10 @@ app.include_router(panelverse_library_router)
 from routes.cineverse_routes import router as cineverse_router
 app.include_router(cineverse_router)
 
+# Director Engine — multimodal cinematic generation (scaffold)
+from routes.director_routes import router as director_router
+app.include_router(director_router)
+
 # HeartMuLa AI Music Generator
 from routes.heartmula_routes import router as heartmula_router
 app.include_router(heartmula_router)
