@@ -30,9 +30,13 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from services.demo_output_service import generate_demo_video
+from db import db
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/omnianime", tags=["OmniAnime"])
+
+EPISODES_COLLECTION = "omnianime_episodes"
+RENDERS_COLLECTION = "omnianime_renders"
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -375,7 +379,7 @@ async def plan(req: PlanRequest):
         ))
 
     total = sum(s.duration_seconds for s in out)
-    return PlanResponse(
+    response = PlanResponse(
         episode_id=episode_id,
         title=req.title or "Untitled Episode",
         scene_count=len(out),
@@ -383,6 +387,16 @@ async def plan(req: PlanRequest):
         auto_director_mode=True,
         scenes=out,
     )
+    # Persist
+    try:
+        from datetime import datetime, timezone
+        await db[EPISODES_COLLECTION].insert_one({
+            **response.model_dump(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+    except Exception:
+        logger.warning("OmniAnime episode persistence failed", exc_info=True)
+    return response
 
 
 @router.post("/render", response_model=RenderResponse)
@@ -402,7 +416,7 @@ async def render(req: RenderRequest):
         logger.exception("OmniAnime render failed")
         raise HTTPException(status_code=500, detail=f"Render failed: {e}")
 
-    return RenderResponse(
+    response = RenderResponse(
         job_id=job_id,
         status="completed",
         video_url=f"/api/omnianime/output/{Path(path).name}",
@@ -411,6 +425,39 @@ async def render(req: RenderRequest):
         composed_summary=summary,
         note="Preview render — placeholder MP4 generated for UX validation.",
     )
+    try:
+        from datetime import datetime, timezone
+        await db[RENDERS_COLLECTION].insert_one({
+            **response.model_dump(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+    except Exception:
+        logger.warning("OmniAnime render persistence failed", exc_info=True)
+    return response
+
+
+@router.get("/episodes")
+async def list_episodes(limit: int = 20):
+    limit = max(1, min(100, limit))
+    cursor = db[EPISODES_COLLECTION].find({}, {"_id": 0}).sort("created_at", -1).limit(limit)
+    items = [j async for j in cursor]
+    return {"count": len(items), "episodes": items}
+
+
+@router.get("/episodes/{episode_id}")
+async def get_episode(episode_id: str):
+    doc = await db[EPISODES_COLLECTION].find_one({"episode_id": episode_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    return doc
+
+
+@router.get("/renders")
+async def list_renders(limit: int = 20):
+    limit = max(1, min(100, limit))
+    cursor = db[RENDERS_COLLECTION].find({}, {"_id": 0}).sort("created_at", -1).limit(limit)
+    items = [j async for j in cursor]
+    return {"count": len(items), "renders": items}
 
 
 @router.get("/output/{filename}")

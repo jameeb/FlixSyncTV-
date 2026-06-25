@@ -5,10 +5,7 @@ Section 14 of Creator One Cinema Studios. AI improvement loop —
 records project outcomes (actor performance, chemistry, camera success,
 audience response) and surfaces insights to bias future projects.
 
-In-memory store (deterministic across process lifetime). DB persistence
-can be added later.
-
-Mounts under /api/evolution/*.
+Persisted to MongoDB: collection `evolution_records`.
 """
 
 from __future__ import annotations
@@ -22,15 +19,12 @@ from typing import Dict, List, Optional, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from db import db
+
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/evolution", tags=["Evolution Memory"])
 
-
-# ─────────────────────────────────────────────────────────────────────────
-# In-memory store
-# ─────────────────────────────────────────────────────────────────────────
-
-_records: List[dict] = []  # All project completion records
+COLLECTION = "evolution_records"
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -90,11 +84,12 @@ class InsightsResponse(BaseModel):
 
 @router.get("/info")
 async def info():
+    count = await db[COLLECTION].count_documents({})
     return {
         "engine": "Evolution Memory",
         "tagline": "Every project teaches the next.",
         "tracks": ["actor_performance", "chemistry", "camera_success", "audience_response"],
-        "current_records": len(_records),
+        "current_records": count,
     }
 
 
@@ -111,19 +106,25 @@ async def record(req: RecordRequest):
         "notes": req.notes,
         "recorded_at": datetime.now(timezone.utc).isoformat(),
     }
-    _records.append(entry)
+    await db[COLLECTION].insert_one({**entry})
+    total = await db[COLLECTION].count_documents({})
     return RecordResponse(
         record_id=entry["record_id"],
         project_id=req.project_id,
         recorded_at=entry["recorded_at"],
-        total_records=len(_records),
+        total_records=total,
     )
 
 
-def _actor_aggregates() -> Dict[str, dict]:
+async def _fetch_all_records() -> List[dict]:
+    cursor = db[COLLECTION].find({}, {"_id": 0}).sort("recorded_at", 1)
+    return [r async for r in cursor]
+
+
+def _actor_aggregates(records: List[dict]) -> Dict[str, dict]:
     agg: Dict[str, dict] = defaultdict(lambda: {"scores": [], "name": None, "last_seen": None, "indices": []})
-    for idx, rec in enumerate(_records):
-        for a in rec["actor_scores"]:
+    for idx, rec in enumerate(records):
+        for a in rec.get("actor_scores", []):
             aid = a["actor_id"]
             agg[aid]["scores"].append(a["score"])
             agg[aid]["name"] = agg[aid]["name"] or a.get("name")
@@ -133,7 +134,6 @@ def _actor_aggregates() -> Dict[str, dict]:
 
 
 def _evolution_delta(scores: List[float], indices: List[int]) -> float:
-    """Recent half vs older half."""
     if len(scores) < 2:
         return 0.0
     mid = len(scores) // 2
@@ -142,10 +142,10 @@ def _evolution_delta(scores: List[float], indices: List[int]) -> float:
     return round(recent - older, 3)
 
 
-def _chemistry_aggregates(top_n: int = 5) -> List[dict]:
+def _chemistry_aggregates(records: List[dict], top_n: int = 5) -> List[dict]:
     pairs: Dict[tuple, List[float]] = defaultdict(list)
-    for rec in _records:
-        for c in rec["chemistry"]:
+    for rec in records:
+        for c in rec.get("chemistry", []):
             key = tuple(sorted(c["actor_ids"]))
             pairs[key].append(c["chemistry"])
     rows = []
@@ -161,7 +161,8 @@ def _chemistry_aggregates(top_n: int = 5) -> List[dict]:
 
 @router.get("/insights", response_model=InsightsResponse)
 async def insights():
-    if not _records:
+    records = await _fetch_all_records()
+    if not records:
         return InsightsResponse(
             record_count=0,
             avg_camera_success=0.0,
@@ -171,10 +172,10 @@ async def insights():
             recommendation="No projects recorded yet. Record your first completion to begin the evolution loop.",
         )
 
-    avg_cam = sum(r["camera_success"] for r in _records) / len(_records)
-    avg_aud = sum(r["audience_response"] for r in _records) / len(_records)
+    avg_cam = sum(r["camera_success"] for r in records) / len(records)
+    avg_aud = sum(r["audience_response"] for r in records) / len(records)
 
-    actors = _actor_aggregates()
+    actors = _actor_aggregates(records)
     top_actors: List[ActorInsight] = []
     for aid, data in actors.items():
         scores = data["scores"]
@@ -191,20 +192,21 @@ async def insights():
 
     rec = "Steady — keep the current ensemble." if avg_aud > 0.7 else "Mixed signals — experiment with chemistry and camera." if avg_aud > 0.4 else "Re-evaluate casting and pacing."
     return InsightsResponse(
-        record_count=len(_records),
+        record_count=len(records),
         avg_camera_success=round(avg_cam, 3),
         avg_audience_response=round(avg_aud, 3),
         top_actors=top_actors[:10],
-        top_chemistry_pairs=_chemistry_aggregates(),
+        top_chemistry_pairs=_chemistry_aggregates(records),
         recommendation=rec,
     )
 
 
 @router.get("/actor/{actor_id}/history")
 async def actor_history(actor_id: str):
+    records = await _fetch_all_records()
     rows = []
-    for rec in _records:
-        for a in rec["actor_scores"]:
+    for rec in records:
+        for a in rec.get("actor_scores", []):
             if a["actor_id"] == actor_id:
                 rows.append({
                     "project_id": rec["project_id"],
@@ -220,6 +222,5 @@ async def actor_history(actor_id: str):
 @router.delete("/reset")
 async def reset():
     """Clear all evolution memory (dev/test only)."""
-    n = len(_records)
-    _records.clear()
-    return {"cleared": n}
+    res = await db[COLLECTION].delete_many({})
+    return {"cleared": res.deleted_count}
