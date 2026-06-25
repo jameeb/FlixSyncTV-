@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Sparkles, Zap, Download } from 'lucide-react';
 
-export default function AdvancedTab({ exportConfig, setExportConfig, stylePresets, onSubmit }) {
+export default function AdvancedTab({ exportConfig, setExportConfig, stylePresets, onSubmit, onBack }) {
   const update = (patch) => setExportConfig({ ...exportConfig, ...patch });
   const animeStyles = Object.entries(stylePresets).filter(([, s]) => s.category === 'anime');
   const realisticStyles = Object.entries(stylePresets).filter(([, s]) => s.category === 'realistic');
@@ -19,12 +19,15 @@ export default function AdvancedTab({ exportConfig, setExportConfig, stylePreset
 
       <div>
         <Label className="text-gray-300">Style Preset (Optional)</Label>
-        <Select value={exportConfig.style_preset} onValueChange={(v) => update({ style_preset: v })}>
+        <Select
+          value={exportConfig.style_preset || 'none'}
+          onValueChange={(v) => update({ style_preset: v === 'none' ? '' : v })}
+        >
           <SelectTrigger className="bg-slate-800 border-slate-700 text-white" data-testid="style-preset-select">
             <SelectValue placeholder="None - Use original style" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">None</SelectItem>
+            <SelectItem value="none">None</SelectItem>
             <div className="px-2 py-1.5 text-xs font-semibold text-gray-400">Anime Styles</div>
             {animeStyles.map(([key, style]) => (
               <SelectItem key={key} value={key}>{style.name}</SelectItem>
@@ -81,14 +84,26 @@ export default function AdvancedTab({ exportConfig, setExportConfig, stylePreset
         </div>
       </div>
 
-      <Button
-        onClick={onSubmit}
-        className="w-full bg-gradient-to-r from-emerald-600 to-teal-600"
-        data-testid="create-export-final-btn"
-      >
-        <Download className="w-4 h-4 mr-2" />
-        Create Export Job
-      </Button>
+      <div className="flex justify-between gap-3">
+        {onBack && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onBack}
+            data-testid="back-to-metadata-btn"
+          >
+            ← Back to Metadata
+          </Button>
+        )}
+        <Button
+          onClick={onSubmit}
+          className="flex-1 bg-gradient-to-r from-emerald-600 to-teal-600"
+          data-testid="create-export-final-btn"
+        >
+          <Download className="w-4 h-4 mr-2" />
+          Create Export Job
+        </Button>
+      </div>
     </div>
   );
 }

@@ -5,11 +5,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Download, Film } from 'lucide-react';
 
-export default function FormatQualityTab({ exportConfig, setExportConfig, onSubmit }) {
+export default function FormatQualityTab({ exportConfig, setExportConfig, onContinue }) {
   const update = (patch) => setExportConfig({ ...exportConfig, ...patch });
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <div className="space-y-6">
       <div className="space-y-4">
         <h3 className="text-lg font-semibold text-white flex items-center gap-2">
           <Film className="w-5 h-5 text-emerald-400" />
@@ -141,13 +141,13 @@ export default function FormatQualityTab({ exportConfig, setExportConfig, onSubm
       </div>
 
       <Button
-        type="submit"
+        type="button"
+        onClick={onContinue}
         className="w-full bg-gradient-to-r from-emerald-600 to-teal-600"
-        data-testid="create-export-submit-btn"
+        data-testid="continue-to-metadata-btn"
       >
-        <Download className="w-4 h-4 mr-2" />
-        Continue to Metadata
+        Continue to Metadata →
       </Button>
-    </form>
+    </div>
   );
 }

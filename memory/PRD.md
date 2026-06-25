@@ -89,6 +89,15 @@ Frontend Playwright iteration_5 — all critical flows green.
 │   ├── OmniAnimeStudio.js
 │   ├── CineVersePlaza.js
 │   ├── CineVerseTheater.js
+│   ├── PictureMePanel.js                 # refactored (763→245 lines)
+│   ├── picturemepanel/                   # NEW co-located sub-components
+│   │   ├── PromptInputCard.js · AnalysisPreviewCard.js · FusionStatusCard.js
+│   │   ├── QwenEditCard.js · ExamplesCard.js · CapabilitiesCard.js
+│   ├── ExportCenter.js                   # refactored (707→181 lines)
+│   ├── exportcenter/                     # NEW co-located sub-components
+│   │   ├── CreditsCard.js · ExportJobsList.js · PurchaseDialog.js
+│   │   ├── NewExportDialog.js (controlled Tabs)
+│   │   ├── FormatQualityTab.js · MetadataTab.js · AdvancedTab.js
 │   └── aitools/                          # Refactored AIToolsPanel sub-components
 │       ├── constants.js
 │       ├── ScriptTab.js · SceneTab.js · DialogueTab.js · CharacterTab.js · PlotTab.js
@@ -102,13 +111,18 @@ Frontend Playwright iteration_5 — all critical flows green.
 
 ## 🐛 Known Issues / Backlog
 
+### Completed (Feb 2026, latest)
+- ✅ MongoDB persistence for Director, OmniAnime, PictureBoardus, Evolution Memory
+- ✅ Refactor `PictureMePanel.js` (763 → 245) into `picturemepanel/` sub-components
+- ✅ Refactor `ExportCenter.js` (707 → 181) into `exportcenter/` sub-components with controlled tab flow
+- ✅ Bug fix: `LandingPage.js` missing `Theater` import (preview was blank)
+- ✅ Bug fix: `db.py` Motor client now rebuilds on closed event loops (TestClient regression suite passes)
+
 ### P1
-- Refactor remaining oversized frontend components: **PictureMePanel.js (763 lines)**, **ExportCenter.js (707 lines)**. (AIToolsPanel done: 788 → 262.)
-- Live TV playback verification on real browsers (Playwright headless codec limitation).
+- Live TV playback verification on real browsers (Playwright headless codec limitation)
+- Wire the 10 master-pipeline stages into a one-click cinematic demo reel orchestration
 
 ### P2
-- Persist Evolution Memory to MongoDB (currently in-memory)
-- Persist Director/OmniAnime/PictureBoardus jobs to MongoDB
 - Wire real Seedance 2.0 / Fal.ai into Director Studio when API key provided
 - Wire real upscaler into Enhancement System
 - Wire real PictureMe call into PictureBoardus frame generation
