@@ -344,7 +344,7 @@ export default function OmniAnimeStudio() {
         {/* Header */}
         <div className="flex items-center justify-between flex-wrap gap-4 mb-8" style={{ animation: 'oaFadeUp 0.5s ease both' }}>
           <Button variant="ghost" size="sm" onClick={() => navigate('/creator')} data-testid="omnianime-back-btn">
-            <ArrowLeft className="w-4 h-4 mr-2" /> Creator Hub
+            <ArrowLeft className="w-4 h-4 mr-2" /> Creator One
           </Button>
           <Badge className="bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/40" data-testid="omnianime-preview-badge">
             <Sparkles className="w-3 h-3 mr-1" /> Autonomous · Preview Engine

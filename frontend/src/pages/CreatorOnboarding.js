@@ -111,7 +111,7 @@ const CreatorOnboarding = ({ user, onComplete }) => {
           <div className="flex items-center gap-4">
             <Sparkles className="w-10 h-10 text-cyan-400" />
             <div>
-              <h1 className="text-3xl font-bold">Welcome to CreatorHub</h1>
+              <h1 className="text-3xl font-bold">Welcome to Creator One Cinema Studios</h1>
               <p className="text-gray-400">Let's set up your creator profile</p>
             </div>
           </div>
@@ -245,7 +245,7 @@ const CreatorOnboarding = ({ user, onComplete }) => {
                 <ol className="space-y-2 text-sm text-gray-300">
                   <li className="flex items-start gap-2">
                     <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs">1</span>
-                    <span>Upload your raw or finished film to CreatorHub</span>
+                    <span>Upload your raw or finished film to Creator One Cinema Studios</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs">2</span>

@@ -844,6 +844,34 @@ app.include_router(director_router)
 from routes.omnianime_routes import router as omnianime_router
 app.include_router(omnianime_router)
 
+# Script Intelligence + AI Budget Engine (heuristic)
+from routes.script_intel_routes import router as script_intel_router
+app.include_router(script_intel_router)
+
+# CinemaAIcast — digital actor casting
+from routes.cinemacast_routes import router as cinemacast_router
+app.include_router(cinemacast_router)
+
+# Cinematic Brain — AI director (lens + camera + composition)
+from routes.cinematic_brain_routes import router as cinematic_brain_router
+app.include_router(cinematic_brain_router)
+
+# PictureBoardus — storyboard engine
+from routes.pictureboardus_routes import router as pictureboardus_router
+app.include_router(pictureboardus_router)
+
+# Enhancement System — upscaling + cinematic finish
+from routes.enhancement_routes import router as enhancement_router
+app.include_router(enhancement_router)
+
+# Crowd System — group-based generation
+from routes.crowd_routes import router as crowd_router
+app.include_router(crowd_router)
+
+# Evolution Memory — AI improvement loop
+from routes.evolution_memory_routes import router as evolution_router
+app.include_router(evolution_router)
+
 # HeartMuLa AI Music Generator
 from routes.heartmula_routes import router as heartmula_router
 app.include_router(heartmula_router)

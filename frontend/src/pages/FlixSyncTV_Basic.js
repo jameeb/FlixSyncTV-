@@ -290,10 +290,10 @@ const FlixSyncTV = () => {
               <Button 
                 variant="ghost" 
                 onClick={() => navigate('/creator')}
-                data-testid="view-creatorhub-btn"
+                data-testid="view-creator-one-btn"
               >
                 <Sparkles className="w-4 h-4 mr-2" />
-                CreatorHub
+                Creator One Cinema
               </Button>
             )}
             <Button 

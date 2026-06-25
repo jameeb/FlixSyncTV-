@@ -116,6 +116,7 @@ const ReferenceSlot = ({ kind, max, items, onAdd, onRemove, onInsert }) => {
               <Button
                 size="sm"
                 variant="ghost"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onInsert(it.ref_tag)}
                 className="w-full mt-1 h-6 text-[10px] text-cyan-300 hover:text-cyan-200"
                 data-testid={`insert-ref-${it.file_id}`}
@@ -263,7 +264,7 @@ export default function DirectorStudio() {
         <div className="flex items-center justify-between flex-wrap gap-4 mb-8" style={{ animation: 'dsFadeUp 0.5s ease both' }}>
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="sm" onClick={() => navigate('/creator')} data-testid="director-back-btn">
-              <ArrowLeft className="w-4 h-4 mr-2" /> Creator Hub
+              <ArrowLeft className="w-4 h-4 mr-2" /> Creator One
             </Button>
           </div>
           <Badge className="bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/40" data-testid="director-preview-badge">

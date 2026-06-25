@@ -1,6 +1,6 @@
 /**
  * Desktop Only Guard Component
- * Blocks mobile access for CreatorHub
+ * Blocks mobile access for Creator One Cinema Studios
  */
 
 import React from 'react';
@@ -31,16 +31,16 @@ const DesktopOnlyGuard = ({ children }) => {
           <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4 mb-6">
             <div className="flex items-center gap-2 text-yellow-400 mb-2">
               <AlertTriangle className="w-5 h-5" />
-              <span className="font-semibold">CreatorHub requires a desktop</span>
+              <span className="font-semibold">Creator One Cinema Studios requires a desktop</span>
             </div>
             <p className="text-gray-300 text-sm">
-              For the best content creation experience, please access CreatorHub from a desktop or laptop computer.
+              For the best content creation experience, please access Creator One Cinema Studios from a desktop or laptop computer.
             </p>
           </div>
           
           <div className="space-y-3">
             <p className="text-gray-400 text-sm">
-              CreatorHub is optimized for larger screens with:
+              Creator One Cinema Studios is optimized for larger screens with:
             </p>
             <ul className="text-left text-gray-300 text-sm space-y-2 bg-slate-800/50 rounded-lg p-4">
               <li className="flex items-center gap-2">

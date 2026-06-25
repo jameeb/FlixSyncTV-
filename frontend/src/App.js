@@ -50,6 +50,12 @@ import CineVersePlaza from '@/pages/CineVersePlaza';
 import CineVerseTheater from '@/pages/CineVerseTheater';
 import DirectorStudio from '@/pages/DirectorStudio';
 import OmniAnimeStudio from '@/pages/OmniAnimeStudio';
+import ScriptIntelligenceStudio from '@/pages/ScriptIntelligenceStudio';
+import CinematicBrainStudio from '@/pages/CinematicBrainStudio';
+import PictureBoardusStudio from '@/pages/PictureBoardusStudio';
+import EnhancementStudio from '@/pages/EnhancementStudio';
+import CrowdStudio from '@/pages/CrowdStudio';
+import EvolutionMemoryStudio from '@/pages/EvolutionMemoryStudio';
 import { WorkflowProvider } from '@/contexts/WorkflowContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -249,6 +255,12 @@ function CreatorRoutes() {
           <Route path="/security-monitoring" element={<SecurityMonitoring />} />
           <Route path="/director" element={<DirectorStudio />} />
           <Route path="/omnianime" element={<OmniAnimeStudio />} />
+          <Route path="/script-intel" element={<ScriptIntelligenceStudio />} />
+          <Route path="/cinematic-brain" element={<CinematicBrainStudio />} />
+          <Route path="/storyboard" element={<PictureBoardusStudio />} />
+          <Route path="/enhance" element={<EnhancementStudio />} />
+          <Route path="/crowd" element={<CrowdStudio />} />
+          <Route path="/evolution" element={<EvolutionMemoryStudio />} />
         </Routes>
       </WorkflowProvider>
     </DesktopOnlyGuard>

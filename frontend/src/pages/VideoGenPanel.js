@@ -960,7 +960,7 @@ const VideoGenPanel = () => {
             <div>
               <h3 className="text-xl font-semibold mb-2 text-blue-100">What is CreatorOne?</h3>
               <p className="text-gray-300 leading-relaxed mb-3">
-                CreatorOne is your <strong className="text-blue-200">unified hub for ALL video and animation generation</strong> in CreatorHub. 
+                CreatorOne is your <strong className="text-blue-200">unified hub for ALL video and animation generation</strong> in Creator One Cinema Studios. 
                 A cinematic director that orchestrates a full 11-layer pipeline — from script intelligence and temporal foundation to physical
                 reality, motion, facial performance, audio, and final output. All processing happens locally on your AMD GPU with zero external
                 API calls.

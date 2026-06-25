@@ -54,7 +54,7 @@ const LandingPage = () => {
                   className="rounded-full"
                   data-testid="nav-creator-btn"
                 >
-                  CreatorHub
+                  Creator One Cinema
                 </Button>
               )}
               <Button 
@@ -88,7 +88,7 @@ const LandingPage = () => {
             <span className="block gradient-text">AI-Powered Content</span>
           </h1>
           <p className="text-lg sm:text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
-            Build cinematic stories with cutting-edge AI tools in CreatorHub, then publish to FlixSyncTV for the world to enjoy.
+            Build cinematic stories with cutting-edge AI tools in Creator One Cinema Studios, then publish to FlixSyncTV for the world to enjoy.
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -113,7 +113,7 @@ const LandingPage = () => {
                   data-testid="creator-hub-btn"
                 >
                   <Upload className="w-5 h-5 mr-2" />
-                  Creator Hub
+                  Creator One Cinema Studios
                 </Button>
                 <Button 
                   onClick={() => navigate('/login', { state: { role: 'creator', redirectTo: '/creator' } })} 
@@ -250,12 +250,12 @@ const LandingPage = () => {
         <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">Two Powerful Platforms</h2>
         
         <div className="grid md:grid-cols-2 gap-8">
-          {/* CreatorHub */}
+          {/* Creator One Cinema Studios */}
           <div className="card p-8">
             <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-blue-600 rounded-2xl flex items-center justify-center mb-6">
               <Sparkles className="w-8 h-8" />
             </div>
-            <h3 className="text-2xl font-bold mb-4">CreatorHub</h3>
+            <h3 className="text-2xl font-bold mb-4">Creator One Cinema Studios</h3>
             <p className="text-gray-400 mb-6">
               Professional creation studio with AI-powered tools for video generation, character design, script writing, and more.
             </p>
@@ -393,7 +393,7 @@ const LandingPage = () => {
                   <p className="text-sm text-gray-300">Hello! 👋 I'm your AI assistant. How can I help you today?</p>
                 </div>
                 <div className="text-xs text-gray-500 text-center">
-                  Ask me about CreatorHub features, FlixSyncTV subscriptions, or getting started!
+                  Ask me about Creator One Cinema Studios features, FlixSyncTV subscriptions, or getting started!
                 </div>
               </div>
             </div>
