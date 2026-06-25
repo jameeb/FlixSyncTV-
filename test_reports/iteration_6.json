@@ -1,0 +1,56 @@
+{
+  "summary": "Backend regression + frontend E2E for PictureMePanel.js and ExportCenter.js refactors. Backend: 15/15 pytest pass (all four engines persistence verified: Director generate->list, OmniAnime info, Storyboard breakdown->list, Evolution record->insights; all engine /info endpoints return 200 with engine fields; export endpoints credits/packs/styles/jobs OK; PictureMe examples/capabilities/qwen-presets/fusion-analyze OK). Frontend: 12/14 Playwright steps PASS — PictureMe layout, examples, capabilities, prompt+Preview AI Selection (fusion/analyze rendered), Show Editor toggle, 6 edit modes, mode-switch active-styling all PASS. ExportCenter layout (credits 1080p+4K, Export History, Buy/New Export buttons), New Export dialog with 3 tabs, Format tab resolution-select, Metadata tab inputs all PASS. 2 FAILs are on Advanced tab in the New Export dialog: data-testid='style-preset-select' and data-testid='mocha-transfer-checkbox' were not found by Playwright after clicking the Advanced tab — even though both testids ARE present in AdvancedTab.js source (lines 23 and 45). Cascading effect timed out the subsequent buy-exports-btn click. Likely a tab-switch/mount timing issue specific to that Radix Tabs render, not a missing-testid bug.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "ExportCenter / NewExportDialog Advanced tab",
+        "issue": "After programmatically clicking the 'Advanced' TabsTrigger, data-testid='style-preset-select' and data-testid='mocha-transfer-checkbox' could not be located by Playwright, while 'Export Summary' text from the same tab WAS present in the DOM. Could indicate (a) the TabsTrigger click landed on the Metadata tab's hidden submit chain instead, or (b) Radix Tabs lazy-mount keeping Select/Checkbox un-mounted briefly. Either way, automated tests targeting these testids are flaky. Recommend forcing focus on the trigger and adding a short wait_for_selector with state='attached', and/or wrapping the Select in a stable id-bearing div.",
+        "selector": "[data-testid='style-preset-select'], [data-testid='mocha-transfer-checkbox']",
+        "priority": "MEDIUM"
+      },
+      {
+        "component": "ExportCenter / FormatQualityTab",
+        "issue": "The 'Continue to Metadata' button is type='submit' inside <form onSubmit={onSubmit}> where onSubmit = handleCreateExport. Clicking it does NOT navigate to the Metadata tab — it immediately POSTs the (still-empty-metadata) export job to /api/export/jobs. This is a UX/labeling bug: either rename to 'Create Export Now' or add a real tab-switch handler (e.g. setActiveTab('metadata')) instead of calling onSubmit. As-is, users who fill only Format & Quality and click the labeled button submit a job with empty title/director/etc.",
+        "selector": "[data-testid='create-export-submit-btn']",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "PictureMe / ExportCenter",
+        "issues": [
+          "Multiple /api 404 errors logged on every page load (same as iteration_5 observation) — likely a missing analytics/health probe path; non-blocking but should be silenced."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_refactor_regression.py",
+    "/app/test_reports/pytest/refactor_regression_results.xml"
+  ],
+  "action_items": [
+    "(HIGH) ExportCenter/FormatQualityTab.js: change 'Continue to Metadata' from form submit (which creates the job) to a real tab-switch action — accept an `onContinue` prop and call setActiveTab('metadata'), or convert the dialog Tabs to a controlled component with a `value` and `onValueChange` from NewExportDialog so the button can advance the tab instead of submitting. Currently the label and behavior are inconsistent.",
+    "(MEDIUM) NewExportDialog Advanced tab: investigate why data-testid='style-preset-select' and 'mocha-transfer-checkbox' are not visible to Playwright immediately after switching to that tab. Consider making Tabs controlled (`value`+`onValueChange`) so clicks on the trigger are deterministic, and verify Radix Tabs is not unmounting the content with `forceMount`."
+  ],
+  "critical_code_review_comments": [
+    "Refactor is clean: PictureMePanel.js is ~250 lines orchestrator, ExportCenter.js is ~181 lines orchestrator; co-located subcomponents are <180 lines each. No duplication between sub-components.",
+    "NewExportDialog uses `defaultValue='format'` (uncontrolled) — combined with the FormatQualityTab submit-button issue, this prevents the orchestrator from advancing tabs programmatically. Recommend making it a controlled component.",
+    "FormatQualityTab: 'Continue to Metadata' is type='submit'. This means hitting Enter inside the form (e.g. in Resolution select) also submits the job. Either change to type='button' with explicit tab-switch onClick, or guard onSubmit with a multi-step validator.",
+    "PictureMePanel.js QwenEditCard mode switching styling uses 'border-cyan-500 bg-cyan-500/20' for active and 'border-gray-700 bg-gray-800/50' for inactive — verified in DOM that switching toggles class correctly across modes.",
+    "PictureMePanel.js useEffect dependency on `[activeFusion, fusionStatus]` is correct, but `checkFusionStatus` is defined outside the effect and not memoized — minor React-hooks-exhaustive-deps warning candidate (no functional bug).",
+    "Backend regression: storyboard /breakdown requires `scene_text` and `scene_title` (not `script_text`+`title`). Previous test files passed different field names — this is now documented in test_refactor_regression.py for next agents.",
+    "Backend login response uses `access_token` (OAuth2 standard), not `token`. Update older test files that assert `token` key (existing test fixtures already handle this in newer files)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_refactor_regression.py (NEW — 15 regression tests covering all four engines + export center + pictureme backend endpoints)"
+  ],
+  "success_rate": {"backend": "100% (15/15 pytest)", "frontend": "~86% (12/14 critical UI steps; 2 fails on Advanced tab testid visibility)"},
+  "test_credentials": "Creator: creator@test.com / password123 (role=creator, confirmed). Viewer: quicktest@test.com / test123 (not used).",
+  "seed_data_creation": "1 TEST_Refactor_Regression_Storyboard via /api/storyboard/breakdown; 1 evolution record for TEST_actor_hana<->TEST_actor_ren; 1 director job 'TEST_Refactor_Regression_Director'. All persist in Mongo. Safe to leave or sweep on TEST_ prefix.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Auth: POST /api/auth/login returns {access_token, token_type:'bearer', user:{...}} — use access_token, NOT token. Frontend localStorage keys that the AuthContext recognizes: setting all of (token, access_token, auth_token, jwt, user) in localStorage and then navigating to /creator/picture-me successfully bypasses /login redirect, so at least one of those keys is the canonical one used by frontend/src/App.js's AuthProvider. Backend /api/storyboard/breakdown body schema: {scene_text, scene_title} (NOT script_text/title). PictureMe testids verified: pictureme-prompt-textarea, pictureme-analyze-btn, pictureme-generate-btn, qwen-edit-card, toggle-qwen-edit, edit-mode-{appearance|semantic|text|inpaint|outpaint|style_transfer}, qwen-edit-prompt, qwen-edit-btn — all present. ExportCenter testids verified: export-credits-card, buy-exports-btn, new-export-btn, new-export-modal, resolution-select. Testids that exist in source but were flaky in Playwright after tab switch: style-preset-select, mocha-transfer-checkbox (Advanced tab) — make Tabs controlled to fix.",
+  "rca of the issue": "FormatQualityTab 'Continue to Metadata' UX bug: root cause is the button is type='submit' inside a <form onSubmit={onSubmit}> where onSubmit is the export-creation handler from NewExportDialog. The Tabs component in NewExportDialog is uncontrolled (`defaultValue='format'`), so child tabs cannot programmatically advance to the next tab. Fix: convert Tabs to controlled (`value={activeTab} onValueChange={setActiveTab}`) and pass setActiveTab('metadata') as a button onClick instead of relying on form submission. For the Playwright flakiness on Advanced tab testids: likely related — when the form's submit fires on any Enter key or on the tab trigger button mistakenly inheriting submit type, the page state changes before the next assertion."
+}
