@@ -369,21 +369,34 @@ const CreatorDashboard = () => {
               <Clapperboard className="w-4 h-4 text-cyan-300" />
               <h2 className="text-sm font-semibold uppercase tracking-wider text-cyan-300">Studio Workspace</h2>
             </div>
-            <p className="text-[10px] text-gray-500">click a pane to enter</p>
+            <Button
+              size="sm"
+              onClick={() => navigate('/creator/studio')}
+              className="bg-gradient-to-r from-cyan-600 to-fuchsia-600 hover:from-cyan-500 hover:to-fuchsia-500 h-8"
+              data-testid="open-studio-btn"
+            >
+              <Sparkle className="w-3.5 h-3.5 mr-1.5" />
+              Open Studio
+            </Button>
           </div>
 
           {/* Title bar */}
-          <div className="bg-slate-900/70 border border-slate-800 rounded-t-xl px-4 py-2.5 text-center">
+          <button
+            type="button"
+            onClick={() => navigate('/creator/studio')}
+            className="block w-full bg-slate-900/70 border border-slate-800 rounded-t-xl px-4 py-2.5 text-center hover:bg-slate-900 transition-colors"
+            data-testid="studio-title-bar"
+          >
             <span className="text-sm font-black tracking-wide bg-gradient-to-r from-cyan-300 via-white to-fuchsia-300 bg-clip-text text-transparent">
               Creator One Cinema Studios
             </span>
-          </div>
+          </button>
 
           {/* 3 panes */}
           <div className="grid grid-cols-1 md:grid-cols-3 border-x border-slate-800 divide-y md:divide-y-0 md:divide-x divide-slate-800">
             <button
               type="button"
-              onClick={() => navigate('/creator/script-intel')}
+              onClick={() => navigate('/creator/studio')}
               className="group p-5 text-left hover:bg-fuchsia-500/5 transition-colors"
               data-testid="studio-pane-cast"
             >
@@ -395,7 +408,7 @@ const CreatorDashboard = () => {
 
             <button
               type="button"
-              onClick={() => navigate('/creator/storyboard')}
+              onClick={() => navigate('/creator/studio')}
               className="group p-5 text-left hover:bg-amber-500/5 transition-colors"
               data-testid="studio-pane-storyboard"
             >
@@ -407,7 +420,7 @@ const CreatorDashboard = () => {
 
             <button
               type="button"
-              onClick={() => navigate('/creator/fusion')}
+              onClick={() => navigate('/creator/studio')}
               className="group p-5 text-left hover:bg-violet-500/5 transition-colors"
               data-testid="studio-pane-preview"
             >
@@ -422,7 +435,7 @@ const CreatorDashboard = () => {
           <div className="bg-slate-900/70 border border-slate-800 rounded-b-xl px-2 py-2.5 grid grid-cols-3 divide-x divide-slate-800">
             <button
               type="button"
-              onClick={() => navigate('/creator/cinematic-brain')}
+              onClick={() => navigate('/creator/studio')}
               className="flex items-center justify-center gap-2 text-xs text-gray-300 hover:text-cyan-300 transition-colors py-1"
               data-testid="studio-toolbar-cinematics"
             >
@@ -430,7 +443,7 @@ const CreatorDashboard = () => {
             </button>
             <button
               type="button"
-              onClick={() => navigate('/creator/ai-tools')}
+              onClick={() => navigate('/creator/studio')}
               className="flex items-center justify-center gap-2 text-xs text-gray-300 hover:text-emerald-300 transition-colors py-1"
               data-testid="studio-toolbar-audio"
             >
@@ -438,7 +451,7 @@ const CreatorDashboard = () => {
             </button>
             <button
               type="button"
-              onClick={() => navigate('/creator/easyedit')}
+              onClick={() => navigate('/creator/studio')}
               className="flex items-center justify-center gap-2 text-xs text-gray-300 hover:text-rose-300 transition-colors py-1"
               data-testid="studio-toolbar-effects"
             >

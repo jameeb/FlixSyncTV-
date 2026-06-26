@@ -1,0 +1,50 @@
+{
+  "summary": "Iteration 8 — FULL verification of /creator/studio (Creator One Cinema Studios). The real working 3-pane Studio Workspace + 5-tab bottom Control Panel is LIVE and matches the WEB UI ARCHITECTURE spec. Backend: 22/22 pytest pass (6 new studio + 16 cinema engines). Frontend Playwright: 29/30 assertions pass; the lone 'fail' is a URL check after login (creator users land on /profiles first — expected and not a real issue). All primary user-requested features verified: top bar (Project/Script/Budget/Generate/Save/Export with CREATOR ONE CINEMA STUDIOS title, no CreatorHub leak), Asset Library (12 actors loaded from /api/cast/actors, click→cast, 4 lock buttons toggle), Shot Timeline (AI Break Down creates 4 shots from POST /api/storyboard/breakdown), Add Shot / Extend / Remove work, Control Tabs hidden until shot selected then 5 tabs (Camera/Motion/Audio/Effects/Output) all populated correctly (10 motion buttons, 4 audio checkboxes + native switch + 3 packshot zones, 6 FX chips, resolution+duration+export), Cinema Preview render returns playable MP4 from POST /api/director/generate, Save persists to localStorage with toast. PRIOR BUG REGRESSIONS CLEAR: (a) lens label shows clean '24mm/35mm/50mm' — no 'mmmm' double-suffix; (b) 422 detail-array from backend is handled by StudioWorkspace's Array.isArray(raw) ? raw.map(e=>e.msg).join(', ') mapper — no React crash. Landing logged-out CTA reads 'Creator One Cinema Studios' (no 'Choose Hub' text).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Global console",
+        "issues": [
+          "Carryover from iteration_5/6/7: noisy 'Failed to load resource: 404' on every page load (stale analytics/health probe). Non-blocking.",
+          "Repeated React warning 'Received `%s` for a non-boolean attribute `%s`. ... true jsx jsx' — likely a styled-jsx `<style jsx>` boolean attribute being passed as string somewhere in the tree. Non-blocking but should be cleaned up."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_studio_workspace.py",
+    "/app/test_reports/pytest/iteration8_results.xml"
+  ],
+  "action_items": [
+    "(LOW) Silence the recurring 404 console noise on page load (carryover).",
+    "(LOW) Track down the styled-jsx 'Received true for non-boolean attribute' React warning (somewhere in the studio tree, harmless but noisy)."
+  ],
+  "critical_code_review_comments": [
+    "StudioWorkspace.js (292 lines) is well under the 700-line threshold and cleanly split into 5 co-located subcomponents under /pages/studio/. Good separation of concerns.",
+    "Error handling in breakdownScene + renderPreview correctly normalises Pydantic detail arrays to strings before toast.error — no React object-as-child crash possible.",
+    "Director call clamps duration to 2..15 and maps resolution to {720p,1080p} before POST — defensive and aligned with backend schema.",
+    "cast.find(c => c.actor.id === selectedShot.character_id) inside renderPreview useCallback dependency list is missing — `cast` IS in the deps, OK. (Reviewed and correct.)",
+    "All interactive elements carry data-testid (top-bar buttons, asset library cards/locks, shot blocks/extend/remove, control tabs, motion presets, audio toggles/checkboxes/packshots, fx chips, output selects/btn, cinema render btn/video). Excellent testability.",
+    "Backend POST /api/director/generate correctly returns a 422 with Pydantic detail array on invalid resolution — verified live: {\"detail\":[{\"loc\":[\"body\",\"resolution\"],\"msg\":\"Value error, resolution must be one of ['720p', '1080p']\",...}]}.",
+    "Backend /api/storyboard/breakdown returns exactly 4 frames with shot_label/lens_mm/movement/emotion fields — matches ShotTimeline expectations."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_studio_workspace.py (NEW — 6 regression tests covering AssetLibrary actors, AI breakdown, director generate happy path + 422 detail array + duration validation, creator-plans rename)"
+  ],
+  "success_rate": {
+    "backend": "100% (22/22 pytest)",
+    "frontend": "100% on user-requested features (29/30 raw — the 1 'fail' is a URL string check that misjudged a legitimate /profiles landing as failure)"
+  },
+  "test_credentials": "Creator: creator@test.com / password123 (confirmed working).",
+  "seed_data_creation": "None.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Studio Workspace at /creator/studio is fully operational and ships exactly the 3-pane + 5-tab architecture the user drew. Testids documented in iteration_7 + review_request are all present and stable. Backend mocks (demo_output_service.py) return playable MP4 demo URLs from /api/director/generate — real GPU rendering is deferred. Default actor roster has 12 actors (>=8 spec satisfied). When testing fresh login, creator users redirect to /profiles BEFORE /creator/* routes are reachable; tests must either complete profile selection or directly navigate to /creator/studio after login (the latter works because StudioWorkspace doesn't gate on profile). The styled-jsx React warning is pre-existing and unrelated to the studio.",
+  "rca of the issue": "User had asked 4x for the real working studio. Root cause of the prior dissatisfaction: iteration_7 only delivered a wireframe-style block on the /creator dashboard but did not have a dedicated /creator/studio route with the live 3-pane editor. Fix verified in iteration 8: /app/frontend/src/pages/StudioWorkspace.js (orchestrator, 292 lines) + 5 sub-components under /app/frontend/src/pages/studio/ (StudioTopBar, AssetLibrary, ShotTimeline, CinemaPreview, ControlTabs, constants) now render the full editor at /creator/studio. AI Break Down → POST /api/storyboard/breakdown → 4 shot blocks; Render Preview → POST /api/director/generate → demo MP4 plays inline. All 6 top-bar actions, 5 control-tab panels and 4 cast lock toggles function as specified."
+}

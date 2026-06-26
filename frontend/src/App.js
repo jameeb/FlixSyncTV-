@@ -56,6 +56,7 @@ import PictureBoardusStudio from '@/pages/PictureBoardusStudio';
 import EnhancementStudio from '@/pages/EnhancementStudio';
 import CrowdStudio from '@/pages/CrowdStudio';
 import EvolutionMemoryStudio from '@/pages/EvolutionMemoryStudio';
+import StudioWorkspace from '@/pages/StudioWorkspace';
 import { WorkflowProvider } from '@/contexts/WorkflowContext';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -261,6 +262,7 @@ function CreatorRoutes() {
           <Route path="/enhance" element={<EnhancementStudio />} />
           <Route path="/crowd" element={<CrowdStudio />} />
           <Route path="/evolution" element={<EvolutionMemoryStudio />} />
+          <Route path="/studio" element={<StudioWorkspace />} />
         </Routes>
       </WorkflowProvider>
     </DesktopOnlyGuard>

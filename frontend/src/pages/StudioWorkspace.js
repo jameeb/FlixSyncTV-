@@ -1,0 +1,291 @@
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useAuth } from '@/App';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import StudioTopBar from './studio/StudioTopBar';
+import AssetLibrary from './studio/AssetLibrary';
+import ShotTimeline from './studio/ShotTimeline';
+import CinemaPreview from './studio/CinemaPreview';
+import ControlTabs from './studio/ControlTabs';
+import { DEFAULT_SHOT, RESOLUTIONS } from './studio/constants';
+
+const StudioWorkspace = () => {
+  const { api } = useAuth();
+  const navigate = useNavigate();
+
+  // ── Project / scene ──
+  const [projectName, setProjectName] = useState('My Cinema Project');
+  const [sceneTitle, setSceneTitle] = useState('Opening Scene');
+  const [sceneText, setSceneText] = useState(
+    'A lone protagonist walks through a rain-soaked alley at dusk. Neon signs reflect off puddles. A shadow follows from the rooftops.'
+  );
+
+  // ── Cast (Asset Library) ──
+  const [actors, setActors] = useState([]);
+  const [actorsLoading, setActorsLoading] = useState(false);
+  const [cast, setCast] = useState([]); // [{actor, role, locks:{face,body,clothing,features}}]
+
+  // ── Shot timeline ──
+  const [shots, setShots] = useState([]);
+  const [selectedShotId, setSelectedShotId] = useState(null);
+  const [breaking, setBreaking] = useState(false);
+
+  // ── Preview ──
+  const [previewMode, setPreviewMode] = useState('Frame');
+  const [previewJob, setPreviewJob] = useState(null);
+  const [rendering, setRendering] = useState(false);
+
+  // ── Audio / FX / packshot (project-scope) ──
+  const [audio, setAudio] = useState({
+    native_sound: true, dialogue: true, music: true, ambience: true, effects: false,
+  });
+  const [activeFx, setActiveFx] = useState(new Set(['film-grain']));
+  const [packshotZones, setPackshotZones] = useState(new Set());
+
+  // Load actors
+  useEffect(() => {
+    (async () => {
+      setActorsLoading(true);
+      try {
+        const r = await api.get('/cast/actors');
+        setActors(r.data.actors || []);
+      } catch (e) {
+        console.error('Failed to load actors:', e);
+      } finally {
+        setActorsLoading(false);
+      }
+    })();
+  }, [api]);
+
+  const selectedShot = useMemo(
+    () => shots.find((s) => s.shot_id === selectedShotId) || null,
+    [shots, selectedShotId]
+  );
+
+  // ── Cast operations ──
+  const addToCast = (actor) => {
+    if (cast.some((c) => c.actor.id === actor.id)) return;
+    setCast([...cast, {
+      actor,
+      role: actor.archetype?.[0] || 'lead',
+      locks: { face: true, body: true, clothing: true, features: true },
+    }]);
+    toast.success(`Cast ${actor.name}`);
+  };
+  const removeFromCast = (actorId) => setCast(cast.filter((c) => c.actor.id !== actorId));
+  const toggleLock = (actorId, key) =>
+    setCast(cast.map((c) => c.actor.id === actorId
+      ? { ...c, locks: { ...c.locks, [key]: !c.locks[key] } }
+      : c
+    ));
+
+  // ── Shot operations ──
+  const addShot = () => {
+    const shot = { ...DEFAULT_SHOT(), shot_label: `Shot ${shots.length + 1}` };
+    setShots([...shots, shot]);
+    setSelectedShotId(shot.shot_id);
+  };
+  const removeShot = (id) => {
+    const next = shots.filter((s) => s.shot_id !== id);
+    setShots(next);
+    if (selectedShotId === id) setSelectedShotId(next[0]?.shot_id || null);
+  };
+  const extendShot = (id) => {
+    setShots(shots.map((s) => s.shot_id === id ? { ...s, duration_seconds: s.duration_seconds + 5 } : s));
+    toast.success('Shot extended by 5s');
+  };
+  const patchShot = (patch) => {
+    if (!selectedShotId) return;
+    setShots(shots.map((s) => s.shot_id === selectedShotId ? { ...s, ...patch } : s));
+  };
+
+  // ── AI scene breakdown ──
+  const breakdownScene = useCallback(async () => {
+    if (!sceneText.trim()) {
+      toast.error('Add scene text first');
+      return;
+    }
+    setBreaking(true);
+    try {
+      const res = await api.post('/storyboard/breakdown', {
+        scene_title: sceneTitle,
+        scene_text: sceneText,
+        resolution: '3840x2160',
+        art_style: 'cinematic, photoreal, film grain',
+      });
+      const parseLens = (v) => {
+        if (typeof v === 'number') return v;
+        const m = String(v || '').match(/\d+/);
+        return m ? parseInt(m[0], 10) : 35;
+      };
+      const next = (res.data.frames || []).map((f, i) => ({
+        shot_id: f.shot_id || crypto.randomUUID(),
+        shot_label: f.shot_label || `Shot ${i + 1}`,
+        duration_seconds: 8,
+        camera_body: 'digital-cinema',
+        lens_mm: parseLens(f.lens_mm),
+        movement: (f.movement || 'tracking').replace(/^\w/, (c) => c.toUpperCase()),
+        character_id: cast[0]?.actor.id || null,
+        emotion: f.emotion || 'neutral',
+        resolution: '1080p',
+        style: 'arri',
+      }));
+      setShots(next);
+      setSelectedShotId(next[0]?.shot_id || null);
+      toast.success(`Scene broken into ${next.length} shots`);
+    } catch (err) {
+      const raw = err.response?.data?.detail;
+      const msg = Array.isArray(raw)
+        ? raw.map((e) => e.msg || JSON.stringify(e)).join(', ')
+        : (typeof raw === 'string' ? raw : 'Breakdown failed');
+      toast.error(msg);
+    } finally {
+      setBreaking(false);
+    }
+  }, [api, sceneTitle, sceneText, cast]);
+
+  // ── Render selected shot ──
+  const renderPreview = useCallback(async () => {
+    if (!selectedShot) {
+      toast.error('Select a shot first');
+      return;
+    }
+    setRendering(true);
+    try {
+      const char = cast.find((c) => c.actor.id === selectedShot.character_id);
+      const fxList = Array.from(activeFx).join(', ') || 'none';
+      const audioLayers = Object.entries(audio).filter(([, v]) => v).map(([k]) => k).join(', ');
+      const composed =
+        `${selectedShot.shot_label} of "${sceneTitle}": ${sceneText} | ` +
+        `${selectedShot.camera_body} · ${selectedShot.lens_mm}mm · ${selectedShot.movement} · ${selectedShot.style} · ${selectedShot.emotion}` +
+        (char ? ` | cast: ${char.actor.name}` : '') +
+        ` | audio: ${audioLayers}` +
+        ` | fx: ${fxList}`;
+      // Director engine accepts: resolution in {720p, 1080p}, mode in {standard, fast}, duration 2..15
+      const dirRes = selectedShot.resolution === '1080p' ? '1080p' : selectedShot.resolution === '720p' ? '720p' : '1080p';
+      const dirDuration = Math.max(2, Math.min(15, selectedShot.duration_seconds));
+      const res = await api.post('/director/generate', {
+        prompt: composed,
+        aspect_ratio: '16:9',
+        resolution: dirRes,
+        duration_seconds: dirDuration,
+        mode: 'standard',
+        references: [],
+      });
+      setPreviewJob(res.data);
+      setPreviewMode('Final Preview');
+      toast.success('Preview rendered');
+    } catch (err) {
+      const raw = err.response?.data?.detail;
+      const msg = Array.isArray(raw)
+        ? raw.map((e) => e.msg || JSON.stringify(e)).join(', ')
+        : (typeof raw === 'string' ? raw : 'Render failed');
+      toast.error(msg);
+    } finally {
+      setRendering(false);
+    }
+  }, [api, selectedShot, cast, audio, activeFx, sceneTitle, sceneText]);
+
+  // ── FX / packshot toggles ──
+  const toggleFx = (id) => {
+    const next = new Set(activeFx);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setActiveFx(next);
+  };
+  const togglePackshot = (id) => {
+    const next = new Set(packshotZones);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setPackshotZones(next);
+  };
+
+  // ── Cost estimate ──
+  const cost = useMemo(() => {
+    if (!selectedShot) return { credits: 0, time_seconds: 0, shot_count: shots.length, total_duration: 0 };
+    const resMul = RESOLUTIONS.find((r) => r.id === selectedShot.resolution)?.cost || 1;
+    const credits = Math.max(1, Math.round(selectedShot.duration_seconds * 0.25 * resMul));
+    const time_seconds = Math.max(5, selectedShot.duration_seconds * 3 * resMul);
+    const total_duration = shots.reduce((acc, s) => acc + s.duration_seconds, 0);
+    return { credits, time_seconds, shot_count: shots.length, total_duration };
+  }, [selectedShot, shots]);
+
+  // ── Top bar actions ──
+  const onScript = () => navigate('/creator/script-intel');
+  const onBudget = () => toast.info(`Estimated budget: ${cost.credits} credits/shot · total ${shots.length} shots · ${cost.total_duration}s`);
+  const onSave = () => {
+    const payload = { projectName, sceneTitle, sceneText, cast, shots, audio, activeFx: [...activeFx], packshotZones: [...packshotZones] };
+    localStorage.setItem('studio_project', JSON.stringify(payload));
+    toast.success('Project saved locally');
+  };
+  const onExport = () => navigate('/creator/export');
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white">
+      <StudioTopBar
+        projectName={projectName}
+        setProjectName={setProjectName}
+        onBack={() => navigate('/creator')}
+        onScript={onScript}
+        onBudget={onBudget}
+        onGenerate={renderPreview}
+        onSave={onSave}
+        onExport={onExport}
+        isLive={rendering}
+      />
+
+      <main className="max-w-[1800px] mx-auto px-4 py-4 space-y-4">
+        {/* 3-pane working area */}
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)_380px] gap-4" data-testid="studio-three-pane">
+          <AssetLibrary
+            actors={actors}
+            loading={actorsLoading}
+            cast={cast}
+            onAddToCast={addToCast}
+            onRemoveFromCast={removeFromCast}
+            onToggleLock={toggleLock}
+          />
+
+          <ShotTimeline
+            sceneTitle={sceneTitle}
+            setSceneTitle={setSceneTitle}
+            sceneText={sceneText}
+            setSceneText={setSceneText}
+            shots={shots}
+            selectedShotId={selectedShotId}
+            onSelectShot={setSelectedShotId}
+            onBreakdown={breakdownScene}
+            onAddShot={addShot}
+            onRemoveShot={removeShot}
+            onExtendShot={extendShot}
+            breaking={breaking}
+            cast={cast}
+          />
+
+          <CinemaPreview
+            mode={previewMode}
+            setMode={setPreviewMode}
+            selectedShot={selectedShot}
+            previewJob={previewJob}
+            rendering={rendering}
+            onRender={renderPreview}
+            cost={cost}
+          />
+        </div>
+
+        {/* Bottom: 5-tab control */}
+        <ControlTabs
+          shot={selectedShot}
+          onPatchShot={patchShot}
+          audio={audio}
+          onPatchAudio={(patch) => setAudio({ ...audio, ...patch })}
+          activeFx={activeFx}
+          onToggleFx={toggleFx}
+          packshotZones={packshotZones}
+          onTogglePackshot={togglePackshot}
+          onExport={onExport}
+        />
+      </main>
+    </div>
+  );
+};
+
+export default StudioWorkspace;
