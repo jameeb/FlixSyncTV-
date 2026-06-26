@@ -3,12 +3,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
-  Clapperboard, FolderOpen, ScrollText, Wallet, Play, Save, Download, ArrowLeft, Activity,
+  Clapperboard, FolderOpen, ScrollText, Wallet, Play, Save, Download, ArrowLeft, Activity, FolderOpen as FolderIcon,
 } from 'lucide-react';
 
 export default function StudioTopBar({
   projectName, setProjectName,
-  onScript, onBudget, onGenerate, onSave, onExport, onBack,
+  onScript, onBudget, onGenerate, onSave, onLoad, onExport, onBack,
   isLive,
 }) {
   return (
@@ -42,6 +42,7 @@ export default function StudioTopBar({
           <ToolbarBtn icon={Wallet} label="Budget" onClick={onBudget} testid="studio-btn-budget" />
           <ToolbarBtn icon={Play} label="Generate" onClick={onGenerate} accent testid="studio-btn-generate" />
           <ToolbarBtn icon={Save} label="Save" onClick={onSave} testid="studio-btn-save" />
+          {onLoad && <ToolbarBtn icon={FolderIcon} label="Load" onClick={onLoad} testid="studio-btn-load" />}
           <ToolbarBtn icon={Download} label="Export" onClick={onExport} testid="studio-btn-export" />
         </div>
 

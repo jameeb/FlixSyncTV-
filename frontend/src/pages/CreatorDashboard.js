@@ -14,6 +14,7 @@ import {
   Cpu, ArrowRight, ChevronRight, Sparkle, Megaphone, BadgeCheck, Clock,
   Music, Zap, Eye,
 } from 'lucide-react';
+import AutoPilotModal from './dashboard/AutoPilotModal';
 import { toast } from 'sonner';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -252,6 +253,7 @@ const CreatorDashboard = () => {
   const [projects, setProjects] = useState([]);
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProject, setNewProject] = useState({ title: '', description: '' });
+  const [showAutoPilot, setShowAutoPilot] = useState(false);
 
   useEffect(() => {
     loadProjects();
@@ -369,15 +371,27 @@ const CreatorDashboard = () => {
               <Clapperboard className="w-4 h-4 text-cyan-300" />
               <h2 className="text-sm font-semibold uppercase tracking-wider text-cyan-300">Studio Workspace</h2>
             </div>
-            <Button
-              size="sm"
-              onClick={() => navigate('/creator/studio')}
-              className="bg-gradient-to-r from-cyan-600 to-fuchsia-600 hover:from-cyan-500 hover:to-fuchsia-500 h-8"
-              data-testid="open-studio-btn"
-            >
-              <Sparkle className="w-3.5 h-3.5 mr-1.5" />
-              Open Studio
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowAutoPilot(true)}
+                className="border-cyan-500/40 hover:border-cyan-400 text-cyan-200 h-8"
+                data-testid="auto-pilot-btn"
+              >
+                <Wand2 className="w-3.5 h-3.5 mr-1.5" />
+                Auto-Pilot · 10 stages
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => navigate('/creator/studio')}
+                className="bg-gradient-to-r from-cyan-600 to-fuchsia-600 hover:from-cyan-500 hover:to-fuchsia-500 h-8"
+                data-testid="open-studio-btn"
+              >
+                <Sparkle className="w-3.5 h-3.5 mr-1.5" />
+                Open Studio
+              </Button>
+            </div>
           </div>
 
           {/* Title bar */}
@@ -587,6 +601,9 @@ const CreatorDashboard = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Auto-Pilot Orchestrator */}
+      <AutoPilotModal open={showAutoPilot} onOpenChange={setShowAutoPilot} />
     </div>
   );
 };

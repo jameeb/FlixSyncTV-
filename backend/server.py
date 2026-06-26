@@ -904,6 +904,14 @@ app.include_router(casting_router)
 from routes.onboarding_routes import router as onboarding_router
 app.include_router(onboarding_router)
 
+# Auto-Pilot Orchestrator — one-click 10-stage cinematic demo reel
+from routes.orchestrator_routes import router as orchestrator_router
+app.include_router(orchestrator_router)
+
+# Studio Projects — MongoDB persistence for Studio Workspace
+from routes.studio_project_routes import router as studio_project_router
+app.include_router(studio_project_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

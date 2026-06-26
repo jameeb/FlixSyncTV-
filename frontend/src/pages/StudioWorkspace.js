@@ -7,13 +7,15 @@ import AssetLibrary from './studio/AssetLibrary';
 import ShotTimeline from './studio/ShotTimeline';
 import CinemaPreview from './studio/CinemaPreview';
 import ControlTabs from './studio/ControlTabs';
+import ProjectsDrawer from './studio/ProjectsDrawer';
 import { DEFAULT_SHOT, RESOLUTIONS } from './studio/constants';
 
 const StudioWorkspace = () => {
-  const { api } = useAuth();
+  const { api, user } = useAuth();
   const navigate = useNavigate();
 
   // ── Project / scene ──
+  const [projectId, setProjectId] = useState(null);
   const [projectName, setProjectName] = useState('My Cinema Project');
   const [sceneTitle, setSceneTitle] = useState('Opening Scene');
   const [sceneText, setSceneText] = useState(
@@ -41,6 +43,12 @@ const StudioWorkspace = () => {
   });
   const [activeFx, setActiveFx] = useState(new Set(['film-grain']));
   const [packshotZones, setPackshotZones] = useState(new Set());
+
+  // ── Projects drawer ──
+  const [showProjects, setShowProjects] = useState(false);
+  const [projectsList, setProjectsList] = useState([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const ownerId = user?.email || user?.id || 'anon';
 
   // Load actors
   useEffect(() => {
@@ -211,11 +219,79 @@ const StudioWorkspace = () => {
   // ── Top bar actions ──
   const onScript = () => navigate('/creator/script-intel');
   const onBudget = () => toast.info(`Estimated budget: ${cost.credits} credits/shot · total ${shots.length} shots · ${cost.total_duration}s`);
-  const onSave = () => {
-    const payload = { projectName, sceneTitle, sceneText, cast, shots, audio, activeFx: [...activeFx], packshotZones: [...packshotZones] };
-    localStorage.setItem('studio_project', JSON.stringify(payload));
-    toast.success('Project saved locally');
-  };
+
+  const collectPayload = useCallback(() => ({
+    owner_id: ownerId,
+    project_name: projectName,
+    scene_title: sceneTitle,
+    scene_text: sceneText,
+    cast,
+    shots,
+    audio,
+    active_fx: Array.from(activeFx),
+    packshot_zones: Array.from(packshotZones),
+  }), [ownerId, projectName, sceneTitle, sceneText, cast, shots, audio, activeFx, packshotZones]);
+
+  const onSave = useCallback(async () => {
+    const payload = collectPayload();
+    try {
+      if (projectId) {
+        const res = await api.put(`/studio/projects/${projectId}`, payload);
+        setProjectId(res.data.project_id);
+        toast.success('Project updated');
+      } else {
+        const res = await api.post('/studio/projects', payload);
+        setProjectId(res.data.project_id);
+        toast.success('Project saved to cloud');
+      }
+    } catch (err) {
+      const raw = err.response?.data?.detail;
+      const msg = Array.isArray(raw)
+        ? raw.map((e) => e.msg || JSON.stringify(e)).join(', ')
+        : (typeof raw === 'string' ? raw : 'Save failed');
+      toast.error(msg);
+    }
+  }, [api, projectId, collectPayload]);
+
+  const openProjects = useCallback(async () => {
+    setShowProjects(true);
+    setProjectsLoading(true);
+    try {
+      const res = await api.get(`/studio/projects?owner_id=${encodeURIComponent(ownerId)}`);
+      setProjectsList(res.data.projects || []);
+    } catch (err) {
+      toast.error('Failed to load projects');
+    } finally {
+      setProjectsLoading(false);
+    }
+  }, [api, ownerId]);
+
+  const loadProject = useCallback((p) => {
+    setProjectId(p.project_id);
+    setProjectName(p.project_name);
+    setSceneTitle(p.scene_title || '');
+    setSceneText(p.scene_text || '');
+    setCast(p.cast || []);
+    setShots(p.shots || []);
+    setSelectedShotId(p.shots?.[0]?.shot_id || null);
+    setAudio(p.audio || { native_sound: true, dialogue: true, music: true, ambience: true, effects: false });
+    setActiveFx(new Set(p.active_fx || []));
+    setPackshotZones(new Set(p.packshot_zones || []));
+    setShowProjects(false);
+    toast.success(`Loaded "${p.project_name}"`);
+  }, []);
+
+  const deleteProject = useCallback(async (pid) => {
+    try {
+      await api.delete(`/studio/projects/${pid}`);
+      setProjectsList((prev) => prev.filter((p) => p.project_id !== pid));
+      if (pid === projectId) setProjectId(null);
+      toast.success('Project deleted');
+    } catch (err) {
+      toast.error('Delete failed');
+    }
+  }, [api, projectId]);
+
   const onExport = () => navigate('/creator/export');
 
   return (
@@ -228,6 +304,7 @@ const StudioWorkspace = () => {
         onBudget={onBudget}
         onGenerate={renderPreview}
         onSave={onSave}
+        onLoad={openProjects}
         onExport={onExport}
         isLive={rendering}
       />
@@ -284,6 +361,15 @@ const StudioWorkspace = () => {
           onExport={onExport}
         />
       </main>
+
+      <ProjectsDrawer
+        open={showProjects}
+        onOpenChange={setShowProjects}
+        projects={projectsList}
+        loading={projectsLoading}
+        onLoad={loadProject}
+        onDelete={deleteProject}
+      />
     </div>
   );
 };
