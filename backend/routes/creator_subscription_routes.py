@@ -1,5 +1,5 @@
 """
-CreatorHub Subscription Plans API Routes
+Creator One Cinema Studios Subscription Plans API Routes
 """
 
 from fastapi import APIRouter
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/creator-plans", tags=["Creator Subscriptions"])
 @router.get("/")
 async def get_creator_plans():
     """
-    Get all CreatorHub subscription plans
+    Get all Creator One Cinema Studios subscription plans
     
     Returns pricing, features, and limits for all creator tiers
     """

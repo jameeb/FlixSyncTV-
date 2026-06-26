@@ -110,7 +110,7 @@ const LandingPage = () => {
                   onClick={() => navigate('/login', { state: { role: 'creator', redirectTo: '/creator' } })} 
                   size="lg" 
                   className="rounded-full px-8 py-6 text-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-                  data-testid="creator-hub-btn"
+                  data-testid="become-creator-btn"
                 >
                   <Upload className="w-5 h-5 mr-2" />
                   Creator One Cinema Studios

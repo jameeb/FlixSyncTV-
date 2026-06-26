@@ -123,7 +123,7 @@ const ExportCenter = () => {
               </Button>
               <div>
                 <h1 className="text-2xl font-bold text-white">Export Center</h1>
-                <p className="text-sm text-gray-400">Filmhub-ready professional exports</p>
+                <p className="text-sm text-gray-400">Studio-ready professional exports</p>
               </div>
             </div>
             <div className="flex gap-2">
