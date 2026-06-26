@@ -1,0 +1,52 @@
+{
+  "summary": "Iteration 7 verification — Creator One Cinema Studios rename + new Studio Workspace 3-pane wireframe. PRIMARY USER BUG IS FIXED: zero 'CreatorHub' / 'Creator Hub' / 'Choose Hub' visible text on landing page or /creator dashboard (case-insensitive body text scan). Studio Workspace wireframe renders with title 'Creator One Cinema Studios', three labeled panes (CinemaAIcast Panel / PictureBoardus Workspace / CreatorOne Preview Window) and bottom toolbar (Cinematics / Audio / Effects). All 6 navigation actions route correctly with no 404. Backend: 6/6 pytest pass — /api/creator-plans/info returns service='Creator One Cinema Studios Subscriptions' (note: actual router prefix is /api/creator-plans, NOT /api/creator-subscriptions as stated in review_request), all four engine /info endpoints (director, omnianime, storyboard, evolution) return 200 with 'engine' field, creator login returns access_token + role=creator. Frontend: 21/22 Playwright assertions pass — only failure is a test-string mismatch ('Idea/Script' vs the actual label 'Idea / Script' with spaces in CreatorDashboard.js line 24); all 10 pipeline nodes ARE present in source. PictureMe + Export Center pages render with 0 JS errors. The 'creator-hub-btn' data-testid attribute still exists on the logged-out Become-a-Creator CTA, but its visible button text is 'Become a Creator' (no leaked Hub text). 'Filmhub' brand string appears in ExportCenter subtitle ('Filmhub-ready professional exports') — this is a distinct brand reference, not 'CreatorHub'.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/creator-subscriptions/info", "issue": "Path stated in review_request returns 404 — actual mounted prefix is /api/creator-plans (see /app/backend/routes/creator_subscription_routes.py line 16). Frontend may need to use /api/creator-plans/info if any UI calls /info."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Global",
+        "issues": [
+          "Repeated 'Failed to load resource: 404' console errors on every page load (also flagged in iteration_5/6). Likely a stale analytics/health probe path. Non-blocking, should be silenced."
+        ]
+      },
+      {
+        "screen": "/creator/export ExportCenter header",
+        "issues": [
+          "Subtitle reads 'Filmhub-ready professional exports'. Not the user-flagged 'CreatorHub' string, but it does say 'Filmhub' (a separate brand). If the rename to 'Creator One Cinema Studios' is meant to be exclusive, consider 'Festival-ready professional exports' or 'Studio-ready professional exports'."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration7_regression.py",
+    "/app/test_reports/pytest/iteration7_results.xml"
+  ],
+  "action_items": [
+    "(LOW) Document and/or align route prefix: review_request referenced /api/creator-subscriptions/info, actual is /api/creator-plans/info. Either rename router prefix to /api/creator-subscriptions/ or update docs.",
+    "(LOW/Optional) Replace 'Filmhub-ready' subtitle in ExportCenter header if you want zero 'hub' brand leak.",
+    "(LOW) Silence the repeated /api 404 on every page load (carry-over from prior iterations)."
+  ],
+  "critical_code_review_comments": [
+    "CreatorDashboard.js is now 581 lines — approaching the 700-line threshold. Consider extracting the Studio Workspace wireframe (~85 lines, 362-448) and the Master Pipeline grid into co-located subcomponents (e.g., /app/frontend/src/pages/creatordashboard/StudioWorkspace.jsx) before adding more sections.",
+    "LandingPage.js still uses data-testid='creator-hub-btn' for the logged-out 'Become a Creator' button. This is an attribute (not user-visible) so it does NOT violate the 'no CreatorHub text' requirement, but consider renaming to data-testid='become-creator-btn' for consistency with the new brand.",
+    "Studio Workspace pane buttons use plain <button> with onClick={() => navigate(...)} — good. They are keyboard-focusable and accessible. data-testids are all unique and present.",
+    "Backend router file /app/backend/routes/creator_subscription_routes.py still has top-of-file docstring 'CreatorHub Subscription Plans API Routes' (line 2) and comment 'CreatorHub subscription plans' (line 22). These are server-side comments, not user-facing — but if the rebrand is full, update for consistency."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration7_regression.py (NEW — 6 regression tests: creator-plans/info service rename + 4 engine /info + creator login)"
+  ],
+  "success_rate": {"backend": "100% (6/6 pytest)", "frontend": "100% on primary bug (zero CreatorHub leak + Studio Workspace renders + 6/6 navigation targets work + PictureMe/Export OK). 21/22 raw assertions — the 1 'fail' is a test-string spacing mismatch, not a real bug."},
+  "test_credentials": "Creator: creator@test.com / password123 (confirmed working). Login returns access_token; localStorage keys set: token, access_token, auth_token, jwt, user.",
+  "seed_data_creation": "None (read-only tests for this iteration).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "User-reported bug 'still says CreatorHub / old layout' is FIXED as of iteration 7. The /creator dashboard now leads with a Studio Workspace 3-pane wireframe matching the user's WEB UI ARCHITECTURE diagram. Testids: studio-workspace-wireframe, studio-pane-cast (→/creator/script-intel), studio-pane-storyboard (→/creator/storyboard), studio-pane-preview (→/creator/fusion), studio-toolbar-cinematics (→/creator/cinematic-brain), studio-toolbar-audio (→/creator/ai-tools), studio-toolbar-effects (→/creator/easyedit). Backend creator-subscriptions info endpoint is at /api/creator-plans/info (NOT /api/creator-subscriptions/info). Backend top-of-file comments in creator_subscription_routes.py still mention 'CreatorHub' (server-side only, not user-facing). The pipeline node label is 'Idea / Script' (with spaces around slash), not 'Idea/Script'. Carry-over /api 404 noise on every page load is still present (iteration_5/6 noted same).",
+  "rca of the issue": "User reported 'still says creatorhub not Creator One Cinema Studios and still got old layout'. Root cause was twofold: (1) The visible 'Choose Hub & Profile' button text on LandingPage.js was not updated to match the rebrand. (2) The /creator dashboard had the 6-section grid but lacked the prominent WEB UI ARCHITECTURE wireframe (Cast/Storyboard/Preview 3-pane + Cinematics/Audio/Effects toolbar) that the user explicitly drew in their spec — so the layout did not visibly match their architectural intent. Fix verified in iteration 7: (a) LandingPage CTAs now read 'Enter Cinema Studios' for creator/admin sessions, (b) CreatorDashboard.js lines 362-448 add a new <section data-testid='studio-workspace-wireframe'> rendering exactly the wireframe shape the user drew, with all 6 click targets navigating to existing creator routes (no 404). Backend service rename verified live at /api/creator-plans/info."
+}

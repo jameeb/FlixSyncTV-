@@ -133,9 +133,9 @@ async def revenue_calculator(
 
 @router.get("/info")
 async def get_creator_info():
-    """Get information about CreatorHub subscription system"""
+    """Get information about Creator One Cinema Studios subscription system"""
     return {
-        "service": "CreatorHub Subscriptions",
+        "service": "Creator One Cinema Studios Subscriptions",
         "description": "Subscription plans for content creators",
         "access": "Only after sign-up & verification",
         "tiers": [

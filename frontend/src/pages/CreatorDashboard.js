@@ -12,6 +12,7 @@ import {
   TrendingUp, Wand2, Scissors, Shield, Tv, UserPlus, Clapperboard, Camera,
   Brain, Users, Image as ImageIcon, Layers, Scroll, BookOpen, Boxes, Activity,
   Cpu, ArrowRight, ChevronRight, Sparkle, Megaphone, BadgeCheck, Clock,
+  Music, Zap, Eye,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -357,6 +358,94 @@ const CreatorDashboard = () => {
             </Button>
           </div>
         </div>
+
+        {/* ── Studio Workspace — 3-pane Cinema Studios wireframe ── */}
+        <section
+          className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 backdrop-blur p-5 shadow-[0_0_60px_-20px_rgba(34,211,238,0.4)]"
+          data-testid="studio-workspace-wireframe"
+        >
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <Clapperboard className="w-4 h-4 text-cyan-300" />
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-cyan-300">Studio Workspace</h2>
+            </div>
+            <p className="text-[10px] text-gray-500">click a pane to enter</p>
+          </div>
+
+          {/* Title bar */}
+          <div className="bg-slate-900/70 border border-slate-800 rounded-t-xl px-4 py-2.5 text-center">
+            <span className="text-sm font-black tracking-wide bg-gradient-to-r from-cyan-300 via-white to-fuchsia-300 bg-clip-text text-transparent">
+              Creator One Cinema Studios
+            </span>
+          </div>
+
+          {/* 3 panes */}
+          <div className="grid grid-cols-1 md:grid-cols-3 border-x border-slate-800 divide-y md:divide-y-0 md:divide-x divide-slate-800">
+            <button
+              type="button"
+              onClick={() => navigate('/creator/script-intel')}
+              className="group p-5 text-left hover:bg-fuchsia-500/5 transition-colors"
+              data-testid="studio-pane-cast"
+            >
+              <Users className="w-5 h-5 text-fuchsia-300 mb-3 group-hover:scale-110 transition-transform" />
+              <div className="text-xs uppercase tracking-wider text-gray-400 mb-1">Cast</div>
+              <div className="text-base font-bold text-white">CinemaAIcast Panel</div>
+              <div className="text-[11px] text-gray-500 mt-1">Archetype matching · chemistry · scoring</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/creator/storyboard')}
+              className="group p-5 text-left hover:bg-amber-500/5 transition-colors"
+              data-testid="studio-pane-storyboard"
+            >
+              <ImageIcon className="w-5 h-5 text-amber-300 mb-3 group-hover:scale-110 transition-transform" />
+              <div className="text-xs uppercase tracking-wider text-gray-400 mb-1">Storyboard</div>
+              <div className="text-base font-bold text-white">PictureBoardus Workspace</div>
+              <div className="text-[11px] text-gray-500 mt-1">Frame · shot · camera · lens</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/creator/fusion')}
+              className="group p-5 text-left hover:bg-violet-500/5 transition-colors"
+              data-testid="studio-pane-preview"
+            >
+              <Eye className="w-5 h-5 text-violet-300 mb-3 group-hover:scale-110 transition-transform" />
+              <div className="text-xs uppercase tracking-wider text-gray-400 mb-1">Preview</div>
+              <div className="text-base font-bold text-white">CreatorOne Preview Window</div>
+              <div className="text-[11px] text-gray-500 mt-1">Render · review · iterate</div>
+            </button>
+          </div>
+
+          {/* Bottom toolbar */}
+          <div className="bg-slate-900/70 border border-slate-800 rounded-b-xl px-2 py-2.5 grid grid-cols-3 divide-x divide-slate-800">
+            <button
+              type="button"
+              onClick={() => navigate('/creator/cinematic-brain')}
+              className="flex items-center justify-center gap-2 text-xs text-gray-300 hover:text-cyan-300 transition-colors py-1"
+              data-testid="studio-toolbar-cinematics"
+            >
+              <Camera className="w-3.5 h-3.5" /> Cinematics
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/creator/ai-tools')}
+              className="flex items-center justify-center gap-2 text-xs text-gray-300 hover:text-emerald-300 transition-colors py-1"
+              data-testid="studio-toolbar-audio"
+            >
+              <Music className="w-3.5 h-3.5" /> Audio
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/creator/easyedit')}
+              className="flex items-center justify-center gap-2 text-xs text-gray-300 hover:text-rose-300 transition-colors py-1"
+              data-testid="studio-toolbar-effects"
+            >
+              <Zap className="w-3.5 h-3.5" /> Effects
+            </button>
+          </div>
+        </section>
 
         {/* ── Master Pipeline ── */}
         <section className="rounded-2xl border border-slate-800 bg-slate-900/40 backdrop-blur p-5" data-testid="master-pipeline">

@@ -101,7 +101,7 @@ const LandingPage = () => {
                   data-testid="choose-profile-btn"
                 >
                   <Play className="w-5 h-5 mr-2" />
-                  {(user.role === 'creator' || user.role === 'admin') ? 'Choose Hub & Profile' : 'Choose Profile & Watch'}
+                  {(user.role === 'creator' || user.role === 'admin') ? 'Enter Cinema Studios' : 'Choose Profile & Watch'}
                 </Button>
               </>
             ) : (
@@ -349,7 +349,7 @@ const LandingPage = () => {
               data-testid="cta-profiles-btn"
             >
               <Sparkles className="w-5 h-5 mr-2" />
-              {(user.role === 'creator' || user.role === 'admin') ? 'Choose Hub & Profile' : 'Choose Profile'}
+              {(user.role === 'creator' || user.role === 'admin') ? 'Enter Cinema Studios' : 'Choose Profile'}
             </Button>
           </>
         ) : (
