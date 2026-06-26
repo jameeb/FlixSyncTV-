@@ -112,20 +112,28 @@ Frontend Playwright iteration_5 — all critical flows green.
 ## 🐛 Known Issues / Backlog
 
 ### Completed (Feb 2026, latest)
-- ✅ MongoDB persistence for Director, OmniAnime, PictureBoardus, Evolution Memory
-- ✅ Refactor `PictureMePanel.js` (763 → 245) into `picturemepanel/` sub-components
-- ✅ Refactor `ExportCenter.js` (707 → 181) into `exportcenter/` sub-components with controlled tab flow
+- ✅ **REAL working Studio Workspace** at `/creator/studio` matching the user's WEB UI ARCHITECTURE spec (3 panes + 5-tab bottom panel): Asset Library (actors + Face/Body/Clothing/Features locks) → Shot Timeline Workspace (AI Break Down + manual shots, Extend/Remove) → Cinema Preview (Frame/Motion/Final tabs + Cost panel + Render). Bottom tabs: Camera (body/lens/style), Motion (10-button grid), Audio (native sound + 4 layers + packshot zones), Effects (6 FX chips), Output (resolution/duration/export).
+- ✅ Top bar with `Project | Script | Budget | Generate | Save | Export` actions
+- ✅ Dashboard wireframe block now opens the real Studio
+- ✅ Removed all "CreatorHub" / "Choose Hub" user-visible strings (LandingPage CTA, backend service field, data-testids, ExportCenter subtitle)
+- ✅ MongoDB persistence for Director, OmniAnime, PictureBoardus, Evolution Memory engines
+- ✅ Refactored `PictureMePanel.js` (763 → 245) and `ExportCenter.js` (707 → 181) into co-located sub-components
 - ✅ Bug fix: `LandingPage.js` missing `Theater` import (preview was blank)
-- ✅ Bug fix: `db.py` Motor client now rebuilds on closed event loops (TestClient regression suite passes)
+- ✅ Bug fix: `db.py` Motor client now rebuilds on closed event loops
+- ✅ Bug fix: 422 Pydantic detail arrays now safely converted to toast strings (no React object-as-child crash)
+- ✅ Bug fix: lens label no longer shows double `mmmm` suffix
 
 ### P1
 - Live TV playback verification on real browsers (Playwright headless codec limitation)
 - Wire the 10 master-pipeline stages into a one-click cinematic demo reel orchestration
+- Silence repeating `/api 404` console noise on page load (carry-over)
+- Track down the styled-jsx `Received true for non-boolean attribute` React warning (non-blocking)
 
 ### P2
 - Wire real Seedance 2.0 / Fal.ai into Director Studio when API key provided
 - Wire real upscaler into Enhancement System
-- Wire real PictureMe call into PictureBoardus frame generation
+- Wire real PictureMe call into PictureBoardus frame generation (replaces picsum.photos placeholders)
+- Persist Studio projects to MongoDB (currently localStorage)
 
 ### Future
 - Story Structure Engine canonical wrapper (alongside S.A.C.A.R.R.)
