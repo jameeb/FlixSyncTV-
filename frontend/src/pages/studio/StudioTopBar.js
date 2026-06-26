@@ -3,21 +3,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
-  Clapperboard, FolderOpen, ScrollText, Wallet, Play, Save, Download, ArrowLeft, Activity, FolderOpen as FolderIcon,
+  Clapperboard, FolderOpen, ScrollText, Wallet, Play, Save, Download, ArrowLeft, Activity, FolderOpen as FolderIcon, LayoutGrid,
 } from 'lucide-react';
 
 export default function StudioTopBar({
   projectName, setProjectName,
-  onScript, onBudget, onGenerate, onSave, onLoad, onExport, onBack,
+  onScript, onBudget, onGenerate, onSave, onLoad, onExport, onBack, onDashboard,
   isLive,
 }) {
   return (
     <header className="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-30">
       <div className="max-w-[1800px] mx-auto px-4 py-2 flex items-center gap-3 flex-wrap">
-        <Button variant="ghost" size="sm" onClick={onBack} data-testid="studio-back-btn">
-          <ArrowLeft className="w-4 h-4 mr-1.5" />
-          Dashboard
-        </Button>
+        {onBack && (
+          <Button variant="ghost" size="sm" onClick={onBack} data-testid="studio-back-btn">
+            <ArrowLeft className="w-4 h-4 mr-1.5" />
+            Back
+          </Button>
+        )}
 
         <div className="flex items-center gap-2 pr-3 border-r border-slate-800">
           <Clapperboard className="w-5 h-5 text-cyan-300" />
@@ -25,6 +27,19 @@ export default function StudioTopBar({
             CREATOR ONE CINEMA STUDIOS
           </h1>
         </div>
+
+        {onDashboard && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onDashboard}
+            className="h-7 px-2.5 text-xs hover:bg-slate-800 text-gray-300"
+            data-testid="studio-btn-dashboard"
+          >
+            <LayoutGrid className="w-3.5 h-3.5 mr-1.5" />
+            All Tools
+          </Button>
+        )}
 
         <div className="flex items-center gap-1.5">
           <FolderOpen className="w-3.5 h-3.5 text-gray-400" />

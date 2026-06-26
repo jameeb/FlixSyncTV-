@@ -219,7 +219,7 @@ function App() {
             />
           </Routes>
         </BrowserRouter>
-        <Toaster position="top-center" richColors />
+        <Toaster position="bottom-right" richColors duration={2500} />
       </div>
     </AuthContext.Provider>
   );
@@ -230,7 +230,8 @@ function CreatorRoutes() {
     <DesktopOnlyGuard>
       <WorkflowProvider>
         <Routes>
-          <Route path="/" element={<CreatorDashboard />} />
+          <Route path="/" element={<StudioWorkspace />} />
+          <Route path="/dashboard" element={<CreatorDashboard />} />
           <Route path="/season-maker" element={<SeasonMaker />} />
           <Route path="/project/:projectId" element={<ProjectEditor />} />
           <Route path="/project/:projectId/season/:seasonId" element={<SeasonEditor />} />

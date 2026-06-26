@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -72,9 +72,9 @@ export default function AutoPilotModal({ open, onOpenChange }) {
             <Wand2 className="w-5 h-5 text-cyan-300" />
             Auto-Pilot · 10-Stage Cinematic Demo Reel
           </DialogTitle>
-          <p className="text-xs text-gray-400">
+          <DialogDescription className="text-xs text-gray-400">
             One click runs Script Intelligence → Story Structure → CinemaAIcast → Scene Planning → Cinematic Director → PictureBoardus → CreatorOne → EasyEdit → FlixSyncTV.
-          </p>
+          </DialogDescription>
         </DialogHeader>
 
         {!result && (

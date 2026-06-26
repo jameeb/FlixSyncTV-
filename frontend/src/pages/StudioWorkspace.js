@@ -299,7 +299,7 @@ const StudioWorkspace = () => {
       <StudioTopBar
         projectName={projectName}
         setProjectName={setProjectName}
-        onBack={() => navigate('/creator')}
+        onDashboard={() => navigate('/creator/dashboard')}
         onScript={onScript}
         onBudget={onBudget}
         onGenerate={renderPreview}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Loader2, Folder, Trash2, ArrowRight } from 'lucide-react';
 
@@ -14,7 +14,9 @@ export default function ProjectsDrawer({
             <Folder className="w-4 h-4 text-cyan-300" />
             Cloud Projects
           </SheetTitle>
-          <p className="text-xs text-gray-400">Open a saved Studio project (persisted in MongoDB).</p>
+          <SheetDescription className="text-xs text-gray-400">
+            Open a saved Studio project (persisted in MongoDB).
+          </SheetDescription>
         </SheetHeader>
 
         <div className="mt-4 space-y-2">

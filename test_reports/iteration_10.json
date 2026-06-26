@@ -1,0 +1,41 @@
+{
+  "summary": "Iteration 10 — verified PRIMARY USER BUG is FIXED: navigating to /creator now IMMEDIATELY renders the working Creator One Cinema Studios 3-pane workspace (with prominent 'CREATOR ONE CINEMA STUDIOS' title in the top bar) instead of the tools grid. Tools grid correctly moved to /creator/dashboard and reachable via the new 'All Tools' top-bar button. Toaster repositioned to bottom-right (no longer intercepts Load button). Backend regression 7/7 PASS on test_iteration9_orchestrator_studio.py. Frontend E2E PASS: 12 asset-actor cards load from /api/cast/actors; clicking actor moves it to In Production with 4 Face/Body/Clothing/Features locks; AI Break Down → 4 shot-blocks with clean lens values (24mm/35mm/50mm — no 'mmmm' regression); selecting a shot reveals all 5 control tabs (camera/motion/audio/effects/output) and all switch correctly; Render Preview returns playable MP4 from /api/director/output/demo_*.mp4; first Save → 'Project saved to cloud' toast (POST), second Save → 'Project updated' toast (PUT); Load drawer opens with NO timeout/intercept and lists 6 saved projects via project-load-* testids; All Tools → /creator/dashboard renders tools grid (creator-cinema-studios-page, auto-pilot-btn, open-studio-btn all present); Auto-Pilot modal opens with valid aria-describedby (DialogDescription wired correctly). Regression: /api/creator-plans/info returns service='Creator One Cinema Studios Subscriptions' and no 'CreatorHub' text leak in any rendered surface.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Global console",
+        "issues": [
+          "Carryover from iteration_5..8: noisy 'Failed to load resource: 404' on every page load (stale analytics/health probe). Non-blocking.",
+          "Carryover from iteration_8: React warning 'Received `%s` for a non-boolean attribute `%s` ... true jsx jsx' — styled-jsx boolean attribute issue, harmless but noisy."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration9_orchestrator_studio.py",
+    "/app/test_reports/pytest/iteration10_results.xml"
+  ],
+  "action_items": [
+    "(LOW) Suppress recurring 404 console noise on page load (carryover from earlier iterations).",
+    "(LOW) Clean up styled-jsx 'true' non-boolean attribute warning (carryover, non-blocking)."
+  ],
+  "critical_code_review_comments": [
+    "App.js: route map is correct — '/' under <CreatorRoutes /> mounts <StudioWorkspace /> (the user-facing /creator surface), and '/dashboard' mounts <CreatorDashboard /> (legacy tools grid). Clean separation.",
+    "App.js line 222: <Toaster position=\"bottom-right\" richColors duration={2500} /> — confirmed; fixes prior click-intercept on Load.",
+    "StudioTopBar.js exposes studio-btn-dashboard (All Tools), studio-btn-script/budget/generate/save/load/export — all 7 buttons functional and have data-testid attributes.",
+    "AutoPilotModal.js adds DialogDescription (verified: modal renders with valid aria-describedby resolving to a real element).",
+    "ProjectsDrawer.js renders saved projects newest-first using project-load-* testids; 6 projects rendered cleanly in the drawer during testing.",
+    "Backend studio_project_routes + orchestrator_routes all 200 — 7/7 pytest tests pass including CRUD round-trip and 10-stage orchestrator returning playable MP4."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (7/7 pytest)", "frontend": "100% on all user-requested flows"},
+  "test_credentials": "Creator: creator@test.com / password123 (works; lands on /profiles, then /creator route is directly reachable as <StudioWorkspace />).",
+  "seed_data_creation": "None. 2 cloud projects saved during testing via Save flow (cleanup not strictly required — keyed to test user).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Key testid corrections vs review_request: asset cards use [data-testid^='asset-actor-'] (not actor-card-*); lock toggles use [data-testid^='asset-lock-'] (4 per cast: face/body/clothing/features); breakdown button is 'shot-breakdown-btn' (not shot-btn-breakdown); render button is 'cinema-render-btn'. Drawer project rows expose 'project-load-{id}' + 'project-delete-{id}' testids. Toaster wrapper [data-sonner-toaster] is only present in DOM while toasts are active — read data-position from the wrapper while toast is on-screen. Login flow: creator users land on /profiles first; direct navigation to /creator works because StudioWorkspace itself does not gate on profile selection.",
+  "rca of the issue": "Iteration 9's user complaint ('layout hadnt changed and where is creatorone studios') was caused by /creator rendering the tools-grid (CreatorDashboard) instead of the working studio. Fix verified: App.js now mounts <StudioWorkspace /> at '/' (i.e. /creator), and the tools grid moved to /creator/dashboard accessible via a new 'All Tools' top-bar button. Additionally, Sonner Toaster moved from top-center to bottom-right (App.js:222) — this resolves the secondary issue where toast was intercepting the Load button click (drawer now opens cleanly and renders 6 saved projects)."
+}
