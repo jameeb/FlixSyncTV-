@@ -137,6 +137,7 @@ const StudioWorkspace = () => {
         emotion: f.emotion || 'neutral',
         resolution: '1080p',
         style: 'arri',
+        image_url: f.image_url || null,
       }));
       setShots(next);
       setSelectedShotId(next[0]?.shot_id || null);

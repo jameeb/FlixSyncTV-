@@ -4,20 +4,23 @@ Enhancement System
 Section 10 of Creator One Cinema Studios. Resolution upscaling + detail
 sharpening + cinematic finish.
 
-Stub: returns target resolution + processing time estimate + placeholder
-output URL.
+Real integration: Nano Banana (Gemini image editing via emergentintegrations)
+performs the cinematic-finish pass on a source image. Output is served
+back from /api/media/generated/*.
 
 Mounts under /api/enhance/*.
 """
 
 from __future__ import annotations
 
-import uuid
 import logging
-from typing import List, Literal, Optional
+import uuid
+from typing import List, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+
+from services.nano_banana_image_service import edit_image, NanoBananaError
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/enhance", tags=["Enhancement"])
@@ -58,6 +61,7 @@ class EnhanceResponse(BaseModel):
     sharpness: float
     estimated_seconds: int
     notes: List[str]
+    provider: str = "Nano Banana (Gemini 3.1 Flash Image Preview)"
 
 
 def _find_resolution(label: str, aspect: str) -> dict:
@@ -74,6 +78,25 @@ def _estimate_seconds(tier: str, quality: str) -> int:
     return int(base * multiplier)
 
 
+def _compose_prompt(res: dict, quality: str, sharpness: float) -> str:
+    quality_line = {
+        "balanced": "Preserve the original composition; upscale to crisp clean detail.",
+        "detail":   "Restore fine detail (skin pores, fabric texture, hair, foliage) — no smearing.",
+        "cinematic": "Cinematic finish: teal-orange grade, subtle film grain, controlled contrast, ARRI-style highlights.",
+    }[quality]
+    sharpness_line = (
+        "Ultra-sharp micro-contrast with clean edges." if sharpness > 0.8
+        else "Balanced sharpness with soft roll-off." if sharpness < 0.4
+        else "Natural sharpness with a filmic edge."
+    )
+    return (
+        f"Enhance and upscale this image to {res['w']}x{res['h']} ({res['label']}) at cinema-grade quality. "
+        f"{quality_line} {sharpness_line} "
+        "Preserve the subject, framing, and colour identity of the source. "
+        "Output a single high-resolution frame — no watermarks, no text, no borders."
+    )
+
+
 @router.get("/info")
 async def info():
     return {
@@ -85,8 +108,8 @@ async def info():
             "21:9": RESOLUTIONS_21_9,
         },
         "qualities": ["balanced", "detail", "cinematic"],
-        "preview_mode": True,
-        "preview_note": "Returns a stub output URL. Real upscaler activates on deploy.",
+        "generator": "Nano Banana (Gemini 3.1 Flash Image Preview)",
+        "preview_mode": False,
     }
 
 
@@ -101,18 +124,35 @@ async def resolutions(aspect: str = "16:9"):
 async def process(req: EnhanceRequest):
     res = _find_resolution(req.target_label, req.aspect)
     seconds = _estimate_seconds(res["tier"], req.quality)
-    notes = []
+    notes: List[str] = []
     if res["tier"] == "ultra":
         notes.append("Ultra tier: high VRAM usage — best on GPU pods.")
     if req.quality == "cinematic":
         notes.append("Cinematic pass adds color grading and film-grain.")
     if req.sharpness > 0.8:
         notes.append("Sharpness > 0.8 may create halos on flat surfaces.")
+
+    prompt = _compose_prompt(res, req.quality, req.sharpness)
+
+    try:
+        _, output_url, _ = await edit_image(
+            req.source_url,
+            prompt,
+            session_id=f"enh-{uuid.uuid4().hex[:8]}",
+            system_message="You are a cinema-grade image enhancer and colourist.",
+        )
+        status = "completed"
+    except NanoBananaError as e:
+        logger.exception("Enhancement Nano Banana call failed")
+        notes.append(f"Fallback: {e}. Original source URL returned.")
+        output_url = req.source_url
+        status = "fallback"
+
     return EnhanceResponse(
         job_id=str(uuid.uuid4()),
-        status="completed",
+        status=status,
         source_url=req.source_url,
-        output_url=req.source_url + f"?enhanced={res['label']}",
+        output_url=output_url,
         target_label=req.target_label,
         output_resolution=f"{res['w']}x{res['h']}",
         aspect=req.aspect,

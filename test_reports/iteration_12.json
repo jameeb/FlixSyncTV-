@@ -1,0 +1,44 @@
+{
+  "summary": "Iteration 12 — verified P2 backlog items: (1) Real upscaler in Enhancement System via Nano Banana / Gemini 3.1 Flash Image Preview, and (2) Real PictureBoardus storyboard breakdown replaces picsum placeholders. Backend: 13/13 pytest pass (test_iteration12_nano_banana.py). Frontend: /creator Studio Workspace 'AI Break Down' produced 4/4 REAL Nano Banana thumbnails (data-testid shot-thumb-0..3 all have src including /api/media/generated/), Cinema Preview shows the selected shot's cinematic frame (data-testid cinema-preview-image, /api/media/generated/ URL, screenshot confirms real cyberpunk neon-rain alley render matching the scene prompt). GET /api/storyboard/info generator='Nano Banana (Gemini 3.1 Flash Image Preview)' preview_mode=false. GET /api/enhance/info same. POST /api/storyboard/breakdown default 4-shot payload → 4/4 real frames in ~29s (well under the 60s target), each frame's GET returns image/jpeg or image/png > 600KB with backend Cache-Control 'public, max-age=86400'. POST /api/enhance/process with picsum source → status='completed' in ~7-8s, output_url /api/media/generated/*.jpg, 635KB image/jpeg. Media endpoint validation: filename containing '..' → 400, missing file → 404. Regression: SW kill-switch still in place (GET /sw.js has 'KILL SWITCH' + 'unregister'), root HTML has <title>Creator One Cinema Studios</title>, /api/orchestrator/info + /api/creator-plans/info + /api/studio/projects list all 200. All prior iteration_11 regression stays green.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/media/generated/{filename}", "issue": "Backend correctly sets Cache-Control 'public, max-age=86400', but the Kubernetes ingress / Cloudflare edge OVERRIDES this to 'no-store, no-cache, must-revalidate' at the client. Not a backend code bug — verified by direct http://localhost:8001 curl which returns the correct header. If the browser-cacheability is important for image thumbnails, the ingress override needs a config change; otherwise the images will still work but bypass CDN caching."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Global console", "issues": ["Carryover React warning 'Received `true` for a non-boolean attribute `jsx`' from styled-jsx — non-blocking, same as iteration_11."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration12_nano_banana.py",
+    "/app/test_reports/pytest/iteration12_results.xml"
+  ],
+  "action_items": [
+    "(LOW) The Cache-Control header set by /api/media/generated/{filename} ('public, max-age=86400') is stripped/overridden by the Cloudflare edge to 'no-store, no-cache, must-revalidate'. Backend code is correct; if browser caching of generated images matters, an ingress/edge cache policy change is needed (not a backend fix).",
+    "(INFO) Latency measurement: 4-shot Nano Banana breakdown took ~29s in this run — comfortably below the 60s target. Enhancement single-image took ~7-8s. Both well within operational envelope."
+  ],
+  "critical_code_review_comments": [
+    "services/nano_banana_image_service.py is a clean, minimal wrapper: separate generate_from_prompt (text→image) and edit_image (image+text→image) both routed via a fresh LlmChat with modalities=['image','text']. _fetch_source_bytes correctly handles data URLs, local /api/media/generated/ URLs, and remote http URLs (great for the enhancement input source).",
+    "routes/media_routes.py filename validation is correct: rejects '/' and '..' at the endpoint. Content-type mapping covers png/jpg/jpeg/webp. Fallback content-type 'application/octet-stream' for unknown extensions is safe.",
+    "routes/pictureboardus_routes.py: Semaphore(3) parallelism is appropriate — 4 shots complete in ~29s. Graceful NanoBananaError → picsum fallback is a solid pattern. Persistence to Mongo uses model_dump() which excludes ObjectId correctly. Note: existing /storyboard/frame endpoint at bottom of file still returns a picsum placeholder — but that's not in this iteration's scope, and it's used only for manual single-frame regeneration which currently isn't wired into the UI. If it is wired in later, it should also call generate_from_prompt.",
+    "routes/enhancement_routes.py: _compose_prompt is well-tuned per quality tier (balanced/detail/cinematic) and sharpness. Fallback path (NanoBananaError → status='fallback', output_url=source_url, note appended) is exactly the required contract.",
+    "StudioWorkspace.js correctly preserves image_url from breakdown response into local shot state (line 140).",
+    "ShotTimeline.js correctly renders shot-thumb-{i} <img> only when image_url exists (line 131-138) — no empty-image crash on legacy shots created via 'Add Shot' before breakdown.",
+    "CinemaPreview.js only shows cinema-preview-image on 'Frame' or 'Motion Preview' modes when selectedShot.image_url exists — correct fallback to icon+text otherwise.",
+    "OBSERVATION (not a bug): edge/CDN Cache-Control override is a deployment concern, not a code concern."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration12_nano_banana.py"
+  ],
+  "success_rate": {"backend": "100% (13/13 pytest)", "frontend": "100% — 4/4 real Nano Banana thumbs + Cinema Preview real frame confirmed via screenshot"},
+  "test_credentials": "Creator: creator@test.com / password123 (works; /creator → StudioWorkspace).",
+  "seed_data_creation": "One storyboard doc persisted to Mongo storyboards collection during breakdown test (scene_title='TEST_iter12_scene'). Not auto-cleaned but harmless.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Nano Banana real image generation is LIVE end-to-end. Backend regression file: /app/backend/tests/test_iteration12_nano_banana.py (13 tests, ~38s). To spot-check: (a) POST /api/storyboard/breakdown with any {scene_title, scene_text} — expect frames[i].image_url like '/api/media/generated/<hex>.png|jpg' and GET returns image bytes > 10KB. (b) POST /api/enhance/process with any remote image URL — status='completed' + output_url='/api/media/generated/*'. (c) In Studio /creator, click 'AI Break Down' — 4 shot-thumb-* images should render within ~30-60s. If Nano Banana rate-limits, one or two frames may fall back to picsum.photos (that's the intentional graceful path). Cache-Control edge override is a known operational note; backend code is correct.",
+  "rca of the issue": "N/A — feature addition verification only, no bugs found. The one 'minor' finding (edge overrides Cache-Control) is a deployment/ingress concern, not a code defect. Backend origin at http://localhost:8001 returns the intended 'public, max-age=86400' header; only the ingress→browser leg mutates it to 'no-store, no-cache, must-revalidate'."
+}

@@ -912,6 +912,10 @@ app.include_router(orchestrator_router)
 from routes.studio_project_routes import router as studio_project_router
 app.include_router(studio_project_router)
 
+# Media — serves Nano Banana generated PNGs
+from routes.media_routes import router as media_router
+app.include_router(media_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

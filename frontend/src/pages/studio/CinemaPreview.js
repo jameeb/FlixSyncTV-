@@ -12,6 +12,7 @@ export default function CinemaPreview({
 }) {
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const previewSrc = previewJob?.video_url ? `${backendUrl}${previewJob.video_url}` : null;
+  const frameSrc = selectedShot?.image_url ? `${backendUrl}${selectedShot.image_url}` : null;
 
   return (
     <section
@@ -50,7 +51,15 @@ export default function CinemaPreview({
           {mode === 'Final Preview' && previewSrc && (
             <video src={previewSrc} controls className="w-full h-full" data-testid="cinema-preview-video" />
           )}
-          {(mode === 'Frame' || mode === 'Motion Preview') && (
+          {(mode === 'Frame' || mode === 'Motion Preview') && frameSrc && (
+            <img
+              src={frameSrc}
+              alt={selectedShot?.shot_label || 'Frame'}
+              className="w-full h-full object-cover"
+              data-testid="cinema-preview-image"
+            />
+          )}
+          {(mode === 'Frame' || mode === 'Motion Preview') && !frameSrc && (
             <div className="w-full h-full flex flex-col items-center justify-center text-gray-500 px-4 text-center">
               <ImageIcon className="w-10 h-10 mb-2 opacity-30" />
               {selectedShot ? (

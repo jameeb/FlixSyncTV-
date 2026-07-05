@@ -14,6 +14,7 @@ export default function ShotTimeline({
   onBreakdown, onAddShot, onRemoveShot, onExtendShot,
   breaking, cast,
 }) {
+  const apiBase = process.env.REACT_APP_BACKEND_URL || '';
   return (
     <section
       className="rounded-xl border border-amber-500/30 bg-slate-900/40 backdrop-blur flex flex-col h-full min-h-[520px]"
@@ -126,6 +127,15 @@ export default function ShotTimeline({
                     </Button>
                   </div>
                 </div>
+
+                {shot.image_url && (
+                  <img
+                    src={apiBase + shot.image_url}
+                    alt={shot.shot_label}
+                    className="w-full aspect-video object-cover rounded border border-slate-800 mb-2"
+                    data-testid={`shot-thumb-${i}`}
+                  />
+                )}
 
                 <div className="grid grid-cols-3 gap-1.5 text-[10px]">
                   <Cell icon={ArrowUp} label="Dur" value={`${shot.duration_seconds}s`} />
