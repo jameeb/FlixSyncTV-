@@ -23,17 +23,19 @@
       work correctly both with client-side routing and a non-root public URL.
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
-        <title>FlixSyncTV - Stream Movies & Live TV</title>
+        <title>Creator One Cinema Studios</title>
         <script>
-            // Register Service Worker for PWA
+            // Kill any legacy service worker + cached bundle from prior builds.
+            // A stale SW was serving old UI to returning visitors even after deploys.
             if ('serviceWorker' in navigator) {
-                window.addEventListener('load', function() {
-                    navigator.serviceWorker.register('/sw.js').then(function(registration) {
-                        console.log('FlixSyncTV SW registered:', registration.scope);
-                    }).catch(function(error) {
-                        console.log('FlixSyncTV SW registration failed:', error);
-                    });
-                });
+                navigator.serviceWorker.getRegistrations().then(function(regs) {
+                    regs.forEach(function(reg) { reg.unregister(); });
+                }).catch(function() { /* noop */ });
+                if (window.caches && caches.keys) {
+                    caches.keys().then(function(keys) {
+                        keys.forEach(function(k) { caches.delete(k); });
+                    }).catch(function() { /* noop */ });
+                }
             }
         </script>
         <script src="https://assets.emergent.sh/scripts/emergent-main.js"></script>

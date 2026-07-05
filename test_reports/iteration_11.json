@@ -1,0 +1,46 @@
+{
+  "summary": "Iteration 11 — verified PRIMARY BUG FIX for stale service worker / cached bundle. All static content checks + live browser SW/cache cleanup + full regression PASS. Backend: 7/7 pytest (test_iteration9_orchestrator_studio.py). Frontend: after loading '/', navigator.serviceWorker.getRegistrations().length===0 and caches.keys()===[] (verified in a fresh Playwright context via page.evaluate). Page <title> is 'Creator One Cinema Studios'. GET /sw.js returns the new KILL-SWITCH body (contains 'KILL SWITCH' + 'unregister()', 0 occurrences of the old CACHE_NAME='flixsynctv-v1'). GET / returns HTML with the new getRegistrations()...unregister() cleanup block and 0 occurrences of register('/sw.js'). After login as creator@test.com/password123, /creator renders the Studio Workspace immediately: top bar 'CREATOR ONE CINEMA STUDIOS', 'All Tools' button, ASSET LIBRARY / IN PRODUCTION / ROSTER / SHOT TIMELINE WORKSPACE / CINEMA PREVIEW panes all visible (studio-three-pane testid present). /creator/dashboard still renders CreatorDashboard (creator-cinema-studios-page, auto-pilot-btn, open-studio-btn all present). No 'CreatorHub' text leak on dashboard. /creator/picture-me and /creator/export both render without exception. Regression info endpoints all 200 including /api/creator-plans/info returning service='Creator One Cinema Studios Subscriptions'. Auto-Pilot orchestrator returns 10 stages + playable MP4.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Global console",
+        "issues": [
+          "Carryover from prior iterations: React warning 'Received `%s` for a non-boolean attribute `%s`' from styled-jsx boolean attribute. Harmless, noisy. Non-blocking.",
+          "rrweb 'not loaded. Session recording disabled' warning on every page — cosmetic only."
+        ]
+      },
+      {
+        "screen": "index.html meta",
+        "issues": [
+          "<meta name='description'> still reads 'FlixSyncTV - Stream Movies, Series & Live TV' and apple-mobile-web-app-title / apple-touch-icon are still 'FlixSyncTV'. <title> was updated to 'Creator One Cinema Studios' but these secondary tags weren't. Low priority but user-visible on iOS home-screen install and in some social share cards."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration9_orchestrator_studio.py",
+    "/app/test_reports/pytest/iteration11_results.xml"
+  ],
+  "action_items": [
+    "(LOW) Update index.html <meta name='description'>, apple-mobile-web-app-title, and apple-touch-icon references from 'FlixSyncTV' to 'Creator One Cinema Studios' for consistency with the new <title>.",
+    "(LOW) Suppress carryover styled-jsx 'true jsx' non-boolean attribute React warning.",
+    "(LOW) After a few days on prod, consider deleting /app/frontend/public/sw.js entirely — the kill-switch is single-shot per browser, so once all returning visitors have executed the unregister once, the file itself can be dropped so no /sw.js is served at all."
+  ],
+  "critical_code_review_comments": [
+    "public/sw.js correctly implements a self-destructing SW: install skipWaiting, activate deletes all caches, unregisters itself, and reloads clients. fetch handler is a plain pass-through (no cache). This is the right pattern for retiring a legacy cache SW.",
+    "public/index.html inline cleanup script also runs even when the browser never had a SW registered before — safe (it's guarded by 'serviceWorker' in navigator and try/catch equivalents in .catch handlers).",
+    "App.js line 233: /creator route mounts <StudioWorkspace /> (unchanged from iteration 10). /creator/dashboard mounts <CreatorDashboard /> (tools grid). Route ordering is correct.",
+    "Small cosmetic: index.html still references 'FlixSyncTV' in meta description and apple-mobile-web-app-title. <title> was updated but these were missed. Not blocking the SW/cache fix in any way."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (7/7 pytest)", "frontend": "100% on all requested checks (SW cleanup, cache cleanup, title, /creator workspace, /creator/dashboard, picture-me, export)"},
+  "test_credentials": "Creator: creator@test.com / password123 (works; lands on /profiles, then direct nav to /creator renders StudioWorkspace).",
+  "seed_data_creation": "None. One TEST_owner_* Studio project was created + deleted by pytest CRUD test (self-cleaning).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "SW fix VERIFIED. To re-verify: (1) curl /sw.js — must include 'KILL SWITCH' and 'unregister()' and NOT 'CACHE_NAME'. (2) curl / — must include '<title>Creator One Cinema Studios</title>' and 'getRegistrations' block and NOT 'register(\"/sw.js\")'. (3) In Playwright, after loading '/' + waiting ~3s, evaluate: navigator.serviceWorker.getRegistrations() length must be 0 and caches.keys() must be []. Backend regression suite is /app/backend/tests/test_iteration9_orchestrator_studio.py — 7 tests, fast (~10s). Auto-Pilot final MP4 is a MOCKED demo file served by /api/director/output/demo_*.mp4.",
+  "rca of the issue": "User reported 'shows up in static preview but not in preview' — meaning agent-rendered screenshots showed the new Creator One Cinema Studios UI while the user's real browser still showed the old FlixSyncTV UI. Root cause was /app/frontend/public/sw.js from an earlier FlixSyncTV build being registered by index.html and aggressively caching '/', '/static/js/bundle.js', '/static/css/main.css'. Returning visitors were being served the stale bundle even after new deploys. Fix (verified working): (a) sw.js rewritten as a KILL-SWITCH that on activate deletes all Cache Storage entries, unregisters itself, and reloads clients. (b) index.html no longer calls register('/sw.js'); instead runs an inline cleanup script on every load that unregisters ALL existing SW registrations and deletes ALL Cache Storage keys. (c) <title> updated to 'Creator One Cinema Studios'. In this test run: browser reports 0 SW registrations and 0 cache keys after '/' loads, and the new UI renders on /creator immediately post-login."
+}
