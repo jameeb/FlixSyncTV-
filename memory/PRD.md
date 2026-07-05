@@ -112,28 +112,24 @@ Frontend Playwright iteration_5 — all critical flows green.
 ## 🐛 Known Issues / Backlog
 
 ### Completed (Feb 2026, latest)
-- ✅ **REAL working Studio Workspace** at `/creator/studio` matching the user's WEB UI ARCHITECTURE spec (3 panes + 5-tab bottom panel): Asset Library (actors + Face/Body/Clothing/Features locks) → Shot Timeline Workspace (AI Break Down + manual shots, Extend/Remove) → Cinema Preview (Frame/Motion/Final tabs + Cost panel + Render). Bottom tabs: Camera (body/lens/style), Motion (10-button grid), Audio (native sound + 4 layers + packshot zones), Effects (6 FX chips), Output (resolution/duration/export).
-- ✅ Top bar with `Project | Script | Budget | Generate | Save | Export` actions
-- ✅ Dashboard wireframe block now opens the real Studio
-- ✅ Removed all "CreatorHub" / "Choose Hub" user-visible strings (LandingPage CTA, backend service field, data-testids, ExportCenter subtitle)
-- ✅ MongoDB persistence for Director, OmniAnime, PictureBoardus, Evolution Memory engines
-- ✅ Refactored `PictureMePanel.js` (763 → 245) and `ExportCenter.js` (707 → 181) into co-located sub-components
-- ✅ Bug fix: `LandingPage.js` missing `Theater` import (preview was blank)
-- ✅ Bug fix: `db.py` Motor client now rebuilds on closed event loops
-- ✅ Bug fix: 422 Pydantic detail arrays now safely converted to toast strings (no React object-as-child crash)
-- ✅ Bug fix: lens label no longer shows double `mmmm` suffix
+- ✅ **Real Nano Banana image generation** wired into PictureBoardus (storyboard frames) and Enhancement System (upscale/cinematic finish). Frames render at ~7-8s each in the Studio Workspace and are served from `/api/media/generated/*` (verified by testing agent — 13/13 pytest pass, 4/4 real thumbnails in Studio).
+- ✅ Shared `services/nano_banana_image_service.py` wrapper (text→image + image+text→image via `emergentintegrations`) with mime-honoring output and graceful fallback.
+- ✅ **Stale service-worker kill switch** in place at `public/sw.js` + inline cleanup script in `index.html`. Page title + apple-mobile-web-app-title + meta description all rebranded to "Creator One Cinema Studios".
+- ✅ /creator now IS the Studio Workspace (3-pane Cinema Studios); legacy tools-grid moved to /creator/dashboard.
+- ✅ **Auto-Pilot 10-stage orchestrator** at `/api/orchestrator/auto-pilot` (runs Script Intelligence → Story Structure → CinemaAIcast → Scene Planning → Cinematic Director → PictureBoardus → CreatorOne → EasyEdit → FlixSyncTV) + dashboard AutoPilotModal with real MP4 output.
+- ✅ **Studio Projects persisted to MongoDB** (`/api/studio/projects` CRUD) + Cloud Projects drawer replacing localStorage.
+- ✅ MongoDB persistence for Director, OmniAnime, PictureBoardus, Evolution Memory engines.
+- ✅ Refactored `PictureMePanel.js` and `ExportCenter.js` into co-located sub-components.
+- ✅ Sonner Toaster repositioned to bottom-right (no more click intercept).
+- ✅ Fixes: 422 detail arrays safely stringified, lens label `mmmm` bug, `LandingPage` `Theater` icon import, `db.py` Motor closed-loop rebuild.
 
 ### P1
 - Live TV playback verification on real browsers (Playwright headless codec limitation)
-- Wire the 10 master-pipeline stages into a one-click cinematic demo reel orchestration
-- Silence repeating `/api 404` console noise on page load (carry-over)
-- Track down the styled-jsx `Received true for non-boolean attribute` React warning (non-blocking)
+- Silence carryover styled-jsx `Received true for non-boolean attribute` React warning
 
 ### P2
-- Wire real Seedance 2.0 / Fal.ai into Director Studio when API key provided
-- Wire real upscaler into Enhancement System
-- Wire real PictureMe call into PictureBoardus frame generation (replaces picsum.photos placeholders)
-- Persist Studio projects to MongoDB (currently localStorage)
+- Wire real Seedance 2.0 / Fal.ai into Director Studio when API key provided (currently uses `services/demo_output_service.py` MOCKED MP4)
+- Cloudflare/ingress override strips `Cache-Control: public, max-age=86400` from `/api/media/generated/*` — needs edge cache policy change if browser caching matters
 
 ### Future
 - Story Structure Engine canonical wrapper (alongside S.A.C.A.R.R.)
