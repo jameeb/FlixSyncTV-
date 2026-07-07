@@ -190,12 +190,12 @@ const StudioWorkspace = () => {
         return;
       }
 
-      // Standard mode: poll until the Sora 2 render finishes.
-      toast.info('Sora 2 render queued — typically 1-5 min.');
+      // Standard mode: poll until the routing pipeline finishes.
+      toast.info('CreatorOne pipeline queued — routing 10 subsystems.');
       const jobId = res.data.job_id;
       const started = Date.now();
       const MAX_MS = 8 * 60 * 1000; // 8 min hard ceiling
-      const POLL_MS = 6000;
+      const POLL_MS = 2000;
       const poll = async () => {
         while (Date.now() - started < MAX_MS) {
           await new Promise((r) => setTimeout(r, POLL_MS));
@@ -209,7 +209,7 @@ const StudioWorkspace = () => {
             }
             if (j.data.status === 'failed' || j.data.status === 'fallback') {
               const msg = j.data.status === 'fallback'
-                ? 'Sora 2 unavailable — placeholder MP4 shown.'
+                ? 'Motion Engine node unavailable — placeholder MP4 shown.'
                 : `Render failed: ${j.data.error || 'unknown'}`;
               (j.data.status === 'fallback' ? toast.warning : toast.error)(msg);
               setRendering(false);

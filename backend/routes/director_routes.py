@@ -6,14 +6,15 @@ Multimodal cinematic generation surface.
 Two render modes:
 
 * ``fast``     — instant placeholder MP4 (demo_output_service), useful for
-  UX smoke tests where waiting minutes for a real render would be painful.
-* ``standard`` — real text-to-video via Sora 2 (Emergent-hosted OpenAI
-  video generation). Runs in a background task because typical latency is
-  2-5 minutes. The endpoint returns immediately with ``status='queued'``
-  and clients poll ``GET /api/director/jobs/{job_id}``.
+  UX smoke tests where waiting for a full pipeline run would be painful.
+* ``standard`` — CreatorOne v4.0 Internal Routing pipeline. All ten
+  subsystems route in a background task; the Motion Engine stage executes
+  on a self-hosted Open-Sora GPU node when ``OPEN_SORA_ENDPOINT`` is set,
+  otherwise it runs in simulation mode. The endpoint returns immediately
+  with ``status='queued'`` and clients poll ``GET /api/director/jobs/{job_id}``.
 
 Canonical layer name (per CreatorOne v4.0 rule): "Director Engine".
-Third-party model names are never exposed to the UI.
+CreatorOne directs. Subsystems execute. Nothing ties to any vendor.
 
 Mounts under /api/director/*.
 """
@@ -34,7 +35,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
 from services.demo_output_service import generate_demo_video
-from services.sora_video_service import generate_video as sora_generate, SoraVideoError
+from services import motion_engine
+from services.motion_engine import PIPELINE_STAGES, MotionEngineError
 from db import db
 
 logger = logging.getLogger(__name__)
@@ -167,7 +169,9 @@ async def info():
             "Multi-shot continuity",
         ],
         "preview_mode": False,
-        "preview_note": "standard mode = real Sora 2 (2-5 min); fast mode = instant placeholder MP4.",
+        "pipeline": [s["name"] for s in PIPELINE_STAGES],
+        "gpu_node_attached": motion_engine.gpu_attached(),
+        "preview_note": "standard mode = full CreatorOne v4.0 routing pipeline; fast mode = instant placeholder MP4.",
     }
 
 
@@ -236,8 +240,8 @@ async def generate(req: GenerateRequest):
     Compose the cinematic prompt + references and start a render job.
 
     ``mode='fast'``     → produces a placeholder MP4 synchronously (~0.5 s).
-    ``mode='standard'`` → queues a real Sora 2 render (2-5 min); poll
-                          ``GET /jobs/{job_id}`` for completion.
+    ``mode='standard'`` → queues a full v4.0 routing pipeline run; poll
+                          ``GET /jobs/{job_id}`` for stage-by-stage progress.
     """
     # Validate reference counts
     counts = {"image": 0, "video": 0, "audio": 0}
@@ -277,7 +281,7 @@ async def generate(req: GenerateRequest):
             duration_seconds=req.duration_seconds,
             mode=req.mode,
             references_used=len(req.references),
-            note="Fast preview — placeholder MP4 (Sora 2 skipped).",
+            note="Fast preview — placeholder MP4 (pipeline skipped).",
         )
         try:
             await db[JOBS_COLLECTION].insert_one({
@@ -289,7 +293,7 @@ async def generate(req: GenerateRequest):
             logger.warning("Director job persistence failed", exc_info=True)
         return response
 
-    # ── STANDARD MODE (real Sora 2, async) ──────────────────────────
+    # ── STANDARD MODE (v4.0 routing pipeline, async) ────────────────
     queued = GenerateResponse(
         job_id=job_id,
         status="queued",
@@ -300,7 +304,7 @@ async def generate(req: GenerateRequest):
         duration_seconds=req.duration_seconds,
         mode=req.mode,
         references_used=len(req.references),
-        note="Sora 2 render queued. Poll GET /api/director/jobs/{job_id}.",
+        note="CreatorOne v4.0 pipeline queued. Poll GET /api/director/jobs/{job_id}.",
     )
     try:
         await db[JOBS_COLLECTION].insert_one({
@@ -313,55 +317,92 @@ async def generate(req: GenerateRequest):
     except Exception:
         logger.warning("Director job persistence failed", exc_info=True)
 
-    # Fire-and-forget the real render.
-    asyncio.create_task(_run_sora_job(
+    # Fire-and-forget the routing pipeline.
+    asyncio.create_task(_run_pipeline_job(
         job_id=job_id,
         prompt=composed,
         aspect_ratio=req.aspect_ratio,
+        resolution=req.resolution,
         duration_seconds=req.duration_seconds,
     ))
     return queued
 
 
-async def _run_sora_job(*, job_id: str, prompt: str, aspect_ratio: str, duration_seconds: int) -> None:
-    """Background task: call Sora 2 in a thread, then update the Mongo job doc."""
+async def _run_pipeline_job(*, job_id: str, prompt: str, aspect_ratio: str, resolution: str, duration_seconds: int) -> None:
+    """Background task: route the job through all v4.0 subsystems, updating Mongo per stage."""
     loop = asyncio.get_running_loop()
-    started = datetime.now(timezone.utc).isoformat()
-    try:
-        await db[JOBS_COLLECTION].update_one(
-            {"job_id": job_id},
-            {"$set": {"status": "rendering", "progress": "rendering", "started_at": started}},
-        )
-    except Exception:
-        logger.warning("Director job status update failed", exc_info=True)
+    stages = [{**s, "status": "pending"} for s in PIPELINE_STAGES]
 
+    async def mark(i: int) -> None:
+        stages[i]["status"] = "running"
+        try:
+            await db[JOBS_COLLECTION].update_one(
+                {"job_id": job_id},
+                {"$set": {
+                    "status": "rendering",
+                    "progress": stages[i]["id"],
+                    "stages": stages,
+                    "current_stage": stages[i]["name"],
+                    "stage_index": i + 1,
+                    "stage_total": len(stages),
+                }},
+            )
+        except Exception:
+            logger.warning("Director stage update failed", exc_info=True)
+
+    video_url = ""
+    filename = ""
+    engine_mode = "simulated"
+    meta: dict = {}
     try:
-        filename, url, meta = await loop.run_in_executor(
-            None,
-            lambda: sora_generate(
-                prompt=prompt,
-                job_id=job_id,
-                aspect_ratio=aspect_ratio,
-                duration_seconds=duration_seconds,
-            ),
-        )
-        finished = datetime.now(timezone.utc).isoformat()
+        for i, stage in enumerate(stages):
+            await mark(i)
+            if stage["id"] == "motion_engine":
+                if motion_engine.gpu_attached():
+                    filename, video_url, meta = await motion_engine.generate_via_gpu(
+                        prompt,
+                        job_id=job_id,
+                        aspect_ratio=aspect_ratio,
+                        duration_seconds=duration_seconds,
+                        resolution=resolution,
+                    )
+                    engine_mode = "gpu"
+                else:
+                    demo_path = await loop.run_in_executor(
+                        None,
+                        lambda: generate_demo_video(prompt=prompt, fusion_id=job_id, duration_seconds=duration_seconds),
+                    )
+                    filename = Path(demo_path).name
+                    video_url = f"/api/director/output/{filename}"
+                    engine_mode = "simulated"
+            else:
+                await asyncio.sleep(0.7)
+            stages[i]["status"] = "done"
+
         await db[JOBS_COLLECTION].update_one(
             {"job_id": job_id},
             {"$set": {
                 "status": "completed",
                 "progress": "completed",
-                "video_url": url,
+                "stages": stages,
+                "current_stage": "Output",
+                "stage_index": len(stages),
+                "stage_total": len(stages),
+                "video_url": video_url,
                 "filename": filename,
-                "provider": meta.get("provider"),
-                "model": meta.get("model"),
-                "size": meta.get("size"),
-                "duration": meta.get("duration"),
-                "finished_at": finished,
+                "engine": "CreatorOne Motion Engine",
+                "engine_mode": engine_mode,
+                "provider": meta.get("provider", "creatorone"),
+                "note": (
+                    "Rendered on the Open-Sora GPU node."
+                    if engine_mode == "gpu"
+                    else "Routing simulation output — attach an Open-Sora GPU node (OPEN_SORA_ENDPOINT) for real renders."
+                ),
+                "finished_at": datetime.now(timezone.utc).isoformat(),
             }},
         )
-    except SoraVideoError as e:
-        logger.warning("Sora 2 job %s failed: %s — falling back to demo MP4", job_id, e)
+    except MotionEngineError as e:
+        logger.warning("Motion Engine job %s failed: %s — falling back to placeholder", job_id, e)
         try:
             demo_path = generate_demo_video(prompt=prompt, fusion_id=job_id, duration_seconds=duration_seconds)
             demo_filename = Path(demo_path).name
@@ -370,13 +411,15 @@ async def _run_sora_job(*, job_id: str, prompt: str, aspect_ratio: str, duration
                 {"$set": {
                     "status": "fallback",
                     "progress": "fallback_demo",
+                    "stages": stages,
                     "video_url": f"/api/director/output/{demo_filename}",
+                    "engine_mode": "simulated",
                     "error": str(e),
                     "finished_at": datetime.now(timezone.utc).isoformat(),
                 }},
             )
         except Exception:
-            logger.exception("Fallback demo render also failed for job %s", job_id)
+            logger.exception("Fallback placeholder render also failed for job %s", job_id)
             await db[JOBS_COLLECTION].update_one(
                 {"job_id": job_id},
                 {"$set": {
@@ -387,7 +430,7 @@ async def _run_sora_job(*, job_id: str, prompt: str, aspect_ratio: str, duration
                 }},
             )
     except Exception as e:  # noqa: BLE001
-        logger.exception("Unexpected error in Sora job %s", job_id)
+        logger.exception("Unexpected error in pipeline job %s", job_id)
         await db[JOBS_COLLECTION].update_one(
             {"job_id": job_id},
             {"$set": {

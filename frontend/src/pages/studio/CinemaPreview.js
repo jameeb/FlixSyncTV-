@@ -28,10 +28,13 @@ export default function CinemaPreview({
   }, [renderStart]);
 
   const jobStatusLabel = previewJob?.status && rendering
-    ? (previewJob.status === 'queued' ? 'Queued…'
-       : previewJob.status === 'rendering' ? 'Rendering with Sora 2…'
-       : 'Working…')
+    ? (previewJob.status === 'queued' ? 'Queued — routing pipeline…'
+       : previewJob.current_stage ? `${previewJob.current_stage}`
+       : 'Routing…')
     : null;
+  const stageIndex = previewJob?.stage_index;
+  const stageTotal = previewJob?.stage_total || 10;
+  const stages = previewJob?.stages || [];
 
   return (
     <section
@@ -98,15 +101,40 @@ export default function CinemaPreview({
             </div>
           )}
           {rendering && (
-            <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center">
-              <Loader2 className="w-8 h-8 text-violet-300 animate-spin mb-2" />
-              <p className="text-xs text-violet-200">{jobStatusLabel || 'Rendering scene…'}</p>
-              <p className="text-[10px] text-gray-500 mt-1" data-testid="render-elapsed">
-                {elapsed}s elapsed · typically 60-180s
+            <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center px-4" data-testid="render-overlay">
+              <Loader2 className="w-7 h-7 text-violet-300 animate-spin mb-2" />
+              <p className="text-xs text-violet-200" data-testid="render-stage-label">
+                {jobStatusLabel || 'Routing pipeline…'}
+                {stageIndex ? <span className="text-gray-500"> · {stageIndex}/{stageTotal}</span> : null}
               </p>
+              <p className="text-[10px] text-gray-500 mt-1" data-testid="render-elapsed">
+                {elapsed}s elapsed · routing {stageTotal} subsystems
+              </p>
+              {stages.length > 0 && (
+                <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 mt-3 max-w-xs" data-testid="pipeline-stage-list">
+                  {stages.map((s) => (
+                    <div key={s.id} className="flex items-center gap-1.5 text-[9px]">
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        s.status === 'done' ? 'bg-emerald-400'
+                        : s.status === 'running' ? 'bg-violet-400 animate-pulse'
+                        : 'bg-slate-700'
+                      }`} />
+                      <span className={s.status === 'running' ? 'text-violet-200' : s.status === 'done' ? 'text-gray-400' : 'text-gray-600'}>
+                        {s.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
+
+        {previewJob?.engine_mode === 'simulated' && previewJob?.video_url && !rendering && (
+          <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-2.5 py-1.5 text-[10px] text-amber-300" data-testid="simulation-badge">
+            Simulation output — attach a GPU render node to enable real Motion Engine renders.
+          </div>
+        )}
 
         <div className="flex gap-2">
           <Button
@@ -127,7 +155,7 @@ export default function CinemaPreview({
               disabled={rendering || !selectedShot}
               variant="outline"
               className="border-slate-700 hover:border-violet-500 h-9 px-3"
-              title="Fast placeholder MP4 (skip Sora 2)"
+              title="Fast placeholder MP4 (skip pipeline)"
               data-testid="cinema-render-fast-btn"
             >
               Fast

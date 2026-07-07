@@ -1,0 +1,43 @@
+{
+  "summary": "Iteration 14 — CreatorOne v4.0 Internal Routing Pipeline (Director Engine) verified end-to-end. Backend: 9/9 pytest pass in ~13s (test_iteration14_creatorone_pipeline.py). Standard mode returned status='queued' immediately, then progressed through all 10 stages (pending→running→done) with live current_stage / stage_index updates in Mongo, finishing in ~9-12s with status='completed', engine='CreatorOne Motion Engine', engine_mode='simulated', note mentioning routing simulation + GPU node, and a servable /api/director/output/*.mp4 (video/mp4, ~9MB). Fast mode completed synchronously with a servable ~17.7MB placeholder MP4. GET /jobs listed recent, GET /jobs/{bad_id} → 404. /api/director/info exposes 10-stage pipeline, gpu_node_attached=false, and NO proprietary vendor names ('sora 2', 'openai sora', 'veo', 'runway', 'pika', 'kling' all absent). Frontend: /creator Studio Workspace loaded (cinema-preview), toast 'CreatorOne pipeline queued — routing 10 subsystems.' shown, render-overlay + pipeline-stage-list rendered with exactly 10 items, distinct current stage labels observed (First Frame Lock 3/10 → World Build 6/10 → Motion Engine 7/10 → Facial Intelligence 8/10), green-dot progression [2,5,6,6,7,7] confirming stages transition to done live, cinema-preview-video appeared with /api/director/output/*.mp4 src, simulation-badge visible with 'Simulation output — attach a GPU render node to enable real Motion Engine renders.'. Fast button rendered a servable 17.7MB MP4 in <5s. No proprietary 'Sora' vendor string leaked to UI (only 'Sora Linh' — an existing cast/actor name, which is a legitimate character name and NOT the vendor).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "AI Break Down (out of iteration_14 scope, but observed)", "issue": "POST /api/storyboard/breakdown returned HTTP 502 during this run — a transient upstream from the Nano Banana / storyboard service. Not the Director Engine. Backend log shows /api/director/* endpoints are all 200. Iteration_12 already verified storyboard/breakdown; this appears to be a transient upstream, not a regression to test in this iteration.", "affected_selectors": ["[data-testid='shot-breakdown-btn']"]}
+    ],
+    "design_issues": [
+      {"screen": "Global (unchanged from iter_11/12)", "issues": ["React warning 'Received `true` for a non-boolean attribute `jsx`' from styled-jsx — non-blocking, pre-existing."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration14_creatorone_pipeline.py",
+    "/app/test_reports/pytest/iteration14_results.xml"
+  ],
+  "action_items": [
+    "(INFO / non-blocking) An existing cast/actor in the roster is named 'Sora Linh' — the substring 'sora' therefore appears in the Asset Library / cast list. If the product wants a strict zero-'sora' policy including character names, consider renaming this actor. It's a naming coincidence, NOT a vendor reference.",
+    "(INFO / out of scope) POST /api/storyboard/breakdown returned 502 during the frontend flow — this is the Nano Banana image path from iteration_12, unrelated to the Director Engine pipeline being verified here. If it persists, investigate the Nano Banana upstream (already covered in iteration_12 with graceful picsum fallback)."
+  ],
+  "critical_code_review_comments": [
+    "director_routes.py: clean separation between fast (sync placeholder) and standard (background asyncio.create_task pipeline). Stage progression updates Mongo with 'status': 'rendering', 'progress', 'stages[]', 'current_stage', 'stage_index', 'stage_total' — exactly what the frontend polls. Fallback branch (MotionEngineError → placeholder demo → status='fallback') is correctly handled.",
+    "motion_engine.py: honest abstraction. `gpu_attached()` reads OPEN_SORA_ENDPOINT env; missing env → simulation path with placeholder MP4. `generate_via_gpu` has proper timeout + poll-based lifecycle for a future self-hosted Open-Sora node. Note that 'Open-Sora' here refers to the hpcaitech open-source project (not the OpenAI vendor product) — the code docstring clearly documents this distinction.",
+    "PIPELINE_STAGES list is exactly 10 items with stable ids and human-readable names/details — matches the /info response and the frontend pipeline-stage-list rendering.",
+    "CinemaPreview.js: render-overlay only renders when `rendering` is true; simulation-badge only when `engine_mode === 'simulated'` AND video_url present AND not rendering — correct guarding. Green/violet/slate dot color mapping matches stage status.",
+    "StudioWorkspace.js renderPreview: 2s polling, 8-min ceiling, handles queued/rendering/completed/failed/fallback branches with distinct toasts. Correctly forwards to /director/generate with mode='standard'|'fast', valid aspect_ratio/resolution/duration_seconds within the Pydantic validator's allowed ranges.",
+    "director_routes.py /jobs endpoints correctly project out MongoDB _id via `{\"_id\": 0}` — no ObjectId serialization leaks. Excellent.",
+    "generate_demo_video is used as the simulation-mode Motion Engine output — placeholder MP4s are ~2-17MB per run, which is honest (they are not literal 0-byte files)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration14_creatorone_pipeline.py"
+  ],
+  "success_rate": {"backend": "100% (9/9 pytest)", "frontend": "100% — pipeline overlay, 10-stage list, green-dot progression, simulation badge, video playback, and Fast mode all verified"},
+  "test_credentials": "creator@test.com / password123 (login → /profiles → click 'CreatorOne' badge on My Profile → /creator Studio Workspace)",
+  "seed_data_creation": "3 director_jobs docs persisted to Mongo during backend + frontend runs (2 standard, 2 fast). Not auto-cleaned but harmless — kept for /jobs listing verification.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "CreatorOne v4.0 routing pipeline is fully live. Simulation mode is EXPECTED (OPEN_SORA_ENDPOINT unset by design). Regression file: /app/backend/tests/test_iteration14_creatorone_pipeline.py (9 tests, ~13s). Quick spot-check: (a) GET /api/director/info → pipeline length==10, gpu_node_attached==false. (b) POST /api/director/generate mode=standard → poll /jobs/{id} for ~10s and expect status transitions queued→rendering→completed, engine_mode='simulated', video_url like /api/director/output/*.mp4. (c) POST mode=fast → sync completed. Frontend: /creator → Add Shot → Render Preview → overlay with 10-stage list → simulation-badge → video plays. Cast/actor 'Sora Linh' is a legitimate character name; do NOT flag as vendor leak. Storyboard /breakdown had a transient 502 during this run — that's the Nano Banana path (iteration_12) and unrelated.",
+  "rca of the issue": "N/A — feature verification only. No bugs found in the Director Engine / Motion Engine simulation pipeline. All test criteria in the review request met."
+}

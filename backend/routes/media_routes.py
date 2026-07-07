@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response, FileResponse
 
 from services.nano_banana_image_service import read_generated
-from services.sora_video_service import read_generated as read_video, output_dir as video_dir
+from services.motion_engine import read_generated as read_video, output_dir as video_dir
 
 router = APIRouter(prefix="/api/media", tags=["Media"])
 
@@ -37,7 +37,7 @@ async def get_generated(filename: str):
 
 @router.get("/video/{filename}")
 async def get_video(filename: str):
-    """Serve a Sora 2 generated MP4 via FileResponse for range-header support."""
+    """Serve a Motion Engine generated MP4 via FileResponse for range-header support."""
     if "/" in filename or ".." in filename:
         raise HTTPException(status_code=400, detail="Invalid filename")
     path = video_dir() / filename
