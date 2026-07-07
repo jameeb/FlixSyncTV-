@@ -1,13 +1,16 @@
 """
 Director Engine Routes
 ======================
-Multimodal cinematic generation scaffold (UI/spec phase).
+Multimodal cinematic generation surface.
 
-Real video model integration is deliberately stubbed: this route accepts
-the full multimodal payload (prompt + image/video/audio references +
-output settings) and routes generation through `demo_output_service` to
-return a playable placeholder MP4. The wire-up to a real provider is a
-future task.
+Two render modes:
+
+* ``fast``     — instant placeholder MP4 (demo_output_service), useful for
+  UX smoke tests where waiting minutes for a real render would be painful.
+* ``standard`` — real text-to-video via Sora 2 (Emergent-hosted OpenAI
+  video generation). Runs in a background task because typical latency is
+  2-5 minutes. The endpoint returns immediately with ``status='queued'``
+  and clients poll ``GET /api/director/jobs/{job_id}``.
 
 Canonical layer name (per CreatorOne v4.0 rule): "Director Engine".
 Third-party model names are never exposed to the UI.
@@ -17,10 +20,12 @@ Mounts under /api/director/*.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import uuid
 import shutil
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional, Literal
 
@@ -29,6 +34,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
 from services.demo_output_service import generate_demo_video
+from services.sora_video_service import generate_video as sora_generate, SoraVideoError
 from db import db
 
 logger = logging.getLogger(__name__)
@@ -160,8 +166,8 @@ async def info():
             "Reference-based identity & motion lock",
             "Multi-shot continuity",
         ],
-        "preview_mode": True,
-        "preview_note": "Outputs are placeholder demo MP4s. Real generation is wired during deploy.",
+        "preview_mode": False,
+        "preview_note": "standard mode = real Sora 2 (2-5 min); fast mode = instant placeholder MP4.",
     }
 
 
@@ -227,10 +233,11 @@ async def fetch_reference(filename: str):
 @router.post("/generate", response_model=GenerateResponse)
 async def generate(req: GenerateRequest):
     """
-    Compose the cinematic prompt + references and produce a placeholder MP4.
+    Compose the cinematic prompt + references and start a render job.
 
-    NOTE: This is a UI/spec scaffold. The actual provider call is deferred;
-    the placeholder video lets us validate the full UX end-to-end.
+    ``mode='fast'``     → produces a placeholder MP4 synchronously (~0.5 s).
+    ``mode='standard'`` → queues a real Sora 2 render (2-5 min); poll
+                          ``GET /jobs/{job_id}`` for completion.
     """
     # Validate reference counts
     counts = {"image": 0, "video": 0, "audio": 0}
@@ -250,36 +257,146 @@ async def generate(req: GenerateRequest):
         composed += " | refs: " + ", ".join(r.ref_tag for r in req.references)
 
     job_id = str(uuid.uuid4())
-    try:
-        video_path = generate_demo_video(prompt=composed, fusion_id=job_id, duration_seconds=req.duration_seconds)
-    except Exception as e:
-        logger.exception("Director demo render failed")
-        raise HTTPException(status_code=500, detail=f"Render failed: {e}")
+    now = datetime.now(timezone.utc).isoformat()
 
-    filename = Path(video_path).name
-    response = GenerateResponse(
+    # ── FAST MODE (demo MP4, sync) ──────────────────────────────────
+    if req.mode == "fast":
+        try:
+            video_path = generate_demo_video(prompt=composed, fusion_id=job_id, duration_seconds=req.duration_seconds)
+        except Exception as e:
+            logger.exception("Director demo render failed")
+            raise HTTPException(status_code=500, detail=f"Render failed: {e}")
+        filename = Path(video_path).name
+        response = GenerateResponse(
+            job_id=job_id,
+            status="completed",
+            video_url=f"/api/director/output/{filename}",
+            composed_prompt=composed,
+            aspect_ratio=req.aspect_ratio,
+            resolution=req.resolution,
+            duration_seconds=req.duration_seconds,
+            mode=req.mode,
+            references_used=len(req.references),
+            note="Fast preview — placeholder MP4 (Sora 2 skipped).",
+        )
+        try:
+            await db[JOBS_COLLECTION].insert_one({
+                **response.model_dump(),
+                "created_at": now,
+                "references": [r.model_dump() for r in req.references],
+            })
+        except Exception:
+            logger.warning("Director job persistence failed", exc_info=True)
+        return response
+
+    # ── STANDARD MODE (real Sora 2, async) ──────────────────────────
+    queued = GenerateResponse(
         job_id=job_id,
-        status="completed",
-        video_url=f"/api/director/output/{filename}",
+        status="queued",
+        video_url="",
         composed_prompt=composed,
         aspect_ratio=req.aspect_ratio,
         resolution=req.resolution,
         duration_seconds=req.duration_seconds,
         mode=req.mode,
         references_used=len(req.references),
-        note="Preview render — placeholder MP4 generated for UX validation.",
+        note="Sora 2 render queued. Poll GET /api/director/jobs/{job_id}.",
     )
-    # Persist the job
     try:
-        from datetime import datetime, timezone
         await db[JOBS_COLLECTION].insert_one({
-            **response.model_dump(),
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            **queued.model_dump(),
+            "created_at": now,
+            "started_at": now,
             "references": [r.model_dump() for r in req.references],
+            "progress": "queued",
         })
     except Exception:
         logger.warning("Director job persistence failed", exc_info=True)
-    return response
+
+    # Fire-and-forget the real render.
+    asyncio.create_task(_run_sora_job(
+        job_id=job_id,
+        prompt=composed,
+        aspect_ratio=req.aspect_ratio,
+        duration_seconds=req.duration_seconds,
+    ))
+    return queued
+
+
+async def _run_sora_job(*, job_id: str, prompt: str, aspect_ratio: str, duration_seconds: int) -> None:
+    """Background task: call Sora 2 in a thread, then update the Mongo job doc."""
+    loop = asyncio.get_running_loop()
+    started = datetime.now(timezone.utc).isoformat()
+    try:
+        await db[JOBS_COLLECTION].update_one(
+            {"job_id": job_id},
+            {"$set": {"status": "rendering", "progress": "rendering", "started_at": started}},
+        )
+    except Exception:
+        logger.warning("Director job status update failed", exc_info=True)
+
+    try:
+        filename, url, meta = await loop.run_in_executor(
+            None,
+            lambda: sora_generate(
+                prompt=prompt,
+                job_id=job_id,
+                aspect_ratio=aspect_ratio,
+                duration_seconds=duration_seconds,
+            ),
+        )
+        finished = datetime.now(timezone.utc).isoformat()
+        await db[JOBS_COLLECTION].update_one(
+            {"job_id": job_id},
+            {"$set": {
+                "status": "completed",
+                "progress": "completed",
+                "video_url": url,
+                "filename": filename,
+                "provider": meta.get("provider"),
+                "model": meta.get("model"),
+                "size": meta.get("size"),
+                "duration": meta.get("duration"),
+                "finished_at": finished,
+            }},
+        )
+    except SoraVideoError as e:
+        logger.warning("Sora 2 job %s failed: %s — falling back to demo MP4", job_id, e)
+        try:
+            demo_path = generate_demo_video(prompt=prompt, fusion_id=job_id, duration_seconds=duration_seconds)
+            demo_filename = Path(demo_path).name
+            await db[JOBS_COLLECTION].update_one(
+                {"job_id": job_id},
+                {"$set": {
+                    "status": "fallback",
+                    "progress": "fallback_demo",
+                    "video_url": f"/api/director/output/{demo_filename}",
+                    "error": str(e),
+                    "finished_at": datetime.now(timezone.utc).isoformat(),
+                }},
+            )
+        except Exception:
+            logger.exception("Fallback demo render also failed for job %s", job_id)
+            await db[JOBS_COLLECTION].update_one(
+                {"job_id": job_id},
+                {"$set": {
+                    "status": "failed",
+                    "progress": "failed",
+                    "error": str(e),
+                    "finished_at": datetime.now(timezone.utc).isoformat(),
+                }},
+            )
+    except Exception as e:  # noqa: BLE001
+        logger.exception("Unexpected error in Sora job %s", job_id)
+        await db[JOBS_COLLECTION].update_one(
+            {"job_id": job_id},
+            {"$set": {
+                "status": "failed",
+                "progress": "failed",
+                "error": str(e),
+                "finished_at": datetime.now(timezone.utc).isoformat(),
+            }},
+        )
 
 
 @router.get("/jobs")

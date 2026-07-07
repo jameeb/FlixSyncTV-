@@ -7,9 +7,10 @@ Mounts under /api/media/*.
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import Response, FileResponse
 
 from services.nano_banana_image_service import read_generated
+from services.sora_video_service import read_generated as read_video, output_dir as video_dir
 
 router = APIRouter(prefix="/api/media", tags=["Media"])
 
@@ -32,3 +33,14 @@ async def get_generated(filename: str):
     ext = filename[dot:].lower() if dot >= 0 else ""
     mime = _MIME_BY_EXT.get(ext, "application/octet-stream")
     return Response(content=data, media_type=mime, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@router.get("/video/{filename}")
+async def get_video(filename: str):
+    """Serve a Sora 2 generated MP4 via FileResponse for range-header support."""
+    if "/" in filename or ".." in filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    path = video_dir() / filename
+    if not path.exists() or not path.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(str(path), media_type="video/mp4", filename=filename)

@@ -7,12 +7,31 @@ const MODES = ['Frame', 'Motion Preview', 'Final Preview'];
 
 export default function CinemaPreview({
   mode, setMode,
-  selectedShot, previewJob, rendering, onRender,
+  selectedShot, previewJob, rendering, onRender, onRenderFast,
   cost,
 }) {
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const previewSrc = previewJob?.video_url ? `${backendUrl}${previewJob.video_url}` : null;
   const frameSrc = selectedShot?.image_url ? `${backendUrl}${selectedShot.image_url}` : null;
+  const [renderStart, setRenderStart] = React.useState(null);
+  const [elapsed, setElapsed] = React.useState(0);
+
+  React.useEffect(() => {
+    if (rendering && !renderStart) setRenderStart(Date.now());
+    if (!rendering) setRenderStart(null);
+  }, [rendering, renderStart]);
+
+  React.useEffect(() => {
+    if (!renderStart) { setElapsed(0); return undefined; }
+    const id = setInterval(() => setElapsed(Math.round((Date.now() - renderStart) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [renderStart]);
+
+  const jobStatusLabel = previewJob?.status && rendering
+    ? (previewJob.status === 'queued' ? 'Queued…'
+       : previewJob.status === 'rendering' ? 'Rendering with Sora 2…'
+       : 'Working…')
+    : null;
 
   return (
     <section
@@ -81,23 +100,40 @@ export default function CinemaPreview({
           {rendering && (
             <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center">
               <Loader2 className="w-8 h-8 text-violet-300 animate-spin mb-2" />
-              <p className="text-xs text-violet-200">Rendering scene…</p>
+              <p className="text-xs text-violet-200">{jobStatusLabel || 'Rendering scene…'}</p>
+              <p className="text-[10px] text-gray-500 mt-1" data-testid="render-elapsed">
+                {elapsed}s elapsed · typically 60-180s
+              </p>
             </div>
           )}
         </div>
 
-        <Button
-          onClick={onRender}
-          disabled={rendering || !selectedShot}
-          className="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 h-9"
-          data-testid="cinema-render-btn"
-        >
-          {rendering ? (
-            <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Rendering…</>
-          ) : (
-            <><Play className="w-4 h-4 mr-2" /> Render Preview</>
+        <div className="flex gap-2">
+          <Button
+            onClick={onRender}
+            disabled={rendering || !selectedShot}
+            className="flex-1 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 h-9"
+            data-testid="cinema-render-btn"
+          >
+            {rendering ? (
+              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Rendering…</>
+            ) : (
+              <><Play className="w-4 h-4 mr-2" /> Render Preview</>
+            )}
+          </Button>
+          {onRenderFast && (
+            <Button
+              onClick={onRenderFast}
+              disabled={rendering || !selectedShot}
+              variant="outline"
+              className="border-slate-700 hover:border-violet-500 h-9 px-3"
+              title="Fast placeholder MP4 (skip Sora 2)"
+              data-testid="cinema-render-fast-btn"
+            >
+              Fast
+            </Button>
           )}
-        </Button>
+        </div>
 
         {/* Cost panel */}
         <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 text-[10px] space-y-1" data-testid="cost-panel">

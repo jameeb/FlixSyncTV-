@@ -154,7 +154,7 @@ const StudioWorkspace = () => {
   }, [api, sceneTitle, sceneText, cast]);
 
   // ── Render selected shot ──
-  const renderPreview = useCallback(async () => {
+  const renderPreview = useCallback(async (renderMode = 'standard') => {
     if (!selectedShot) {
       toast.error('Select a shot first');
       return;
@@ -178,19 +178,57 @@ const StudioWorkspace = () => {
         aspect_ratio: '16:9',
         resolution: dirRes,
         duration_seconds: dirDuration,
-        mode: 'standard',
+        mode: renderMode === 'fast' ? 'fast' : 'standard',
         references: [],
       });
       setPreviewJob(res.data);
       setPreviewMode('Final Preview');
-      toast.success('Preview rendered');
+
+      if (res.data.status === 'completed') {
+        toast.success('Preview rendered');
+        setRendering(false);
+        return;
+      }
+
+      // Standard mode: poll until the Sora 2 render finishes.
+      toast.info('Sora 2 render queued — typically 1-5 min.');
+      const jobId = res.data.job_id;
+      const started = Date.now();
+      const MAX_MS = 8 * 60 * 1000; // 8 min hard ceiling
+      const POLL_MS = 6000;
+      const poll = async () => {
+        while (Date.now() - started < MAX_MS) {
+          await new Promise((r) => setTimeout(r, POLL_MS));
+          try {
+            const j = await api.get(`/director/jobs/${jobId}`);
+            setPreviewJob(j.data);
+            if (j.data.status === 'completed') {
+              toast.success(`Render complete · ${Math.round((Date.now() - started) / 1000)}s`);
+              setRendering(false);
+              return;
+            }
+            if (j.data.status === 'failed' || j.data.status === 'fallback') {
+              const msg = j.data.status === 'fallback'
+                ? 'Sora 2 unavailable — placeholder MP4 shown.'
+                : `Render failed: ${j.data.error || 'unknown'}`;
+              (j.data.status === 'fallback' ? toast.warning : toast.error)(msg);
+              setRendering(false);
+              return;
+            }
+          } catch (pollErr) {
+            console.error('Poll error', pollErr);
+          }
+        }
+        toast.error('Render timed out. Try again or use Fast mode.');
+        setRendering(false);
+      };
+      poll();
     } catch (err) {
       const raw = err.response?.data?.detail;
       const msg = Array.isArray(raw)
         ? raw.map((e) => e.msg || JSON.stringify(e)).join(', ')
         : (typeof raw === 'string' ? raw : 'Render failed');
       toast.error(msg);
-    } finally {
       setRendering(false);
     }
   }, [api, selectedShot, cast, audio, activeFx, sceneTitle, sceneText]);
@@ -344,7 +382,8 @@ const StudioWorkspace = () => {
             selectedShot={selectedShot}
             previewJob={previewJob}
             rendering={rendering}
-            onRender={renderPreview}
+            onRender={() => renderPreview('standard')}
+            onRenderFast={() => renderPreview('fast')}
             cost={cost}
           />
         </div>
