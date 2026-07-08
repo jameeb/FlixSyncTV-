@@ -37,7 +37,7 @@ _OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 # CreatorOne v4.0 Internal Routing Architecture — display pipeline.
 PIPELINE_STAGES = [
     {"id": "script_intelligence", "name": "Script Intelligence", "detail": "Intent decomposition → structured scene graph"},
-    {"id": "temporal_foundation", "name": "Temporal Foundation", "detail": "Start / end frame anchors locked"},
+    {"id": "temporal_foundation", "name": "Temporal Foundation", "detail": "FramePack — start / end frame anchors locked"},
     {"id": "first_frame_lock", "name": "First Frame Lock", "detail": "Pose · lighting · composition locked"},
     {"id": "shot_planning", "name": "Shot Planning", "detail": "Multi-shot plan generated"},
     {"id": "timeline_control", "name": "Timeline Control", "detail": "Keyframes · pacing · transitions"},
@@ -53,13 +53,38 @@ class MotionEngineError(RuntimeError):
     pass
 
 
+# Swappable open-source render nodes, keyed by the pipeline stage they serve.
+RENDER_NODES = {
+    "motion_engine": {"project": "Open-Sora", "repo": "https://github.com/hpcaitech/Open-Sora", "env": "OPEN_SORA_ENDPOINT"},
+    "temporal_foundation": {"project": "FramePack", "repo": "https://github.com/lllyasviel/FramePack", "env": "FRAMEPACK_ENDPOINT"},
+}
+
+
+def node_endpoint(stage_id: str) -> Optional[str]:
+    node = RENDER_NODES.get(stage_id)
+    if not node:
+        return None
+    ep = os.getenv(node["env"], "").strip()
+    return ep.rstrip("/") or None
+
+
+def node_attached(stage_id: str) -> bool:
+    return node_endpoint(stage_id) is not None
+
+
+def nodes_status() -> dict:
+    return {
+        sid: {"project": n["project"], "repo": n["repo"], "attached": node_attached(sid)}
+        for sid, n in RENDER_NODES.items()
+    }
+
+
 def endpoint() -> Optional[str]:
-    ep = os.getenv("OPEN_SORA_ENDPOINT", "").strip()
-    return ep or None
+    return node_endpoint("motion_engine")
 
 
 def gpu_attached() -> bool:
-    return endpoint() is not None
+    return node_attached("motion_engine")
 
 
 def output_dir() -> Path:
@@ -135,3 +160,54 @@ async def generate_via_gpu(
                 raise MotionEngineError(f"GPU node render failed: {data.get('error', 'unknown')}")
 
     raise MotionEngineError(f"GPU node timed out after {max_wait}s")
+
+
+async def generate_anchors_via_gpu(
+    prompt: str,
+    *,
+    job_id: str,
+    duration_seconds: int = 4,
+    poll_interval: float = 3.0,
+    max_wait: int = 300,
+) -> dict:
+    """
+    FramePack node: lock start / end frame anchors. Contract:
+      POST {endpoint}/anchors {prompt, num_seconds} -> {"job_id": "..."}
+      GET  {endpoint}/status/{job_id} -> {"status", "start_frame_url", "end_frame_url"}
+    Returns {"start_frame_url", "end_frame_url", "provider"}.
+    """
+    base = node_endpoint("temporal_foundation")
+    if not base:
+        raise MotionEngineError("FRAMEPACK_ENDPOINT is not configured — anchor node not attached")
+
+    async with httpx.AsyncClient(timeout=60) as client:
+        try:
+            r = await client.post(f"{base}/anchors", json={"prompt": prompt, "num_seconds": duration_seconds})
+            r.raise_for_status()
+            remote_id = r.json().get("job_id")
+        except httpx.HTTPError as e:
+            raise MotionEngineError(f"FramePack node submit failed: {e}") from e
+        if not remote_id:
+            raise MotionEngineError("FramePack node did not return a job_id")
+
+        deadline = time.monotonic() + max_wait
+        while time.monotonic() < deadline:
+            await asyncio.sleep(poll_interval)
+            try:
+                s = await client.get(f"{base}/status/{remote_id}")
+                s.raise_for_status()
+                data = s.json()
+            except httpx.HTTPError as e:
+                logger.warning("FramePack node poll error for %s: %s", remote_id, e)
+                continue
+            status = data.get("status")
+            if status == "completed":
+                return {
+                    "start_frame_url": data.get("start_frame_url", ""),
+                    "end_frame_url": data.get("end_frame_url", ""),
+                    "provider": "framepack",
+                }
+            if status == "failed":
+                raise MotionEngineError(f"FramePack anchor lock failed: {data.get('error', 'unknown')}")
+
+    raise MotionEngineError(f"FramePack node timed out after {max_wait}s")

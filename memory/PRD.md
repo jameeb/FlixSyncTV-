@@ -111,7 +111,13 @@ Frontend Playwright iteration_5 — all critical flows green.
 
 ## 🐛 Known Issues / Backlog
 
-### Completed (Feb 2026, latest)
+### Completed (June 2026, latest)
+- ✅ **CreatorOne v4.0 Internal Routing Architecture** replaces the vendor-tied video path. Director standard mode now routes ALL 10 subsystems (Script Intelligence → Temporal Foundation → First Frame Lock → Shot Planning → Timeline Control → World Build → Motion Engine → Facial Intelligence → Score & Mix → Continuity & Output) as a background job with live per-stage Mongo updates. Verified: iteration_14 — backend 9/9 pytest, frontend 100% (stage overlay, green-dot progression, simulation badge, video playback, Fast mode).
+- ✅ **Sora 2 removed entirely** (`sora_video_service.py` deleted). Nothing ties to any proprietary vendor. No "Sora" strings in UI (only cast name "Sora Linh", a legit character).
+- ✅ **Swappable open-source render nodes** in `services/motion_engine.py`: Motion Engine → Open-Sora (hpcaitech, env `OPEN_SORA_ENDPOINT`), Temporal Foundation → FramePack (lllyasviel, env `FRAMEPACK_ENDPOINT`). Unattached nodes = simulation mode (placeholder MP4 + simulated anchors). `/api/director/info` exposes `render_nodes` attachment status.
+- ✅ CinemaPreview render overlay shows current stage + 10-stage live tracker; amber simulation badge when `engine_mode='simulated'`.
+
+### Completed (Feb 2026)
 - ✅ **Real Nano Banana image generation** wired into PictureBoardus (storyboard frames) and Enhancement System (upscale/cinematic finish). Frames render at ~7-8s each in the Studio Workspace and are served from `/api/media/generated/*` (verified by testing agent — 13/13 pytest pass, 4/4 real thumbnails in Studio).
 - ✅ Shared `services/nano_banana_image_service.py` wrapper (text→image + image+text→image via `emergentintegrations`) with mime-honoring output and graceful fallback.
 - ✅ **Stale service-worker kill switch** in place at `public/sw.js` + inline cleanup script in `index.html`. Page title + apple-mobile-web-app-title + meta description all rebranded to "Creator One Cinema Studios".
@@ -128,7 +134,7 @@ Frontend Playwright iteration_5 — all critical flows green.
 - Silence carryover styled-jsx `Received true for non-boolean attribute` React warning
 
 ### P2
-- Wire real Seedance 2.0 / Fal.ai into Director Studio when API key provided (currently uses `services/demo_output_service.py` MOCKED MP4)
+- Attach real GPU render nodes: host Open-Sora (`OPEN_SORA_ENDPOINT`) and FramePack (`FRAMEPACK_ENDPOINT`) inference wrappers on GPU infra to replace simulation-mode outputs
 - Cloudflare/ingress override strips `Cache-Control: public, max-age=86400` from `/api/media/generated/*` — needs edge cache policy change if browser caching matters
 
 ### Future

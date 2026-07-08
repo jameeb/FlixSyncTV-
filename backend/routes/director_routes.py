@@ -171,6 +171,7 @@ async def info():
         "preview_mode": False,
         "pipeline": [s["name"] for s in PIPELINE_STAGES],
         "gpu_node_attached": motion_engine.gpu_attached(),
+        "render_nodes": motion_engine.nodes_status(),
         "preview_note": "standard mode = full CreatorOne v4.0 routing pipeline; fast mode = instant placeholder MP4.",
     }
 
@@ -375,6 +376,11 @@ async def _run_pipeline_job(*, job_id: str, prompt: str, aspect_ratio: str, reso
                     filename = Path(demo_path).name
                     video_url = f"/api/director/output/{filename}"
                     engine_mode = "simulated"
+            elif stage["id"] == "temporal_foundation" and motion_engine.node_attached("temporal_foundation"):
+                anchors = await motion_engine.generate_anchors_via_gpu(
+                    prompt, job_id=job_id, duration_seconds=duration_seconds,
+                )
+                await db[JOBS_COLLECTION].update_one({"job_id": job_id}, {"$set": {"anchors": anchors}})
             else:
                 await asyncio.sleep(0.7)
             stages[i]["status"] = "done"
