@@ -38,6 +38,7 @@ live; detach it and the stage falls back to simulation.
 | Image Engine         | `SD_WEBUI_ENDPOINT`   | Stable Diffusion WebUI (AMDGPU fork · A1111)     | external (SD WebUI API) |
 | Preview Renderer     | `PREVIEW_RENDERER_ENDPOINT` | renderling · wgpu                          | external (WebGPU host) |
 | Functions Node       | `FUNCTIONS_ENDPOINT`  | lambdachad/cloud · Wasmer                        | external (WASM host) |
+| Voice Node           | `VOICE_NODE_ENDPOINT` | OmniVoice · Coqui XTTS · Piper                   | external (TTS host) |
 
 ## Contracts
 
@@ -116,6 +117,48 @@ Attach in **Studio → Nodes → Functions Node** (`http://YOUR_IP:PORT`).
 Any WASM function you deploy there becomes callable as a CreatorOne plugin —
 LUT bakes, colour graders, subtitle burn-ins, custom watermarks, whatever you
 want. Detach and CreatorOne skips the hook.
+
+## Voice Node (self-hosted TTS & voice cloning)
+
+Completes the media trifecta (Image Engine · Motion Engine · Voice Node).
+Runs open-source text-to-speech / voice-cloning models on your own GPU —
+narration, character voices, dubbing — no third-party voice API required.
+
+Two supported contracts (the adapter auto-detects):
+
+```
+# A. Coqui-XTTS style — synchronous
+POST /api/tts        {text, voice, language}    -> audio/wav bytes
+
+# B. Async job style — used by heavier stacks (OmniVoice, etc.)
+POST /synthesize     {text, voice, language}    -> {"job_id"}
+GET  /status/{id}                                -> {"status", "audio_url"}
+GET  /health                                     -> 200
+```
+
+Recommended open-source stacks:
+
+```bash
+# Coqui XTTS (multi-lingual, voice cloning, fastest to deploy):
+git clone https://github.com/coqui-ai/TTS && cd TTS
+pip install TTS
+python -m TTS.server.server --model_name tts_models/multilingual/multi-dataset/xtts_v2 \
+  --port 5002 --use_cuda true
+# then wrap /api/tts on port 5002 into an /api/tts endpoint on 8102 (or expose 5002 directly)
+
+# OmniVoice (Chinese + English, k2-fsa stack):
+git clone https://github.com/k2-fsa/OmniVoice && cd OmniVoice
+# follow their README for the async /synthesize server on port 8103
+
+# Piper (rhasspy, tiny footprint, great for embedded/edge):
+git clone https://github.com/rhasspy/piper && cd piper
+# ships a simple HTTP server — expose /api/tts on port 5001
+```
+
+Attach in **Studio → Nodes → Voice Node** (`http://YOUR_IP:PORT`). While
+attached, any CreatorOne module calling `voice_service.synthesize()` renders
+narration on your own GPU; detach and the feature is skipped (no third-party
+fallback — voice generation is 100% opt-in and 100% self-hosted).
 
 ## GPU cluster management (GPUStack)
 

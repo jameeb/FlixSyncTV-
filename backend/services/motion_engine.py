@@ -147,6 +147,14 @@ RENDER_NODES = {
             {"name": "Wasmer", "repo": "https://github.com/wasmerio/wasmer"},
         ],
     },
+    "voice_node": {
+        "env": "VOICE_NODE_ENDPOINT",
+        "projects": [
+            {"name": "OmniVoice", "repo": "https://github.com/k2-fsa/OmniVoice"},
+            {"name": "Coqui XTTS", "repo": "https://github.com/coqui-ai/TTS"},
+            {"name": "Piper", "repo": "https://github.com/rhasspy/piper"},
+        ],
+    },
 }
 
 # Service nodes: not pipeline stages, but attachable engines shown in the Nodes panel.
@@ -154,6 +162,7 @@ SERVICE_NODES = [
     {"id": "image_engine", "name": "Image Engine", "detail": "Stable Diffusion — storyboard & enhancement frames"},
     {"id": "preview_renderer", "name": "Preview Renderer", "detail": "renderling · wgpu — real-time WebGPU PBR scene preview"},
     {"id": "functions_node", "name": "Functions Node", "detail": "Wasmer WASM — self-hosted serverless post-processing & plugins"},
+    {"id": "voice_node", "name": "Voice Node", "detail": "OmniVoice · Coqui XTTS · Piper — self-hosted TTS & voice cloning"},
 ]
 
 # Runtime overrides (set via /api/director/nodes, persisted in Mongo).

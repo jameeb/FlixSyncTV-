@@ -8,6 +8,7 @@ import CreditsCard from './exportcenter/CreditsCard';
 import ExportJobsList from './exportcenter/ExportJobsList';
 import NewExportDialog from './exportcenter/NewExportDialog';
 import PurchaseDialog from './exportcenter/PurchaseDialog';
+import VaultBrowserCard from './exportcenter/VaultBrowserCard';
 
 const ExportCenter = () => {
   const { api } = useAuth();
@@ -146,6 +147,8 @@ const ExportCenter = () => {
 
       <main className="max-w-7xl mx-auto px-6 py-8">
         <CreditsCard credits={credits} />
+
+        <VaultBrowserCard api={api} />
 
         <div>
           <h2 className="text-2xl font-bold text-white mb-4">Export History</h2>

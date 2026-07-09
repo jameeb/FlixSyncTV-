@@ -51,3 +51,23 @@ async def test_storage():
     loop = asyncio.get_running_loop()
     ok, msg = await loop.run_in_executor(None, nextcloud_storage.test_connection)
     return {"connected": ok, "message": msg}
+
+
+@router.get("/browse")
+async def browse_vault(path: str = ""):
+    """List a folder in the CreatorOne/ vault root.
+
+    `path` is relative to CreatorOne/ (e.g. '', 'renders'). Returns
+    { configured, connected, path, entries: [{name, path, is_dir, size, mtime, content_type}] }.
+    """
+    if not nextcloud_storage.configured():
+        return {"configured": False, "connected": False, "path": path, "entries": [], "message": "Vault not configured"}
+    loop = asyncio.get_running_loop()
+    ok, msg, entries = await loop.run_in_executor(None, nextcloud_storage.list_folder, path)
+    return {
+        "configured": True,
+        "connected": ok,
+        "path": path,
+        "entries": entries,
+        "message": msg,
+    }

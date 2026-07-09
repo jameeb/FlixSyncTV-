@@ -137,3 +137,111 @@ def archive(category: str, file_path) -> None:
     if not configured():
         return
     threading.Thread(target=_upload, args=(category, str(file_path)), daemon=True).start()
+
+
+def _parse_propfind(xml_text: str, root_href: str) -> list[dict]:
+    """Parse a PROPFIND multistatus response into a flat list of entries.
+
+    Skips the root itself (the folder being listed). Returns entries with:
+      { name, path, is_dir, size, mtime, content_type }
+    """
+    import xml.etree.ElementTree as ET
+    from urllib.parse import unquote
+
+    ns = {"d": "DAV:"}
+    entries: list[dict] = []
+    try:
+        tree = ET.fromstring(xml_text)
+    except ET.ParseError:
+        logger.warning("Vault PROPFIND parse failed")
+        return entries
+
+    for resp in tree.findall("d:response", ns):
+        href_el = resp.find("d:href", ns)
+        if href_el is None or not href_el.text:
+            continue
+        href = unquote(href_el.text)
+        # skip the root itself
+        if href.rstrip("/") == root_href.rstrip("/"):
+            continue
+        prop = resp.find("d:propstat/d:prop", ns)
+        if prop is None:
+            continue
+        is_dir = prop.find("d:resourcetype/d:collection", ns) is not None
+        size_el = prop.find("d:getcontentlength", ns)
+        mtime_el = prop.find("d:getlastmodified", ns)
+        ctype_el = prop.find("d:getcontenttype", ns)
+        # name = last segment
+        segs = [s for s in href.rstrip("/").split("/") if s]
+        name = segs[-1] if segs else href
+        entries.append({
+            "name": name,
+            "href": href,
+            "is_dir": is_dir,
+            "size": int(size_el.text) if (size_el is not None and size_el.text and size_el.text.isdigit()) else None,
+            "mtime": mtime_el.text if mtime_el is not None else None,
+            "content_type": ctype_el.text if ctype_el is not None else ("directory" if is_dir else None),
+        })
+    # sort: directories first, then filename
+    entries.sort(key=lambda e: (not e["is_dir"], e["name"].lower()))
+    return entries
+
+
+def list_folder(path: str = "") -> Tuple[bool, str, list[dict]]:
+    """List a folder inside the CreatorOne/ vault root.
+
+    `path` is relative to CreatorOne/ (e.g. '', 'renders', 'storyboards').
+    """
+    cfg = get_config(force=True)
+    if not (cfg["url"] and cfg["username"] and cfg["app_password"]):
+        return False, "Vault not configured", []
+
+    # sanitize: no leading slash, no '..'
+    rel = "/".join(seg for seg in path.split("/") if seg and seg != "..")
+    root = _dav_root(cfg)
+    folder = f"CreatorOne/{rel}".rstrip("/")
+    url = f"{root}/{folder}/"
+
+    body = (
+        '<?xml version="1.0"?>'
+        '<d:propfind xmlns:d="DAV:"><d:prop>'
+        '<d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:getcontenttype/>'
+        '</d:prop></d:propfind>'
+    )
+    try:
+        r = httpx.request(
+            "PROPFIND", url,
+            auth=(cfg["username"], cfg["app_password"]),
+            headers={"Depth": "1", "Content-Type": "application/xml"},
+            content=body,
+            timeout=httpx.Timeout(15.0, connect=5.0),
+        )
+    except httpx.HTTPError as e:
+        return False, f"Unreachable: {e}", []
+
+    if r.status_code == 404:
+        return True, "empty", []  # folder doesn't exist yet = empty
+    if r.status_code == 401:
+        return False, "Authentication failed", []
+    if r.status_code not in (200, 207):
+        return False, f"Nextcloud HTTP {r.status_code}", []
+
+    # Compute the DAV-relative root href to skip the folder itself.
+    from urllib.parse import urlparse
+    root_path = urlparse(url).path
+    entries = _parse_propfind(r.text, root_path)
+
+    # Trim the DAV prefix and CreatorOne/ prefix so returned paths are user-friendly.
+    dav_prefix = urlparse(root).path.rstrip("/")
+    for e in entries:
+        rel_path = e["href"]
+        if rel_path.startswith(dav_prefix):
+            rel_path = rel_path[len(dav_prefix):]
+        rel_path = rel_path.lstrip("/")
+        if rel_path.startswith("CreatorOne/"):
+            rel_path = rel_path[len("CreatorOne/"):]
+        e["path"] = rel_path.rstrip("/")
+        # per-file public webdav URL (still auth-required — for reference only)
+        e["dav_url"] = f"{root}/CreatorOne/{e['path']}"
+    return True, "ok", entries
+
