@@ -38,6 +38,25 @@ POST /execute                   {stage, prompt, num_seconds} -> {"job_id"}
 GET  /status/{job_id}           -> {"status": ..., "output": {...}}
 ```
 
+## Self-hosted storage (Asset Vault)
+
+CreatorOne can mirror every generated asset (renders, storyboards, enhancements)
+to your own Nextcloud — fully self-hosted, tied to no one:
+
+```bash
+# On any server (2GB RAM is enough) — Nextcloud All-in-One:
+docker run -d --name nextcloud-aio-mastercontainer \
+  -p 80:80 -p 8080:8080 -p 8443:8443 \
+  -v nextcloud_aio_mastercontainer:/mnt/docker-aio-config \
+  -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  ghcr.io/nextcloud-releases/all-in-one:latest
+# then finish setup at https://YOUR_IP:8443, create a user,
+# and generate an app password (Settings → Security → Devices & sessions)
+```
+
+Connect it in **Studio → Nodes → Asset Vault**: paste the Nextcloud URL,
+username and app password. Assets land under `CreatorOne/{renders,storyboards,enhancements}/`.
+
 ## GPU box prerequisites (open-source driver stack)
 
 Before hosting any node, prepare the GPU machine itself — fully open source down

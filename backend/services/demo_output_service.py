@@ -22,6 +22,8 @@ from typing import Optional
 import cv2
 import numpy as np
 
+from services import nextcloud_storage
+
 logger = logging.getLogger(__name__)
 
 DEMO_OUTPUT_DIR = Path(os.environ.get("DEMO_OUTPUT_DIR", "/app/backend/static/demo_videos"))
@@ -107,6 +109,7 @@ def generate_demo_video(
 
     writer.release()
     logger.info(f"Demo video generated: {out_path} ({total_frames} frames @ {fps} fps)")
+    nextcloud_storage.archive("renders", out_path)
     return str(out_path)
 
 

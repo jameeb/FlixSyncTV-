@@ -27,6 +27,8 @@ import httpx
 from dotenv import load_dotenv
 from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 
+from services import nextcloud_storage
+
 load_dotenv()
 
 logger = logging.getLogger(__name__)
@@ -70,12 +72,13 @@ def _ext_from_mime(mime: str) -> str:
     }.get((mime or "").lower(), ".png")
 
 
-def _save_image(img_bytes: bytes, mime: str, filename: Optional[str] = None) -> Tuple[str, str]:
+def _save_image(img_bytes: bytes, mime: str, filename: Optional[str] = None, category: str = "images") -> Tuple[str, str]:
     """Save bytes with correct extension and return (filename, public_url)."""
     ext = _ext_from_mime(mime)
     filename = filename or f"{uuid.uuid4().hex}{ext}"
     out = _OUTPUT_DIR / filename
     out.write_bytes(img_bytes)
+    nextcloud_storage.archive(category, out)
     public_url = f"/api/media/generated/{filename}"
     return filename, public_url
 
@@ -127,7 +130,7 @@ async def generate_from_prompt(
 
     img = images[0]
     img_bytes = base64.b64decode(img["data"])
-    filename, url = _save_image(img_bytes, img.get("mime_type", ""))
+    filename, url = _save_image(img_bytes, img.get("mime_type", ""), category="storyboards")
     return filename, url, {"provider": MODEL_PROVIDER, "model": MODEL_ID, "text": text or "", "mime": img.get("mime_type")}
 
 
@@ -164,7 +167,7 @@ async def edit_image(
 
     img = images[0]
     img_bytes = base64.b64decode(img["data"])
-    filename, url = _save_image(img_bytes, img.get("mime_type", ""))
+    filename, url = _save_image(img_bytes, img.get("mime_type", ""), category="enhancements")
     return filename, url, {"provider": MODEL_PROVIDER, "model": MODEL_ID, "text": text or "", "mime": img.get("mime_type")}
 
 

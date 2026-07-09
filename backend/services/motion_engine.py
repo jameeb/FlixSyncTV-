@@ -27,6 +27,8 @@ from typing import Optional
 import httpx
 from dotenv import load_dotenv
 
+from services import nextcloud_storage
+
 load_dotenv()
 
 logger = logging.getLogger(__name__)
@@ -230,6 +232,7 @@ async def generate_via_gpu(
                 dl.raise_for_status()
                 filename = f"{job_id}.mp4"
                 (_OUTPUT_DIR / filename).write_bytes(dl.content)
+                nextcloud_storage.archive("renders", _OUTPUT_DIR / filename)
                 return filename, f"/api/media/video/{filename}", {
                     "provider": "open-sora",
                     "endpoint": base,
