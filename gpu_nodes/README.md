@@ -38,6 +38,22 @@ POST /execute                   {stage, prompt, num_seconds} -> {"job_id"}
 GET  /status/{job_id}           -> {"status": ..., "output": {...}}
 ```
 
+## GPU box prerequisites (open-source driver stack)
+
+Before hosting any node, prepare the GPU machine itself — fully open source down
+to the driver:
+
+```bash
+# Open-source NVIDIA kernel modules (Turing+ GPUs: RTX 20xx and newer)
+git clone https://github.com/NVIDIA/open-gpu-kernel-modules
+cd open-gpu-kernel-modules && make modules -j$(nproc) && sudo make modules_install
+# then install the matching userspace CUDA toolkit and reboot
+nvidia-smi   # verify the GPU is visible before running any node
+```
+
+Cloud GPU providers (RunPod, Lambda, Vast.ai) ship drivers pre-installed — skip
+this section there.
+
 ## Quick start (Motion Engine on a GPU box)
 
 ```bash
