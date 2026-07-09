@@ -15,6 +15,7 @@ import { useAuth } from '@/App';
 const STAGE_ICONS = {
   ok: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />,
   mocked: <CheckCircle2 className="w-3.5 h-3.5 text-amber-300" />,
+  rendering: <Loader2 className="w-3.5 h-3.5 text-cyan-300 animate-spin" />,
   failed: <AlertCircle className="w-3.5 h-3.5 text-rose-400" />,
 };
 
@@ -31,6 +32,26 @@ export default function AutoPilotModal({ open, onOpenChange }) {
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const finalVideoSrc = result?.final_video_url ? `${backendUrl}${result.final_video_url}` : null;
 
+  const pollRun = async (runId) => {
+    const started = Date.now();
+    const MAX_MS = 12 * 60 * 1000;
+    while (Date.now() - started < MAX_MS) {
+      await new Promise((r) => setTimeout(r, 5000));
+      try {
+        const j = await api.get(`/orchestrator/runs/${runId}`);
+        setResult(j.data);
+        if (!j.data.render_pending) {
+          if (j.data.final_video_url) toast.success('Final video rendered');
+          else toast.error('Reel render failed');
+          return;
+        }
+      } catch (pollErr) {
+        console.error('Run poll error', pollErr);
+      }
+    }
+    toast.error('Render timed out — check the run again later.');
+  };
+
   const runAutoPilot = async () => {
     if (!script.trim() || script.trim().length < 10) {
       toast.error('Script must be at least 10 characters');
@@ -45,7 +66,12 @@ export default function AutoPilotModal({ open, onOpenChange }) {
         target_runtime_seconds: Math.max(5, Math.min(60, parseInt(runtime, 10) || 12)),
       });
       setResult(res.data);
-      toast.success(`Reel ready · ${res.data.stage_count} stages`);
+      if (res.data.render_pending) {
+        toast.info('Reel orchestrated — Motion Engine node is rendering the final video…');
+        pollRun(res.data.run_id);
+      } else {
+        toast.success(`Reel ready · ${res.data.stage_count} stages`);
+      }
     } catch (err) {
       const raw = err.response?.data?.detail;
       const msg = Array.isArray(raw)
@@ -133,6 +159,12 @@ export default function AutoPilotModal({ open, onOpenChange }) {
 
         {result && (
           <div className="space-y-4" data-testid="auto-pilot-result">
+            {result.render_pending && (
+              <div className="rounded-lg border border-cyan-500/30 bg-cyan-500/5 px-3 py-2.5 flex items-center gap-2 text-[11px] text-cyan-200" data-testid="auto-pilot-render-pending">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Motion Engine node is rendering the final video — it will appear here automatically.
+              </div>
+            )}
             {/* Final video */}
             {finalVideoSrc && (
               <div className="rounded-lg overflow-hidden border border-cyan-500/40 bg-slate-900">

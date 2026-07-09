@@ -26,10 +26,12 @@ Mounts under /api/orchestrator/*.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException
@@ -37,6 +39,8 @@ from pydantic import BaseModel, Field
 
 from db import db
 from services.demo_output_service import generate_demo_video
+from services import motion_engine
+from routes.director_routes import _ensure_overrides_loaded
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/orchestrator", tags=["Auto-Pilot Orchestrator"])
@@ -71,6 +75,7 @@ class AutoPilotResponse(BaseModel):
     stages: List[StageRecord]
     final_video_url: Optional[str] = None
     composed_prompt: str
+    render_pending: bool = False
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -148,6 +153,8 @@ def _placeholder_thumb(seed_text: str, idx: int) -> str:
 
 @router.get("/info")
 async def info():
+    await _ensure_overrides_loaded()
+    attached = motion_engine.gpu_attached()
     return {
         "engine": "Auto-Pilot Orchestrator",
         "tagline": "One click → idea becomes a cinematic demo reel.",
@@ -158,8 +165,13 @@ async def info():
             "PictureBoardus Storyboard", "CreatorOne Production",
             "EasyEdit Post", "Final Output → FlixSyncTV",
         ],
-        "preview_mode": True,
-        "preview_note": "Final render uses the demo placeholder MP4 service.",
+        "preview_mode": not attached,
+        "motion_engine_attached": attached,
+        "preview_note": (
+            "Final render routes to the attached Motion Engine node."
+            if attached
+            else "Final render uses simulation output — attach a Motion Engine node in Studio → Nodes to upgrade."
+        ),
     }
 
 
@@ -255,31 +267,41 @@ async def auto_pilot(req: AutoPilotRequest):
         data={"frames": storyboard_frames},
     ))
 
-    # 8 — CreatorOne Production (Director render — real demo MP4)
+    # 8 — CreatorOne Production (routes to Motion Engine node when attached)
     composed_prompt = (
         f"{req.title}: {script[:240]} | genre {genre} · "
         f"{camera_plan['movement']} · {camera_plan['lens_mm']}mm · {camera_plan['style']} · "
         f"cast: {', '.join(c['role'] for c in cast)}"
     )
+    await _ensure_overrides_loaded()
     final_video_url = None
     render_status = "mocked"
-    try:
-        video_path = generate_demo_video(
-            prompt=composed_prompt,
-            fusion_id=run_id,
-            duration_seconds=req.target_runtime_seconds,
-        )
-        from pathlib import Path
-        final_video_url = f"/api/director/output/{Path(video_path).name}"
-        render_status = "ok"
-    except Exception:
-        logger.exception("Auto-pilot render failed")
-        render_status = "failed"
+    engine_mode = "simulated"
+    render_pending = False
+    if motion_engine.gpu_attached():
+        render_status = "rendering"
+        engine_mode = "gpu"
+        render_pending = True
+        summary8 = "Routing to the Motion Engine node — final video lands here automatically."
+    else:
+        try:
+            video_path = generate_demo_video(
+                prompt=composed_prompt,
+                fusion_id=run_id,
+                duration_seconds=req.target_runtime_seconds,
+            )
+            final_video_url = f"/api/director/output/{Path(video_path).name}"
+            render_status = "ok"
+            summary8 = "Simulation MP4 generated."
+        except Exception:
+            logger.exception("Auto-pilot render failed")
+            render_status = "failed"
+            summary8 = "Render skipped."
     stages.append(StageRecord(
         index=8, name="CreatorOne Production", engine="CreatorOne",
         status=render_status,
-        summary="Demo MP4 generated." if render_status == "ok" else "Render skipped.",
-        data={"video_url": final_video_url, "prompt": composed_prompt},
+        summary=summary8,
+        data={"video_url": final_video_url, "prompt": composed_prompt, "engine_mode": engine_mode},
     ))
 
     # 9 — EasyEdit Post
@@ -297,8 +319,12 @@ async def auto_pilot(req: AutoPilotRequest):
     # 10 — Final Output → FlixSyncTV
     stages.append(StageRecord(
         index=10, name="Final Output → FlixSyncTV", engine="FlixSyncTV",
-        status="ok" if final_video_url else "mocked",
-        summary="Reel packaged and ready for FlixSyncTV delivery." if final_video_url else "Reel manifest produced (no MP4).",
+        status="ok" if final_video_url else ("rendering" if render_pending else "mocked"),
+        summary=(
+            "Reel packaged and ready for FlixSyncTV delivery." if final_video_url
+            else "Awaiting Motion Engine render…" if render_pending
+            else "Reel manifest produced (no MP4)."
+        ),
         data={
             "deliverable": {
                 "format": "MP4",
@@ -318,6 +344,7 @@ async def auto_pilot(req: AutoPilotRequest):
         stages=stages,
         final_video_url=final_video_url,
         composed_prompt=composed_prompt,
+        render_pending=render_pending,
     )
 
     # Persist run
@@ -329,7 +356,50 @@ async def auto_pilot(req: AutoPilotRequest):
     except Exception:
         logger.warning("Orchestrator run persistence failed", exc_info=True)
 
+    if render_pending:
+        asyncio.create_task(_run_gpu_reel(run_id, composed_prompt, req.target_runtime_seconds))
+
     return response
+
+
+async def _run_gpu_reel(run_id: str, prompt: str, duration: int) -> None:
+    """Background task: render the reel on the Motion Engine node, update the run doc."""
+    mode = "gpu"
+    try:
+        _, url, _ = await motion_engine.generate_via_gpu(prompt, job_id=run_id, duration_seconds=duration)
+        status, summary = "ok", "Rendered on the Motion Engine node."
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Auto-pilot GPU reel %s failed: %s — simulation fallback", run_id, e)
+        mode = "simulated"
+        try:
+            video_path = generate_demo_video(prompt=prompt, fusion_id=run_id, duration_seconds=duration)
+            url = f"/api/director/output/{Path(video_path).name}"
+            status, summary = "ok", "Motion Engine node unavailable — simulation MP4 generated."
+        except Exception:
+            logger.exception("Auto-pilot fallback render failed for %s", run_id)
+            url, status, summary = None, "failed", "Render failed."
+
+    await db[RUNS_COLLECTION].update_one(
+        {"run_id": run_id, "stages.index": 8},
+        {"$set": {
+            "final_video_url": url,
+            "render_pending": False,
+            "stages.$.status": status,
+            "stages.$.summary": summary,
+            "stages.$.data.video_url": url,
+            "stages.$.data.engine_mode": mode,
+        }},
+    )
+    await db[RUNS_COLLECTION].update_one(
+        {"run_id": run_id, "stages.index": 10},
+        {"$set": {
+            "stages.$.status": "ok" if url else "failed",
+            "stages.$.summary": (
+                "Reel packaged and ready for FlixSyncTV delivery." if url else "Reel manifest produced (no MP4)."
+            ),
+            "stages.$.data.deliverable.video_url": url,
+        }},
+    )
 
 
 @router.get("/runs")

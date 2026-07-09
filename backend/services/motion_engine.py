@@ -194,7 +194,7 @@ async def generate_via_gpu(
     if not base:
         raise MotionEngineError("Motion Engine node not attached (OPEN_SORA_ENDPOINT / runtime override missing)")
 
-    async with httpx.AsyncClient(timeout=60) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=5.0)) as client:
         try:
             r = await client.post(f"{base}/generate", json={
                 "prompt": prompt,
@@ -256,7 +256,7 @@ async def execute_stage_via_node(
     if not base:
         raise MotionEngineError(f"No node attached for stage '{stage_id}'")
 
-    async with httpx.AsyncClient(timeout=60) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=5.0)) as client:
         try:
             r = await client.post(f"{base}/execute", json={
                 "stage": stage_id,
