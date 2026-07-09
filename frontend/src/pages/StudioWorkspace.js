@@ -347,6 +347,7 @@ const StudioWorkspace = () => {
         onSave={onSave}
         onLoad={openProjects}
         onNodes={() => setShowNodes(true)}
+        onStatus={() => navigate('/creator/status')}
         onExport={onExport}
         isLive={rendering}
       />

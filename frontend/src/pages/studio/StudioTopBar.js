@@ -8,7 +8,7 @@ import {
 
 export default function StudioTopBar({
   projectName, setProjectName,
-  onScript, onBudget, onGenerate, onSave, onLoad, onExport, onBack, onDashboard, onNodes,
+  onScript, onBudget, onGenerate, onSave, onLoad, onExport, onBack, onDashboard, onNodes, onStatus,
   isLive,
 }) {
   return (
@@ -59,6 +59,7 @@ export default function StudioTopBar({
           <ToolbarBtn icon={Save} label="Save" onClick={onSave} testid="studio-btn-save" />
           {onLoad && <ToolbarBtn icon={FolderIcon} label="Load" onClick={onLoad} testid="studio-btn-load" />}
           {onNodes && <ToolbarBtn icon={Server} label="Nodes" onClick={onNodes} testid="studio-btn-nodes" />}
+          {onStatus && <ToolbarBtn icon={Activity} label="Status" onClick={onStatus} testid="studio-btn-status" />}
           <ToolbarBtn icon={Download} label="Export" onClick={onExport} testid="studio-btn-export" />
         </div>
 
