@@ -1,18 +1,18 @@
 """
-CreatorOne v4.0 — Motion Engine Adapter
-=======================================
-CreatorOne directs; the Motion Engine executes. The executor is swappable:
+CreatorOne v4.0 — Subsystem Node Registry & Adapters
+====================================================
+CreatorOne directs; subsystems execute. Every pipeline stage is a swappable
+open-source node. Attach a self-hosted inference endpoint per stage (env var
+or runtime override via /api/director/nodes) and that stage goes live;
+unattached stages run in simulation mode.
 
-* GPU mode        — a self-hosted Open-Sora inference node (hpcaitech/Open-Sora)
-                    reachable at ``OPEN_SORA_ENDPOINT``. Contract:
-                      POST {endpoint}/generate  {prompt, resolution, num_seconds, aspect_ratio}
-                        -> {"job_id": "..."}
-                      GET  {endpoint}/status/{job_id}
-                        -> {"status": "queued|running|completed|failed", "video_url": "..."}
-* Simulation mode — no GPU node attached; the routing pipeline still runs all
-                    v4.0 subsystems and emits a placeholder output.
+Node contracts:
+* Motion Engine (video): POST {ep}/generate {prompt, resolution, num_seconds, aspect_ratio}
+    -> {"job_id"}; GET {ep}/status/{id} -> {"status", "video_url"}
+* All other stages:      POST {ep}/execute {stage, prompt, num_seconds}
+    -> {"job_id"}; GET {ep}/status/{id} -> {"status", "output": {...}}
 
-No third-party proprietary vendors. Nothing here ties to anyone.
+Deployable wrapper servers live in /app/gpu_nodes/. Nothing ties to any vendor.
 """
 
 from __future__ import annotations
@@ -36,36 +36,116 @@ _OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # CreatorOne v4.0 Internal Routing Architecture — display pipeline.
 PIPELINE_STAGES = [
-    {"id": "script_intelligence", "name": "Script Intelligence", "detail": "Intent decomposition → structured scene graph"},
+    {"id": "script_intelligence", "name": "Script Intelligence", "detail": "Prompt intelligence + NUMINA reasoning → scene graph"},
     {"id": "temporal_foundation", "name": "Temporal Foundation", "detail": "FramePack — start / end frame anchors locked"},
-    {"id": "first_frame_lock", "name": "First Frame Lock", "detail": "Pose · lighting · composition locked"},
-    {"id": "shot_planning", "name": "Shot Planning", "detail": "Multi-shot plan generated"},
-    {"id": "timeline_control", "name": "Timeline Control", "detail": "Keyframes · pacing · transitions"},
-    {"id": "world_build", "name": "World Build", "detail": "Geometry + physical realism enforcement"},
-    {"id": "motion_engine", "name": "Motion Engine", "detail": "Open-Sora execution node"},
-    {"id": "facial_intelligence", "name": "Facial Intelligence", "detail": "Timing → emotion → voice → face fusion"},
-    {"id": "score_mix", "name": "Score & Mix", "detail": "Score composed · dialogue-priority mix"},
-    {"id": "continuity_output", "name": "Continuity & Output", "detail": "Scene continuity · longform memory → encode"},
+    {"id": "first_frame_lock", "name": "First Frame Lock", "detail": "FFGO · MagiHuman · Lynx — pose, identity, composition locked"},
+    {"id": "shot_planning", "name": "Shot Planning", "detail": "MultiShotMaster — multi-shot plan generated"},
+    {"id": "timeline_control", "name": "Timeline Control", "detail": "RealisMotion — keyframes · pacing · transitions"},
+    {"id": "world_build", "name": "World Build", "detail": "Blender · BlenderGPT — geometry + physical realism"},
+    {"id": "motion_engine", "name": "Motion Engine", "detail": "Open-Sora · UniAnimate · Mocha · FastVideo execution"},
+    {"id": "facial_intelligence", "name": "Facial Intelligence", "detail": "Ovi → EmotionSync → OmniVoice → SyncMaster → Lynx"},
+    {"id": "score_mix", "name": "Score & Mix", "detail": "HeartLib — score composed · dialogue-priority mix"},
+    {"id": "continuity_output", "name": "Continuity & Output", "detail": "SkyReels · LongLive → Encoder / OpenXR"},
 ]
+
+# Swappable open-source nodes, keyed by the pipeline stage they serve.
+RENDER_NODES = {
+    "script_intelligence": {
+        "env": "SCRIPT_INTEL_ENDPOINT",
+        "projects": [
+            {"name": "awesome-claude-prompts", "repo": "https://github.com/langgptai/awesome-claude-prompts"},
+            {"name": "NUMINA", "repo": ""},
+        ],
+    },
+    "temporal_foundation": {
+        "env": "FRAMEPACK_ENDPOINT",
+        "projects": [
+            {"name": "FramePack", "repo": "https://github.com/lllyasviel/FramePack"},
+        ],
+    },
+    "first_frame_lock": {
+        "env": "FFGO_ENDPOINT",
+        "projects": [
+            {"name": "FFGO Video Customization", "repo": "https://github.com/zli12321/FFGO-Video-Customization"},
+            {"name": "MagiHuman", "repo": "https://github.com/GAIR-NLP/daVinci-MagiHuman"},
+            {"name": "Lynx", "repo": "https://github.com/bytedance/lynx"},
+        ],
+    },
+    "shot_planning": {
+        "env": "MULTISHOT_ENDPOINT",
+        "projects": [
+            {"name": "MultiShotMaster", "repo": "https://github.com/KlingAIResearch/MultiShotMaster"},
+        ],
+    },
+    "timeline_control": {
+        "env": "REALISMOTION_ENDPOINT",
+        "projects": [
+            {"name": "RealisMotion", "repo": "https://github.com/JingyunLiang/RealisMotion"},
+        ],
+    },
+    "world_build": {
+        "env": "WORLD_BUILD_ENDPOINT",
+        "projects": [
+            {"name": "Blender", "repo": "https://www.blender.org"},
+            {"name": "BlenderGPT", "repo": "https://github.com/gd3kr/BlenderGPT"},
+            {"name": "Physical Modeling", "repo": "https://github.com/AllenDowney/PhysicalModelingInMatlab"},
+        ],
+    },
+    "motion_engine": {
+        "env": "OPEN_SORA_ENDPOINT",
+        "projects": [
+            {"name": "Open-Sora", "repo": "https://github.com/hpcaitech/Open-Sora"},
+            {"name": "UniAnimate", "repo": "https://github.com/ali-vilab/UniAnimate"},
+            {"name": "Mocha", "repo": "https://github.com/mochajs/mocha"},
+            {"name": "FastVideo", "repo": "https://github.com/hao-ai-lab/FastVideo"},
+        ],
+    },
+    "facial_intelligence": {
+        "env": "FACIAL_STACK_ENDPOINT",
+        "projects": [
+            {"name": "Ovi", "repo": "https://github.com/character-ai/Ovi"},
+            {"name": "EmotionSync", "repo": "https://github.com/PranaliSawant1211/Mood-SYNC-AI-driven-emotion-based-playlist"},
+            {"name": "OmniVoice", "repo": "https://github.com/k2-fsa/OmniVoice"},
+            {"name": "SyncMaster", "repo": "https://github.com/MTSWebServices/syncmaster"},
+        ],
+    },
+    "score_mix": {
+        "env": "HEARTLIB_ENDPOINT",
+        "projects": [
+            {"name": "HeartLib", "repo": "https://github.com/HeartMuLa/heartlib"},
+        ],
+    },
+    "continuity_output": {
+        "env": "CONTINUITY_ENDPOINT",
+        "projects": [
+            {"name": "SkyReels-V2", "repo": "https://github.com/SkyworkAI/SkyReels-V2"},
+            {"name": "LongLive", "repo": "https://github.com/NVlabs/LongLive"},
+            {"name": "OpenXR SDK", "repo": "https://github.com/KhronosGroup/OpenXR-SDK"},
+        ],
+    },
+}
+
+# Runtime overrides (set via /api/director/nodes, persisted in Mongo).
+_runtime_overrides: dict[str, str] = {}
 
 
 class MotionEngineError(RuntimeError):
     pass
 
 
-# Swappable open-source render nodes, keyed by the pipeline stage they serve.
-RENDER_NODES = {
-    "motion_engine": {"project": "Open-Sora", "repo": "https://github.com/hpcaitech/Open-Sora", "env": "OPEN_SORA_ENDPOINT"},
-    "temporal_foundation": {"project": "FramePack", "repo": "https://github.com/lllyasviel/FramePack", "env": "FRAMEPACK_ENDPOINT"},
-}
+def set_runtime_endpoint(stage_id: str, url: str) -> None:
+    _runtime_overrides[stage_id] = (url or "").strip().rstrip("/")
 
 
 def node_endpoint(stage_id: str) -> Optional[str]:
     node = RENDER_NODES.get(stage_id)
     if not node:
         return None
-    ep = os.getenv(node["env"], "").strip()
-    return ep.rstrip("/") or None
+    override = _runtime_overrides.get(stage_id)
+    if override:
+        return override
+    ep = os.getenv(node["env"], "").strip().rstrip("/")
+    return ep or None
 
 
 def node_attached(stage_id: str) -> bool:
@@ -74,13 +154,14 @@ def node_attached(stage_id: str) -> bool:
 
 def nodes_status() -> dict:
     return {
-        sid: {"project": n["project"], "repo": n["repo"], "attached": node_attached(sid)}
+        sid: {
+            "projects": n["projects"],
+            "env": n["env"],
+            "endpoint": node_endpoint(sid) or "",
+            "attached": node_attached(sid),
+        }
         for sid, n in RENDER_NODES.items()
     }
-
-
-def endpoint() -> Optional[str]:
-    return node_endpoint("motion_engine")
 
 
 def gpu_attached() -> bool:
@@ -108,11 +189,10 @@ async def generate_via_gpu(
     poll_interval: float = 5.0,
     max_wait: int = 900,
 ) -> tuple[str, str, dict]:
-    """Submit to the Open-Sora GPU node and poll until done. Returns (filename, url, meta)."""
-    base = endpoint()
+    """Submit to the Motion Engine node and poll until done. Returns (filename, url, meta)."""
+    base = node_endpoint("motion_engine")
     if not base:
-        raise MotionEngineError("OPEN_SORA_ENDPOINT is not configured — GPU node not attached")
-    base = base.rstrip("/")
+        raise MotionEngineError("Motion Engine node not attached (OPEN_SORA_ENDPOINT / runtime override missing)")
 
     async with httpx.AsyncClient(timeout=60) as client:
         try:
@@ -125,9 +205,9 @@ async def generate_via_gpu(
             r.raise_for_status()
             remote_id = r.json().get("job_id")
         except httpx.HTTPError as e:
-            raise MotionEngineError(f"GPU node submit failed: {e}") from e
+            raise MotionEngineError(f"Motion Engine node submit failed: {e}") from e
         if not remote_id:
-            raise MotionEngineError("GPU node did not return a job_id")
+            raise MotionEngineError("Motion Engine node did not return a job_id")
 
         deadline = time.monotonic() + max_wait
         while time.monotonic() < deadline:
@@ -137,13 +217,13 @@ async def generate_via_gpu(
                 s.raise_for_status()
                 data = s.json()
             except httpx.HTTPError as e:
-                logger.warning("GPU node poll error for %s: %s", remote_id, e)
+                logger.warning("Motion Engine node poll error for %s: %s", remote_id, e)
                 continue
             status = data.get("status")
             if status == "completed":
                 video_url = data.get("video_url", "")
                 if not video_url:
-                    raise MotionEngineError("GPU node completed without a video_url")
+                    raise MotionEngineError("Motion Engine node completed without a video_url")
                 if video_url.startswith("/"):
                     video_url = f"{base}{video_url}"
                 dl = await client.get(video_url)
@@ -157,12 +237,13 @@ async def generate_via_gpu(
                     "duration": duration_seconds,
                 }
             if status == "failed":
-                raise MotionEngineError(f"GPU node render failed: {data.get('error', 'unknown')}")
+                raise MotionEngineError(f"Motion Engine render failed: {data.get('error', 'unknown')}")
 
-    raise MotionEngineError(f"GPU node timed out after {max_wait}s")
+    raise MotionEngineError(f"Motion Engine node timed out after {max_wait}s")
 
 
-async def generate_anchors_via_gpu(
+async def execute_stage_via_node(
+    stage_id: str,
     prompt: str,
     *,
     job_id: str,
@@ -170,25 +251,24 @@ async def generate_anchors_via_gpu(
     poll_interval: float = 3.0,
     max_wait: int = 300,
 ) -> dict:
-    """
-    FramePack node: lock start / end frame anchors. Contract:
-      POST {endpoint}/anchors {prompt, num_seconds} -> {"job_id": "..."}
-      GET  {endpoint}/status/{job_id} -> {"status", "start_frame_url", "end_frame_url"}
-    Returns {"start_frame_url", "end_frame_url", "provider"}.
-    """
-    base = node_endpoint("temporal_foundation")
+    """Generic subsystem execution. Returns the node's output dict."""
+    base = node_endpoint(stage_id)
     if not base:
-        raise MotionEngineError("FRAMEPACK_ENDPOINT is not configured — anchor node not attached")
+        raise MotionEngineError(f"No node attached for stage '{stage_id}'")
 
     async with httpx.AsyncClient(timeout=60) as client:
         try:
-            r = await client.post(f"{base}/anchors", json={"prompt": prompt, "num_seconds": duration_seconds})
+            r = await client.post(f"{base}/execute", json={
+                "stage": stage_id,
+                "prompt": prompt,
+                "num_seconds": duration_seconds,
+            })
             r.raise_for_status()
             remote_id = r.json().get("job_id")
         except httpx.HTTPError as e:
-            raise MotionEngineError(f"FramePack node submit failed: {e}") from e
+            raise MotionEngineError(f"Node submit failed for '{stage_id}': {e}") from e
         if not remote_id:
-            raise MotionEngineError("FramePack node did not return a job_id")
+            raise MotionEngineError(f"Node for '{stage_id}' did not return a job_id")
 
         deadline = time.monotonic() + max_wait
         while time.monotonic() < deadline:
@@ -198,16 +278,12 @@ async def generate_anchors_via_gpu(
                 s.raise_for_status()
                 data = s.json()
             except httpx.HTTPError as e:
-                logger.warning("FramePack node poll error for %s: %s", remote_id, e)
+                logger.warning("Node poll error for %s/%s: %s", stage_id, remote_id, e)
                 continue
             status = data.get("status")
             if status == "completed":
-                return {
-                    "start_frame_url": data.get("start_frame_url", ""),
-                    "end_frame_url": data.get("end_frame_url", ""),
-                    "provider": "framepack",
-                }
+                return {**(data.get("output") or {}), "provider": stage_id, "endpoint": base}
             if status == "failed":
-                raise MotionEngineError(f"FramePack anchor lock failed: {data.get('error', 'unknown')}")
+                raise MotionEngineError(f"Stage '{stage_id}' failed on node: {data.get('error', 'unknown')}")
 
-    raise MotionEngineError(f"FramePack node timed out after {max_wait}s")
+    raise MotionEngineError(f"Node for '{stage_id}' timed out after {max_wait}s")

@@ -8,6 +8,7 @@ import ShotTimeline from './studio/ShotTimeline';
 import CinemaPreview from './studio/CinemaPreview';
 import ControlTabs from './studio/ControlTabs';
 import ProjectsDrawer from './studio/ProjectsDrawer';
+import RenderNodesModal from './studio/RenderNodesModal';
 import { DEFAULT_SHOT, RESOLUTIONS } from './studio/constants';
 
 const StudioWorkspace = () => {
@@ -48,6 +49,7 @@ const StudioWorkspace = () => {
   const [showProjects, setShowProjects] = useState(false);
   const [projectsList, setProjectsList] = useState([]);
   const [projectsLoading, setProjectsLoading] = useState(false);
+  const [showNodes, setShowNodes] = useState(false);
   const ownerId = user?.email || user?.id || 'anon';
 
   // Load actors
@@ -344,6 +346,7 @@ const StudioWorkspace = () => {
         onGenerate={renderPreview}
         onSave={onSave}
         onLoad={openProjects}
+        onNodes={() => setShowNodes(true)}
         onExport={onExport}
         isLive={rendering}
       />
@@ -410,6 +413,8 @@ const StudioWorkspace = () => {
         onLoad={loadProject}
         onDelete={deleteProject}
       />
+
+      <RenderNodesModal open={showNodes} onOpenChange={setShowNodes} api={api} />
     </div>
   );
 };

@@ -1,0 +1,74 @@
+# CreatorOne v4.0 — GPU Node Wrappers
+
+Deployable inference wrappers for the CreatorOne Internal Routing Architecture.
+Host any of these on a GPU machine (your own box, RunPod, Lambda Labs, Vast.ai),
+then paste the public URL into **Studio → Nodes** (or set the env var on the
+CreatorOne backend). The moment a node is attached, that pipeline stage goes
+live; detach it and the stage falls back to simulation.
+
+## Stage → Node map
+
+| Pipeline stage       | Env var               | Open-source project(s)                          | Wrapper |
+|----------------------|-----------------------|--------------------------------------------------|---------|
+| Script Intelligence  | `SCRIPT_INTEL_ENDPOINT`| awesome-claude-prompts · NUMINA                 | `stage_node_template/` |
+| Temporal Foundation  | `FRAMEPACK_ENDPOINT`  | FramePack (lllyasviel)                           | `framepack_node/` |
+| First Frame Lock     | `FFGO_ENDPOINT`       | FFGO · MagiHuman · Lynx                          | `stage_node_template/` |
+| Shot Planning        | `MULTISHOT_ENDPOINT`  | MultiShotMaster                                  | `stage_node_template/` |
+| Timeline Control     | `REALISMOTION_ENDPOINT`| RealisMotion                                    | `stage_node_template/` |
+| World Build          | `WORLD_BUILD_ENDPOINT`| Blender · BlenderGPT                             | `stage_node_template/` |
+| Motion Engine        | `OPEN_SORA_ENDPOINT`  | Open-Sora · UniAnimate · Mocha · FastVideo       | `open_sora_node/` |
+| Facial Intelligence  | `FACIAL_STACK_ENDPOINT`| Ovi · EmotionSync · OmniVoice · SyncMaster      | `stage_node_template/` |
+| Score & Mix          | `HEARTLIB_ENDPOINT`   | HeartLib                                         | `stage_node_template/` |
+| Continuity & Output  | `CONTINUITY_ENDPOINT` | SkyReels-V2 · LongLive · OpenXR SDK              | `stage_node_template/` |
+
+## Contracts
+
+**Motion Engine node (video):**
+```
+GET  /health                    -> 200
+POST /generate                  {prompt, resolution, num_seconds, aspect_ratio} -> {"job_id"}
+GET  /status/{job_id}           -> {"status": "queued|running|completed|failed", "video_url"}
+GET  /videos/{filename}         -> MP4 bytes
+```
+
+**All other stage nodes:**
+```
+GET  /health                    -> 200
+POST /execute                   {stage, prompt, num_seconds} -> {"job_id"}
+GET  /status/{job_id}           -> {"status": ..., "output": {...}}
+```
+
+## Quick start (Motion Engine on a GPU box)
+
+```bash
+# 1. Install Open-Sora (needs >= 24GB VRAM for full quality)
+git clone https://github.com/hpcaitech/Open-Sora && cd Open-Sora && pip install -e .
+
+# 2. Run the wrapper next to it
+pip install fastapi uvicorn
+OPEN_SORA_DIR=/path/to/Open-Sora uvicorn server:app --host 0.0.0.0 --port 8100 \
+  --app-dir /path/to/gpu_nodes/open_sora_node
+
+# 3. Expose port 8100 publicly (or via tunnel), then in CreatorOne:
+#    Studio → Nodes → Motion Engine → paste http://YOUR_IP:8100 → Save
+```
+
+## Quick start (FramePack / Temporal Foundation)
+
+```bash
+# 1. Install FramePack (works from ~6GB VRAM)
+git clone https://github.com/lllyasviel/FramePack && cd FramePack && pip install -r requirements.txt
+python demo_gradio.py --port 7860        # keep running
+
+# 2. Run the wrapper
+pip install fastapi uvicorn gradio_client pillow
+FRAMEPACK_GRADIO_URL=http://127.0.0.1:7860 uvicorn server:app --host 0.0.0.0 --port 8101 \
+  --app-dir /path/to/gpu_nodes/framepack_node
+
+# 3. Studio → Nodes → Temporal Foundation → paste http://YOUR_IP:8101 → Save
+```
+
+## Any other subsystem
+
+Copy `stage_node_template/server.py`, implement `run_stage()` with the real
+project's inference call, and run it. The contract is already handled.

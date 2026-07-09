@@ -134,6 +134,27 @@ Frontend Playwright iteration_5 — all critical flows green.
 - Silence carryover styled-jsx `Received true for non-boolean attribute` React warning
 
 ### P2
+- Attach real GPU render nodes: host the wrappers in `/app/gpu_nodes/` on GPU infra and paste URLs into Studio → Nodes (or set stage env vars) to replace simulation-mode outputs
+- Cloudflare/ingress override strips `Cache-Control: public, max-age=86400` from `/api/media/generated/*` — needs edge cache policy change if browser caching matters
+
+### Future
+- Story Structure Engine canonical wrapper (alongside S.A.C.A.R.R.)
+- Final Output Engine consolidated dashboard
+- Fan Engagement & Live Ceremony for Awards
+
+---
+
+## 🔐 Credentials
+- Creator: `creator@test.com` / `password123`
+- Viewer:  `quicktest@test.com` / `test123`
+- Stored in `/app/memory/test_credentials.md`
+il arrays safely stringified, lens label `mmmm` bug, `LandingPage` `Theater` icon import, `db.py` Motor closed-loop rebuild.
+
+### P1
+- Live TV playback verification on real browsers (Playwright headless codec limitation)
+- Silence carryover styled-jsx `Received true for non-boolean attribute` React warning
+
+### P2
 - Attach real GPU render nodes: host Open-Sora (`OPEN_SORA_ENDPOINT`) and FramePack (`FRAMEPACK_ENDPOINT`) inference wrappers on GPU infra to replace simulation-mode outputs
 - Cloudflare/ingress override strips `Cache-Control: public, max-age=86400` from `/api/media/generated/*` — needs edge cache policy change if browser caching matters
 

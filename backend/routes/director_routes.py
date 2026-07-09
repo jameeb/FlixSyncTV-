@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional, Literal
 
+import httpx
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
@@ -43,6 +44,21 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/director", tags=["Director Engine"])
 
 JOBS_COLLECTION = "director_jobs"
+NODES_COLLECTION = "render_node_settings"
+_overrides_loaded = False
+
+
+async def _ensure_overrides_loaded() -> None:
+    """Lazy-load persisted node endpoint overrides into the registry once."""
+    global _overrides_loaded
+    if _overrides_loaded:
+        return
+    _overrides_loaded = True
+    try:
+        async for doc in db[NODES_COLLECTION].find({}):
+            motion_engine.set_runtime_endpoint(doc["stage_id"], doc.get("endpoint") or "")
+    except Exception:
+        logger.warning("Failed to load render node overrides", exc_info=True)
 
 # Per-request multimodal limits (real provider limits, intentionally honest).
 MAX_IMAGES = 9
@@ -142,6 +158,7 @@ class GenerateResponse(BaseModel):
 @router.get("/info")
 async def info():
     """Capability surface of the Director Engine (canonical names only)."""
+    await _ensure_overrides_loaded()
     return {
         "engine": "Director Engine",
         "tagline": "Constraint-based cinematic generation. You give references; the camera obeys.",
@@ -244,6 +261,7 @@ async def generate(req: GenerateRequest):
     ``mode='standard'`` → queues a full v4.0 routing pipeline run; poll
                           ``GET /jobs/{job_id}`` for stage-by-stage progress.
     """
+    await _ensure_overrides_loaded()
     # Validate reference counts
     counts = {"image": 0, "video": 0, "audio": 0}
     for r in req.references:
@@ -376,11 +394,14 @@ async def _run_pipeline_job(*, job_id: str, prompt: str, aspect_ratio: str, reso
                     filename = Path(demo_path).name
                     video_url = f"/api/director/output/{filename}"
                     engine_mode = "simulated"
-            elif stage["id"] == "temporal_foundation" and motion_engine.node_attached("temporal_foundation"):
-                anchors = await motion_engine.generate_anchors_via_gpu(
-                    prompt, job_id=job_id, duration_seconds=duration_seconds,
+            elif motion_engine.node_attached(stage["id"]):
+                out = await motion_engine.execute_stage_via_node(
+                    stage["id"], prompt, job_id=job_id, duration_seconds=duration_seconds,
                 )
-                await db[JOBS_COLLECTION].update_one({"job_id": job_id}, {"$set": {"anchors": anchors}})
+                await db[JOBS_COLLECTION].update_one(
+                    {"job_id": job_id},
+                    {"$set": {f"stage_outputs.{stage['id']}": out}},
+                )
             else:
                 await asyncio.sleep(0.7)
             stages[i]["status"] = "done"
@@ -446,6 +467,50 @@ async def _run_pipeline_job(*, job_id: str, prompt: str, aspect_ratio: str, reso
                 "finished_at": datetime.now(timezone.utc).isoformat(),
             }},
         )
+
+
+@router.get("/nodes")
+async def get_nodes():
+    """Full v4.0 subsystem node registry with attachment status."""
+    await _ensure_overrides_loaded()
+    return {"nodes": motion_engine.nodes_status(), "pipeline": PIPELINE_STAGES}
+
+
+class NodeEndpointUpdate(BaseModel):
+    endpoint: str = ""
+
+
+@router.put("/nodes/{stage_id}")
+async def set_node(stage_id: str, body: NodeEndpointUpdate):
+    """Attach/detach a self-hosted inference node for a pipeline stage."""
+    await _ensure_overrides_loaded()
+    if stage_id not in motion_engine.RENDER_NODES:
+        raise HTTPException(status_code=404, detail=f"Unknown stage '{stage_id}'")
+    ep = body.endpoint.strip().rstrip("/")
+    if ep and not ep.startswith(("http://", "https://")):
+        raise HTTPException(status_code=422, detail="Endpoint must start with http:// or https:// (or be empty to detach)")
+
+    reachable = None
+    if ep:
+        try:
+            async with httpx.AsyncClient(timeout=4) as client:
+                r = await client.get(f"{ep}/health")
+                reachable = r.status_code == 200
+        except httpx.HTTPError:
+            reachable = False
+
+    motion_engine.set_runtime_endpoint(stage_id, ep)
+    await db[NODES_COLLECTION].update_one(
+        {"stage_id": stage_id},
+        {"$set": {"stage_id": stage_id, "endpoint": ep, "updated_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True,
+    )
+    return {
+        "stage_id": stage_id,
+        "endpoint": ep,
+        "attached": motion_engine.node_attached(stage_id),
+        "reachable": reachable,
+    }
 
 
 @router.get("/jobs")
