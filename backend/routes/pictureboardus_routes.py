@@ -14,6 +14,8 @@ Mounts under /api/storyboard/*.
 from __future__ import annotations
 
 import asyncio
+import json
+import re
 import uuid
 import logging
 from typing import List, Optional
@@ -23,6 +25,7 @@ from pydantic import BaseModel, Field
 
 from db import db
 from services.nano_banana_image_service import generate_from_prompt, NanoBananaError
+from services import motion_engine
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/storyboard", tags=["PictureBoardus"])
@@ -143,9 +146,44 @@ async def _generate_one_frame(prompt: str, shot_label: str, idx: int) -> str:
         return _placeholder_url(shot_label, idx)
 
 
+async def _shots_via_script_intelligence(scene_text: str) -> List[Shot]:
+    """Derive the shot list from the scene via the attached Script Intelligence node."""
+    raw = await motion_engine.script_intelligence_via_node(
+        "Break this scene into 3-6 cinematic shots. Respond with ONLY a JSON array, "
+        'each item: {"shot_label": str, "lens_mm": str, "framing": str, '
+        '"movement": str, "emotion": str, "notes": str}.\n\nSCENE: ' + scene_text,
+        system_message="You are CreatorOne's Script Intelligence — a master shot planner. Output strict JSON only.",
+    )
+    match = re.search(r"\[.*\]", raw, re.DOTALL)
+    if not match:
+        raise ValueError("Script Intelligence returned no JSON array")
+    items = json.loads(match.group(0))[:6]
+    shots = [
+        Shot(
+            shot_label=str(it.get("shot_label", f"Shot {i + 1}")),
+            lens_mm=str(it.get("lens_mm", "35mm")),
+            framing=str(it.get("framing", "medium")),
+            movement=str(it.get("movement", "static")),
+            emotion=str(it.get("emotion", "neutral")),
+            notes=str(it.get("notes", "")),
+        )
+        for i, it in enumerate(items)
+    ]
+    if not shots:
+        raise ValueError("Script Intelligence returned an empty shot list")
+    return shots
+
+
 @router.post("/breakdown", response_model=BreakdownResponse)
 async def breakdown(req: BreakdownRequest):
-    shots = req.shots or _default_shots()
+    shots = req.shots
+    if not shots and motion_engine.node_attached("script_intelligence"):
+        try:
+            shots = await _shots_via_script_intelligence(req.scene_text)
+            logger.info("Shot list derived by Script Intelligence node (%d shots)", len(shots))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Script Intelligence node failed (%s) — using default shots", e)
+    shots = shots or _default_shots()
     prompts: List[str] = []
     shot_meta: List[tuple[str, str, str]] = []  # (shot_id, camera_desc, shot_label)
     for s in shots:

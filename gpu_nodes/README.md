@@ -38,6 +38,29 @@ POST /execute                   {stage, prompt, num_seconds} -> {"job_id"}
 GET  /status/{job_id}           -> {"status": ..., "output": {...}}
 ```
 
+## GPU cluster management (GPUStack)
+
+For multiple GPU machines — or to serve your own open LLM — use GPUStack
+(https://github.com/gpustack/gpustack), an open-source GPU cluster manager
+with an OpenAI-compatible API:
+
+```bash
+# On the main GPU machine:
+curl -sfL https://get.gpustack.ai | sh -
+# UI at http://YOUR_IP:80 — deploy an open model (e.g. Qwen2.5-7B-Instruct)
+# Add more GPU machines as workers with the token it prints.
+```
+
+Then attach it as the **Script Intelligence** node in Studio → Nodes
+(endpoint `http://YOUR_IP`). CreatorOne will:
+* discover the served model automatically (or pin one via `SCRIPT_INTEL_MODEL`),
+* authenticate with `SCRIPT_INTEL_API_KEY` if you created an API key,
+* run scene breakdown / shot planning on YOUR self-hosted LLM instead of any
+  third-party service. Detach it and the built-in engine takes over again.
+
+Your FramePack / Open-Sora wrapper nodes can run on the same machines GPUStack
+manages — GPUStack handles the LLM serving; the wrappers handle video stages.
+
 ## Self-hosted storage (Asset Vault)
 
 CreatorOne can mirror every generated asset (renders, storyboards, enhancements)

@@ -55,6 +55,7 @@ RENDER_NODES = {
     "script_intelligence": {
         "env": "SCRIPT_INTEL_ENDPOINT",
         "projects": [
+            {"name": "GPUStack", "repo": "https://github.com/gpustack/gpustack"},
             {"name": "awesome-claude-prompts", "repo": "https://github.com/langgptai/awesome-claude-prompts"},
             {"name": "NUMINA", "repo": ""},
         ],
@@ -290,3 +291,51 @@ async def execute_stage_via_node(
                 raise MotionEngineError(f"Stage '{stage_id}' failed on node: {data.get('error', 'unknown')}")
 
     raise MotionEngineError(f"Node for '{stage_id}' timed out after {max_wait}s")
+
+
+async def script_intelligence_via_node(
+    prompt: str,
+    *,
+    system_message: str = "You are CreatorOne's Script Intelligence subsystem.",
+    max_tokens: int = 1200,
+) -> str:
+    """
+    Run script reasoning on a self-hosted OpenAI-compatible LLM node (GPUStack).
+    Model: SCRIPT_INTEL_MODEL env, else first model reported by {ep}/v1/models.
+    Auth: optional Bearer SCRIPT_INTEL_API_KEY.
+    """
+    base = node_endpoint("script_intelligence")
+    if not base:
+        raise MotionEngineError("Script Intelligence node not attached")
+    headers = {}
+    api_key = os.getenv("SCRIPT_INTEL_API_KEY", "").strip()
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=5.0), headers=headers) as client:
+        model = os.getenv("SCRIPT_INTEL_MODEL", "").strip()
+        if not model:
+            try:
+                r = await client.get(f"{base}/v1/models")
+                r.raise_for_status()
+                models = r.json().get("data", [])
+                model = models[0]["id"] if models else ""
+            except httpx.HTTPError as e:
+                raise MotionEngineError(f"Script Intelligence node model discovery failed: {e}") from e
+        if not model:
+            raise MotionEngineError("Script Intelligence node reports no served models")
+
+        try:
+            r = await client.post(f"{base}/v1/chat/completions", json={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system_message},
+                    {"role": "user", "content": prompt},
+                ],
+                "max_tokens": max_tokens,
+                "temperature": 0.4,
+            })
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"]
+        except (httpx.HTTPError, KeyError, IndexError) as e:
+            raise MotionEngineError(f"Script Intelligence node inference failed: {e}") from e

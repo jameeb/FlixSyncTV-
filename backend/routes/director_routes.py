@@ -394,6 +394,18 @@ async def _run_pipeline_job(*, job_id: str, prompt: str, aspect_ratio: str, reso
                     filename = Path(demo_path).name
                     video_url = f"/api/director/output/{filename}"
                     engine_mode = "simulated"
+            elif stage["id"] == "script_intelligence" and motion_engine.node_attached("script_intelligence"):
+                try:
+                    analysis = await motion_engine.script_intelligence_via_node(
+                        f"Decompose this scene prompt into a structured scene graph "
+                        f"(subjects, actions, mood, setting, pacing). Be concise.\n\nPROMPT: {prompt}",
+                    )
+                    await db[JOBS_COLLECTION].update_one(
+                        {"job_id": job_id},
+                        {"$set": {"stage_outputs.script_intelligence": {"analysis": analysis, "provider": "gpustack"}}},
+                    )
+                except MotionEngineError as e:
+                    logger.warning("Script Intelligence node failed (%s) — continuing in simulation", e)
             elif motion_engine.node_attached(stage["id"]):
                 out = await motion_engine.execute_stage_via_node(
                     stage["id"], prompt, job_id=job_id, duration_seconds=duration_seconds,
