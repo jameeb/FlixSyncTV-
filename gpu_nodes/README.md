@@ -71,6 +71,15 @@ OPEN_SORA_DIR=/path/to/Open-Sora uvicorn server:app --host 0.0.0.0 --port 8100 \
 
 ## Quick start (FramePack / Temporal Foundation)
 
+**One-command bootstrap** (on the GPU machine, after copying this folder there):
+
+```bash
+bash framepack_node/bootstrap.sh
+# prints the endpoint URL to paste into Studio → Nodes → Temporal Foundation
+```
+
+Manual steps if you prefer:
+
 ```bash
 # 1. Install FramePack (works from ~6GB VRAM)
 git clone https://github.com/lllyasviel/FramePack && cd FramePack && pip install -r requirements.txt
@@ -83,6 +92,17 @@ FRAMEPACK_GRADIO_URL=http://127.0.0.1:7860 uvicorn server:app --host 0.0.0.0 --p
 
 # 3. Studio → Nodes → Temporal Foundation → paste http://YOUR_IP:8101 → Save
 ```
+
+### Renting a GPU (if you don't own one)
+
+RunPod example (~$0.20-0.40/hr gets a 16GB card, more than enough):
+1. runpod.io → Deploy → choose an RTX A4000/3090 pod with the PyTorch template.
+2. In pod settings, expose TCP port **8101**.
+3. Open the pod terminal, upload this `gpu_nodes/` folder (or clone your repo after
+   using "Save to GitHub" in Emergent), then `bash framepack_node/bootstrap.sh`.
+4. Copy the printed URL (use RunPod's public TCP proxy address for port 8101)
+   into **Studio → Nodes → Temporal Foundation** and Save.
+   The green health check confirms the stage is live.
 
 ## Any other subsystem
 
