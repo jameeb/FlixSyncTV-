@@ -53,6 +53,24 @@ POST /execute                   {stage, prompt, num_seconds} -> {"job_id"}
 GET  /status/{job_id}           -> {"status": ..., "output": {...}}
 ```
 
+## Image Engine (Stable Diffusion — storyboards & enhancements)
+
+Self-hosted image generation replacing the built-in engine when attached.
+Use the AMDGPU fork on ROCm, or upstream A1111 on NVIDIA:
+
+```bash
+# AMD (ROCm):
+git clone https://github.com/lshqqytiger/stable-diffusion-webui-amdgpu && cd stable-diffusion-webui-amdgpu
+./webui.sh --api --listen --port 7861
+# NVIDIA:
+git clone https://github.com/AUTOMATIC1111/stable-diffusion-webui && cd stable-diffusion-webui
+./webui.sh --api --listen --port 7861
+```
+
+Attach in **Studio → Nodes → Image Engine** (`http://YOUR_IP:7861`). Storyboard
+frames (txt2img) and enhancement passes (img2img) then render on your GPU;
+detach and the built-in engine takes over again.
+
 ## GPU cluster management (GPUStack)
 
 For multiple GPU machines — or to serve your own open LLM — use GPUStack
@@ -112,6 +130,9 @@ rocm-smi        # verify the GPU is visible after reboot
 
 Every wrapper in this folder auto-detects ROCm and installs the matching
 PyTorch. GPUStack also supports AMD GPUs out of the box.
+Note: no display server is needed — ROCm compute is fully headless
+(X11/Wayland display drivers like xf86-video-amdgpu are for desktop monitors
+only and play no role on render nodes).
 
 ### Path B — NVIDIA with open kernel modules
 

@@ -485,7 +485,10 @@ async def _run_pipeline_job(*, job_id: str, prompt: str, aspect_ratio: str, reso
 async def get_nodes():
     """Full v4.0 subsystem node registry with attachment status."""
     await _ensure_overrides_loaded()
-    return {"nodes": motion_engine.nodes_status(), "pipeline": PIPELINE_STAGES}
+    return {
+        "nodes": motion_engine.nodes_status(),
+        "pipeline": PIPELINE_STAGES + motion_engine.SERVICE_NODES,
+    }
 
 
 class NodeEndpointUpdate(BaseModel):

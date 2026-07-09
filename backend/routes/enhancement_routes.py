@@ -21,6 +21,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from services.nano_banana_image_service import edit_image, NanoBananaError
+from services import motion_engine
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/enhance", tags=["Enhancement"])
@@ -134,19 +135,31 @@ async def process(req: EnhanceRequest):
 
     prompt = _compose_prompt(res, req.quality, req.sharpness)
 
-    try:
-        _, output_url, _ = await edit_image(
-            req.source_url,
-            prompt,
-            session_id=f"enh-{uuid.uuid4().hex[:8]}",
-            system_message="You are a cinema-grade image enhancer and colourist.",
-        )
-        status = "completed"
-    except NanoBananaError as e:
-        logger.exception("Enhancement Nano Banana call failed")
-        notes.append(f"Fallback: {e}. Original source URL returned.")
-        output_url = req.source_url
-        status = "fallback"
+    output_url = None
+    status = "completed"
+    if motion_engine.node_attached("image_engine"):
+        try:
+            from services.sd_image_service import enhance_image
+            _, output_url, _ = await enhance_image(req.source_url, prompt, width=res["w"], height=res["h"])
+            notes.append("Rendered on self-hosted Image Engine node.")
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Image Engine node failed (%s) — falling back to built-in engine", e)
+            output_url = None
+
+    if output_url is None:
+        try:
+            _, output_url, _ = await edit_image(
+                req.source_url,
+                prompt,
+                session_id=f"enh-{uuid.uuid4().hex[:8]}",
+                system_message="You are a cinema-grade image enhancer and colourist.",
+            )
+            status = "completed"
+        except NanoBananaError as e:
+            logger.exception("Enhancement built-in engine call failed")
+            notes.append(f"Fallback: {e}. Original source URL returned.")
+            output_url = req.source_url
+            status = "fallback"
 
     return EnhanceResponse(
         job_id=str(uuid.uuid4()),

@@ -130,7 +130,14 @@ async def info():
 
 
 async def _generate_one_frame(prompt: str, shot_label: str, idx: int) -> str:
-    """Call Nano Banana for a single frame with graceful fallback."""
+    """Generate a single frame: Image Engine node first, then built-in engine, then placeholder."""
+    if motion_engine.node_attached("image_engine"):
+        try:
+            from services.sd_image_service import generate_image
+            _, url, _ = await generate_image(prompt, category="storyboards")
+            return url
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Image Engine node failed (%s) — falling back to built-in engine", e)
     try:
         _, url, _ = await generate_from_prompt(
             prompt,

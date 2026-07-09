@@ -126,7 +126,19 @@ RENDER_NODES = {
             {"name": "OpenXR SDK", "repo": "https://github.com/KhronosGroup/OpenXR-SDK"},
         ],
     },
+    "image_engine": {
+        "env": "SD_WEBUI_ENDPOINT",
+        "projects": [
+            {"name": "SD WebUI (AMDGPU)", "repo": "https://github.com/lshqqytiger/stable-diffusion-webui-amdgpu"},
+            {"name": "Stable Diffusion", "repo": "https://github.com/AUTOMATIC1111/stable-diffusion-webui"},
+        ],
+    },
 }
+
+# Service nodes: not pipeline stages, but attachable engines shown in the Nodes panel.
+SERVICE_NODES = [
+    {"id": "image_engine", "name": "Image Engine", "detail": "Stable Diffusion — storyboard & enhancement frames"},
+]
 
 # Runtime overrides (set via /api/director/nodes, persisted in Mongo).
 _runtime_overrides: dict[str, str] = {}
