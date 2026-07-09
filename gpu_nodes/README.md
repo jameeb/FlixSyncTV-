@@ -1,5 +1,20 @@
 # CreatorOne v4.0 — GPU Node Wrappers
 
+## Hardware openness ladder (read this first)
+
+Wanting open source down to the silicon is the right instinct — here's what's
+actually runnable today, most-open first:
+
+| Option | Openness | Can it run this stack? |
+|--------|----------|------------------------|
+| **AMD GPU + ROCm** (RX 7900 / MI series) | Fully open-source driver + compute stack | ✅ Yes — PyTorch supports ROCm; FramePack/Open-Sora/GPUStack all work |
+| **NVIDIA + open-gpu-kernel-modules** | Open kernel driver, proprietary userspace | ✅ Yes — best compatibility, what most guides assume |
+| **Vortex (RISC-V GPGPU)** / **tiny-gpu** | 100% open hardware designs | ❌ No — research/education projects, ~1000× too slow, no PyTorch support |
+
+If maximum openness matters most: buy an AMD card and use ROCm — the entire
+software stack from kernel to PyTorch is open source, and every wrapper in this
+folder runs on it unchanged (`pip install torch --index-url https://download.pytorch.org/whl/rocm6.2`).
+
 Deployable inference wrappers for the CreatorOne Internal Routing Architecture.
 Host any of these on a GPU machine (your own box, RunPod, Lambda Labs, Vast.ai),
 then paste the public URL into **Studio → Nodes** (or set the env var on the
