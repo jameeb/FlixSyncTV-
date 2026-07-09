@@ -97,8 +97,23 @@ username and app password. Assets land under `CreatorOne/{renders,storyboards,en
 
 ## GPU box prerequisites (open-source driver stack)
 
-Before hosting any node, prepare the GPU machine itself — fully open source down
-to the driver:
+Before hosting any node, prepare the GPU machine itself.
+
+### Path A — AMD + ROCm (fully open source, recommended)
+
+```bash
+# Ubuntu 22.04/24.04 — ROCm (https://github.com/ROCm/ROCm):
+wget https://repo.radeon.com/amdgpu-install/latest/ubuntu/jammy/amdgpu-install_6.2.60204-1_all.deb
+sudo apt install ./amdgpu-install_*.deb
+sudo amdgpu-install --usecase=rocm
+sudo usermod -aG render,video $USER && sudo reboot
+rocm-smi        # verify the GPU is visible after reboot
+```
+
+Every wrapper in this folder auto-detects ROCm and installs the matching
+PyTorch. GPUStack also supports AMD GPUs out of the box.
+
+### Path B — NVIDIA with open kernel modules
 
 ```bash
 # Open-source NVIDIA kernel modules (Turing+ GPUs: RTX 20xx and newer)
