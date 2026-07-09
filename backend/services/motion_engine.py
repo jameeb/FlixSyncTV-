@@ -133,11 +133,27 @@ RENDER_NODES = {
             {"name": "Stable Diffusion", "repo": "https://github.com/AUTOMATIC1111/stable-diffusion-webui"},
         ],
     },
+    "preview_renderer": {
+        "env": "PREVIEW_RENDERER_ENDPOINT",
+        "projects": [
+            {"name": "renderling", "repo": "https://github.com/schell/renderling"},
+            {"name": "wgpu", "repo": "https://github.com/gfx-rs/wgpu"},
+        ],
+    },
+    "functions_node": {
+        "env": "FUNCTIONS_ENDPOINT",
+        "projects": [
+            {"name": "cloud (WASM)", "repo": "https://github.com/lambdachad/cloud"},
+            {"name": "Wasmer", "repo": "https://github.com/wasmerio/wasmer"},
+        ],
+    },
 }
 
 # Service nodes: not pipeline stages, but attachable engines shown in the Nodes panel.
 SERVICE_NODES = [
     {"id": "image_engine", "name": "Image Engine", "detail": "Stable Diffusion — storyboard & enhancement frames"},
+    {"id": "preview_renderer", "name": "Preview Renderer", "detail": "renderling · wgpu — real-time WebGPU PBR scene preview"},
+    {"id": "functions_node", "name": "Functions Node", "detail": "Wasmer WASM — self-hosted serverless post-processing & plugins"},
 ]
 
 # Runtime overrides (set via /api/director/nodes, persisted in Mongo).

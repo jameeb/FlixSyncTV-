@@ -35,6 +35,9 @@ live; detach it and the stage falls back to simulation.
 | Facial Intelligence  | `FACIAL_STACK_ENDPOINT`| Ovi · EmotionSync · OmniVoice · SyncMaster      | `stage_node_template/` |
 | Score & Mix          | `HEARTLIB_ENDPOINT`   | HeartLib                                         | `stage_node_template/` |
 | Continuity & Output  | `CONTINUITY_ENDPOINT` | SkyReels-V2 · LongLive · OpenXR SDK              | `stage_node_template/` |
+| Image Engine         | `SD_WEBUI_ENDPOINT`   | Stable Diffusion WebUI (AMDGPU fork · A1111)     | external (SD WebUI API) |
+| Preview Renderer     | `PREVIEW_RENDERER_ENDPOINT` | renderling · wgpu                          | external (WebGPU host) |
+| Functions Node       | `FUNCTIONS_ENDPOINT`  | lambdachad/cloud · Wasmer                        | external (WASM host) |
 
 ## Contracts
 
@@ -70,6 +73,49 @@ git clone https://github.com/AUTOMATIC1111/stable-diffusion-webui && cd stable-d
 Attach in **Studio → Nodes → Image Engine** (`http://YOUR_IP:7861`). Storyboard
 frames (txt2img) and enhancement passes (img2img) then render on your GPU;
 detach and the built-in engine takes over again.
+
+## Preview Renderer (real-time WebGPU scene preview)
+
+Client-side, real-time PBR renderer for the Cinema Preview pane — loads GLTF
+assets from the World Build stage and shows a lit scene while you iterate.
+Pure open source, Rust + WebGPU (works on AMD ROCm/Vulkan out of the box):
+
+```bash
+# renderling — GPU-driven forward+ PBR renderer written in Rust
+git clone https://github.com/schell/renderling && cd renderling
+# builds as a native binary OR a WebAssembly module (see repo README).
+# For a hosted preview server, expose an HTTP endpoint on port 7862 that:
+#   GET  /health            -> 200
+#   POST /render            {gltf_url, camera} -> {"job_id"}
+#   GET  /status/{job_id}   -> {"status", "image_url"}
+```
+
+Attach in **Studio → Nodes → Preview Renderer** (`http://YOUR_IP:7862`). While
+attached, the Cinema Preview pane pulls real WebGPU renders instead of the
+built-in placeholder. Leave empty and the preview stays in simulation mode.
+The underlying `wgpu` crate (https://github.com/gfx-rs/wgpu) is the shared
+cross-platform WebGPU layer everything Rust + graphics uses today.
+
+## Functions Node (self-hosted serverless WASM)
+
+Run post-processing filters, custom plugins and pipeline hooks as self-hosted
+WebAssembly functions — no vendor cloud, no lock-in. Bring your own compute:
+
+```bash
+# lambdachad/cloud — self-hosted cloud using Wasmer 4.0 (Rust + SvelteKit)
+git clone https://github.com/lambdachad/cloud && cd cloud
+nix develop
+just dev                    # dev server on http://localhost:3000
+# Upload .wasm functions via the SvelteKit UI. Each function exposes:
+#   POST /functions/{name}  {payload} -> {result}
+# Wrap that behind a small server that exposes /health, /execute, /status
+# following the "All other stage nodes" contract above.
+```
+
+Attach in **Studio → Nodes → Functions Node** (`http://YOUR_IP:PORT`).
+Any WASM function you deploy there becomes callable as a CreatorOne plugin —
+LUT bakes, colour graders, subtitle burn-ins, custom watermarks, whatever you
+want. Detach and CreatorOne skips the hook.
 
 ## GPU cluster management (GPUStack)
 

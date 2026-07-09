@@ -111,7 +111,12 @@ Frontend Playwright iteration_5 — all critical flows green.
 
 ## 🐛 Known Issues / Backlog
 
-### Completed (June 2026, latest)
+### Completed (July 2026, latest)
+- ✅ **Preview Renderer service node** (`renderling` + `wgpu`): new service node `preview_renderer` (env `PREVIEW_RENDERER_ENDPOINT`) registered in `motion_engine.RENDER_NODES` + `SERVICE_NODES`. Rust · WebGPU real-time PBR / GLTF scene preview for the Cinema Preview pane. Attach/detach verified via `PUT /api/director/nodes/preview_renderer`; `/api/director/nodes` surfaces it in the pipeline list with both project links.
+- ✅ **Functions Node service node** (`lambdachad/cloud` + `Wasmer`): new service node `functions_node` (env `FUNCTIONS_ENDPOINT`) registered in `motion_engine.RENDER_NODES` + `SERVICE_NODES`. Self-hosted serverless WASM runtime for post-processing filters and plugins. Attach/detach verified via `PUT /api/director/nodes/functions_node`.
+- ✅ `/app/gpu_nodes/README.md` extended: Stage → Node map lists both new nodes; dedicated "Preview Renderer" and "Functions Node" sections with clone/build instructions and endpoint contracts.
+
+### Completed (June 2026)
 - ✅ **CreatorOne v4.0 Internal Routing Architecture** replaces the vendor-tied video path. Director standard mode now routes ALL 10 subsystems (Script Intelligence → Temporal Foundation → First Frame Lock → Shot Planning → Timeline Control → World Build → Motion Engine → Facial Intelligence → Score & Mix → Continuity & Output) as a background job with live per-stage Mongo updates. Verified: iteration_14 — backend 9/9 pytest, frontend 100% (stage overlay, green-dot progression, simulation badge, video playback, Fast mode).
 - ✅ **Sora 2 removed entirely** (`sora_video_service.py` deleted). Nothing ties to any proprietary vendor. No "Sora" strings in UI (only cast name "Sora Linh", a legit character).
 - ✅ **Swappable open-source render nodes** in `services/motion_engine.py`: Motion Engine → Open-Sora (hpcaitech, env `OPEN_SORA_ENDPOINT`), Temporal Foundation → FramePack (lllyasviel, env `FRAMEPACK_ENDPOINT`). Unattached nodes = simulation mode (placeholder MP4 + simulated anchors). `/api/director/info` exposes `render_nodes` attachment status.
