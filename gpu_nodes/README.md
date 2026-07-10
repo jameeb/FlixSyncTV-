@@ -292,6 +292,18 @@ Flags: `--skip-driver`, `--skip-video`, `--skip-image`, `--skip-voice`,
 `--skip-llm`, `--port-base 8100`, `--token JWT`. Idempotent — safe to
 re-run. Full argument list: `bash install.sh --help`.
 
+## Reference bundles (curated upstream docs)
+
+Every self-host component has a bundled docs drop inside `gpu_nodes/`
+so operators can verify hardware/version compatibility without leaving
+the repo. All are docs-only (no vendor source), fully attributed, tiny:
+
+| Folder | Upstream | Purpose |
+|--------|----------|---------|
+| `rocm/` | [ROCm/ROCm](https://github.com/ROCm/ROCm) @ v7.2.0 | AMD driver + PyTorch wheel matrix + GPU arch guide |
+| `gpustack/` | [gpustack/gpustack](https://github.com/gpustack/gpustack) | Script Intelligence LLM cluster manager — README + quickstart + multi-node install |
+| `docker_recipes/` | [snakers4/gpu-box-setup](https://github.com/snakers4/gpu-box-setup) | Reproducible NVIDIA Dockerfiles (Layer0/Layer1 pattern) as an alternative to `install.sh` |
+
 ## Quick start (Motion Engine on a GPU box)
 
 ```bash
