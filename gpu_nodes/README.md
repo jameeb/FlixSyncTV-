@@ -275,6 +275,23 @@ nvidia-smi   # verify the GPU is visible before running any node
 Cloud GPU providers (RunPod, Lambda, Vast.ai) ship drivers pre-installed — skip
 this section there.
 
+## One-command install (all nodes on one box)
+
+Prefer this over the per-node quickstarts below if you're setting up a
+fresh GPU box. It detects hardware, installs the driver + correct PyTorch
+wheel, spins up every wrapper, and auto-registers each endpoint with
+your Studio in one step:
+
+```bash
+git clone https://github.com/<your-repo>.git && cd <your-repo>/gpu_nodes
+bash install.sh --studio https://your-studio.example.com \
+                --host YOUR_PUBLIC_IP
+```
+
+Flags: `--skip-driver`, `--skip-video`, `--skip-image`, `--skip-voice`,
+`--skip-llm`, `--port-base 8100`, `--token JWT`. Idempotent — safe to
+re-run. Full argument list: `bash install.sh --help`.
+
 ## Quick start (Motion Engine on a GPU box)
 
 ```bash
