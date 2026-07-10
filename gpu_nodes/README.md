@@ -255,6 +255,13 @@ Note: no display server is needed — ROCm compute is fully headless
 (X11/Wayland display drivers like xf86-video-amdgpu are for desktop monitors
 only and play no role on render nodes).
 
+**Bundled ROCm reference:** the `rocm/` subfolder contains the curated
+ROCm 7.2.0 meta-repository drop (`README`, `manifest.xml`, PyTorch/JAX/TF
+compatibility matrices, GPU architecture guide). Cross-check your box
+against `rocm/docs/compatibility-matrix.rst` before installing; pick the
+matching PyTorch wheel from `rocm/docs/pytorch-compatibility.rst`. See
+`rocm/README.md` for the full attribution and usage guide.
+
 ### Path B — NVIDIA with open kernel modules
 
 ```bash
