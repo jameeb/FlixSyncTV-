@@ -39,6 +39,7 @@ live; detach it and the stage falls back to simulation.
 | Preview Renderer     | `PREVIEW_RENDERER_ENDPOINT` | renderling · wgpu                          | external (WebGPU host) |
 | Functions Node       | `FUNCTIONS_ENDPOINT`  | lambdachad/cloud · Wasmer                        | external (WASM host) |
 | Voice Node           | `VOICE_NODE_ENDPOINT` | OmniVoice · Coqui XTTS · Piper                   | external (TTS host) |
+| Data Layer           | `DATA_LAYER_ENDPOINT` | sudowing/service-engine                          | external (REST/GraphQL/gRPC) |
 
 ## Contracts
 
@@ -159,6 +160,37 @@ Attach in **Studio → Nodes → Voice Node** (`http://YOUR_IP:PORT`). While
 attached, any CreatorOne module calling `voice_service.synthesize()` renders
 narration on your own GPU; detach and the feature is skipped (no third-party
 fallback — voice generation is 100% opt-in and 100% self-hosted).
+
+## Data Layer Node (self-hosted REST/GraphQL/gRPC over your own DB)
+
+For creators who want to bring their own production data — character sheets,
+prop libraries, shot notes, cast databases, canonical worldbuilding facts —
+into CreatorOne without shipping it to any SaaS. `service-engine` auto-
+provisions **REST**, **GraphQL** and **gRPC** endpoints (with full JOI
+validation, OpenAPI docs, gRPC .proto and GraphQL SDL) directly on top of
+your Postgres / MySQL / SQLite / MSSQL / RedShift / Oracle DB.
+
+```bash
+# Fastest path — the official prebuilt Docker container:
+docker run -d --name service-engine \
+  -e DB_HOST=... -e DB_USER=... -e DB_PASSWORD=... \
+  -e DB_DATABASE=... -e DB_DIALECT=pg \
+  -p 8080:8080 -p 50051:50051 \
+  sudowing/service-engine:latest
+
+# Then verify the auto-generated docs:
+curl http://YOUR_IP:8080/healthz     # health check
+curl http://YOUR_IP:8080/openapi     # OpenAPI 3 spec (all your tables/views)
+curl http://YOUR_IP:8080/schema      # GraphQL SDL
+curl http://YOUR_IP:8080/proto       # gRPC .proto
+```
+
+Attach in **Studio → Nodes → Data Layer** (`http://YOUR_IP:8080`). While
+attached, CreatorOne can pull reference data (characters, props, canonical
+lore) into script intelligence prompts and cast planning without any of it
+touching an external service. Detach and the module ignores the layer.
+Bonus: `service-engine` gives you PostGIS spatial queries for free — useful
+if your worldbuilding uses geographical anchors.
 
 ## GPU cluster management (GPUStack)
 

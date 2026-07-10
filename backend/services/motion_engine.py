@@ -130,7 +130,7 @@ RENDER_NODES = {
         "env": "SD_WEBUI_ENDPOINT",
         "projects": [
             {"name": "SD WebUI (AMDGPU)", "repo": "https://github.com/lshqqytiger/stable-diffusion-webui-amdgpu"},
-            {"name": "Stable Diffusion", "repo": "https://github.com/AUTOMATIC1111/stable-diffusion-webui"},
+            {"name": "SD WebUI (A1111)", "repo": "https://github.com/AUTOMATIC1111/stable-diffusion-webui"},
         ],
     },
     "preview_renderer": {
@@ -155,6 +155,13 @@ RENDER_NODES = {
             {"name": "Piper", "repo": "https://github.com/rhasspy/piper"},
         ],
     },
+    "data_layer": {
+        "env": "DATA_LAYER_ENDPOINT",
+        "projects": [
+            {"name": "service-engine", "repo": "https://github.com/sudowing/service-engine"},
+            {"name": "PostgreSQL", "repo": "https://www.postgresql.org"},
+        ],
+    },
 }
 
 # Service nodes: not pipeline stages, but attachable engines shown in the Nodes panel.
@@ -163,6 +170,7 @@ SERVICE_NODES = [
     {"id": "preview_renderer", "name": "Preview Renderer", "detail": "renderling · wgpu — real-time WebGPU PBR scene preview"},
     {"id": "functions_node", "name": "Functions Node", "detail": "Wasmer WASM — self-hosted serverless post-processing & plugins"},
     {"id": "voice_node", "name": "Voice Node", "detail": "OmniVoice · Coqui XTTS · Piper — self-hosted TTS & voice cloning"},
+    {"id": "data_layer", "name": "Data Layer", "detail": "service-engine — auto-provisioned REST/GraphQL/gRPC over your own DB"},
 ]
 
 # Runtime overrides (set via /api/director/nodes, persisted in Mongo).
