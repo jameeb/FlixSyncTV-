@@ -145,3 +145,45 @@ async def unregister_model(owner: str, name: str, request: Request, framework: O
         parts.extend([framework, version])
     handle = "/".join(parts)
     return await gpu_rotation.unregister_model(_db(request), handle)
+
+
+# ---------------------------------------------------------------------------
+# Kaggle Kernel push / run / output
+# ---------------------------------------------------------------------------
+class KernelPushBody(BaseModel):
+    kernel_ref: str = "jameebarren/notebook7cb1e9604b"
+    prompt: str = "A cinematic aerial shot of a coastal city at golden hour, ultra-detailed, cinematic lighting"
+    model_handle: str = "pengcanlyu/wan2.2_comfyui/pyTorch/1"
+    title: Optional[str] = None
+
+
+@router.post("/kaggle/kernel/push")
+async def kernel_push(body: KernelPushBody):
+    from services import kaggle_kernel
+    try:
+        return await kaggle_kernel.push_kernel(
+            kernel_ref=body.kernel_ref,
+            prompt=body.prompt,
+            model_handle=body.model_handle,
+            title=body.title,
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.get("/kaggle/kernel/status")
+async def kernel_status(kernel_ref: str = "jameebarren/notebook7cb1e9604b"):
+    from services import kaggle_kernel
+    try:
+        return await kaggle_kernel.kernel_status(kernel_ref)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.get("/kaggle/kernel/output")
+async def kernel_output(kernel_ref: str = "jameebarren/notebook7cb1e9604b"):
+    from services import kaggle_kernel
+    try:
+        return await kaggle_kernel.kernel_output(kernel_ref)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
