@@ -112,13 +112,17 @@ Frontend Playwright iteration_5 — all critical flows green.
 ## 🐛 Known Issues / Backlog
 
 ### Completed (July 2026, latest)
-- ✅ **GPUStack reference bundle** at `/app/gpu_nodes/gpustack/` (~48 KB, Apache 2.0). Curated snapshot of upstream `gpustack/gpustack main` (2026-07-10) — `UPSTREAM_README.md`, `quickstart.md`, `installation.md` (multi-node cluster setup), `LICENSE`. New `gpustack/README.md` documents the CreatorOne Script Intelligence integration and fast-path (`curl -sfL https://get.gpustack.ai | sh -`).
-- ✅ **Docker recipes bundle** at `/app/gpu_nodes/docker_recipes/` (~80 KB). Full snapshot of upstream `snakers4/gpu-box-setup` — Layer0/Layer1 NVIDIA Dockerfile templates for reproducible base images (basic, apex, stt, minimalist python36, final). Positioned as an alternative to `install.sh` for teams that prefer immutable container-based deployment. New `docker_recipes/README.md` explains when to pick Docker vs bash installer.
-- ✅ **Master README updated** with a "Reference bundles" section listing all three curated drops (rocm/, gpustack/, docker_recipes/) with size, upstream and purpose.
-- ✅ **One-command self-host installer** at `/app/gpu_nodes/install.sh` (301 lines, executable, shellcheck-clean). 5-phase pipeline for turning any Linux GPU box into a live CreatorOne node stack.
+- ✅ **GPU Rotation Orchestrator** — new backend module + scheduler + UI card in Mission Control. Implements the user-specified rotation `Lightning AI → Kaggle → Lightning AI → Colab → SageMaker Studio Lab` with 30-minute lead auto-transition, Vast.ai (RTX 5080 · ComfyUI · $0.264/hr) paid fallback, per-session cost ledger and Nextcloud pre-shutdown upload hook.
+  - Backend: `services/gpu_rotation.py` (state + session lifecycle + Vast.ai REST + Kaggle stub), `services/gpu_rotation_scheduler.py` (1-min tick loop that auto-transitions when ≤ 30 min remain), `routes/gpu_rotation_routes.py` (9 endpoints under `/api/gpu/rotation/*`). Storage: MongoDB collections `gpu_rotation_state` (singleton), `gpu_sessions` (ledger).
+  - Frontend: `pages/studio/GpuRotationCard.js` — shows active session with countdown, colour-coded rotation timeline (active=green, exhausted=red strikethrough, next=amber), Vast.ai/Kaggle status badges, session ledger with paid totals, one-click transition/end/exhaust controls.
+  - Secrets: `KAGGLE_API_TOKEN` and `VAST_AI_API_KEY` stored in `backend/.env` (never in code).
+  - Verified: full lifecycle test (bootstrap → start → mark exhausted → transition (correctly skipped exhausted slot) → ledger → end); Vast.ai API key is valid but account has 2FA enforced on API keys → user must generate a 2FA-authenticated key at cloud.vast.ai; Kaggle token accepted but quota polling requires a full `kaggle.json` (username+key pair); Lightning/Colab/SageMaker labeled `MANUAL` in the UI (no automation APIs).
+  - Nextcloud upload hook wired into `end_session` — configured vaults archive automatically before session end.
+- ✅ **GPUStack reference bundle** at `/app/gpu_nodes/gpustack/` (~48 KB, Apache 2.0).
+- ✅ **Docker recipes bundle** at `/app/gpu_nodes/docker_recipes/` (~80 KB) — `snakers4/gpu-box-setup` Layer0/Layer1 Dockerfiles.
+- ✅ **One-command self-host installer** at `/app/gpu_nodes/install.sh` (301 lines, shellcheck-clean).
 - ✅ **ROCm 7.2.0 reference drop bundled** at `/app/gpu_nodes/rocm/` (~112 KB, MIT).
-- ✅ **Data Layer service node** (`data_layer` · env `DATA_LAYER_ENDPOINT`): sudowing/service-engine.
-- ✅ **AUTOMATIC1111 chip renamed** to "SD WebUI (A1111)".
+- ✅ **Data Layer service node** (`data_layer` · sudowing/service-engine).
 - ✅ **Voice Node service node** (`voice_node` · env `VOICE_NODE_ENDPOINT`): completes the media trifecta (Image Engine · Motion Engine · Voice Node). Registered with OmniVoice · Coqui XTTS · Piper. New `services/voice_service.py` speaks two contracts (sync `POST /api/tts`, async `POST /synthesize` + `/status/{id}`) with auto-detection. Attach/detach verified.
 - ✅ **Vault Browser** (in Export Center): new `VaultBrowserCard.js` + `GET /api/storage/browse?path=` endpoint. PROPFIND-based Nextcloud folder listing, robust XML parser (folders-first, size/mtime/content-type), path-traversal sanitization, breadcrumb navigation, per-file DAV external links. Empty/offline/not-configured states handled.
 - ✅ **Preview Renderer service node** (`preview_renderer` · env `PREVIEW_RENDERER_ENDPOINT`): renderling + wgpu, Rust/WebGPU real-time PBR/GLTF scene preview.

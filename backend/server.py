@@ -920,6 +920,11 @@ app.include_router(media_router)
 from routes.storage_routes import router as storage_router
 app.include_router(storage_router)
 
+# GPU Rotation Orchestrator — Lightning AI · Kaggle · Colab · SageMaker · Vast.ai
+from routes.gpu_rotation_routes import router as gpu_rotation_router
+app.include_router(gpu_rotation_router)
+app.state.db = db
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
@@ -943,6 +948,14 @@ async def startup_event():
         logger.info("Video generation worker started")
     except Exception as e:
         logger.error(f"Failed to start video generation worker: {e}")
+
+    # GPU rotation auto-transition scheduler
+    try:
+        from services.gpu_rotation_scheduler import start_scheduler
+        await start_scheduler(app.state.db)
+        logger.info("GPU rotation scheduler started")
+    except Exception as e:
+        logger.error(f"Failed to start GPU rotation scheduler: {e}")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

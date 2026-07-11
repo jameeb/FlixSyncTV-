@@ -1,0 +1,108 @@
+"""API routes for the GPU Rotation Orchestrator."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Optional
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
+
+from services import gpu_rotation
+
+router = APIRouter(prefix="/api/gpu/rotation", tags=["gpu-rotation"])
+
+
+class StartSessionBody(BaseModel):
+    platform: Optional[str] = None
+    notes: str = ""
+
+
+class ExhaustBody(BaseModel):
+    platform: str
+
+
+def _db(request: Request):
+    return request.app.state.db
+
+
+@router.get("/state")
+async def rotation_state(request: Request):
+    """Full current-state snapshot: active platform, remaining time, next-in-line, quota flags."""
+    state = await gpu_rotation.get_state(_db(request))
+    next_p = await gpu_rotation._next_platform_id(state)
+    minutes_remaining = None
+    should_transition = False
+    if state.get("current_session_expires_at"):
+        expires = datetime.fromisoformat(state["current_session_expires_at"])
+        now = datetime.now(timezone.utc)
+        secs = (expires - now).total_seconds()
+        minutes_remaining = max(int(secs / 60), 0)
+        should_transition = minutes_remaining <= gpu_rotation.TRANSITION_LEAD_MINUTES
+    return {
+        "state": state,
+        "platforms": gpu_rotation.PLATFORMS,
+        "rotation_order": gpu_rotation.ROTATION_ORDER,
+        "next_platform": next_p,
+        "minutes_remaining": minutes_remaining,
+        "should_transition": should_transition,
+        "transition_lead_minutes": gpu_rotation.TRANSITION_LEAD_MINUTES,
+    }
+
+
+@router.post("/session/start")
+async def start_session(body: StartSessionBody, request: Request):
+    try:
+        return await gpu_rotation.start_session(_db(request), platform=body.platform, notes=body.notes)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.post("/session/end")
+async def end_session(request: Request, reason: str = "manual"):
+    return await gpu_rotation.end_session(_db(request), reason=reason, upload_to_vault=True)
+
+
+@router.post("/transition")
+async def transition(request: Request):
+    """End current session and jump to next non-exhausted platform."""
+    return await gpu_rotation.transition_next(_db(request), reason="manual-transition")
+
+
+@router.post("/quota/exhaust")
+async def quota_exhaust(body: ExhaustBody, request: Request):
+    try:
+        return await gpu_rotation.mark_quota_exhausted(_db(request), body.platform)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/week/reset")
+async def week_reset(request: Request):
+    return await gpu_rotation.reset_week(_db(request))
+
+
+@router.get("/ledger")
+async def ledger(request: Request, limit: int = 50):
+    return await gpu_rotation.ledger(_db(request), limit=limit)
+
+
+@router.get("/vast/test")
+async def vast_test():
+    ok, msg = await gpu_rotation.vast_test_connection()
+    return {"connected": ok, "message": msg}
+
+
+@router.get("/vast/instances")
+async def vast_instances():
+    try:
+        return {"instances": await gpu_rotation.vast_list_instances()}
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.get("/kaggle/status")
+async def kaggle_status():
+    return await gpu_rotation.kaggle_status()

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import {
   Activity, ArrowLeft, Server, HardDrive, Clapperboard, Film, RefreshCw, ExternalLink,
 } from 'lucide-react';
+import GpuRotationCard from './studio/GpuRotationCard';
 
 const STATUS_COLORS = {
   completed: 'text-emerald-300', ok: 'text-emerald-300',
@@ -79,6 +80,11 @@ export default function StudioStatus() {
         <SummaryCard icon={HardDrive} label="Asset Vault" value={vault?.configured ? 'Connected' : 'Not connected'} accent={vault?.configured ? 'text-emerald-300' : 'text-gray-500'} testid="summary-vault" />
         <SummaryCard icon={Clapperboard} label="Director Renders" value={`${jobs.length} recent`} accent="text-cyan-300" testid="summary-jobs" />
         <SummaryCard icon={Film} label="Auto-Pilot Reels" value={`${runs.length} recent`} accent="text-violet-300" testid="summary-runs" />
+      </div>
+
+      {/* GPU Rotation orchestrator */}
+      <div className="mb-4">
+        <GpuRotationCard api={api} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
