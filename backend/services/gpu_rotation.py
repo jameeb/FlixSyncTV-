@@ -324,7 +324,9 @@ async def reset_week(db: AsyncIOMotorDatabase) -> dict:
 # ---------------------------------------------------------------------------
 # Vast.ai REST API integration
 # ---------------------------------------------------------------------------
-VAST_BASE = "https://console.vast.ai/api/v0"
+# Vast.ai has an inconsistent v0/v1 migration; route per-endpoint.
+VAST_V0 = "https://console.vast.ai/api/v0"
+VAST_V1 = "https://console.vast.ai/api/v1"
 
 
 def _vast_headers() -> dict:
@@ -335,10 +337,10 @@ def _vast_headers() -> dict:
 
 
 async def vast_test_connection() -> tuple[bool, str]:
-    """GET /users/current/ — cheapest sanity check for the API key."""
+    """GET /api/v0/users/current/ — cheapest sanity check for the API key."""
     try:
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-            r = await client.get(f"{VAST_BASE}/users/current/", headers=_vast_headers())
+            r = await client.get(f"{VAST_V0}/users/current/", headers=_vast_headers())
             if r.status_code == 200:
                 data = r.json()
                 return True, f"connected as user id={data.get('id')} balance=${data.get('credit', 0):.2f}"
@@ -349,7 +351,7 @@ async def vast_test_connection() -> tuple[bool, str]:
 
 async def vast_list_instances() -> list[dict]:
     async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-        r = await client.get(f"{VAST_BASE}/instances/", headers=_vast_headers())
+        r = await client.get(f"{VAST_V1}/instances/", headers=_vast_headers())
         r.raise_for_status()
         return r.json().get("instances", [])
 
@@ -365,7 +367,7 @@ async def _vast_start_instance() -> Optional[int]:
             "dph_total": {"lte": 0.30},
         }
         r = await client.put(
-            f"{VAST_BASE}/bundles",
+            f"{VAST_V0}/bundles/",
             headers=_vast_headers(),
             json={"q": q, "order": [["dph_total", "asc"]], "limit": 1},
         )
@@ -377,7 +379,7 @@ async def _vast_start_instance() -> Optional[int]:
 
         # Rent it with the ComfyUI docker template.
         r = await client.put(
-            f"{VAST_BASE}/asks/{offer_id}/",
+            f"{VAST_V0}/asks/{offer_id}/",
             headers=_vast_headers(),
             json={
                 "client_id": "me",
@@ -395,8 +397,8 @@ async def _vast_start_instance() -> Optional[int]:
 
 
 async def _vast_stop_instance(instance_id: int) -> None:
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        r = await client.delete(f"{VAST_BASE}/instances/{instance_id}/", headers=_vast_headers())
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+        r = await client.delete(f"{VAST_V1}/instances/{instance_id}/", headers=_vast_headers())
         if r.status_code not in (200, 204):
             raise RuntimeError(f"stop returned HTTP {r.status_code}: {r.text[:120]}")
 
