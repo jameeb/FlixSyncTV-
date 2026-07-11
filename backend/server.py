@@ -957,6 +957,14 @@ async def startup_event():
     except Exception as e:
         logger.error(f"Failed to start GPU rotation scheduler: {e}")
 
+    # Kaggle kernel poller — closed-loop for pushed WAN 2.2 renders
+    try:
+        from services.kaggle_poller import start_poller
+        await start_poller(app.state.db)
+        logger.info("Kaggle kernel poller started")
+    except Exception as e:
+        logger.error(f"Failed to start Kaggle poller: {e}")
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     """Shutdown database and video generation worker"""

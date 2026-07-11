@@ -219,8 +219,19 @@ async def end_session(
     *,
     reason: str = "manual",
     upload_to_vault: bool = True,
+    artifacts: Optional[list[str]] = None,
 ) -> dict:
-    """End the current session, optionally trigger vault upload + shut down paid instance."""
+    """End the current session, uploading artifacts FIRST, then shutting down.
+
+    Contract:
+      1. If artifacts provided, upload each via `vault_uploader.upload_with_retry`
+         (exponential backoff, size-confirmation).
+      2. Only after ALL uploads confirm ok do we compute cost + shut down the
+         Vast.ai instance and mark the session ended.
+      3. If any upload fails after all retries, the session goes to
+         `awaiting_upload_retry`; the Vast.ai instance is NOT shut down. A
+         background task can retry later; UI surfaces the stuck session.
+    """
     state = await get_state(db)
     sid = state.get("current_session_id")
     if not sid:
@@ -232,28 +243,49 @@ async def end_session(
         return {"status": "session-not-found"}
 
     now = _now()
-    updates: dict[str, Any] = {"ended_at": now.isoformat(), "end_reason": reason}
 
-    # Cost calc for paid platforms.
+    # ---- Phase 1: upload artifacts with retry-and-confirm.  ----------------
+    upload_results: list[dict] = []
+    all_uploaded = True
+    if upload_to_vault and artifacts:
+        from services import nextcloud_storage, vault_uploader
+        if nextcloud_storage.configured():
+            for local in artifacts:
+                res = await vault_uploader.upload_with_retry(
+                    db, local, remote_subdir=f"renders/{sid[:8]}", session_id=sid,
+                )
+                upload_results.append(res)
+                if not res["ok"]:
+                    all_uploaded = False
+
+    # If uploads failed → parking, no shutdown, no state teardown.
+    if artifacts and not all_uploaded:
+        await sessions.update_one({"session_id": sid}, {"$set": {
+            "status": "awaiting_upload_retry",
+            "upload_results": upload_results,
+            "parked_at": now.isoformat(),
+            "end_reason": reason,
+        }})
+        logger.warning(
+            "Session %s parked in awaiting_upload_retry — %d/%d uploads failed; NOT shutting down Vast.ai",
+            sid, sum(1 for u in upload_results if not u["ok"]), len(upload_results),
+        )
+        return await sessions.find_one({"session_id": sid}, {"_id": 0})
+
+    # ---- Phase 2: cost + Vast.ai shutdown + state teardown.  ---------------
+    updates: dict[str, Any] = {"ended_at": now.isoformat(), "end_reason": reason}
+    if upload_results:
+        updates["upload_results"] = upload_results
+        updates["vault_uploaded"] = True
+    else:
+        updates["vault_uploaded"] = False
+
     meta = PLATFORMS[session["platform"]]
     if meta["kind"] == "paid" and meta.get("hourly_cost_usd"):
         started = datetime.fromisoformat(session["started_at"])
         hrs = max((now - started).total_seconds() / 3600.0, 0.0)
         updates["cost_usd"] = round(hrs * meta["hourly_cost_usd"], 4)
 
-    # Nextcloud vault push before shutdown.
-    if upload_to_vault:
-        try:
-            from services import nextcloud_storage
-            if nextcloud_storage.configured():
-                updates["vault_uploaded"] = True   # actual upload happens per-artifact
-                updates["vault_note"] = "Nextcloud vault configured; per-artifact uploads run out-of-band."
-            else:
-                updates["vault_note"] = "Nextcloud vault not configured; skipped upload."
-        except Exception as e:
-            updates["vault_note"] = f"vault check failed: {e}"
-
-    # Vast.ai auto-shutdown (spec: shut down the moment a job finishes).
     if session["platform"] == "vast_ai" and session.get("vast_instance_id"):
         try:
             await _vast_stop_instance(session["vast_instance_id"])
@@ -263,6 +295,7 @@ async def end_session(
             updates["vast_stopped"] = False
             updates["vast_stop_error"] = str(e)
 
+    updates["status"] = "ended"
     await sessions.update_one({"session_id": sid}, {"$set": updates})
 
     state_col = await _state_col(db)

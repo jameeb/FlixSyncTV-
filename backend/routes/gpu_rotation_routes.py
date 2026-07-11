@@ -158,17 +158,54 @@ class KernelPushBody(BaseModel):
 
 
 @router.post("/kaggle/kernel/push")
-async def kernel_push(body: KernelPushBody):
-    from services import kaggle_kernel
+async def kernel_push(body: KernelPushBody, request: Request):
+    from services import kaggle_kernel, kaggle_poller
     try:
-        return await kaggle_kernel.push_kernel(
+        result = await kaggle_kernel.push_kernel(
             kernel_ref=body.kernel_ref,
             prompt=body.prompt,
             model_handle=body.model_handle,
             title=body.title,
         )
+        # Kaggle returns a fresh ref like "/code/user/slug-of-title" — normalize.
+        ref = (result.get("ref") or "").lstrip("/").removeprefix("code/")
+        kernel_id = result.get("kernelId")
+        if ref and kernel_id:
+            state = await gpu_rotation.get_state(_db(request))
+            await kaggle_poller.register_pushed(
+                _db(request), ref, kernel_id, body.prompt,
+                session_id=state.get("current_session_id"),
+            )
+            result["watched_by_poller"] = True
+        return result
     except RuntimeError as e:
         raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.get("/kaggle/kernels")
+async def list_pushed_kernels(request: Request):
+    from services.kaggle_poller import _pushed_col
+    col = await _pushed_col(_db(request))
+    docs = await col.find().sort("pushed_at", -1).to_list(length=50)
+    for d in docs:
+        d.pop("_id", None)
+    return {"kernels": docs}
+
+
+@router.get("/reels")
+async def list_reels(request: Request, limit: int = 50):
+    from services.kaggle_poller import _reels_col
+    col = await _reels_col(_db(request))
+    docs = await col.find().sort("created_at", -1).limit(limit).to_list(length=limit)
+    for d in docs:
+        d.pop("_id", None)
+    return {"reels": docs}
+
+
+@router.get("/uploads/pending")
+async def list_pending_uploads(request: Request):
+    from services.vault_uploader import list_pending
+    return {"uploads": await list_pending(_db(request))}
 
 
 @router.get("/kaggle/kernel/status")
