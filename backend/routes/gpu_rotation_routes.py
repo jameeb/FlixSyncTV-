@@ -106,3 +106,42 @@ async def vast_instances():
 @router.get("/kaggle/status")
 async def kaggle_status():
     return await gpu_rotation.kaggle_status()
+
+
+class ModelRegisterBody(BaseModel):
+    handle: str
+    purpose: str = ""
+
+
+@router.get("/kaggle/model/info")
+async def kaggle_model_info(handle: str):
+    try:
+        return await gpu_rotation.kaggle_model_info(handle)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.get("/models")
+async def list_models(request: Request):
+    return {"models": await gpu_rotation.list_registered_models(_db(request))}
+
+
+@router.post("/models")
+async def register_model(body: ModelRegisterBody, request: Request):
+    try:
+        return await gpu_rotation.register_model(_db(request), body.handle, body.purpose)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.delete("/models/{owner}/{name}")
+async def unregister_model(owner: str, name: str, request: Request, framework: Optional[str] = None, version: Optional[str] = None):
+    parts = [owner, name]
+    if framework and version:
+        parts.extend([framework, version])
+    handle = "/".join(parts)
+    return await gpu_rotation.unregister_model(_db(request), handle)

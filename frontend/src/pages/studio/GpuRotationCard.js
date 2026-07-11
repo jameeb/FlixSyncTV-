@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Zap, Play, SkipForward, XCircle, DollarSign, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Zap, Play, SkipForward, XCircle, DollarSign, Loader2, AlertTriangle, CheckCircle2, Package, Plus, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 
 const KIND_COLOR = {
@@ -25,6 +26,8 @@ const GpuRotationCard = ({ api }) => {
   const [ledger, setLedger] = useState(null);
   const [vast, setVast] = useState(null);
   const [kaggle, setKaggle] = useState(null);
+  const [models, setModels] = useState([]);
+  const [newHandle, setNewHandle] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -33,11 +36,13 @@ const GpuRotationCard = ({ api }) => {
       api.get('/gpu/rotation/ledger', { params: { limit: 8 } }),
       api.get('/gpu/rotation/vast/test'),
       api.get('/gpu/rotation/kaggle/status'),
+      api.get('/gpu/rotation/models'),
     ]);
     if (results[0].status === 'fulfilled') setState(results[0].value.data);
     if (results[1].status === 'fulfilled') setLedger(results[1].value.data);
     if (results[2].status === 'fulfilled') setVast(results[2].value.data);
     if (results[3].status === 'fulfilled') setKaggle(results[3].value.data);
+    if (results[4].status === 'fulfilled') setModels(results[4].value.data.models || []);
   }, [api]);
 
   useEffect(() => {
@@ -233,7 +238,7 @@ const GpuRotationCard = ({ api }) => {
 
       {/* Recent sessions */}
       {ledger?.sessions?.length > 0 && (
-        <div>
+        <div className="mb-3">
           <p className="text-[9px] uppercase tracking-widest text-gray-500 mb-1.5">Recent sessions</p>
           <div className="space-y-1" data-testid="gpu-rotation-sessions">
             {ledger.sessions.slice(0, 4).map((sess) => (
@@ -253,6 +258,84 @@ const GpuRotationCard = ({ api }) => {
           </div>
         </div>
       )}
+
+      {/* Pinned Kaggle models */}
+      <div>
+        <div className="flex items-center gap-2 mb-1.5">
+          <Package className="w-3 h-3 text-cyan-300" />
+          <p className="text-[9px] uppercase tracking-widest text-gray-500">Pinned models</p>
+          <span className="text-[9px] text-gray-600">— pulled by GPU nodes via kagglehub.model_download()</span>
+        </div>
+        <div className="space-y-1 mb-2" data-testid="gpu-rotation-models">
+          {models.length === 0 && (
+            <p className="text-[10px] text-gray-600 italic">No models pinned — add a Kaggle handle below to make it fetch automatically on session start.</p>
+          )}
+          {models.map((m) => {
+            const gb = ((m.bytes || 0) / (1024 ** 3)).toFixed(1);
+            return (
+              <div
+                key={m.handle}
+                className="flex items-center gap-2 text-[10px] rounded-md bg-slate-950/50 border border-slate-800 px-2 py-1.5"
+                data-testid={`gpu-rotation-model-${m.handle.replace(/[^a-zA-Z0-9]/g, '-')}`}
+              >
+                <span className="font-mono text-cyan-300 truncate max-w-[280px]" title={m.handle}>{m.handle}</span>
+                <span className="text-[9px] text-gray-500">{m.framework} v{m.version}</span>
+                <span className="text-[9px] text-amber-300">{gb} GB</span>
+                <span className="text-[9px] text-gray-500">{m.license}</span>
+                <span className="ml-auto text-[9px] text-gray-500 truncate max-w-[220px]">{m.purpose}</span>
+                <button
+                  type="button"
+                  onClick={() => { navigator.clipboard.writeText(m.download_snippet); toast.success('Snippet copied'); }}
+                  className="text-gray-500 hover:text-cyan-300"
+                  title="Copy kagglehub snippet"
+                  data-testid={`gpu-rotation-model-copy-${m.handle.replace(/[^a-zA-Z0-9]/g, '-')}`}
+                >
+                  <Copy className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => doAction(
+                    () => api.delete(`/gpu/rotation/models/${m.handle}`),
+                    `Unpinned ${m.handle}`,
+                  )}
+                  className="text-rose-300/60 hover:text-rose-300"
+                  title="Unpin"
+                  data-testid={`gpu-rotation-model-unpin-${m.handle.replace(/[^a-zA-Z0-9]/g, '-')}`}
+                >
+                  <XCircle className="w-3 h-3" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!newHandle.trim()) return;
+            doAction(
+              () => api.post('/gpu/rotation/models', { handle: newHandle.trim(), purpose: '' }),
+              `Pinned ${newHandle}`,
+            ).then(() => setNewHandle(''));
+          }}
+          className="flex items-center gap-1.5"
+        >
+          <Input
+            value={newHandle}
+            onChange={(e) => setNewHandle(e.target.value)}
+            placeholder="owner/model/framework/version   e.g. pengcanlyu/wan2.2_comfyui/pyTorch/1"
+            className="h-6 text-[10px] font-mono bg-slate-950 border-slate-800 flex-1"
+            data-testid="gpu-rotation-model-input"
+          />
+          <Button
+            type="submit" size="sm" disabled={busy || !newHandle.trim()}
+            className="h-6 text-[10px] px-2 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/30"
+            data-testid="gpu-rotation-model-add-btn"
+          >
+            <Plus className="w-3 h-3 mr-1" /> Pin
+          </Button>
+        </form>
+      </div>
     </div>
   );
 };

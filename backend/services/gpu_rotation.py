@@ -474,6 +474,88 @@ async def kaggle_kernel_status(kernel_ref: str) -> dict:
         return r.json()
 
 
+async def kaggle_model_info(handle: str) -> dict:
+    """Fetch metadata for a Kaggle Model handle like 'owner/model' or 'owner/model/framework/version'.
+
+    Returns a normalized shape:
+      { handle, title, author, license, framework, version, bytes, url, download_snippet }
+    """
+    parts = [p for p in handle.strip("/").split("/") if p]
+    if len(parts) < 2:
+        raise ValueError("handle must be 'owner/model' or 'owner/model/framework/version'")
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        # First, always fetch the parent model for canonical metadata.
+        parent_url = f"{KAGGLE_BASE}/models/{parts[0]}/{parts[1]}/get"
+        r = await client.get(parent_url, headers=_kaggle_headers())
+        if r.status_code != 200:
+            raise RuntimeError(f"model lookup HTTP {r.status_code}: {r.text[:120]}")
+        parent = r.json()
+
+        # Pick a specific instance if the handle names one, else the first.
+        instance: dict[str, Any] = {}
+        instances = parent.get("instances", []) or []
+        if len(parts) >= 4:
+            framework, version = parts[2], parts[3]
+            for i in instances:
+                if i.get("framework", "").lower() == framework.lower() and str(i.get("slug")) == str(version):
+                    instance = i
+                    break
+        if not instance and instances:
+            instance = instances[0]
+
+    return {
+        "handle": handle,
+        "title": parent.get("title"),
+        "author": parent.get("author"),
+        "ref": parent.get("ref"),
+        "framework": instance.get("framework"),
+        "version": instance.get("slug"),
+        "license": instance.get("licenseName"),
+        "bytes": instance.get("totalUncompressedBytes"),
+        "url": instance.get("url") or f"https://www.kaggle.com/models/{parent.get('ref')}",
+        "download_snippet": (
+            f"import kagglehub\n"
+            f'path = kagglehub.model_download("{handle}")\n'
+            f'print(path)'
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# GPU Model Registry (Mongo-backed pinned model handles)
+# ---------------------------------------------------------------------------
+async def _models_col(db: AsyncIOMotorDatabase):
+    return db["gpu_models"]
+
+
+async def list_registered_models(db: AsyncIOMotorDatabase) -> list[dict]:
+    col = await _models_col(db)
+    docs = await col.find().sort("registered_at", -1).to_list(length=100)
+    for d in docs:
+        d.pop("_id", None)
+    return docs
+
+
+async def register_model(db: AsyncIOMotorDatabase, handle: str, purpose: str = "") -> dict:
+    """Pin a Kaggle model handle to the registry; fetches metadata inline."""
+    info = await kaggle_model_info(handle)
+    entry = {
+        **info,
+        "purpose": purpose or "",
+        "registered_at": _now().isoformat(),
+    }
+    col = await _models_col(db)
+    await col.update_one({"handle": handle}, {"$set": entry}, upsert=True)
+    return entry
+
+
+async def unregister_model(db: AsyncIOMotorDatabase, handle: str) -> dict:
+    col = await _models_col(db)
+    r = await col.delete_one({"handle": handle})
+    return {"deleted": r.deleted_count, "handle": handle}
+
+
 # ---------------------------------------------------------------------------
 # Session ledger / cost totals
 # ---------------------------------------------------------------------------

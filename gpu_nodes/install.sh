@@ -32,6 +32,7 @@ SKIP_VIDEO=0
 SKIP_IMAGE=0
 SKIP_VOICE=0
 SKIP_LLM=0
+SKIP_MODELS=0
 PORT_BASE=8100
 WORKDIR="${CREATORONE_WORKDIR:-$HOME/creatorone-nodes}"
 
@@ -45,6 +46,7 @@ while [[ $# -gt 0 ]]; do
     --skip-image)  SKIP_IMAGE=1; shift;;
     --skip-voice)  SKIP_VOICE=1; shift;;
     --skip-llm)    SKIP_LLM=1; shift;;
+    --skip-models) SKIP_MODELS=1; shift;;
     --port-base)  PORT_BASE="$2"; shift 2;;
     --workdir)    WORKDIR="$2"; shift 2;;
     -h|--help)    grep '^# ' "$0" | sed 's/^# //'; exit 0;;
@@ -255,8 +257,43 @@ else
   step "LLM node skipped (--skip-llm)"
 fi
 
-# ---- 10. Auto-register with Studio -----------------------------------------
-banner "4/5  Auto-register with CreatorOne Studio"
+# ---- 10. Pinned Kaggle models — auto-fetch via kagglehub ------------------
+if [[ $SKIP_MODELS -eq 0 && -n "$STUDIO_URL" ]]; then
+  banner "4/5  Pinned Kaggle models (via kagglehub)"
+  step "installing kagglehub"
+  run pip install kagglehub
+  step "fetching pinned model handles from $STUDIO_URL"
+  AUTH_HEADER_OPTS=()
+  [[ -n "$STUDIO_TOKEN" ]] && AUTH_HEADER_OPTS=(-H "Authorization: Bearer $STUDIO_TOKEN")
+  MODEL_HANDLES=$(curl -sS "${AUTH_HEADER_OPTS[@]}" "$STUDIO_URL/api/gpu/rotation/models" \
+                    | python3 -c "import json,sys; d=json.load(sys.stdin); print(' '.join(m['handle'] for m in d.get('models', [])))" 2>/dev/null || echo "")
+  if [[ -z "$MODEL_HANDLES" ]]; then
+    step "no models pinned in Studio — skipping"
+  else
+    export KAGGLE_USERNAME="${KAGGLE_USERNAME:-}"
+    export KAGGLE_KEY="${KAGGLE_API_TOKEN:-${KAGGLE_KEY:-}}"
+    if [[ -z "$KAGGLE_USERNAME" || -z "$KAGGLE_KEY" ]]; then
+      warn "KAGGLE_USERNAME / KAGGLE_KEY not set — export them before running to enable model downloads"
+    else
+      for handle in $MODEL_HANDLES; do
+        step "kagglehub.model_download($handle)"
+        python3 - <<PYEOF
+import kagglehub, sys
+try:
+    p = kagglehub.model_download("$handle")
+    print(f"  saved to {p}")
+except Exception as e:
+    print(f"  FAILED: {e}", file=sys.stderr)
+PYEOF
+      done
+    fi
+  fi
+else
+  [[ $SKIP_MODELS -eq 1 ]] && step "pinned model fetch skipped (--skip-models)"
+fi
+
+# ---- 11. Auto-register with Studio -----------------------------------------
+banner "5/6  Auto-register with CreatorOne Studio"
 if [[ -z "$STUDIO_URL" ]]; then
   warn "no --studio URL provided — skipping auto-register."
   warn "endpoints to paste into Studio → Nodes:"
@@ -286,8 +323,8 @@ else
   done
 fi
 
-# ---- 11. Wrap up ------------------------------------------------------------
-banner "5/5  Done"
+# ---- 12. Wrap up ------------------------------------------------------------
+banner "6/6  Done"
 ok "workdir: $WORKDIR"
 ok "logs:    $WORKDIR/*.log"
 ok "pids:    $WORKDIR/*.pid"
