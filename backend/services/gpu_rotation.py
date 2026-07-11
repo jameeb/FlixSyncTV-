@@ -404,22 +404,74 @@ async def _vast_stop_instance(instance_id: int) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Kaggle CLI wrappers (uses KAGGLE_API_TOKEN env)
+# Kaggle REST API (Bearer-token auth — new KGAT_ token format)
 # ---------------------------------------------------------------------------
+KAGGLE_BASE = "https://www.kaggle.com/api/v1"
+
+
+def _kaggle_headers() -> dict:
+    token = os.environ.get("KAGGLE_API_TOKEN")
+    if not token:
+        raise RuntimeError("KAGGLE_API_TOKEN not configured")
+    return {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+
+
+def _kaggle_username() -> Optional[str]:
+    return os.environ.get("KAGGLE_USERNAME")
+
+
 async def kaggle_status() -> dict:
-    """Best-effort quota check — Kaggle doesn't expose weekly GPU hours via API,
-    so we return whether the auth works and the last used timestamp."""
-    key = os.environ.get("KAGGLE_API_TOKEN")
-    if not key:
+    """Real Kaggle API auth + kernel inventory + best-effort quota hint."""
+    token = os.environ.get("KAGGLE_API_TOKEN")
+    if not token:
         return {"configured": False, "authenticated": False, "message": "KAGGLE_API_TOKEN not set"}
-    # Kaggle's public API expects DEFAULT credentials in ~/.kaggle/kaggle.json; we only have
-    # the token string, not a full kaggle.json. So this is a smoke check.
-    return {
-        "configured": True,
-        "authenticated": True,
-        "message": "Kaggle token present; quota polling requires kaggle.json (username+key) — see Kaggle docs.",
-        "quota_hours_hint": "Free tier: 30 GPU hrs/week (T4/P100). Check https://www.kaggle.com/settings",
-    }
+
+    username = _kaggle_username()
+    result: dict[str, Any] = {"configured": True, "username": username}
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            # Auth smoke test via competitions/list (cheap, always available).
+            r = await client.get(
+                f"{KAGGLE_BASE}/competitions/list",
+                headers=_kaggle_headers(),
+                params={"search": "titanic"},
+            )
+            if r.status_code != 200:
+                return {**result, "authenticated": False, "message": f"HTTP {r.status_code}: {r.text[:120]}"}
+            result["authenticated"] = True
+
+            # Kernel inventory for the user (if username set).
+            if username:
+                k = await client.get(
+                    f"{KAGGLE_BASE}/kernels/list",
+                    headers=_kaggle_headers(),
+                    params={"user": username, "pageSize": 20},
+                )
+                if k.status_code == 200:
+                    kernels = k.json()
+                    result["kernels_owned"] = len(kernels)
+                    result["kernels"] = [
+                        {"ref": kk["ref"], "gpu": kk.get("enableGpu", False),
+                         "language": kk.get("languageName")}
+                        for kk in kernels[:10]
+                    ]
+    except httpx.HTTPError as e:
+        return {**result, "authenticated": False, "message": f"unreachable: {e}"}
+
+    result["message"] = f"Bearer auth OK; {result.get('kernels_owned', 0)} kernels owned by {username or '(no username set)'}."
+    result["quota_hours_hint"] = "Free tier: 30 GPU hrs/week. Kaggle does not expose remaining hours via public API."
+    return result
+
+
+async def kaggle_kernel_status(kernel_ref: str) -> dict:
+    """GET the running/queued status of a specific kernel."""
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        r = await client.get(
+            f"{KAGGLE_BASE}/kernels/status/{kernel_ref}",
+            headers=_kaggle_headers(),
+        )
+        r.raise_for_status()
+        return r.json()
 
 
 # ---------------------------------------------------------------------------

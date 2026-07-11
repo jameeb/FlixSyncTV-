@@ -24,6 +24,7 @@ const GpuRotationCard = ({ api }) => {
   const [state, setState] = useState(null);
   const [ledger, setLedger] = useState(null);
   const [vast, setVast] = useState(null);
+  const [kaggle, setKaggle] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -31,10 +32,12 @@ const GpuRotationCard = ({ api }) => {
       api.get('/gpu/rotation/state'),
       api.get('/gpu/rotation/ledger', { params: { limit: 8 } }),
       api.get('/gpu/rotation/vast/test'),
+      api.get('/gpu/rotation/kaggle/status'),
     ]);
     if (results[0].status === 'fulfilled') setState(results[0].value.data);
     if (results[1].status === 'fulfilled') setLedger(results[1].value.data);
     if (results[2].status === 'fulfilled') setVast(results[2].value.data);
+    if (results[3].status === 'fulfilled') setKaggle(results[3].value.data);
   }, [api]);
 
   useEffect(() => {
@@ -199,7 +202,7 @@ const GpuRotationCard = ({ api }) => {
       </div>
 
       {/* Vast.ai + Kaggle status */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
         <div className="rounded-md border border-slate-800 bg-slate-950/50 px-2.5 py-1.5 text-[10px]" data-testid="gpu-rotation-vast">
           <div className="flex items-center gap-1.5">
             <span className={`w-1.5 h-1.5 rounded-full ${vast?.connected ? 'bg-emerald-400' : 'bg-rose-400'}`} />
@@ -207,6 +210,16 @@ const GpuRotationCard = ({ api }) => {
             <span className="ml-auto text-[9px] text-gray-500">{vast?.connected ? 'ready' : 'blocked'}</span>
           </div>
           <p className="text-[9px] text-gray-500 mt-0.5 truncate" title={vast?.message}>{vast?.message || 'checking…'}</p>
+        </div>
+        <div className="rounded-md border border-slate-800 bg-slate-950/50 px-2.5 py-1.5 text-[10px]" data-testid="gpu-rotation-kaggle">
+          <div className="flex items-center gap-1.5">
+            <span className={`w-1.5 h-1.5 rounded-full ${kaggle?.authenticated ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+            <span className="font-semibold">Kaggle API</span>
+            <span className="ml-auto text-[9px] text-gray-500">{kaggle?.authenticated ? `${kaggle.kernels_owned ?? 0} kernels` : 'blocked'}</span>
+          </div>
+          <p className="text-[9px] text-gray-500 mt-0.5 truncate" title={kaggle?.message}>
+            {kaggle?.username ? `@${kaggle.username}` : ''} · {kaggle?.quota_hours_hint || kaggle?.message || 'checking…'}
+          </p>
         </div>
         <div className="rounded-md border border-slate-800 bg-slate-950/50 px-2.5 py-1.5 text-[10px]" data-testid="gpu-rotation-ledger">
           <div className="flex items-center gap-1.5">
