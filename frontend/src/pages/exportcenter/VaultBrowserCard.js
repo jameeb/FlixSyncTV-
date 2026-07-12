@@ -68,12 +68,12 @@ const VaultBrowserCard = ({ api }) => {
       const r = await api.put('/storage/config', attach);
       if (r.data.connected) {
         toast.success('Vault attached and reachable');
-        setShowAttach(false);
-        setAttach({ url: '', username: '', app_password: '' });
-        await load('');
       } else {
         toast.error(`Vault saved but not reachable: ${r.data.message || 'no response'}`);
       }
+      setShowAttach(false);
+      setAttach({ url: '', username: '', app_password: '' });
+      await load('');
     } catch (e) {
       toast.error(`Attach failed: ${e.response?.data?.detail || e.message}`);
     } finally {
