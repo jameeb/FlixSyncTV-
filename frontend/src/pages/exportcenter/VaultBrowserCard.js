@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { HardDrive, Folder, File, RefreshCw, ChevronRight, ArrowLeft, ExternalLink, Loader2 } from 'lucide-react';
+import { HardDrive, Folder, File, RefreshCw, ChevronRight, ArrowLeft, ExternalLink, Loader2, Link2, Save, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { toast } from 'sonner';
 
 function humanBytes(n) {
   if (n == null) return '';
@@ -27,6 +29,9 @@ const iconForEntry = (entry) => {
 const VaultBrowserCard = ({ api }) => {
   const [state, setState] = useState({ loading: true, configured: false, connected: false, entries: [], message: '' });
   const [path, setPath] = useState('');
+  const [showAttach, setShowAttach] = useState(false);
+  const [attach, setAttach] = useState({ url: '', username: '', app_password: '' });
+  const [attaching, setAttaching] = useState(false);
 
   const load = useCallback(async (nextPath = '') => {
     setState((s) => ({ ...s, loading: true }));
@@ -53,6 +58,42 @@ const VaultBrowserCard = ({ api }) => {
 
   useEffect(() => { load(''); }, [load]);
 
+  const saveAttach = async () => {
+    if (!attach.url.trim() || !attach.username.trim() || !attach.app_password.trim()) {
+      toast.error('URL, username and app password are all required');
+      return;
+    }
+    setAttaching(true);
+    try {
+      const r = await api.put('/storage/config', attach);
+      if (r.data.connected) {
+        toast.success('Vault attached and reachable');
+        setShowAttach(false);
+        setAttach({ url: '', username: '', app_password: '' });
+        await load('');
+      } else {
+        toast.error(`Vault saved but not reachable: ${r.data.message || 'no response'}`);
+      }
+    } catch (e) {
+      toast.error(`Attach failed: ${e.response?.data?.detail || e.message}`);
+    } finally {
+      setAttaching(false);
+    }
+  };
+
+  const disconnect = async () => {
+    setAttaching(true);
+    try {
+      await api.put('/storage/config', { url: '', username: '', app_password: '' });
+      toast.success('Vault disconnected');
+      await load('');
+    } catch (e) {
+      toast.error(`Disconnect failed: ${e.response?.data?.detail || e.message}`);
+    } finally {
+      setAttaching(false);
+    }
+  };
+
   const crumbs = path ? path.split('/').filter(Boolean) : [];
 
   return (
@@ -69,6 +110,27 @@ const VaultBrowserCard = ({ api }) => {
         >
           {state.loading ? 'Loading…' : state.configured ? (state.connected ? 'Connected' : 'Offline') : 'Not configured'}
         </span>
+        {!state.configured && (
+          <Button
+            variant="outline" size="sm"
+            onClick={() => setShowAttach((v) => !v)}
+            className="h-6 px-2 text-[10px] border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10"
+            data-testid="vault-attach-toggle"
+          >
+            <Link2 className="w-3 h-3 mr-1" /> Attach Vault
+          </Button>
+        )}
+        {state.configured && (
+          <Button
+            variant="ghost" size="sm"
+            onClick={disconnect}
+            disabled={attaching}
+            className="h-6 px-2 text-[10px] text-rose-300/70 hover:text-rose-300 hover:bg-rose-500/10"
+            data-testid="vault-disconnect-btn"
+          >
+            Disconnect
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -80,6 +142,51 @@ const VaultBrowserCard = ({ api }) => {
           {state.loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
         </Button>
       </div>
+
+      {/* Attach form (collapsible) */}
+      {showAttach && !state.configured && (
+        <div className="mb-3 rounded-md border border-cyan-500/30 bg-cyan-500/5 p-3" data-testid="vault-attach-form">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[10px] uppercase tracking-widest text-cyan-300">Attach Nextcloud vault</span>
+            <button type="button" onClick={() => setShowAttach(false)} className="text-gray-400 hover:text-white">
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+          <div className="space-y-1.5">
+            <Input
+              value={attach.url}
+              onChange={(e) => setAttach({ ...attach, url: e.target.value })}
+              placeholder="Nextcloud URL — e.g. https://cloud.example.com"
+              className="h-7 text-[11px] font-mono bg-slate-950 border-slate-800"
+              data-testid="vault-attach-url"
+            />
+            <Input
+              value={attach.username}
+              onChange={(e) => setAttach({ ...attach, username: e.target.value })}
+              placeholder="Username"
+              className="h-7 text-[11px] font-mono bg-slate-950 border-slate-800"
+              data-testid="vault-attach-username"
+            />
+            <Input
+              type="password"
+              value={attach.app_password}
+              onChange={(e) => setAttach({ ...attach, app_password: e.target.value })}
+              placeholder="App password (Settings → Security → Devices & sessions on Nextcloud)"
+              className="h-7 text-[11px] font-mono bg-slate-950 border-slate-800"
+              data-testid="vault-attach-password"
+            />
+            <Button
+              size="sm" disabled={attaching}
+              onClick={saveAttach}
+              className="w-full h-7 text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30"
+              data-testid="vault-attach-save-btn"
+            >
+              {attaching ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Save className="w-3 h-3 mr-1" />}
+              Save & test connection
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Breadcrumbs */}
       <div className="flex items-center gap-1 text-[11px] text-gray-400 mb-3 flex-wrap" data-testid="vault-breadcrumbs">

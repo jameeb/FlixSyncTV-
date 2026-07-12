@@ -33,6 +33,12 @@ logger = logging.getLogger(__name__)
 _task: asyncio.Task | None = None
 POLL_SECONDS = 60
 
+# Local staging dir for MP4s so the Motion Engine bridge can serve them
+# unauthenticated via /api/media/video/{filename} — the Open-Sora contract
+# expects a raw MP4 downloadable via the URL returned in /status.
+_LOCAL_STAGE_DIR = Path("/app/backend/generated_video")
+_LOCAL_STAGE_DIR.mkdir(parents=True, exist_ok=True)
+
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -125,27 +131,32 @@ async def _process_completed_kernel(db: AsyncIOMotorDatabase, doc: dict) -> None
             }})
             return
 
-        # Upload each media file with retry+confirm.
+        # Upload each media file with retry+confirm — only if the vault is configured.
+        # When the vault is not configured, we don't park; local staging still runs
+        # so the Motion Engine bridge can serve the MP4.
+        from services import nextcloud_storage
+        vault_configured = nextcloud_storage.configured()
         upload_summaries: list[dict[str, Any]] = []
         all_ok = True
-        for m in media:
-            res = await vault_uploader.upload_with_retry(
-                db, m,
-                remote_subdir=f"renders/kaggle/{kernel_ref.split('/')[-1]}",
-                session_id=doc.get("session_id"),
-            )
-            upload_summaries.append({
-                "file": m.name,
-                "ok": res["ok"],
-                "attempts": res["attempts"],
-                "remote_url": res.get("remote_url"),
-                "size": res.get("size"),
-                "error": res.get("error"),
-            })
-            if not res["ok"]:
-                all_ok = False
+        if vault_configured:
+            for m in media:
+                res = await vault_uploader.upload_with_retry(
+                    db, m,
+                    remote_subdir=f"renders/kaggle/{kernel_ref.split('/')[-1]}",
+                    session_id=doc.get("session_id"),
+                )
+                upload_summaries.append({
+                    "file": m.name,
+                    "ok": res["ok"],
+                    "attempts": res["attempts"],
+                    "remote_url": res.get("remote_url"),
+                    "size": res.get("size"),
+                    "error": res.get("error"),
+                })
+                if not res["ok"]:
+                    all_ok = False
 
-        if not all_ok:
+        if vault_configured and not all_ok:
             await col.update_one({"kernel_ref": kernel_ref}, {"$set": {
                 "status": "awaiting_upload_retry",
                 "uploads": upload_summaries,
@@ -166,13 +177,25 @@ async def _process_completed_kernel(db: AsyncIOMotorDatabase, doc: dict) -> None
         reels = await _reels_col(db)
         await reels.insert_one(reel)
 
+        # Also stage a local unauthenticated MP4 copy so the Motion Engine
+        # bridge can serve it at /api/media/video/{filename}.
+        local_filename = None
+        local_url = None
+        primary = next((m for m in media if m.suffix.lower() == ".mp4"), media[0] if media else None)
+        if primary:
+            local_filename = f"motion_engine_{doc.get('kernel_id')}.mp4"
+            (_LOCAL_STAGE_DIR / local_filename).write_bytes(primary.read_bytes())
+            local_url = f"/api/media/video/{local_filename}"
+
         await col.update_one({"kernel_ref": kernel_ref}, {"$set": {
             "status": "reel_registered",
             "reel_id": reel["_id"],
             "uploads": upload_summaries,
+            "local_video_url": local_url,
+            "local_video_file": local_filename,
             "last_check_at": _now().isoformat(),
         }})
-        logger.info("Kernel %s → reel %s registered (%d assets)", kernel_ref, reel["_id"], len(reel["assets"]))
+        logger.info("Kernel %s → reel %s registered (%d assets, local=%s)", kernel_ref, reel["_id"], len(reel["assets"]), local_filename)
 
 
 async def _tick(db: AsyncIOMotorDatabase) -> None:

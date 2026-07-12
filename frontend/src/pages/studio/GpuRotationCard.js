@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Zap, Play, SkipForward, XCircle, DollarSign, Loader2, AlertTriangle, CheckCircle2, Package, Plus, Copy } from 'lucide-react';
+import { Zap, Play, SkipForward, XCircle, DollarSign, Loader2, AlertTriangle, CheckCircle2, Package, Plus, Copy, Rocket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
@@ -28,6 +28,9 @@ const GpuRotationCard = ({ api }) => {
   const [kaggle, setKaggle] = useState(null);
   const [models, setModels] = useState([]);
   const [newHandle, setNewHandle] = useState('');
+  const [deployPrompt, setDeployPrompt] = useState('');
+  const [deploying, setDeploying] = useState(false);
+  const [pushedKernels, setPushedKernels] = useState([]);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -37,12 +40,14 @@ const GpuRotationCard = ({ api }) => {
       api.get('/gpu/rotation/vast/test'),
       api.get('/gpu/rotation/kaggle/status'),
       api.get('/gpu/rotation/models'),
+      api.get('/gpu/rotation/kaggle/kernels'),
     ]);
     if (results[0].status === 'fulfilled') setState(results[0].value.data);
     if (results[1].status === 'fulfilled') setLedger(results[1].value.data);
     if (results[2].status === 'fulfilled') setVast(results[2].value.data);
     if (results[3].status === 'fulfilled') setKaggle(results[3].value.data);
     if (results[4].status === 'fulfilled') setModels(results[4].value.data.models || []);
+    if (results[5].status === 'fulfilled') setPushedKernels(results[5].value.data.kernels || []);
   }, [api]);
 
   useEffect(() => {
@@ -258,6 +263,76 @@ const GpuRotationCard = ({ api }) => {
           </div>
         </div>
       )}
+
+      {/* Deploy to Kaggle */}
+      <div className="mb-3">
+        <div className="flex items-center gap-2 mb-1.5">
+          <Rocket className="w-3 h-3 text-emerald-300" />
+          <p className="text-[9px] uppercase tracking-widest text-gray-500">Deploy to Kaggle</p>
+          <span className="text-[9px] text-gray-600">— pushes a WAN 2.2 T2V render kernel with your prompt</span>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const prompt = deployPrompt.trim();
+            if (!prompt) return;
+            setDeploying(true);
+            api.post('/gpu/rotation/kaggle/kernel/push', { prompt })
+              .then((r) => {
+                toast.success(`Kernel queued: ${r.data.ref || r.data.kernelId}`);
+                setDeployPrompt('');
+                load();
+              })
+              .catch((e) => toast.error(`Deploy failed: ${e.response?.data?.detail || e.message}`))
+              .finally(() => setDeploying(false));
+          }}
+          className="flex items-center gap-1.5 mb-2"
+        >
+          <Input
+            value={deployPrompt}
+            onChange={(e) => setDeployPrompt(e.target.value)}
+            placeholder="Prompt — e.g. a cinematic aerial shot of a coastal city at golden hour, IMAX quality"
+            className="h-7 text-[11px] bg-slate-950 border-slate-800 flex-1"
+            data-testid="gpu-rotation-deploy-input"
+          />
+          <Button
+            type="submit" size="sm" disabled={deploying || !deployPrompt.trim()}
+            className="h-7 text-[11px] px-2 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30"
+            data-testid="gpu-rotation-deploy-btn"
+          >
+            {deploying ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Rocket className="w-3 h-3 mr-1" />}
+            Push
+          </Button>
+        </form>
+        {pushedKernels.length > 0 && (
+          <div className="space-y-0.5" data-testid="gpu-rotation-pushed-kernels">
+            {pushedKernels.slice(0, 3).map((k) => (
+              <div
+                key={k.kernel_ref}
+                className="flex items-center gap-2 text-[10px] rounded-md bg-slate-950/50 px-2 py-1"
+                data-testid={`gpu-rotation-pushed-${k.kernel_ref.replace(/[^a-zA-Z0-9]/g, '-')}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${
+                  k.status === 'reel_registered' ? 'bg-emerald-400'
+                  : k.status === 'running' ? 'bg-cyan-400 animate-pulse'
+                  : k.status === 'awaiting_upload_retry' ? 'bg-amber-400'
+                  : k.status === 'kernel_error' ? 'bg-rose-400'
+                  : 'bg-slate-600'
+                }`} />
+                <a
+                  href={`https://www.kaggle.com/code/${k.kernel_ref}`} target="_blank" rel="noreferrer"
+                  className="font-mono text-cyan-300 truncate max-w-[240px] hover:underline"
+                  title={k.kernel_ref}
+                >
+                  {k.kernel_ref}
+                </a>
+                <span className="text-[9px] text-gray-500">{k.status}</span>
+                <span className="ml-auto text-[9px] text-gray-500 truncate max-w-[280px]" title={k.prompt}>{k.prompt}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Pinned Kaggle models */}
       <div>

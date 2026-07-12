@@ -1,0 +1,46 @@
+{
+  "summary": "Iteration 15 backend + frontend testing for Motion Engine Open-Sora shim, Nextcloud Vault attach UI, GPU Rotation Deploy-to-Kaggle input, and CinemaPreview free-note. 17/17 backend pytest tests PASS. Frontend UI elements all present and wired correctly.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Vault attach — bogus credentials save",
+        "issue": "When PUT /api/storage/config returns {configured:true, connected:false} (unreachable server), VaultBrowserCard.saveAttach() shows toast.error() but does NOT call load(''). Result: the attach form stays open, and the 'vault-browser-offline' banner + 'vault-disconnect-btn' never render even though the vault IS saved server-side. Users have to refresh the page to see the offline/disconnect state. Backend behavior is correct (verified via pytest).",
+        "affected_selectors": ["[data-testid='vault-browser-offline']", "[data-testid='vault-disconnect-btn']"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration15_motion_engine.py",
+    "/app/test_reports/pytest/iter15_results.xml"
+  ],
+  "action_items": [
+    "OPTIONAL UX polish: In /app/frontend/src/pages/exportcenter/VaultBrowserCard.js saveAttach(), when r.data.connected===false, also call `await load('')` and `setShowAttach(false)` so the offline banner + Disconnect button render immediately (backend already persists configured=true).",
+    "Minor console warning observed globally: 'Received %s for a non-boolean attribute %s' — a JSX boolean attr being passed to a DOM element. Not blocking.",
+    "Studio SIM badge behavior: the Motion Engine node still shows SIM until the endpoint is attached via PUT /api/director/nodes/motion_engine — verified attach/detach works via backend test, but there is no UI shortcut on /creator/studio to attach it. Consider surfacing an 'Attach this bridge as Motion Engine' one-click action so users can wire the shim without hitting the API manually."
+  ],
+  "critical_code_review_comments": [
+    "GpuRotationCard.js is ~419 lines and doing too much (deploy, rotation timeline, model pins, sessions). Recommend splitting: DeployToKaggleForm, PinnedModelsList, RotationTimeline as sub-components.",
+    "In motion_engine_routes.py both /status/{kernel_id:int} and /status/{owner}/{slug} coexist. FastAPI routes are registered in definition order; verify /status/{owner}/{slug} does NOT accidentally match numeric ids. Backend test confirmed 12345 hits the int route (returns 'unknown kernel_id 12345'), so ordering is correct — retain current declaration order.",
+    "generate_via_gpu contract: POST /generate always returns kernel_url derived from a Kaggle push. If Kaggle push fails the endpoint returns 502 (kaggle_push failed). This is the correct fail-loud path; frontend consumers should surface the detail rather than silently falling back to SIM.",
+    "Storage PUT with url='' silently drops any prior username/app_password because save_config is called with empty strings — this is intended (disconnect) and pytest confirmed persistence via GET after disconnect."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration15_motion_engine.py (new)"
+  ],
+  "success_rate": {
+    "backend": "100% (17/17)",
+    "frontend": "95% (all data-testids present and interactive; one UX gap on vault attach post-save refresh)"
+  },
+  "test_credentials": "creator@test.com / password123 (creator role) — worked; login redirects to /profiles then to /creator/* after profile pick",
+  "seed_data_creation": "None. Storage config was toggled during tests but returned to disconnected state (verified via GET).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend pytest suite at /app/backend/tests/test_iteration15_motion_engine.py covers all Motion Engine, storage vault, kaggle kernels list and Director attach/detach flows. Do NOT enable the /api/motion_engine/generate or /api/gpu/rotation/kaggle/kernel/push tests — they queue REAL Kaggle kernels and consume T4/P100 quota. All schema validations for those endpoints are covered via 422 tests. Frontend /creator/studio contains CinemaPreview with preview-free-note; the 'Credits this render' string has been removed. /creator/export hosts VaultBrowserCard with data-testids vault-attach-toggle / -url / -username / -password / -save-btn. /creator/status has GpuRotationCard with gpu-rotation-deploy-input + gpu-rotation-deploy-btn (button correctly disabled while input is empty).",
+  "rca of the issue": "The original P0 bug ('Simulation output — attach a GPU render node') was because /app/backend/services/motion_engine.py::generate_via_gpu speaks the Open-Sora contract (POST /generate, GET /status/{int_id}) while /api/motion_engine only exposed /render + /status/{owner}/{slug}. Fix in this iteration added a shim: POST /generate accepts {prompt, resolution, num_seconds, aspect_ratio} and returns {job_id: str(kernel_id), kernel_url}; GET /status/{kernel_id:int} returns the Open-Sora shape with status='processing|completed|failed|retrying'. Verified: PUT /api/director/nodes/motion_engine with endpoint='<BACKEND>/api/motion_engine' returns attached=true, reachable=true — meaning the Studio will now show the Motion Engine node as LIVE, not SIM."
+}

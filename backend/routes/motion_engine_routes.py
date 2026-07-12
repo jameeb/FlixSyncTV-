@@ -62,65 +62,66 @@ async def health():
         raise HTTPException(status_code=502, detail=f"motion_engine unhealthy: {e}")
 
 
-@router.post("/render")
-async def render(body: RenderBody, request: Request):
-    """Push a Kaggle kernel that renders `prompt` via WAN 2.2. Returns job_id (kernel_ref)."""
-    # Map duration -> num_frames at 16 fps (WAN 2.2's native).
-    num_frames = max(9, min(int(round(body.duration_seconds * 16)), 121))
-    try:
-        result = await kaggle_kernel.push_kernel(
-            kernel_ref="jameebarren/notebook",  # ignored — push creates a new versioned notebook
-            prompt=body.prompt,
-            model_handle=body.model_handle,
-        )
-    except RuntimeError as e:
-        raise HTTPException(status_code=502, detail=f"kaggle push failed: {e}")
+# ---------------------------------------------------------------------------
+# Open-Sora node contract (what /app/backend/services/motion_engine.py speaks)
+# ---------------------------------------------------------------------------
+class OpenSoraGenerateBody(BaseModel):
+    """Matches services.motion_engine.generate_via_gpu()'s POST payload."""
+    prompt: str
+    resolution: str = "720p"
+    num_seconds: int = Field(default=4, ge=1, le=60)
+    aspect_ratio: str = "16:9"
 
-    ref = (result.get("ref") or "").lstrip("/").removeprefix("code/")
-    kernel_id = result.get("kernelId")
-    if not ref or not kernel_id:
-        raise HTTPException(status_code=502, detail=f"kaggle returned no ref/id: {result}")
 
-    from services import gpu_rotation
-    state = await gpu_rotation.get_state(_db(request))
-    await kaggle_poller.register_pushed(
-        _db(request), ref, kernel_id, body.prompt,
-        session_id=state.get("current_session_id"),
+_RESOLUTION_MAP = {
+    "720p": (1280, 720),
+    "1080p": (1920, 1080),
+    "480p": (832, 480),
+    "540p": (960, 540),
+}
+
+
+@router.post("/generate")
+async def generate(body: OpenSoraGenerateBody, request: Request):
+    """Open-Sora-compatible entry. Pipeline calls this. Returns int kernel_id as job_id."""
+    width, height = _RESOLUTION_MAP.get(body.resolution, (832, 480))
+    render = RenderBody(
+        prompt=body.prompt,
+        duration_seconds=float(body.num_seconds),
+        width=width,
+        height=height,
     )
-    return {
-        "job_id": ref,
-        "kernel_id": kernel_id,
-        "kernel_url": f"https://www.kaggle.com/code/{ref}",
-        "status": "queued",
-        "backend": "kaggle+wan2.2",
-        "num_frames": num_frames,
-    }
+    result = await _push_and_register(render, request)
+    return {"job_id": str(result["kernel_id"]), "kernel_url": result["kernel_url"]}
 
 
-@router.get("/status/{owner}/{slug}")
-async def status(owner: str, slug: str, request: Request):
-    """Poll a running kernel + look up its registered reel if complete."""
-    kernel_ref = f"{owner}/{slug}"
+@router.get("/status/{kernel_id:int}")
+async def status_by_kernel_id(kernel_id: int, request: Request):
+    """Open-Sora-compatible status polling by opaque integer id."""
     from services.kaggle_poller import _pushed_col, _reels_col
-
-    pushed_col = await _pushed_col(_db(request))
-    doc = await pushed_col.find_one({"kernel_ref": kernel_ref})
+    doc = await (await _pushed_col(_db(request))).find_one({"kernel_id": kernel_id})
     if not doc:
-        raise HTTPException(status_code=404, detail=f"unknown kernel_ref {kernel_ref}")
+        raise HTTPException(status_code=404, detail=f"unknown kernel_id {kernel_id}")
+    return await _status_response(doc, _db(request))
 
-    reels_col = await _reels_col(_db(request))
+
+async def _status_response(doc: dict, db) -> dict:
+    """Map internal poller state to the Open-Sora node contract."""
+    from services.kaggle_poller import _reels_col
     reel = None
     if doc.get("reel_id"):
-        reel = await reels_col.find_one({"_id": doc["reel_id"]})
-        if reel:
-            reel.pop("_id", None)
+        r = await (await _reels_col(db)).find_one({"_id": doc["reel_id"]})
+        if r:
+            r.pop("_id", None)
+            reel = r
 
-    # Map internal status onto the standard node contract.
     internal = doc.get("status", "?")
     if internal == "reel_registered":
         api_status = "completed"
-        video_url = reel["assets"][0] if reel and reel.get("assets") else None
-    elif internal in ("running",):
+        # Prefer the local staged copy (unauthenticated); fall back to remote asset.
+        local = doc.get("local_video_url")
+        video_url = local or (reel["assets"][0] if reel and reel.get("assets") else None)
+    elif internal == "running":
         api_status = "processing"
         video_url = None
     elif internal in ("awaiting_upload_retry", "output_download_failed"):
@@ -134,14 +135,60 @@ async def status(owner: str, slug: str, request: Request):
         video_url = None
 
     return {
-        "job_id": kernel_ref,
+        "job_id": doc.get("kernel_ref"),
+        "kernel_id": doc.get("kernel_id"),
         "status": api_status,
         "internal_status": internal,
         "video_url": video_url,
         "reel": reel,
-        "kernel_url": f"https://www.kaggle.com/code/{kernel_ref}",
+        "kernel_url": f"https://www.kaggle.com/code/{doc.get('kernel_ref')}",
         "prompt": doc.get("prompt"),
         "pushed_at": doc.get("pushed_at"),
         "last_check_at": doc.get("last_check_at"),
         "uploads": doc.get("uploads"),
     }
+
+
+async def _push_and_register(body: "RenderBody", request: Request) -> dict:
+    try:
+        result = await kaggle_kernel.push_kernel(
+            kernel_ref="jameebarren/notebook",
+            prompt=body.prompt,
+            model_handle=body.model_handle,
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=f"kaggle push failed: {e}")
+    ref = (result.get("ref") or "").lstrip("/").removeprefix("code/")
+    kernel_id = result.get("kernelId")
+    if not ref or not kernel_id:
+        raise HTTPException(status_code=502, detail=f"kaggle returned no ref/id: {result}")
+    from services import gpu_rotation
+    state = await gpu_rotation.get_state(_db(request))
+    await kaggle_poller.register_pushed(
+        _db(request), ref, kernel_id, body.prompt,
+        session_id=state.get("current_session_id"),
+    )
+    return {
+        "job_id": ref,
+        "kernel_id": kernel_id,
+        "kernel_url": f"https://www.kaggle.com/code/{ref}",
+        "status": "queued",
+        "backend": "kaggle+wan2.2",
+    }
+
+
+@router.post("/render")
+async def render(body: RenderBody, request: Request):
+    """Push a Kaggle kernel that renders `prompt` via WAN 2.2. Returns job_id (kernel_ref)."""
+    return await _push_and_register(body, request)
+
+
+@router.get("/status/{owner}/{slug}")
+async def status(owner: str, slug: str, request: Request):
+    """Poll a running kernel + look up its registered reel if complete."""
+    kernel_ref = f"{owner}/{slug}"
+    from services.kaggle_poller import _pushed_col
+    doc = await (await _pushed_col(_db(request))).find_one({"kernel_ref": kernel_ref})
+    if not doc:
+        raise HTTPException(status_code=404, detail=f"unknown kernel_ref {kernel_ref}")
+    return await _status_response(doc, _db(request))
