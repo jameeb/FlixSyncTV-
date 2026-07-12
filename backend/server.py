@@ -923,6 +923,11 @@ app.include_router(storage_router)
 # GPU Rotation Orchestrator — Lightning AI · Kaggle · Colab · SageMaker · Vast.ai
 from routes.gpu_rotation_routes import router as gpu_rotation_router
 app.include_router(gpu_rotation_router)
+
+# Motion Engine — Kaggle+WAN 2.2 live bridge (fulfills the motion_engine node contract)
+from routes.motion_engine_routes import router as motion_engine_router
+app.include_router(motion_engine_router)
+
 app.state.db = db
 
 app.add_middleware(

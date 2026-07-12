@@ -259,7 +259,7 @@ const StudioWorkspace = () => {
 
   // ── Top bar actions ──
   const onScript = () => navigate('/creator/script-intel');
-  const onBudget = () => toast.info(`Estimated budget: ${cost.credits} credits/shot · total ${shots.length} shots · ${cost.total_duration}s`);
+  const onBudget = () => toast.info(`Estimated render time: ~${cost.time_seconds}s per shot · total ${shots.length} shots · ${cost.total_duration}s duration — previews are FREE.`);
 
   const collectPayload = useCallback(() => ({
     owner_id: ownerId,

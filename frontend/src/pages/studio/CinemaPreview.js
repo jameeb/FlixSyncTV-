@@ -166,11 +166,13 @@ export default function CinemaPreview({
         {/* Cost panel */}
         <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 text-[10px] space-y-1" data-testid="cost-panel">
           <div className="flex items-center gap-1.5 text-gray-400 uppercase tracking-wider text-[10px] mb-1">
-            <Activity className="w-3 h-3" /> Cost &amp; Resources
+            <Activity className="w-3 h-3" /> Render Info
           </div>
-          <CostRow label="Credits this render" value={`${cost.credits}`} accent />
           <CostRow label="Est. render time" value={`~${cost.time_seconds}s`} />
           <CostRow label="Shots × duration" value={`${cost.shot_count} × ${cost.total_duration}s`} />
+          <p className="text-[9px] text-emerald-400/80 pt-1 border-t border-slate-800 mt-1.5" data-testid="preview-free-note">
+            Previews & renders are free — credits are only used on final Export.
+          </p>
         </div>
 
         {previewJob && (
