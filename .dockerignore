@@ -1,0 +1,7 @@
+**/.git
+**/node_modules
+backend/generated_images
+backend/generated_videos
+gpu_nodes
+test_reports
+frontend/node_modules

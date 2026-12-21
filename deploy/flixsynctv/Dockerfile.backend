@@ -1,0 +1,22 @@
+# FlixSyncTV backend API tier - CPU only, no GPU, no Emergent. AI generation routes load only when the AI worker packages (requirements-ai-cpu.txt) are installed. Ubuntu 24.04 base (same as the Cinema Studios Linux kit).
+# Build context: the FlixSyncTV repo root.
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PATH=/opt/venv/bin:$PATH
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-dev build-essential \
+      ffmpeg libgl1 libglib2.0-0 curl ca-certificates && rm -rf /var/lib/apt/lists/* && python3 -m venv /opt/venv
+WORKDIR /app
+COPY deploy/flixsynctv/requirements-api.txt /tmp/requirements-api.txt
+# The optional "ca" secret is only for build machines behind a TLS-inspecting proxy; normal servers build without it.
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -f /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi; \
+    pip install --upgrade pip && pip install -r /tmp/requirements-api.txt
+COPY backend/ /app/
+# The backend writes uploads and media under /mnt/encrypted_data (mount a volume there).
+RUN useradd -u 10001 -m app && mkdir -p /mnt/encrypted_data && chown -R app /app /mnt/encrypted_data
+VOLUME ["/mnt/encrypted_data"]
+USER app
+EXPOSE 8001
+HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=10 CMD curl -fs -o /dev/null http://127.0.0.1:8001/api/subscription-plans/ || exit 1
+# One worker: the VOD job queue lives in-process. With 2+ workers a job started in one
+# worker reads as "failed" from the other (found in the Coolify test, Dec 21).
+CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1"]

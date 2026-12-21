@@ -1,0 +1,7 @@
+# FlixSyncTV AI worker image: API image + CPU torch stack. Build on a machine that can reach download.pytorch.org.
+ARG BASE=flixsynctv/backend:api
+FROM ${BASE}
+USER root
+COPY deploy/flixsynctv/requirements-ai-cpu.txt /tmp/requirements-ai-cpu.txt
+RUN pip install -r /tmp/requirements-ai-cpu.txt
+USER app

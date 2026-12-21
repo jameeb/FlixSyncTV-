@@ -1,0 +1,100 @@
+# FlixSyncTV for khuedoan/homelab (bjw-s app-template 5.3.0 values, same format as apps/immich.yaml).
+# Copy into the forked homelab repo's apps/ folder; ArgoCD picks it up. CPU only, no GPU requests.
+# Image: build with deploy/flixsynctv/Dockerfile.backend and push to the cluster's own Zot registry.
+controllers:
+  backend:
+    replicas: 1
+    containers:
+      main:
+        image:
+          repository: registry.local/flixsynctv/backend   # replace with your Zot registry host
+          tag: cpu
+        env:
+          MONGO_URL: mongodb://flixsynctv-mongo:27017
+          DB_NAME: flixsynctv
+          CORS_ORIGINS: 'https://flixsynctv.{{ .Values.global.domain }}'
+          VOD_MEDIA_ROOT: /media/vod
+        envFrom:
+          - secretRef:
+              identifier: credentials
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: "4"        # HLS transcoding is CPU x264
+            memory: 8Gi
+        probes:
+          startup:
+            enabled: true
+            type: HTTP
+            path: /api/
+            spec:
+              failureThreshold: 60
+          readiness:
+            enabled: true
+            type: HTTP
+            path: /api/
+  mongo:
+    containers:
+      main:
+        image:
+          repository: docker.io/library/mongo
+          tag: "7.0"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            cpu: "1"
+            memory: 2Gi
+        probes:
+          startup:
+            enabled: true
+            command: [mongosh, --quiet, --eval, "db.adminCommand('ping').ok"]
+            spec:
+              periodSeconds: 5
+              failureThreshold: 60
+service:
+  backend:
+    controller: backend
+    ports:
+      http:
+        port: 8001
+  mongo:
+    controller: mongo
+    ports:
+      mongo:
+        port: 27017
+route:
+  main:
+    parentRefs:
+      - name: gateway
+        namespace: istio-system
+        sectionName: https
+    hostnames:
+      - 'flixsynctv.{{ .Values.global.domain }}'
+    rules:
+      - backendRefs:
+          - identifier: backend
+            port: 8001
+persistence:
+  media:
+    accessMode: ReadWriteOnce
+    size: 500Gi
+    advancedMounts:
+      backend:
+        main:
+          - path: /media
+  mongo-data:
+    accessMode: ReadWriteOnce
+    size: 20Gi
+    advancedMounts:
+      mongo:
+        main:
+          - path: /data/db
+secrets:
+  credentials:
+    stringData:
+      JWT_SECRET_KEY: bao:secret/data/flixsynctv/backend#jwt_secret_key
+      STRIPE_SECRET_KEY: bao:secret/data/flixsynctv/backend#stripe_secret_key

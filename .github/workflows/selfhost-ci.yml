@@ -1,0 +1,68 @@
+# FlixSyncTV self-hosted build + validation (added Dec 21 2026).
+# GitHub runners are only used to BUILD and TEST. Production runs on your own server (Coolify or Homelab).
+# Runner sizes: each job reads a repository variable and falls back to the free standard runner.
+# Once an organization with larger runners exists, set these variables (Settings > Secrets and variables > Actions > Variables):
+#   CREATORONE_RUNNER_32CPU  = name of the 32 CPU / 128 GB Linux runner
+#   CREATORONE_RUNNER_GPU_T4 = name of the Tesla T4 runner (compatibility test only, never required)
+name: selfhost-ci
+on:
+  push:
+    branches: [selfhost-dec21, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  api:
+    name: API image + Coolify stack smoke test (standard 4 CPU runner is enough)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build CPU-only API image
+        run: docker build -f deploy/flixsynctv/Dockerfile.backend -t flixsynctv/backend:api .
+      - name: Build web image
+        run: docker build -f deploy/flixsynctv/Dockerfile.frontend -t flixsynctv/web:latest .
+      - name: Start the same stack Coolify runs (no build, prebuilt images)
+        run: |
+          python3 - <<'PY'
+          import yaml
+          d = yaml.safe_load(open('deploy/flixsynctv/docker-compose.coolify.yml'))
+          for s in d['services'].values():
+              s.pop('build', None)
+          d['services']['web']['ports'] = ['8080:80']
+          d['services']['backend']['environment'] = [e.replace('${SERVICE_PASSWORD_64_JWT}', 'ci-only-secret') for e in d['services']['backend']['environment']]
+          yaml.safe_dump(d, open('/tmp/stack.yml', 'w'), sort_keys=False)
+          PY
+          docker compose -f /tmp/stack.yml -p fx up -d --wait --wait-timeout 300
+      - name: Smoke test through the web container (/api proxied)
+        run: bash deploy/flixsynctv/smoke_test.sh http://127.0.0.1:8080 | tee /tmp/smoke.txt && grep -q "fail=0" /tmp/smoke.txt
+      - name: VOD engine test suite (real ffmpeg transcodes)
+        run: docker compose -f /tmp/stack.yml -p fx exec -T -w /app backend python tests/test_vod_media.py
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f /tmp/stack.yml -p fx logs --tail 200
+  ai-worker-cpu:
+    name: AI worker image, CPU torch (32 CPU runner when configured)
+    runs-on: ${{ vars.CREATORONE_RUNNER_32CPU || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk on the standard runner
+        if: ${{ !vars.CREATORONE_RUNNER_32CPU }}
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - run: docker build -f deploy/flixsynctv/Dockerfile.backend -t flixsynctv/backend:api .
+      - run: docker build -f deploy/flixsynctv/Dockerfile.backend.ai -t flixsynctv/backend:ai-cpu .
+      - name: CPU torch check and AI routers load
+        run: |
+          docker run --rm -e MONGO_URL=mongodb://127.0.0.1:1 -e DB_NAME=x flixsynctv/backend:ai-cpu python -c "
+          import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())
+          assert not torch.version.cuda, 'expected the CPU build of torch'
+          x = torch.randn(512, 512); print('matmul ok', float((x @ x).sum()) == float((x @ x).sum()))
+          import server; print('routes', len(server.app.routes)); print('skipped', [s['module'] for s in server.SKIPPED_AI_ROUTERS])"
+  gpu-compat:
+    name: Optional GPU compatibility check (Tesla T4, only when configured)
+    if: ${{ vars.CREATORONE_RUNNER_GPU_T4 != '' }}
+    runs-on: ${{ vars.CREATORONE_RUNNER_GPU_T4 || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - run: nvidia-smi || echo "no GPU visible"

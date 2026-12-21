@@ -8,7 +8,10 @@ import logging
 import json
 from typing import Dict, Optional
 from dotenv import load_dotenv
-from emergentintegrations.llm.chat import LlmChat, UserMessage
+try:  # Emergent is a hosted SaaS package; a self-hosted install may not have it.
+    from emergentintegrations.llm.chat import LlmChat, UserMessage
+except ImportError:  # pragma: no cover - depends on deployment
+    LlmChat = UserMessage = None
 
 from models.content_policy import (
     SACARRScores,
@@ -25,6 +28,8 @@ class AIContentModerator:
     """AI-powered content moderation using LLM"""
     
     def __init__(self):
+        if LlmChat is None:
+            raise ValueError("AI moderation unavailable: emergentintegrations is not installed (self-hosted build)")
         self.api_key = os.getenv("EMERGENT_LLM_KEY")
         if not self.api_key:
             raise ValueError("EMERGENT_LLM_KEY not found in environment")

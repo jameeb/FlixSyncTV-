@@ -1,0 +1,44 @@
+# FlixSyncTV on Coolify (self-hosted). CPU only. Paste into Coolify: Project > New Resource > Docker Compose,
+# or point Coolify at this file in your Git repo. Coolify fills SERVICE_* values and routes the domain.
+services:
+  web:
+    image: ${WEB_IMAGE:-flixsynctv/web:latest}
+    build:
+      context: ../..
+      dockerfile: deploy/flixsynctv/Dockerfile.frontend
+    environment:
+      - SERVICE_FQDN_WEB_80          # Coolify: public domain for the web app
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+  backend:
+    image: ${BACKEND_IMAGE:-flixsynctv/backend:api}
+    build:
+      context: ../..
+      dockerfile: deploy/flixsynctv/Dockerfile.backend
+    environment:
+      - MONGO_URL=mongodb://mongo:27017
+      - DB_NAME=flixsynctv
+      - JWT_SECRET_KEY=${SERVICE_PASSWORD_64_JWT}      # Coolify generates and keeps this
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-}        # optional: card payments only
+      - CORS_ORIGINS=${SERVICE_FQDN_WEB:-*}
+      - VOD_MEDIA_ROOT=/mnt/encrypted_data/vod
+    volumes:
+      - flixsynctv-media:/mnt/encrypted_data
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+  mongo:
+    image: mongo:7.0
+    volumes:
+      - flixsynctv-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      retries: 12
+    restart: unless-stopped
+volumes:
+  flixsynctv-media:
+  flixsynctv-mongo:

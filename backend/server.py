@@ -689,78 +689,59 @@ async def get_subscription(current_user: User = Depends(get_current_user)):
 
 app.include_router(api_router)
 
+# --- Optional AI routers (added Dec 21 2026 for self-hosted CPU deployment) ---
+# The API tier runs without the torch/diffusers stack. Routers whose modules need those
+# packages are skipped with a log line; they load in the AI worker image
+# (deploy/flixsynctv/Dockerfile.backend.ai). Any other import error still stops startup.
+import importlib as _importlib
+_AI_ONLY_PACKAGES = {"torch", "torchvision", "torchaudio", "diffusers", "transformers", "accelerate", "emergentintegrations"}
+SKIPPED_AI_ROUTERS = []
+def _include_router_module(module_name, attr="router"):
+    try:
+        mod = _importlib.import_module(module_name)
+    except ModuleNotFoundError as exc:
+        if (exc.name or "").split(".")[0] in _AI_ONLY_PACKAGES:
+            SKIPPED_AI_ROUTERS.append({"module": module_name, "missing": exc.name})
+            logging.getLogger("flixsynctv.startup").warning("Skipping %s: needs %s (AI worker image)", module_name, exc.name)
+            return None
+        raise
+    app.include_router(getattr(mod, attr))
+    return mod
+
 # Include Stremio routes
-from routes.stremio_routes import router as stremio_router
-app.include_router(stremio_router)
-
+_include_router_module("routes.stremio_routes")
 # Include Live Streaming routes
-from routes.live_routes import router as live_router
-app.include_router(live_router)
-
+_include_router_module("routes.live_routes")
 # Include Export routes
-from routes.export_routes import router as export_router
-app.include_router(export_router)
-
+_include_router_module("routes.export_routes")
 # Include Upload routes
-from routes.upload_routes import router as upload_router
-app.include_router(upload_router)
-
+_include_router_module("routes.upload_routes")
 # Include Monetization routes
-from routes.monetization_routes import router as monetization_router
-app.include_router(monetization_router)
-
+_include_router_module("routes.monetization_routes")
 # Include MiniMax Agent M2 routes
-from routes.minimax_routes import router as minimax_router
-app.include_router(minimax_router)
-
+_include_router_module("routes.minimax_routes")
 # Include Stremio Local routes
-from routes.stremio_local_routes import router as stremio_local_router
-app.include_router(stremio_local_router)
-
+_include_router_module("routes.stremio_local_routes")
 # Include Moderation routes
-from routes.moderation_routes import router as moderation_router
-app.include_router(moderation_router)
-
+_include_router_module("routes.moderation_routes")
 # Include Video Generation routes
-from routes.video_gen_routes import router as video_gen_router
-app.include_router(video_gen_router)
-
+_include_router_module("routes.video_gen_routes")
 # Include PictureMe (Image Generation) routes
-from routes.pictureme_routes import router as pictureme_router
-app.include_router(pictureme_router)
-
+_include_router_module("routes.pictureme_routes")
 # Include Pipeline routes
-from routes.pipeline_routes import router as pipeline_router
-app.include_router(pipeline_router)
-
+_include_router_module("routes.pipeline_routes")
 # Include Fusion Engine routes
-from routes.fusion_routes import router as fusion_router
-app.include_router(fusion_router)
-
+_include_router_module("routes.fusion_routes")
 # Include Image Fusion Engine routes
-from routes.image_fusion_routes import router as image_fusion_router
-app.include_router(image_fusion_router)
-
+_include_router_module("routes.image_fusion_routes")
 # Include Editing Fusion Engine routes
-from routes.editing_fusion_routes import router as editing_fusion_router
-app.include_router(editing_fusion_router)
-
+_include_router_module("routes.editing_fusion_routes")
 # Include SportsStream routes
-from routes.sportsstream_routes import router as sportsstream_router
-app.include_router(sportsstream_router)
-
-from routes.movie_mode_routes import router as movie_mode_router
-app.include_router(movie_mode_router)
-
-from routes.easyedit_routes import router as easyedit_router
-app.include_router(easyedit_router)
-
-from routes.flixsync_content_routes import router as flixsync_content_router
-app.include_router(flixsync_content_router)
-
-from routes.live_sports_routes import router as live_sports_router
-app.include_router(live_sports_router)
-
+_include_router_module("routes.sportsstream_routes")
+_include_router_module("routes.movie_mode_routes")
+_include_router_module("routes.easyedit_routes")
+_include_router_module("routes.flixsync_content_routes")
+_include_router_module("routes.live_sports_routes")
 from routes.content_aggregator_routes import router as content_aggregator_router
 from routes.stream_proxy_routes import router as stream_proxy_router
 from routes.iptv_routes import router as iptv_router
@@ -784,150 +765,80 @@ app.include_router(passcode_protection_router)
 set_mongo_client(client)
 
 # Subtitle Editor
-from routes.subtitle_routes import router as subtitle_router
-app.include_router(subtitle_router)
-
+_include_router_module("routes.subtitle_routes")
 # User Profiles
-from routes.profile_routes import router as profile_router
-app.include_router(profile_router)
-
+_include_router_module("routes.profile_routes")
 # Awards System
-from routes.awards_routes import router as awards_router
-app.include_router(awards_router)
-
+_include_router_module("routes.awards_routes")
 # Upcoming Content
-from routes.upcoming_routes import router as upcoming_router
-app.include_router(upcoming_router)
-
+_include_router_module("routes.upcoming_routes")
 # S.A.C.A.R.R. AI Storytelling Tools
-from routes.sacarr_routes import router as sacarr_router
-app.include_router(sacarr_router)
-
+_include_router_module("routes.sacarr_routes")
 # Reality Show Maker
-from routes.reality_show_routes import router as reality_show_router
-app.include_router(reality_show_router)
-
+_include_router_module("routes.reality_show_routes")
 # Stripe Payment Integration
-from routes.stripe_routes import router as stripe_router
-app.include_router(stripe_router)
-
+_include_router_module("routes.stripe_routes")
 # Creator Workflow System
 from routes.workflow_routes import router as workflow_router, set_mongo_client as set_workflow_mongo
 app.include_router(workflow_router)
 set_workflow_mongo(client)
 
 # Blender 3D Engine Integration
-from routes.blender_routes import router as blender_router
-app.include_router(blender_router)
-
+_include_router_module("routes.blender_routes")
 # CreatorOne v4.0 — Final System (replaces older creatorone routes)
-from routes.creatorone_v4_routes import router as creatorone_router
-app.include_router(creatorone_router)
-
+_include_router_module("routes.creatorone_v4_routes")
 # PanelVerse — STATIC / MULTIMEDIA mode system
-from routes.panelverse_routes import router as panelverse_router
-app.include_router(panelverse_router)
-
+_include_router_module("routes.panelverse_routes")
 # PanelVerse Library — reader-facing chapter library (free or premium)
-from routes.panelverse_library_routes import router as panelverse_library_router
-app.include_router(panelverse_library_router)
-
+_include_router_module("routes.panelverse_library_routes")
 # FlixSync CineVerse — virtual cinema (theaters, plaza, sync playback)
-from routes.cineverse_routes import router as cineverse_router
-app.include_router(cineverse_router)
-
+_include_router_module("routes.cineverse_routes")
 # Director Engine — multimodal cinematic generation (scaffold)
-from routes.director_routes import router as director_router
-app.include_router(director_router)
-
+_include_router_module("routes.director_routes")
 # OmniAnime — autonomous anime production OS (scaffold)
-from routes.omnianime_routes import router as omnianime_router
-app.include_router(omnianime_router)
-
+_include_router_module("routes.omnianime_routes")
 # Script Intelligence + AI Budget Engine (heuristic)
-from routes.script_intel_routes import router as script_intel_router
-app.include_router(script_intel_router)
-
+_include_router_module("routes.script_intel_routes")
 # CinemaAIcast — digital actor casting
-from routes.cinemacast_routes import router as cinemacast_router
-app.include_router(cinemacast_router)
-
+_include_router_module("routes.cinemacast_routes")
 # Cinematic Brain — AI director (lens + camera + composition)
-from routes.cinematic_brain_routes import router as cinematic_brain_router
-app.include_router(cinematic_brain_router)
-
+_include_router_module("routes.cinematic_brain_routes")
 # PictureBoardus — storyboard engine
-from routes.pictureboardus_routes import router as pictureboardus_router
-app.include_router(pictureboardus_router)
-
+_include_router_module("routes.pictureboardus_routes")
 # Enhancement System — upscaling + cinematic finish
-from routes.enhancement_routes import router as enhancement_router
-app.include_router(enhancement_router)
-
+_include_router_module("routes.enhancement_routes")
 # Crowd System — group-based generation
-from routes.crowd_routes import router as crowd_router
-app.include_router(crowd_router)
-
+_include_router_module("routes.crowd_routes")
 # Evolution Memory — AI improvement loop
-from routes.evolution_memory_routes import router as evolution_router
-app.include_router(evolution_router)
-
+_include_router_module("routes.evolution_memory_routes")
 # HeartMuLa AI Music Generator
-from routes.heartmula_routes import router as heartmula_router
-app.include_router(heartmula_router)
-
+_include_router_module("routes.heartmula_routes")
 # Cinematography & Storyboarding Guide
-from routes.cinematography_routes import router as cinematography_router
-app.include_router(cinematography_router)
-
+_include_router_module("routes.cinematography_routes")
 # MagaHuman - Human Synthesis Layer
-from routes.magahuman_routes import router as magahuman_router
-app.include_router(magahuman_router)
-
+_include_router_module("routes.magahuman_routes")
 # OmniRender - Dual-Style Fusion Engine
-from routes.omnirender_routes import router as omnirender_router
-app.include_router(omnirender_router)
-
+_include_router_module("routes.omnirender_routes")
 # S.A.C.A.R.R. Orchestration System (MiniMax + OpenClaw + Nemoclaw)
-from routes.sacarr_orchestration_routes import router as sacarr_orchestration_router
-app.include_router(sacarr_orchestration_router)
-
+_include_router_module("routes.sacarr_orchestration_routes")
 # Unified Security & IP Policy Framework
-from routes.unified_security_routes import router as unified_security_router
-app.include_router(unified_security_router)
-
+_include_router_module("routes.unified_security_routes")
 # Perfect Casting System (220 AI Avatars)
-from routes.casting_routes import router as casting_router
-app.include_router(casting_router)
-
+_include_router_module("routes.casting_routes")
 # Creator Onboarding (Podcast/Live, AI Content, Indie Film, Hybrid)
-from routes.onboarding_routes import router as onboarding_router
-app.include_router(onboarding_router)
-
+_include_router_module("routes.onboarding_routes")
 # Auto-Pilot Orchestrator — one-click 10-stage cinematic demo reel
-from routes.orchestrator_routes import router as orchestrator_router
-app.include_router(orchestrator_router)
-
+_include_router_module("routes.orchestrator_routes")
 # Studio Projects — MongoDB persistence for Studio Workspace
-from routes.studio_project_routes import router as studio_project_router
-app.include_router(studio_project_router)
-
+_include_router_module("routes.studio_project_routes")
 # Media — serves Nano Banana generated PNGs
-from routes.media_routes import router as media_router
-app.include_router(media_router)
-
+_include_router_module("routes.media_routes")
 # Asset Vault — self-hosted Nextcloud archiving
-from routes.storage_routes import router as storage_router
-app.include_router(storage_router)
-
+_include_router_module("routes.storage_routes")
 # GPU Rotation Orchestrator — Lightning AI · Kaggle · Colab · SageMaker · Vast.ai
-from routes.gpu_rotation_routes import router as gpu_rotation_router
-app.include_router(gpu_rotation_router)
-
+_include_router_module("routes.gpu_rotation_routes")
 # Motion Engine — Kaggle+WAN 2.2 live bridge (fulfills the motion_engine node contract)
-from routes.motion_engine_routes import router as motion_engine_router
-app.include_router(motion_engine_router)
-
+_include_router_module("routes.motion_engine_routes")
 app.state.db = db
 
 app.add_middleware(
@@ -981,3 +892,5 @@ async def shutdown_db_client():
         logger.error(f"Error stopping video generation worker: {e}")
     
     client.close()
+# VOD media engine (CPU HLS transcoding + playback), added Dec 21 2026
+_include_router_module("routes.vod_media_routes")

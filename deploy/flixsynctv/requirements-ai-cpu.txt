@@ -1,0 +1,8 @@
+# FlixSyncTV AI worker tier, CPU builds of torch. Install on top of requirements-api.txt.
+# bitsandbytes dropped (CUDA-only). emergentintegrations dropped (Emergent SaaS).
+--extra-index-url https://download.pytorch.org/whl/cpu
+accelerate==1.11.0
+diffusers==0.31.0
+safetensors==0.6.2
+torch==2.9.0
+transformers==4.57.1
