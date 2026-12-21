@@ -197,6 +197,42 @@ class VideoGenQueue:
         
         self._save_job(job)
         logger.info(f"Job {job_id} status updated to {status.value}")
+
+        if status in (JobStatus.COMPLETED, JobStatus.FAILED, JobStatus.CANCELLED):
+            await self._report_final_export(job)
+
+    async def _report_final_export(self, job: VideoGenerationJob):
+        """
+        Generations are free. Only a job its creator marked as the FINAL export
+        (parameters.final_export = True, parameters.creator_id set) is billed:
+        measured runtime / 60 credits on success, nothing on failure or cancel.
+        """
+        params = job.parameters or {}
+        if not params.get("final_export") or not params.get("creator_id"):
+            return
+        try:
+            from db import db
+            from services.export_service import ExportService
+            ok = job.status == JobStatus.COMPLETED and bool(job.output_path)
+            result = await ExportService(db).record_finished_export(
+                creator_id=params["creator_id"],
+                external_id=f"videogen:{job.job_id}",
+                succeeded=ok,
+                engine=job.model_name,
+                export_kind=params.get("export_kind", "final"),
+                resolution=params.get("export_resolution", "1080p"),
+                output_path=job.output_path if ok else None,
+                project_id=params.get("project_id"),
+                title=params.get("title"),
+                error=job.error_message or (None if ok else job.status.value),
+                source="video_gen_queue",
+            )
+            job.metadata = {**(job.metadata or {}), "billing_status": result.get("billing_status"),
+                            "credits_charged": result.get("credits_charged", 0.0),
+                            "export_id": result.get("id")}
+            self._save_job(job)
+        except Exception as e:  # billing must never break the render queue
+            logger.error(f"Billing report for job {job.job_id} failed: {e}")
     
     async def get_next_job(self) -> Optional[str]:
         """

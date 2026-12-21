@@ -18,6 +18,8 @@ import uuid
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+import billing_report
+
 NODE_NAME = "stage_node"  # e.g. "shot_planning"
 PROJECT = "your-project"  # e.g. "MultiShotMaster"
 
@@ -29,6 +31,12 @@ class ExecuteRequest(BaseModel):
     stage: str = NODE_NAME
     prompt: str
     num_seconds: int = 4
+    # Billing: set only when this job renders the creator's FINAL export.
+    # Generations are free; a final export is billed by its measured runtime.
+    final_export: bool = False
+    export_kind: str = "final"   # trailer / preview / draft are free
+    engine: str = PROJECT        # e.g. SkyReel, LongLive, Realtimeone, CreatorOne
+    resolution: str = "1080p"
 
 
 def run_stage(req: ExecuteRequest) -> dict:
@@ -43,6 +51,14 @@ def _run(job_id: str, req: ExecuteRequest) -> None:
         JOBS[job_id].update(status="completed", output=output)
     except Exception as e:  # noqa: BLE001
         JOBS[job_id].update(status="failed", error=str(e))
+    if req.final_export:
+        # run_stage() should return {"video_path": "/path/to/final.mp4", ...}
+        job = JOBS[job_id]
+        path = (job.get("output") or {}).get("video_path")
+        JOBS[job_id]["billing"] = billing_report.report_export(
+            path, succeeded=job["status"] == "completed" and bool(path),
+            engine=req.engine, export_kind=req.export_kind, resolution=req.resolution,
+            error=job.get("error"), export_id=f"gpu:{NODE_NAME}:{job_id}", source="gpu_node")
 
 
 @app.get("/health")

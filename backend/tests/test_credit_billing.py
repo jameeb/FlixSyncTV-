@@ -218,6 +218,76 @@ async def route_tests(db_name):
         check("HTTP: pack prices unchanged (14.99 / 24.99 / 29.99 / 39.99)",
               [packs[k]["price"] for k in ("1080p_5", "1080p_10", "4k_5", "4k_10")] == [14.99, 24.99, 29.99, 39.99])
 
+async def worker_tests(db_name):
+    """AI render queue (SkyReels etc.) and the worker report used by Cinema Studios / GPU nodes."""
+    os.environ["DB_NAME"] = db_name
+    from db import db
+    from services.video_gen_queue import VideoGenQueue, JobStatus
+    from services.export_service import ExportService
+    svc = ExportService(db)
+    await db.export_purchases.insert_one({"id": "wq", "creator_id": "c-ai", "resolution": "1080p",
+                                          "credits_hundredths": 500, "purchased_at": "2026-12-01T00:00:00+00:00"})
+    bal = lambda: svc.balance_for("c-ai")
+    q = VideoGenQueue(storage_path=tempfile.mkdtemp(prefix="vgq_"))
+    clip45 = make_clip(45, "skyreels_final.mp4")
+    gen = await q.create_job("SkyReels", {"prompt": "x"})
+    await q.update_job_status(gen, JobStatus.COMPLETED, output_path=clip45)
+    check("AI generation (not final) is free", (await bal())["hundredths"] == 500)
+    fin = await q.create_job("SkyReels", {"prompt": "x", "final_export": True, "creator_id": "c-ai"})
+    await q.update_job_status(fin, JobStatus.PROCESSING)
+    check("final AI render: nothing charged while running", (await bal())["hundredths"] == 500)
+    await q.update_job_status(fin, JobStatus.COMPLETED, output_path=clip45)
+    meta = q.get_job(fin).metadata
+    check("final SkyReels render of 45 s charged 0.75 when it finishes", (await bal())["hundredths"] == 425
+          and meta["billing_status"] == "charged" and meta["credits_charged"] == 0.75, meta)
+    await q.update_job_status(fin, JobStatus.COMPLETED, output_path=clip45)
+    check("same AI job finishing twice isn't charged twice", (await bal())["hundredths"] == 425)
+    bad = await q.create_job("LongLive", {"prompt": "x", "final_export": True, "creator_id": "c-ai"})
+    await q.update_job_status(bad, JobStatus.FAILED, error_message="out of VRAM")
+    check("failed final LongLive render costs nothing", (await bal())["hundredths"] == 425
+          and q.get_job(bad).metadata["billing_status"] == "not_charged")
+    can = await q.create_job("Realtimeone", {"prompt": "x", "final_export": True, "creator_id": "c-ai"})
+    await q.update_job_status(can, JobStatus.CANCELLED)
+    check("cancelled final render costs nothing", (await bal())["hundredths"] == 425)
+    tr = await q.create_job("CreatorOne", {"prompt": "x", "final_export": True, "creator_id": "c-ai", "export_kind": "trailer"})
+    await q.update_job_status(tr, JobStatus.COMPLETED, output_path=clip45)
+    check("final-flagged trailer render is free", (await bal())["hundredths"] == 425)
+
+    r = await svc.record_finished_export("c-ai", "cinema:abc", True, engine="CreatorOne", duration_seconds=90)
+    check("Cinema Studios report: 90 s final export charged 1.50", r["credits_charged"] == 1.5 and (await bal())["hundredths"] == 275)
+    r = await svc.record_finished_export("c-ai", "cinema:abc", True, engine="CreatorOne", duration_seconds=90)
+    check("Cinema Studios report sent twice: charged once", (await bal())["hundredths"] == 275 and r["credits_charged"] == 1.5)
+    r = await svc.record_finished_export("c-ai", "gpu:x:1", False, engine="SkyReel", error="node lost")
+    check("GPU node failed export: not charged", r["billing_status"] == "not_charged" and (await bal())["hundredths"] == 275)
+    r = await svc.record_finished_export("c-ai", "gpu:x:2", True, engine="LongLive", resolution="2160p", duration_seconds=60)
+    check("4K report with no 4K credits: held, 1080p credits untouched",
+          r["billing_status"] == "insufficient_credits" and (await bal())["hundredths"] == 275)
+
+    # Pipeline: only the last step is the final export
+    try:
+        import torch  # noqa: F401  (AI worker image has it; API tier doesn't)
+    except ImportError:
+        import types
+        stub = types.ModuleType("services.video_gen_base")
+        stub.VideoGenException = type("VideoGenException", (Exception,), {})
+        sys.modules["services.video_gen_base"] = stub
+    from services import pipeline_orchestrator as po
+    orch = po.PipelineOrchestrator.__new__(po.PipelineOrchestrator)
+    orch.pipelines = {}; orch.storage_path = __import__("pathlib").Path(tempfile.mkdtemp(prefix="pipe_")); orch.queue = q
+    pid = await orch.create_pipeline("film", [
+        {"model_name": "LTX Studio", "parameters": {"prompt": "a", "final_export": True}},
+        {"model_name": "SkyReels", "parameters": {"prompt": "b", "final_export": True}}], created_by="c-ai")
+    p = orch.pipelines[pid]
+    await orch._execute_next_step(p)
+    first = q.get_job(p.steps[0].job_id) if p.steps[0].job_id else None
+    check("pipeline step 1 is a generation (final flag removed)", first is not None and "final_export" not in first.parameters,
+          first and first.parameters)
+    p.current_step_index = 1
+    await orch._execute_next_step(p)
+    last = q.get_job(p.steps[1].job_id)
+    check("pipeline last step is the final export, billed to the pipeline's creator",
+          last.parameters.get("final_export") and last.parameters.get("creator_id") == "c-ai", last.parameters)
+
 def plans_unchanged():
     from services.monetization_service import VIEWER_PLANS, CREATOR_PLANS, EXPORT_PACKS
     from models.creator_subscription_plans import get_all_creator_plans
@@ -243,6 +313,11 @@ async def main():
         await route_tests(rname)
     finally:
         await AsyncIOMotorClient(os.environ["MONGO_URL"]).drop_database(rname)
+    wname = "test_credit_workers_" + uuid.uuid4().hex[:6]
+    try:
+        await worker_tests(wname)
+    finally:
+        await AsyncIOMotorClient(os.environ["MONGO_URL"]).drop_database(wname)
     plans_unchanged()
     shutil.rmtree(OUT, ignore_errors=True)
     print(f"\n{sum(results)}/{len(results)} passed")

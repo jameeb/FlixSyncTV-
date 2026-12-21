@@ -31,13 +31,28 @@ class ExportComplete(BaseModel):
     duration_seconds: Optional[float] = None  # renderer's own measurement if file is elsewhere
     output_file_url: Optional[str] = None
 
+class WorkerFinishedExport(BaseModel):
+    external_id: str                          # renderer's own id for this export (idempotency key)
+    creator_id: str                           # FlixSyncTV account the credits come from
+    status: Literal["succeeded", "failed"]
+    engine: Optional[str] = "creatorone"      # creatorone | realtimeone | skyreel | longlive
+    export_kind: Literal["final", "trailer", "preview", "draft"] = "final"
+    resolution: str = "1080p"                 # 1080p or 4K credit pool
+    output_path: Optional[str] = None         # file on this server (measured here with ffprobe)
+    duration_seconds: Optional[float] = None  # renderer's ffprobe measurement when the file is elsewhere
+    output_file_url: Optional[str] = None
+    project_id: Optional[str] = None
+    title: Optional[str] = None
+    error: Optional[str] = None
+    source: str = "worker"                    # cinema_studios | gpu_node | video_gen_queue ...
+
 class ExportFail(BaseModel):
     reason: str = "export failed"
 
 class ExportJob(BaseModel):
     id: str
     creator_id: str
-    project_id: str
+    project_id: Optional[str] = None
     episode_id: Optional[str]
     resolution: str
     video_codec: str
@@ -51,6 +66,8 @@ class ExportJob(BaseModel):
     progress: int
     export_kind: str = "final"
     engine: Optional[str] = "creatorone"
+    external_id: Optional[str] = None
+    source: Optional[str] = None
     billing_status: Optional[str] = None
     duration_seconds: Optional[float] = None
     credits_charged: float = 0.0
@@ -305,3 +322,38 @@ async def retry_export_billing(job_id: str):
     if not job:
         raise HTTPException(status_code=404, detail="Export job not found")
     return await service.retry_billing(job_id)
+
+
+@router.post("/worker/finished", response_model=ExportJob)
+async def worker_finished_export(body: WorkerFinishedExport,
+                                 x_export_worker_token: Optional[str] = Header(None)):
+    """
+    A renderer that ran the export itself (Cinema Studios, a GPU node, an AI worker)
+    reports the result here. Successful final exports are charged by runtime
+    (seconds / 60 credits, 2 decimals); failed ones and trailers/previews/drafts are free.
+    """
+    _check_worker_token(x_export_worker_token)
+    _check_output_path(body.output_path)
+    if body.status == "succeeded" and not body.output_path and body.duration_seconds is None:
+        raise HTTPException(status_code=422, detail="succeeded export needs output_path or duration_seconds")
+    from services.export_service import ExportService
+    from db import db
+    try:
+        return await ExportService(db).record_finished_export(
+            creator_id=body.creator_id, external_id=body.external_id,
+            succeeded=body.status == "succeeded", engine=body.engine, export_kind=body.export_kind,
+            resolution=body.resolution, output_path=body.output_path,
+            duration_seconds=body.duration_seconds, output_file_url=body.output_file_url,
+            project_id=body.project_id, title=body.title, error=body.error, source=body.source)
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+
+@router.get("/worker/balance")
+async def worker_balance(creator_id: str, resolution: str = "1080p",
+                         x_export_worker_token: Optional[str] = Header(None)):
+    """Lets a renderer warn the creator before a long export that credits are low."""
+    _check_worker_token(x_export_worker_token)
+    from services.export_service import ExportService
+    from db import db
+    return await ExportService(db).balance_for(creator_id, resolution)

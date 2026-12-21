@@ -225,6 +225,14 @@ class PipelineOrchestrator:
                         previous_step.output_path
                     )
             
+            # Billing: only the LAST step of a pipeline can be the final export.
+            # Earlier steps are generations and stay free even if flagged.
+            is_last = pipeline.current_step_index == len(pipeline.steps) - 1
+            if not is_last:
+                params.pop("final_export", None)
+            elif params.get("final_export") and not params.get("creator_id") and pipeline.created_by:
+                params["creator_id"] = pipeline.created_by
+
             # Create job in queue for this step
             job_id = await self.queue.create_job(
                 current_step.model_name,
@@ -344,6 +352,9 @@ class PipelineOrchestrator:
         
         self._save_pipeline(pipeline)
         logger.info(f"Pipeline completed: {pipeline.pipeline_id}")
+        # Each step is a generation (free). The last step's file is billed only if the
+        # pipeline is marked as the final export; the step job carries the flag, so the
+        # video_gen_queue report covers it. Nothing is charged here a second time.
     
     def get_pipeline(self, pipeline_id: str) -> Optional[Dict[str, Any]]:
         """Get pipeline by ID"""

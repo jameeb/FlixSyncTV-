@@ -403,6 +403,89 @@ class ExportService:
         logger.info(f"Charged {format_credits(cost)} {resolution} credits for export {export_id}")
         return True
 
+    async def record_finished_export(
+        self,
+        creator_id: str,
+        external_id: str,
+        succeeded: bool,
+        engine: Optional[str] = None,
+        export_kind: str = FINAL_EXPORT,
+        resolution: str = "1080p",
+        output_path: Optional[str] = None,
+        duration_seconds: Optional[float] = None,
+        output_file_url: Optional[str] = None,
+        project_id: Optional[str] = None,
+        title: Optional[str] = None,
+        error: Optional[str] = None,
+        source: str = "worker",
+    ) -> Dict[str, Any]:
+        """
+        One call for a renderer that ran the export itself (Cinema Studios on the
+        creator's PC, a GPU node, an AI worker job flagged as the final export).
+        Creates the export record and settles it. Reporting the same external_id
+        again returns the same record and never charges twice.
+        """
+        res = "4K" if str(resolution).lower() in ("4k", "2160p", "uhd") else "1080p"
+        existing = await self.db.export_jobs.find_one({"external_id": external_id}, {"_id": 0})
+        if existing:
+            if existing["status"] == "processing" or existing.get("billing_status") == "insufficient_credits":
+                if succeeded:
+                    return await self.complete_export_job(existing["id"], output_path=output_path,
+                                                          duration_seconds=duration_seconds,
+                                                          output_file_url=output_file_url)
+                return await self.fail_export_job(existing["id"], error or "export failed")
+            return existing
+        kind = normalize_kind(export_kind)
+        job = {
+            "id": str(uuid.uuid4()),
+            "external_id": external_id,
+            "source": source,
+            "creator_id": creator_id,
+            "project_id": project_id,
+            "episode_id": None,
+            "resolution": res,
+            "video_codec": "h264",
+            "audio_codec": "aac_stereo",
+            "include_subtitles": False,
+            "subtitle_format": None,
+            "apply_mocha_transfer": False,
+            "mocha_source_video": None,
+            "style_preset": None,
+            "export_kind": kind,
+            "engine": normalize_engine(engine),
+            "status": "processing",
+            "progress": 0,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": None,
+            "output_file_url": None,
+            "metadata": {"title": title or "Untitled", "runtime_minutes": 0},
+            "estimated_file_size_mb": 0,
+            "estimated_duration_seconds": None,
+            "estimated_credits": 0.0,
+            "billable": is_billable(kind),
+            "billing_status": "pending" if is_billable(kind) else "free",
+            "duration_seconds": None,
+            "duration_source": None,
+            "credits_charged": 0.0,
+            "credits_charged_hundredths": 0,
+        }
+        await self.db.export_jobs.create_index("external_id", unique=True, sparse=True)
+        try:
+            await self.db.export_jobs.insert_one(job)
+        except DuplicateKeyError:  # same report arrived twice at once
+            return await self.record_finished_export(creator_id, external_id, succeeded, engine, export_kind,
+                                                     resolution, output_path, duration_seconds, output_file_url,
+                                                     project_id, title, error, source)
+        if succeeded:
+            return await self.complete_export_job(job["id"], output_path=output_path,
+                                                  duration_seconds=duration_seconds, output_file_url=output_file_url)
+        return await self.fail_export_job(job["id"], error or "export failed")
+
+    async def balance_for(self, creator_id: str, resolution: str = "1080p") -> Dict[str, Any]:
+        res = "4K" if str(resolution).lower() in ("4k", "2160p", "uhd") else "1080p"
+        h = await self._balance_hundredths(creator_id, res)
+        return {"creator_id": creator_id, "resolution": res, "credits": hundredths_to_credits(h), "hundredths": h}
+
     async def retry_billing(self, export_id: str) -> Dict[str, Any]:
         """After a top-up, settle an export that finished with too few credits."""
         job = await self.db.export_jobs.find_one({"id": export_id}, {"_id": 0})
