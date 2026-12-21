@@ -1,0 +1,46 @@
+# Security monitors for CreatorOne/FlixSyncTV. Deploy via Coolify (one service) or Homelab.
+# Secrets come from OpenBao/Infisical at runtime; none are inlined here.
+services:
+  falco:
+    image: falcosecurity/falco:latest
+    privileged: true            # needs kernel driver (modern_ebpf) on the host
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/host/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - ./falco/creatorone_rules.yaml:/etc/falco/rules.d/creatorone_rules.yaml:ro
+    # Falco ALERTS ONLY -> ships JSON to Wazuh. It never bans.
+
+  crowdsec:
+    image: crowdsecurity/crowdsec:latest
+    restart: unless-stopped
+    environment: { COLLECTIONS: "crowdsecurity/nginx crowdsecurity/base-http-scenarios" }
+    volumes:
+      - crowdsec_data:/var/lib/crowdsec/data
+      - crowdsec_cfg:/etc/crowdsec
+      - ./crowdsec/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      - /var/log/flixsynctv:/var/log/flixsynctv:ro
+    # Remediation via a bouncer at the reverse proxy ONLY (not host nftables).
+
+  fail2ban:
+    image: crazymax/fail2ban:latest
+    restart: unless-stopped
+    network_mode: host          # so its nftables bans apply at the host
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes:
+      - ./fail2ban/jail.local:/data/jail.d/jail.local:ro
+      - ./fail2ban/filter.d:/data/filter.d:ro
+      - /var/log/flixsynctv:/var/log/flixsynctv:ro
+    # The ONLY host-firewall (nftables) writer. Owns SSH + app-login bans.
+
+  wazuh-manager:
+    image: wazuh/wazuh-manager:4.9.2
+    restart: unless-stopped
+    ulimits: { memlock: { soft: -1, hard: -1 } }
+    volumes:
+      - wazuh_etc:/var/ossec/etc
+      - ./wazuh/local_rules.xml:/var/ossec/etc/rules/local_rules.xml:ro
+      - ./wazuh/local_decoder.xml:/var/ossec/etc/decoders/local_decoder.xml:ro
+    # Single pane of glass. Receives Falco/Fail2Ban/CrowdSec/host logs. No active firewall response.
+
+volumes: { crowdsec_data: {}, crowdsec_cfg: {}, wazuh_etc: {} }

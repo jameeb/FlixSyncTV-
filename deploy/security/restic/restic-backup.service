@@ -1,0 +1,8 @@
+[Unit]
+Description=CreatorOne encrypted restic backup
+After=network-online.target
+[Service]
+Type=oneshot
+# Secrets injected by OpenBao agent template -> /run/creatorone/restic.env (tmpfs, root-only)
+EnvironmentFile=/run/creatorone/restic.env
+ExecStart=/opt/creatorone/security/backup.sh

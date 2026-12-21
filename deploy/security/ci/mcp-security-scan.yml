@@ -1,0 +1,17 @@
+name: MCP security gate
+on: [push, pull_request]
+jobs:
+  decoy-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan MCP configs + Claude Code skills (fails on critical/high/poison/toxic-flow)
+        uses: decoy-run/decoy-scan@v1
+        with:
+          policy: "critical=0,high=0,poison=0,toxic=0"
+          sarif: results.sarif
+          skills: "true"
+      - name: Upload SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with: { sarif_file: results.sarif }

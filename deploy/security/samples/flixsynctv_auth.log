@@ -1,0 +1,7 @@
+2026-12-21T19:00:01Z {"level":"WARN","event":"login_failed","user":"a@x.com","ip":"203.0.113.77"}
+2026-12-21T19:00:05Z {"level":"WARN","event":"login_failed","user":"a@x.com","ip":"203.0.113.77"}
+2026-12-21T19:00:09Z {"level":"WARN","event":"login_failed","user":"a@x.com","ip":"203.0.113.77"}
+2026-12-21T19:00:12Z {"level":"WARN","event":"login_failed","user":"a@x.com","ip":"203.0.113.77"}
+2026-12-21T19:00:15Z {"level":"WARN","event":"login_failed","user":"a@x.com","ip":"203.0.113.77"}
+2026-12-21T19:00:18Z {"level":"WARN","event":"login_failed","user":"a@x.com","ip":"203.0.113.77"}
+2026-12-21T19:00:30Z {"level":"INFO","event":"login_ok","user":"legit@x.com","ip":"198.51.100.4"}
