@@ -40,6 +40,8 @@ jobs:
         run: bash deploy/flixsynctv/smoke_test.sh http://127.0.0.1:8080 | tee /tmp/smoke.txt && grep -q "fail=0" /tmp/smoke.txt
       - name: VOD engine test suite (real ffmpeg transcodes)
         run: docker compose -f /tmp/stack.yml -p fx exec -T -w /app backend python tests/test_vod_media.py
+      - name: Multiroom screen limits + billing integrity tests (real MongoDB)
+        run: docker compose -f /tmp/stack.yml -p fx exec -T -w /app -e MONGO_URL=mongodb://mongo:27017 backend python tests/test_multiroom_billing.py
       - name: Logs on failure
         if: failure()
         run: docker compose -f /tmp/stack.yml -p fx logs --tail 200

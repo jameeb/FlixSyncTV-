@@ -15,4 +15,11 @@ st=""; for i in $(seq 1 90); do st=$(curl -s -H "Authorization: Bearer $T" $B/ap
 [ "$st" != failed ] && [ -n "$st" ] && [ "$st" != None ] && ok "HLS transcode finished (status=$st, ${i}x2s)" || bad transcode "$st"
 c=$(curl -s -o /tmp/master.m3u8 -w '%{http_code}' -H "Authorization: Bearer $T" $B/api/vod-media/hls/$J/master.m3u8); grep -q EXT-X-STREAM-INF /tmp/master.m3u8 && ok "master playlist ($(grep -c EXT-X-STREAM-INF /tmp/master.m3u8) renditions)" || bad master "$c"
 c=$(curl -s -o /dev/null -w '%{http_code}' $B/api/vod-media/hls/$J/master.m3u8); [ "$c" = 401 ] || [ "$c" = 403 ] && ok "playback refused without login ($c)" || bad "anon playback" $c
+# Multiroom: a free/new account has 1 screen at a time
+r=$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer $T" -H 'content-type: application/json' -d '{"device_id":"living-room-tv","device_name":"Living room TV"}' $B/api/streams/start); c=${r##*$'\n'}; body=${r%$'\n'*}
+S=$(echo "$body" | python3 -c "import json,sys;print(json.load(sys.stdin).get('session_id',''))" 2>/dev/null); [ "$c" = 200 ] && [ -n "$S" ] && ok "multiroom: first screen starts" || bad "stream start" "$c $body"
+c=$(curl -s -o /tmp/second.json -w '%{http_code}' -H "Authorization: Bearer $T" -H 'content-type: application/json' -d '{"device_id":"bedroom-tv"}' $B/api/streams/start); [ "$c" = 429 ] && grep -q too_many_screens /tmp/second.json && ok "multiroom: second screen refused on a 1-screen plan (429)" || bad "second screen" "$c $(cat /tmp/second.json)"
+curl -s -o /dev/null -H "Authorization: Bearer $T" -X POST $B/api/streams/$S/stop
+c=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $T" -H 'content-type: application/json' -d '{"device_id":"bedroom-tv"}' $B/api/streams/start); [ "$c" = 200 ] && ok "multiroom: screen freed after stop" || bad "after stop" $c
+c=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $T" $B/api/billing-integrity/alerts); [ "$c" = 403 ] && ok "billing integrity report is admin-only (403)" || bad "billing admin-only" $c
 echo "RESULT pass=$PASS fail=$FAIL"

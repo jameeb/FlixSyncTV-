@@ -894,3 +894,6 @@ async def shutdown_db_client():
     client.close()
 # VOD media engine (CPU HLS transcoding + playback), added Dec 21 2026
 _include_router_module("routes.vod_media_routes")
+# Multiroom screen limits + billing integrity (added Dec 21 2026)
+_include_router_module("routes.stream_session_routes")
+_include_router_module("routes.billing_integrity_routes")
