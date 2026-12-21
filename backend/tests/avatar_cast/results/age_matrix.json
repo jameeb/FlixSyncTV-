@@ -1,0 +1,66 @@
+{
+ "adult avatar -> adult role": {
+  "allowed": 70,
+  "refused": 0
+ },
+ "teen avatar -> adult role": {
+  "allowed": 0,
+  "refused": 50
+ },
+ "child avatar -> adult role": {
+  "allowed": 0,
+  "refused": 40
+ },
+ "young_child avatar -> adult role": {
+  "allowed": 0,
+  "refused": 30
+ },
+ "adult avatar -> teen role": {
+  "allowed": 0,
+  "refused": 70
+ },
+ "teen avatar -> teen role": {
+  "allowed": 50,
+  "refused": 0
+ },
+ "child avatar -> teen role": {
+  "allowed": 0,
+  "refused": 40
+ },
+ "young_child avatar -> teen role": {
+  "allowed": 0,
+  "refused": 30
+ },
+ "adult avatar -> child role": {
+  "allowed": 0,
+  "refused": 70
+ },
+ "teen avatar -> child role": {
+  "allowed": 0,
+  "refused": 50
+ },
+ "child avatar -> child role": {
+  "allowed": 40,
+  "refused": 0
+ },
+ "young_child avatar -> child role": {
+  "allowed": 0,
+  "refused": 30
+ },
+ "adult avatar -> young_child role": {
+  "allowed": 0,
+  "refused": 70
+ },
+ "teen avatar -> young_child role": {
+  "allowed": 0,
+  "refused": 50
+ },
+ "child avatar -> young_child role": {
+  "allowed": 0,
+  "refused": 40
+ },
+ "young_child avatar -> young_child role": {
+  "allowed": 30,
+  "refused": 0
+ }
+}

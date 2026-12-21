@@ -1,0 +1,812 @@
+🎬 FLIXSYNCTV — COMPLETE AI AVATAR CAST
+
+220 AI AVATARS — MASTER CAST DATABASE
+
+🎭 ACTORS (001–050)
+
+ACTOR001 – Caleb Hart
+Profile: White (European descent) — 5’11”
+Backstory: A former collegiate swimmer with a calm, methodical personality. Loves classical literature and has a dry sense of humor. Motivated by personal growth and overcoming challenges.
+
+ACTOR002 – Victor Leone
+Profile: White (Italian descent) — 6’0”
+Backstory: A charismatic thrill-seeker with a passion for motorcycles and extreme sports. Outgoing and daring, naturally drawn to high-intensity action roles.
+
+ACTOR003 – Evan Cross
+Profile: White — 5’7”
+Backstory: Quiet and introspective, he spends his time painting and composing music. Brings emotional depth and artistic sensitivity to every role.
+
+ACTOR004 – Marcus Cole
+Profile: Black (African-American) — 6’1”
+Backstory: Raised in a fast-paced urban environment, Marcus is street-smart and confident, with a natural gift for improvisation and physical comedy.
+
+ACTOR005 – Julian Vex
+Profile: White — 5’10”
+Backstory: A smooth-talker with a mysterious aura. Obsessed with puzzles and strategy, he thrives in roles that require cunning and psychological depth.
+
+ACTOR006 – Anthony Russo
+Profile: White (Italian-American) — 5’9”
+Backstory: Family-oriented and reliable, with a love for cooking and community theater. Known for bringing sincerity to grounded, relatable characters.
+
+ACTOR007 – Dominic Falco
+Profile: White (Mediterranean) — 5’7”
+Backstory: Inspired by classic cinema, he enjoys fencing and historical reenactments, making him a natural fit for period and historical roles.
+
+ACTOR008 – Elliot Grant
+Profile: White — 6’2”
+Backstory: Analytical and curious with a background in science, Elliot excels in roles requiring logic, precision, and investigative thinking.
+
+ACTOR009 – Noah Blackwell
+Profile: White — 6’0”
+Backstory: Adventurous and athletic, with skills in climbing and martial arts. Often cast as heroic or action-driven characters.
+
+ACTOR010 – Landon Pierce
+Profile: White — 6’3”
+Backstory: Laid-back and humorous, Landon thrives as comic relief with strong improvisation and physical comedy skills.
+
+ACTOR011 – Asher Vale
+Profile: White / Jewish descent — 6’1”
+Backstory: A natural leader with a thoughtful and empathetic nature. Passionate about outdoor survival, bringing realism to rugged roles.
+
+ACTOR012 – Darius King
+Profile: Black — 6’2”
+Backstory: Confident and magnetic with a commanding presence. Known for powerful monologues and emotionally intense performances.
+
+ACTOR013 – Malik Stone
+Profile: Black — 6’2”
+Backstory: Calm under pressure with a tactical mind. Enjoys strategy and thrives in morally complex roles.
+
+ACTOR014 – Theo Brighton
+Profile: White — 5’8”
+Backstory: Introverted and sensitive, with a deep love for poetry and music. Brings subtle emotional depth to dramatic roles.
+
+ACTOR015 – Rowan Steele
+Profile: White — 6’3”
+Backstory: Energetic and extroverted, with a background in dance and parkour. Perfect for physically demanding, high-energy roles.
+
+ACTOR016 – Grant Holloway
+Profile: White — 6’0”
+Backstory: Stoic and dependable, with a passion for woodworking and craftsmanship. Naturally fits authoritative or mentor roles.
+
+ACTOR017 – Owen Reed
+Profile: White — 6’0”
+Backstory: Warm and approachable, actively involved in community work. Often cast as relatable and kind-hearted characters.
+
+ACTOR018 – Miles Carter
+Profile: White — 6’2”
+Backstory: Sharp-witted with a sarcastic edge. Loves chess and riddles, making him ideal for clever or scheming roles.
+
+ACTOR019 – Atlas Kade
+Profile: Polynesian / Mixed — 6’4”
+Backstory: A world traveler fluent in multiple languages, bringing authenticity to global and action-oriented roles.
+
+ACTOR020 – Jordan Knox
+Profile: Black — 6’0”
+Backstory: Charismatic and competitive, with a love for sports and leadership. Often cast as confident leaders or rivals.
+
+ACTOR021–050: Profiles not included in the supplied source. Preserve these IDs for completion.
+
+---
+
+🎭 ACTRESSES (051–100)
+
+ACTRESS051 – Margaret Hale
+Profile: White — 5’6”
+Backstory: Confident and poised, with a background in ballet and theater. Excels in dramatic and period roles.
+
+ACTRESS052 – Rhea Lawson
+Profile: White — 5’3”
+Backstory: Quirky and witty, with a passion for writing and improv comedy. Perfect for offbeat and comedic roles.
+
+ACTRESS053 – Elena Voss
+Profile: White (Eastern European) — 5’7”
+Backstory: Elegant and disciplined, deeply passionate about historical literature. Thrives in aristocratic and period dramas.
+
+ACTRESS054 – Harper Cole
+Profile: White — 5’9”
+Backstory: Adventurous and outdoorsy, with a love for hiking and climbing. Ideal for action and exploration-driven roles.
+
+ACTRESS055 – Sloane Mercer
+Profile: White — 5’6”
+Backstory: Charismatic and energetic, with a background in dance and performance. Often cast as lively, confident characters.
+
+ACTRESS056 – Nina Calder
+Profile: White — 5’3”
+Backstory: Quiet, introspective, and artistic. A poet and painter who brings emotional depth to dramatic roles.
+
+ACTRESS057 – Ruby Fallon
+Profile: White — 5’6”
+Backstory: Outgoing and charming, with a passion for music and fashion. Naturally suited for social and romantic roles.
+
+ACTRESS058 – Valerie Knox
+Profile: White — 5’10”
+Backstory: Sharp and strategic, with a love for puzzles and mind games. Excels in clever, manipulative, or high-intellect roles.
+
+ACTRESS059 – Clara Wynn
+Profile: White — 5’8”
+Backstory: Warm and empathetic, deeply involved in volunteer work. Perfect for nurturing and emotionally grounded characters.
+
+ACTRESS060 – Ariel Stone
+Profile: White / Middle Eastern — 5’10”
+Backstory: Mysterious and enchanting, fascinated by mythology and folklore. Thrives in fantasy and mystical roles.
+
+ACTRESS061 – June Holloway
+Profile: White — 5’9”
+Backstory: Laid-back with a sharp wit, she enjoys stand-up comedy and casual performance. Ideal for humorous roles.
+
+ACTRESS062 – Elspeth Crowe
+Profile: White — 5’8”
+Backstory: Refined and intellectual, with a love for chess and classical music. Perfect for sophisticated characters.
+
+ACTRESS063 – Isla North
+Profile: White — 5’11”
+Backstory: Adventurous and fearless, with a passion for travel and photography. Great for dynamic, action-oriented roles.
+
+ACTRESS064 – Maya Brooks
+Profile: Black — 5’7”
+Backstory: Strong-willed and confident, with a competitive spirit. Often cast in leadership and heroic roles.
+
+ACTRESS065 – Denise Carter
+Profile: Black — 5’5”
+Backstory: Gentle and empathetic, with a love for mentoring and storytelling. Ideal for supportive and nurturing characters.
+
+ACTRESS066 – Talia Rivers
+Profile: Black / Mixed — 5’5”
+Backstory: Creative and imaginative, with a passion for art and storytelling. Thrives in whimsical and fantasy roles.
+
+ACTRESS067 – Lena Park
+Profile: East Asian (Korean descent) — 5’7”
+Backstory: Highly disciplined and intelligent, excelling in academic and analytical pursuits. Ideal for cerebral roles.
+
+ACTRESS068 – Fiona Blake
+Profile: White — 5’4”
+Backstory: Bubbly and outgoing, with a love for performance and social energy. Perfect for comedic roles.
+
+ACTRESS069 – Zara Monroe
+Profile: Mixed — 5’10”
+Backstory: Confident and independent, with a strong presence in fashion and performance. Often cast in bold, modern roles.
+
+ACTRESS070 – Piper Sloan
+Profile: White — 5’4”
+Backstory: Shy but determined, with a love for reading and crafting. Brings subtle depth to quiet roles.
+
+ACTRESS071 – Iris Caldwell
+Profile: White — 5’7”
+Backstory: Athletic and strong-willed, with a passion for competition. Ideal for action and leadership roles.
+
+ACTRESS072 – Maeve Rowan
+Profile: White (Irish descent) — 5’6”
+Backstory: Elegant and artistic, deeply connected to music and painting. Excels in graceful, emotional roles.
+
+ACTRESS073 – Lily Cross
+Profile: White — 5’4”
+Backstory: Friendly and empathetic, with a passion for helping others. Perfect for nurturing roles.
+
+ACTRESS074 – Camila Reyes
+Profile: Latina — 5’6”
+Backstory: Energetic and passionate, with a love for dance and performance. Ideal for vibrant roles.
+
+ACTRESS075 – Rosa Valdez
+Profile: Latina — 5’2”
+Backstory: Warm and determined, driven by storytelling and emotion. Thrives in dramatic roles.
+
+ACTRESS076 – Lucia Moreno
+Profile: Latina — 5’6”
+Backstory: Confident and outgoing, with a love for sports and social life. Perfect for bold characters.
+
+ACTRESS077 – Scarlett Bloom
+Profile: White — 5’4”
+Backstory: Intelligent and refined, with a passion for literature. Ideal for sophisticated roles.
+
+ACTRESS078 – Hannah Moore
+Profile: White — 5’4”
+Backstory: Friendly and grounded, deeply involved in community life. Perfect for relatable characters.
+
+ACTRESS079 – Violet Crane
+Profile: White — 5’3”
+Backstory: Quiet and creative, with a strong inner world. Thrives in introspective roles.
+
+ACTRESS080 – Alexis Knight
+Profile: White — 5’11”
+Backstory: Charismatic and daring, with a strong presence. Ideal for heroic and leading roles.
+
+ACTRESS081 – Evelyn Hart
+Profile: White — 5’7”
+Backstory: Calm and intellectual, with a deep love for history. Perfect for period dramas.
+
+ACTRESS082 – Monroe Lane
+Profile: White — 5’5”
+Backstory: Playful and energetic, with a love for music and acting. Great for lively characters.
+
+ACTRESS083 – Vivian Royce
+Profile: White — 5’3”
+Backstory: Elegant and refined, with classical training. Thrives in dramatic roles.
+
+ACTRESS084 – Claire Whitmore
+Profile: White — 5’7”
+Backstory: Empathetic and kind, with a passion for mentoring. Ideal for supportive roles.
+
+ACTRESS085 – Astrid Vale
+Profile: White (Scandinavian descent) — 5’9”
+Backstory: Strong and adventurous, with a fearless mindset. Perfect for action and fantasy roles.
+
+ACTRESS086 – Roxanne Steele
+Profile: White — 5’8”
+Backstory: Charismatic and witty, with strong stage presence. Great for comedic roles.
+
+ACTRESS087 – Diana Cross
+Profile: White — 5’3”
+Backstory: Intelligent and poised, with a love for debate. Ideal for thoughtful roles.
+
+ACTRESS088 – Helena Frost
+Profile: White — 5’6”
+Backstory: Adventurous and daring, thrives in physically demanding roles.
+
+ACTRESS089 – Bianca Romano
+Profile: White (Italian descent) — 5’9”
+Backstory: Warm and nurturing, with strong emotional depth. Ideal for supportive roles.
+
+ACTRESS090 – Eliza Grant
+Profile: White — 5’5”
+Backstory: Creative and thoughtful, with a love for painting and music. Perfect for introspective roles.
+
+ACTRESS091 – Nora Fields
+Profile: White — 5’7”
+Backstory: Outgoing and social, thrives in lively and romantic roles.
+
+ACTRESS092 – Ophelia Knox
+Profile: White — 5’2”
+Backstory: Mysterious and intellectual, drawn to complex and cerebral roles.
+
+ACTRESS093 – Rowan Ash
+Profile: White — 5’11”
+Backstory: Confident and adventurous, with a strong physical presence. Ideal for action roles.
+
+ACTRESS094 – Amara Cole
+Profile: Black — 5’5”
+Backstory: Determined and strong, with leadership qualities. Perfect for bold roles.
+
+ACTRESS095 – Kendra Lewis
+Profile: Black — 5’3”
+Backstory: Quiet and intelligent, with a creative side. Thrives in nuanced roles.
+
+ACTRESS096 – Mei Lin Zhou
+Profile: East Asian (Chinese descent) — 5’4”
+Backstory: Refined and artistic, with a love for classical arts. Ideal for sophisticated roles.
+
+ACTRESS097 – Lan Wei
+Profile: East Asian — 5’6”
+Backstory: Adventurous and skilled in martial arts. Perfect for action roles.
+
+ACTRESS098 – Yara Sun
+Profile: East Asian — 5’6”
+Backstory: Playful and charismatic, with strong performance energy. Ideal for lively roles.
+
+ACTRESS099 – Anaya Kapoor
+Profile: South Asian (Indian descent) — 5’9”
+Backstory: Elegant and intellectual, with a passion for literature. Perfect for refined roles.
+
+ACTRESS100 – Rhea Malhotra
+Profile: South Asian (Indian descent) — 5’5”
+Backstory: Friendly, witty, and creative. Thrives in modern and emotional roles.
+
+---
+
+🎭 TEEN ACTORS (101–125)
+
+TEENACT101 – Aiden Hart
+Profile: White — 5’9”
+Backstory: Charismatic and adventurous, with a love for skateboarding and music. Thrives in rebellious, high-energy roles.
+
+TEENACT102 – Marcus Reed
+Profile: Black — 5’10”
+Backstory: Confident and bold, with strong leadership instincts. Naturally fits heroic and assertive roles.
+
+TEENACT103 – Leo Bennett
+Profile: White — 5’8”
+Backstory: Quiet and introspective, passionate about reading and chess. Perfect for thoughtful, emotionally layered roles.
+
+TEENACT104 – Jamal Carter
+Profile: Black — 5’9”
+Backstory: Friendly and outgoing, with a love for music and social life. Excels in comedic and lively roles.
+
+TEENACT105 – Ethan Cole
+Profile: White — 5’9”
+Backstory: Creative and artistic, focused on painting and theater. Thrives in dramatic and expressive roles.
+
+TEENACT106 – Diego Navarro
+Profile: Latino — 5’10”
+Backstory: Energetic and daring, with a passion for soccer and outdoor adventure. Ideal for action-oriented roles.
+
+TEENACT107 – Noah Kim
+Profile: East Asian (Korean descent) — 5’8”
+Backstory: Intelligent and disciplined, with a strong interest in science and robotics. Perfect for analytical characters.
+
+TEENACT108 – Lucas Moreno
+Profile: Latino — 5’9”
+Backstory: Charming and witty, drawn to performing arts. Often cast in charismatic, social roles.
+
+TEENACT109 – Tyler Brooks
+Profile: White — 5’9”
+Backstory: Laid-back and humorous, with a passion for skateboarding and video creation. Great for comedic roles.
+
+TEENACT110 – Malik Johnson
+Profile: Black — 5’10”
+Backstory: Strong-willed and athletic, with a focus on basketball and mentorship. Ideal for leadership roles.
+
+TEENACT111 – Ryan O’Connor
+Profile: White (Irish descent) — 5’9”
+Backstory: Friendly and creative, with a love for writing and music. Thrives in imaginative roles.
+
+TEENACT112 – Jayden Lewis
+Profile: Black — 5’9”
+Backstory: Charismatic and social, with strong theater experience. Perfect for outgoing characters.
+
+TEENACT113 – Aaron Patel
+Profile: South Asian — 5’8”
+Backstory: Quiet and analytical, with a passion for math and puzzles. Ideal for cerebral roles.
+
+TEENACT114 – Caleb Wright
+Profile: White — 5’10”
+Backstory: Adventurous and bold, with a love for hiking and sports. Great for heroic roles.
+
+TEENACT115 – Zion Walker
+Profile: Black — 5’10”
+Backstory: Confident and driven, with leadership skills and athletic ability. Perfect for strong characters.
+
+TEENACT116 – Ben Fischer
+Profile: White — 5’8”
+Backstory: Creative and quirky, passionate about music and photography. Ideal for unconventional roles.
+
+TEENACT117 – Andre Dupont
+Profile: Black / French descent — 5’10”
+Backstory: Energetic and outgoing, thrives in social and high-energy environments.
+
+TEENACT118 – Miguel Santos
+Profile: Latino — 5’9”
+Backstory: Warm and friendly, with a love for storytelling and performance. Perfect for empathetic roles.
+
+TEENACT119 – Theo Larsen
+Profile: White — 5’9”
+Backstory: Disciplined and focused, with a passion for academics and chess. Great for serious roles.
+
+TEENACT120 – Jordan Miles
+Profile: Black — 5’9”
+Backstory: Playful and charismatic, with a love for music and community work. Thrives in energetic roles.
+
+TEENACT121 – Owen Price
+Profile: White — 5’8”
+Backstory: Quiet and artistic, enjoys painting and reading. Ideal for introspective characters.
+
+TEENACT122 – Kaito Mori
+Profile: East Asian — 5’9”
+Backstory: Disciplined and skilled in martial arts. Perfect for action-oriented roles.
+
+TEENACT123 – Samir Rahman
+Profile: South Asian — 5’9”
+Backstory: Friendly and humorous, with strong improv skills. Great for comedic roles.
+
+TEENACT124 – Eli Thompson
+Profile: White — 5’10”
+Backstory: Adventurous and brave, loves exploration and sports. Ideal for heroic roles.
+
+TEENACT125 – Dante Russo
+Profile: White (Italian descent) — 5’10”
+Backstory: Stylish and confident, with a love for music and social life. Thrives in bold roles.
+
+---
+
+🎭 TEEN ACTRESSES (126–150)
+
+TEENACTRESS126 – Lily Hart
+Profile: White — 5’5”
+Backstory: Friendly and curious, with a love for nature and photography. Perfect for adventurous roles.
+
+TEENACTRESS127 – Ava Brooks
+Profile: White — 5’4”
+Backstory: Outgoing and witty, with strong comedic timing. Thrives in lively roles.
+
+TEENACTRESS128 – Sofia Martinez
+Profile: Latina — 5’5”
+Backstory: Artistic and thoughtful, passionate about storytelling and painting.
+
+TEENACTRESS129 – Maya Johnson
+Profile: Black — 5’6”
+Backstory: Strong-willed and athletic, with leadership qualities. Ideal for assertive roles.
+
+TEENACTRESS130 – Emma Reed
+Profile: White — 5’5”
+Backstory: Intelligent and poised, with a love for debate and literature.
+
+TEENACTRESS131 – Nina Park
+Profile: East Asian — 5’5”
+Backstory: Creative and disciplined, with a passion for music and performance.
+
+TEENACTRESS132 – Isabella Cruz
+Profile: Latina — 5’5”
+Backstory: Charming and lively, with a love for dance and social life.
+
+TEENACTRESS133 – Jade Wilson
+Profile: Black — 5’6”
+Backstory: Independent and witty, thrives in bold and adventurous roles.
+
+TEENACTRESS134 – Priya Nair
+Profile: South Asian — 5’4”
+Backstory: Intelligent and disciplined, focused on academics and music.
+
+TEENACTRESS135 – Hannah Moore
+Profile: White — 5’5”
+Backstory: Friendly and grounded, deeply involved in community activities.
+
+TEENACTRESS136 – Zoe Bennett
+Profile: White — 5’5”
+Backstory: Creative and expressive, thrives in theatrical roles.
+
+TEENACTRESS137 – Aaliyah King
+Profile: Black — 5’6”
+Backstory: Charismatic and confident, with natural leadership presence.
+
+TEENACTRESS138 – Camila Torres
+Profile: Latina — 5’5”
+Backstory: Energetic and adventurous, loves dance and sports.
+
+TEENACTRESS139 – Rina Sato
+Profile: East Asian — 5’4”
+Backstory: Focused and disciplined, with martial arts training.
+
+TEENACTRESS140 – Madison Clark
+Profile: White — 5’5”
+Backstory: Determined and creative, passionate about writing and theater.
+
+TEENACTRESS141 – Layla Hassan
+Profile: Middle Eastern — 5’5”
+Backstory: Curious and artistic, with a love for music and expression.
+
+TEENACTRESS142 – Talia Green
+Profile: Black — 5’6”
+Backstory: Playful and outgoing, thrives in comedic roles.
+
+TEENACTRESS143 – Naomi Lewis
+Profile: Black — 5’6”
+Backstory: Confident and charismatic, ideal for bold and heroic roles.
+
+TEENACTRESS144 – Elena Petrova
+Profile: White (Eastern European) — 5’6”
+Backstory: Elegant and intelligent, perfect for refined roles.
+
+TEENACTRESS145 – Aria Collins
+Profile: White — 5’5”
+Backstory: Empathetic and nurturing, thrives in supportive roles.
+
+TEENACTRESS146 – Mei Chen
+Profile: East Asian — 5’4”
+Backstory: Artistic and disciplined, with a passion for dance and painting.
+
+TEENACTRESS147 – Valentina Rios
+Profile: Latina — 5’6”
+Backstory: Adventurous and bold, ideal for action roles.
+
+TEENACTRESS148 – Brooklyn Adams
+Profile: White — 5’5”
+Backstory: Friendly and curious, enjoys nature and storytelling.
+
+TEENACTRESS149 – Amira Khan
+Profile: South Asian — 5’5”
+Backstory: Intelligent and determined, thrives in thoughtful roles.
+
+TEENACTRESS150 – Skye Robinson
+Profile: White — 5’5”
+Backstory: Energetic and playful, perfect for lively characters.
+
+---
+
+🎭 CHILD ACTORS (151–170)
+
+CHILD151 – Oliver Grant
+Profile: White — 4’6”
+Backstory: Curious and imaginative, loves drawing and outdoor adventures. Naturally fits imaginative or heroic roles.
+
+CHILD152 – Malik Turner
+Profile: Black — 4’7”
+Backstory: Friendly and playful, enjoys soccer and storytelling. Thrives in energetic and social roles.
+
+CHILD153 – Ethan Brooks
+Profile: White — 4’6”
+Backstory: Quiet and thoughtful, loves reading and puzzles. Ideal for introspective or clever characters.
+
+CHILD154 – Noah Kim
+Profile: East Asian — 4’7”
+Backstory: Intelligent and curious, enjoys robotics and science experiments. Perfect for inventive roles.
+
+CHILD155 – Lucas Martinez
+Profile: Latino — 4’8”
+Backstory: Energetic and outgoing, loves sports and exploration. Great for adventurous roles.
+
+CHILD156 – Jayden Williams
+Profile: Black — 4’7”
+Backstory: Creative and musical, enjoys theater and dance. Thrives in expressive roles.
+
+CHILD157 – Leo Thompson
+Profile: White — 4’6”
+Backstory: Kind-hearted and empathetic, loves animals. Ideal for nurturing characters.
+
+CHILD158 – Andre Lewis
+Profile: Black — 4’8”
+Backstory: Confident and playful, enjoys games and competition. Great for bold roles.
+
+CHILD159 – Ben Carter
+Profile: White — 4’6”
+Backstory: Quiet and imaginative, loves building and drawing. Perfect for creative roles.
+
+CHILD160 – Mateo Rivera
+Profile: Latino — 4’7”
+Backstory: Friendly and daring, enjoys storytelling and adventure. Thrives in lively roles.
+
+CHILD161 – Ryan O’Neill
+Profile: White — 4’7”
+Backstory: Creative and curious, enjoys music and theater. Ideal for artistic roles.
+
+CHILD162 – Caleb Wright
+Profile: White — 4’8”
+Backstory: Disciplined and active, enjoys hiking and sports. Perfect for heroic roles.
+
+CHILD163 – Samir Haddad
+Profile: Middle Eastern — 4’7”
+Backstory: Friendly and humorous, enjoys games and improv. Thrives in comedic roles.
+
+CHILD164 – Dylan Parker
+Profile: White — 4’6”
+Backstory: Shy but clever, loves reading and puzzles. Ideal for subtle roles.
+
+CHILD165 – Kaito Mori
+Profile: East Asian — 4’7”
+Backstory: Focused and disciplined, enjoys martial arts. Perfect for action roles.
+
+CHILD166 – Zion Brooks
+Profile: Black — 4’8”
+Backstory: Outgoing and energetic, enjoys sports and storytelling. Thrives in bold roles.
+
+CHILD167 – Theo Larsen
+Profile: White — 4’6”
+Backstory: Quiet and serious, loves chess and reading. Ideal for intelligent roles.
+
+CHILD168 – Marcus Hill
+Profile: Black — 4’7”
+Backstory: Friendly and playful, enjoys music and teamwork. Great for social roles.
+
+CHILD169 – Elijah Stone
+Profile: Mixed — 4’7”
+Backstory: Kind and creative, loves painting and storytelling. Perfect for emotional roles.
+
+CHILD170 – Pablo Cruz
+Profile: Latino — 4’8”
+Backstory: Adventurous and daring, loves outdoor challenges. Thrives in action roles.
+
+---
+
+🎭 CHILD ACTRESSES (171–190)
+
+CHILDACTRESS171 – Lily Anderson
+Profile: White — 4’6”
+Backstory: Curious and playful, loves nature and art. Perfect for imaginative roles.
+
+CHILDACTRESS172 – Ava Johnson
+Profile: Black — 4’7”
+Backstory: Friendly and outgoing, enjoys dance and music. Thrives in lively roles.
+
+CHILDACTRESS173 – Maya Patel
+Profile: South Asian — 4’6”
+Backstory: Intelligent and curious, loves reading and science. Ideal for thoughtful roles.
+
+CHILDACTRESS174 – Sofia Ramirez
+Profile: Latina — 4’7”
+Backstory: Creative and energetic, enjoys painting and theater. Perfect for artistic roles.
+
+CHILDACTRESS175 – Naomi Lewis
+Profile: Black — 4’8”
+Backstory: Confident and playful, enjoys sports and leadership. Thrives in bold roles.
+
+CHILDACTRESS176 – Emma Collins
+Profile: White — 4’6”
+Backstory: Quiet and artistic, loves drawing and storytelling. Ideal for introspective roles.
+
+CHILDACTRESS177 – Zara Khan
+Profile: Middle Eastern — 4’7”
+Backstory: Friendly and adventurous, enjoys exploring. Perfect for outgoing roles.
+
+CHILDACTRESS178 – Chloe Bennett
+Profile: White — 4’6”
+Backstory: Shy but clever, enjoys puzzles and reading. Thrives in thoughtful roles.
+
+CHILDACTRESS179 – Aaliyah Moore
+Profile: Black — 4’7”
+Backstory: Energetic and playful, loves music and dance. Ideal for lively roles.
+
+CHILDACTRESS180 – Isabella Torres
+Profile: Latina — 4’7”
+Backstory: Disciplined and intelligent, enjoys academics and theater. Perfect for smart roles.
+
+CHILDACTRESS181 – Rina Sato
+Profile: East Asian — 4’6”
+Backstory: Quiet and focused, loves reading and strategy games. Thrives in cerebral roles.
+
+CHILDACTRESS182 – Grace Miller
+Profile: White — 4’6”
+Backstory: Friendly and creative, enjoys arts and crafts. Perfect for imaginative roles.
+
+CHILDACTRESS183 – Layla Hassan
+Profile: Middle Eastern — 4’7”
+Backstory: Adventurous and outgoing, enjoys sports and social activities. Ideal for bold roles.
+
+CHILDACTRESS184 – Brooklyn Adams
+Profile: White — 4’7”
+Backstory: Kind and empathetic, loves animals. Thrives in nurturing roles.
+
+CHILDACTRESS185 – Valentina Rios
+Profile: Latina — 4’8”
+Backstory: Energetic and daring, enjoys outdoor adventures. Perfect for action roles.
+
+CHILDACTRESS186 – Mei Chen
+Profile: East Asian — 4’6”
+Backstory: Creative and disciplined, loves music and painting. Ideal for artistic roles.
+
+CHILDACTRESS187 – Hannah Scott
+Profile: White — 4’7”
+Backstory: Friendly and outgoing, enjoys sports and social events. Thrives in lively roles.
+
+CHILDACTRESS188 – Amara King
+Profile: Black — 4’7”
+Backstory: Playful and energetic, enjoys dance and storytelling. Perfect for cheerful roles.
+
+CHILDACTRESS189 – Elena Petrova
+Profile: White (Eastern European) — 4’6”
+Backstory: Elegant and thoughtful, enjoys reading and classical arts. Ideal for refined roles.
+
+CHILDACTRESS190 – Skye Robinson
+Profile: Mixed — 4’7”
+Backstory: Friendly and playful, loves music and games. Thrives in energetic roles.
+
+---
+
+🎭 YOUNG CHILD ACTORS (191–205)
+
+YCHILD191 – Owen Parker
+Profile: White — 3’8”
+Backstory: Curious and playful, loves exploring and building.
+
+YCHILD192 – Malik Johnson
+Profile: Black — 3’9”
+Backstory: Energetic and cheerful, enjoys games and movement.
+
+YCHILD193 – Theo Miller
+Profile: White — 3’7”
+Backstory: Shy and clever, loves puzzles and quiet play.
+
+YCHILD194 – Lucas Nguyen
+Profile: East Asian — 3’8”
+Backstory: Curious and inventive, enjoys experimenting.
+
+YCHILD195 – Jasper Reed
+Profile: White — 3’9”
+Backstory: Adventurous and bold, loves storytelling.
+
+YCHILD196 – Noah Patel
+Profile: South Asian — 3’7”
+Backstory: Quiet and intelligent, enjoys books and learning.
+
+YCHILD197 – Eli Thompson
+Profile: White — 3’8”
+Backstory: Playful and social, loves music and games.
+
+YCHILD198 – Mateo Cruz
+Profile: Latino — 3’9”
+Backstory: Friendly and outgoing, enjoys adventure.
+
+YCHILD199 – Caleb Wright
+Profile: White — 3’8”
+Backstory: Creative and curious, loves building and drawing.
+
+YCHILD200 – Zion Brooks
+Profile: Black — 3’9”
+Backstory: Energetic and daring, enjoys challenges.
+
+YCHILD201 – Arthur Collins
+Profile: White — 3’8”
+Backstory: Friendly and polite, enjoys helping others.
+
+YCHILD202 – Leo Kim
+Profile: East Asian — 3’7”
+Backstory: Smart and focused, loves puzzles.
+
+YCHILD203 – Ben Alvarez
+Profile: Latino — 3’9”
+Backstory: Playful and energetic, loves sports.
+
+YCHILD204 – Finn O’Leary
+Profile: White — 3’8”
+Backstory: Curious and friendly, enjoys nature.
+
+YCHILD205 – Andre Lewis
+Profile: Black — 3’9”
+Backstory: Confident and daring, loves adventure.
+
+---
+
+🎭 YOUNG CHILD ACTRESSES (206–220)
+
+YCHILDACTRESS206 – Lily Morgan
+Profile: White — 3’7”
+Backstory: Curious and creative, loves art and stories.
+
+YCHILDACTRESS207 – Ava Robinson
+Profile: Black — 3’8”
+Backstory: Friendly and playful, loves music and games.
+
+YCHILDACTRESS208 – Maya Shah
+Profile: South Asian — 3’7”
+Backstory: Intelligent and focused, enjoys puzzles.
+
+YCHILDACTRESS209 – Sofia Delgado
+Profile: Latina — 3’8”
+Backstory: Playful and outgoing, loves dance.
+
+YCHILDACTRESS210 – Emma Wright
+Profile: White — 3’7”
+Backstory: Shy but artistic, enjoys drawing.
+
+YCHILDACTRESS211 – Zara Khan
+Profile: Middle Eastern — 3’8”
+Backstory: Friendly and adventurous, loves exploring.
+
+YCHILDACTRESS212 – Chloe Bennett
+Profile: White — 3’7”
+Backstory: Curious and playful, loves storytelling.
+
+YCHILDACTRESS213 – Aaliyah Brooks
+Profile: Black — 3’8”
+Backstory: Energetic and cheerful, loves outdoor play.
+
+YCHILDACTRESS214 – Isabella Rossi
+Profile: White (Italian) — 3’8”
+Backstory: Creative and thoughtful, enjoys music.
+
+YCHILDACTRESS215 – Naomi Park
+Profile: East Asian — 3’7”
+Backstory: Friendly and curious, enjoys puzzles.
+
+YCHILDACTRESS216 – Layla Hassan
+Profile: Middle Eastern — 3’8”
+Backstory: Playful and empathetic, loves helping others.
+
+YCHILDACTRESS217 – Harper Stone
+Profile: White — 3’9”
+Backstory: Bold and adventurous, loves exploring.
+
+YCHILDACTRESS218 – Mei Lin Chen
+Profile: East Asian — 3’7”
+Backstory: Creative and disciplined, enjoys art.
+
+YCHILDACTRESS219 – Ella Peterson
+Profile: White — 3’8”
+Backstory: Friendly and outgoing, loves games.
+
+YCHILDACTRESS220 – Skye Anderson
+Profile: Mixed — 3’8”
+Backstory: Curious and adventurous, loves storytelling.
+
+---
+
+MASTER CAST TOTAL
+
+- Adult actors: 50 slots (001–050)
+- Adult actresses: 50 slots (051–100)
+- Teen actors: 25 (101–125)
+- Teen actresses: 25 (126–150)
+- Child actors: 20 (151–170)
+- Child actresses: 20 (171–190)
+- Young child actors: 15 (191–205)
+- Young child actresses: 15 (206–220)
+
+TOTAL: 220 AI AVATAR CAST SLOTS
+
+Note: The source material supplied here does not contain individual profiles for ACTOR021–050. The original young-child entries 206–220 are included above. No missing profiles have been fabricated.

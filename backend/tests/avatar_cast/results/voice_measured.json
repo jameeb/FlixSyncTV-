@@ -1,0 +1,16 @@
+{
+ "speakers": 9,
+ "top1_correct": 7,
+ "genuine": {
+  "FAIL": 2,
+  "PASS": 6,
+  "FLAG": 1
+ },
+ "substitution": {
+  "FAIL": 68,
+  "PASS": 2,
+  "FLAG": 2
+ },
+ "substitution_caught_rate": 0.972,
+ "note": "stand-in KTRU voice clips 1.6-6.9 s, split in half (reference = first half, test = second half)"
+}

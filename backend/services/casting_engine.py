@@ -30,6 +30,12 @@ from services.casting_system_avatars import ensure_extended
 
 logger = logging.getLogger(__name__)
 
+_AGE_OF_CATEGORY = {
+    "actor": "adult", "actress": "adult", "teen_actor": "teen", "teen_actress": "teen",
+    "child_actor": "child", "child_actress": "child",
+    "young_child_actor": "young_child", "young_child_actress": "young_child",
+}
+
 
 class CastingEngine:
     """
@@ -287,6 +293,15 @@ class CastingEngine:
                 continue
             
             if budget_tier not in avatar.budget_fit:
+                continue
+
+            # Strict age-category separation (master cast safeguards): own age category only,
+            # and no romantic roles for teen / child / young-child avatars.
+            if _AGE_OF_CATEGORY.get(avatar.category.value) != requirement.age_range:
+                continue
+            if avatar.category.value not in ("actor", "actress") and (
+                requirement.archetype == Archetype.LOVE_INTEREST or requirement.romance_required
+            ):
                 continue
             
             # Calculate scores

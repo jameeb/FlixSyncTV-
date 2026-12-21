@@ -1,0 +1,55 @@
+{
+ "backend": "numpy",
+ "genuine_frames": 132,
+ "genuine": {
+  "PASS": 96,
+  "FLAG": 32,
+  "FAIL": 4
+ },
+ "genuine_pass_rate": 0.727,
+ "substitution_frames": 660,
+ "substitution": {
+  "FAIL": 616,
+  "FLAG": 44
+ },
+ "substitution_caught_rate": 1.0,
+ "thresholds": {
+  "ACTRESS064": {
+   "face_min": 0.6481,
+   "own_min": 0.6531,
+   "other_max": 0.894,
+   "separable": false
+  },
+  "ACTRESS071": {
+   "face_min": 0.8823,
+   "own_min": 0.9744,
+   "other_max": 0.7901,
+   "separable": true
+  },
+  "ACTOR004": {
+   "face_min": 0.8966,
+   "own_min": 0.944,
+   "other_max": 0.8491,
+   "separable": true
+  },
+  "ACTRESS067": {
+   "face_min": 0.9415,
+   "own_min": 0.9658,
+   "other_max": 0.9173,
+   "separable": true
+  },
+  "ACTOR009": {
+   "face_min": 0.8463,
+   "own_min": 0.8689,
+   "other_max": 0.8237,
+   "separable": true
+  },
+  "ACTRESS081": {
+   "face_min": 0.9396,
+   "own_min": 0.962,
+   "other_max": 0.9173,
+   "separable": true
+  }
+ },
+ "note": "stand-in faces: expression-sheet crops of KTRU cast; same sheet style, so real CreatorOne output needs its own calibration"
+}

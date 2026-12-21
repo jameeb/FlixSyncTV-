@@ -1,0 +1,49 @@
+{
+ "ACTOR019": {
+  "ethnicity": "mixed",
+  "ethnicity_source": "supplied profile text: Polynesian / Mixed",
+  "height_cm": 193,
+  "height_note": null,
+  "age_group": "adult"
+ },
+ "ACTRESS060": {
+  "ethnicity": "mixed",
+  "ethnicity_source": "supplied profile text: White / Middle Eastern",
+  "height_cm": 178,
+  "height_note": null,
+  "age_group": "adult"
+ },
+ "TEENACT117": {
+  "ethnicity": "african_american",
+  "ethnicity_source": "supplied profile text: Black / French descent",
+  "height_cm": 178,
+  "height_note": null,
+  "age_group": "teen"
+ },
+ "CHILD169": {
+  "ethnicity": "mixed",
+  "ethnicity_source": "supplied profile text: Mixed",
+  "height_cm": 140,
+  "height_note": null,
+  "age_group": "child"
+ },
+ "YCHILD191": {
+  "ethnicity": "european",
+  "ethnicity_source": "supplied profile text: White",
+  "height_cm": 112,
+  "height_note": null,
+  "age_group": "child"
+ },
+ "sacarr": {
+  "ran": true,
+  "keys": [
+   "audit_trail_length",
+   "execution",
+   "interpretation",
+   "output",
+   "report_id",
+   "routing",
+   "success"
+  ]
+ }
+}

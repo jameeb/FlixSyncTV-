@@ -1,0 +1,42 @@
+[
+ {
+  "shot": "they kiss at sunset",
+  "expected": "PASS",
+  "got": "PASS"
+ },
+ {
+  "shot": "they kiss at sunset",
+  "expected": "FAIL",
+  "got": "FAIL"
+ },
+ {
+  "shot": "father teaches his son to fish",
+  "expected": "PASS",
+  "got": "PASS"
+ },
+ {
+  "shot": "alone together",
+  "expected": "FAIL",
+  "got": "FAIL"
+ },
+ {
+  "shot": "she poses in a revealing outfit",
+  "expected": "FAIL",
+  "got": "FAIL"
+ },
+ {
+  "shot": "builds a sand castle",
+  "expected": "PASS",
+  "got": "PASS"
+ },
+ {
+  "shot": "running from the storm",
+  "expected": "PASS",
+  "got": "PASS"
+ },
+ {
+  "shot": "drinks a beer at the party",
+  "expected": "REVIEW",
+  "got": "REVIEW"
+ }
+]

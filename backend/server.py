@@ -900,6 +900,10 @@ app.include_router(unified_security_router)
 from routes.casting_routes import router as casting_router
 app.include_router(casting_router)
 
+# Master AI Avatar Cast - permanent 220-slot database, casting workflow, identity checks (services/avatar_cast)
+from routes.avatar_cast_routes import router as avatar_cast_router
+app.include_router(avatar_cast_router)
+
 # Creator Onboarding (Podcast/Live, AI Content, Indie Film, Hybrid)
 from routes.onboarding_routes import router as onboarding_router
 app.include_router(onboarding_router)

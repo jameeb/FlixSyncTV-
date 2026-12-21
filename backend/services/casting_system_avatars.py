@@ -249,4 +249,7 @@ def ensure_extended():
     global _extended
     if not _extended:
         extend_avatar_database()
+        # One avatar database: exact supplied text from the master cast; invented ACTOR021-050 set aside.
+        from services.avatar_cast.legacy import sync_old_engine
+        sync_old_engine(get_avatar_database())
         _extended = True

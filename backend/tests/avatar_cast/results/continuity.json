@@ -1,0 +1,30 @@
+{
+ "same_actor_6_shots": "FLAG",
+ "per_shot": [
+  "PASS",
+  "PASS",
+  "PASS",
+  "FLAG",
+  "PASS",
+  "FLAG"
+ ],
+ "face_swap_in_shot_4": "FAIL",
+ "swap_per_shot": [
+  "PASS",
+  "PASS",
+  "PASS",
+  "FAIL",
+  "PASS",
+  "FLAG"
+ ],
+ "gradual_drift": "FAIL",
+ "drift_per_shot": [
+  "PASS",
+  "PASS",
+  "FLAG",
+  "FLAG",
+  "FAIL",
+  "FAIL"
+ ],
+ "drift_slope": -0.01622
+}

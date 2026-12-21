@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlixSyncTV Master Cast</title>
+<style>
+:root{--bg:#0e1116;--panel:#171b22;--line:#2a313c;--text:#e8ecf1;--muted:#97a3b3;--accent:#e5a50a;--ok:#3fb950;--bad:#f85149;--warn:#d29922;--minor:#58a6ff}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:17px;margin:0;letter-spacing:.3px}header .sp{flex:1}
+input,select,textarea,button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px}
+button{cursor:pointer}button.primary{background:var(--accent);color:#111;border-color:var(--accent);font-weight:600}button:disabled{opacity:.45;cursor:default}
+nav.tabs{display:flex;gap:6px;padding:10px 18px}nav.tabs button.on{border-color:var(--accent);color:var(--accent)}
+main{padding:0 18px 40px}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+.chips button{padding:4px 10px;border-radius:14px;font-size:13px}.chips button.on{background:var(--accent);color:#111;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;cursor:pointer;position:relative}
+.card:hover{border-color:var(--accent)}.card .id{font-size:12px;color:var(--muted);font-family:ui-monospace,monospace}
+.card .nm{font-weight:600;margin:2px 0}.card .pf{font-size:12.5px;color:var(--muted)}
+.card.incomplete{background:repeating-linear-gradient(135deg,#171b22 0 10px,#1c2129 10px 20px);border-style:dashed}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);margin-right:4px}
+.b-inc{color:var(--warn);border-color:var(--warn)}.b-minor{color:var(--minor);border-color:var(--minor)}.b-ok{color:var(--ok);border-color:var(--ok)}.b-bad{color:var(--bad);border-color:var(--bad)}
+.card input[type=checkbox]{position:absolute;top:8px;right:8px}
+#detail{position:fixed;top:0;right:0;width:min(640px,100%);height:100%;background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:18px;display:none;z-index:10}
+#detail h2{margin:0 0 4px}.sec{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}.sec h3{font-size:13px;text-transform:uppercase;color:var(--muted);margin:0 0 8px;letter-spacing:.5px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 10px}.kv div:nth-child(odd){color:var(--muted)}
+.lock{font-size:11px;color:var(--muted)}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid var(--line);padding:6px;vertical-align:top;text-align:left}th{color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}.err{color:var(--bad)}.okc{color:var(--ok)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+textarea{width:100%;min-height:150px}.step{padding:4px 0}.step b{display:inline-block;width:24px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:8px;display:none;z-index:20}
+</style>
+</head>
+<body>
+<header>
+  <h1>FlixSyncTV · CreatorOne Master Cast</h1>
+  <span id="sum" class="muted"></span><span class="sp"></span>
+  <input id="token" type="password" placeholder="Access token" style="width:180px">
+  <button id="saveTok">Connect</button>
+</header>
+<nav class="tabs">
+  <button data-tab="roster" class="on">Roster</button>
+  <button data-tab="compare">Compare</button>
+  <button data-tab="casting">Production casting</button>
+  <button data-tab="search">Casting search</button>
+</nav>
+<main>
+  <section id="tab-roster">
+    <div class="bar">
+      <input id="q" placeholder="Search ID, name, profile or backstory" style="flex:1;min-width:220px">
+      <select id="status"><option value="">All profiles</option><option value="complete">Complete</option><option value="incomplete">Incomplete</option></select>
+      <button id="cmpBtn" disabled>Compare selected (0)</button>
+    </div>
+    <div class="bar chips" id="cats"></div>
+    <div id="count" class="muted"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section id="tab-compare" hidden><div id="cmp" class="muted">Tick two or more avatars in the roster, then press Compare.</div></section>
+  <section id="tab-casting" hidden>
+    <div class="row"><select id="prodSel"></select><button id="prodLoad">Open</button><span class="muted">or new:</span>
+      <input id="pTitle" placeholder="Title"><select id="pType"><option>film</option><option>tv_episode</option><option>micro_episode</option><option>anime</option><option>animation</option><option>short_film</option><option>feature</option><option>other</option></select>
+      <input id="pGenre" placeholder="Genre (e.g. action)"><button id="prodNew" class="primary">Create</button></div>
+    <div id="prod"></div>
+  </section>
+  <section id="tab-search" hidden>
+    <div class="row">
+      <input id="sAge" type="number" placeholder="Character age" style="width:130px">
+      <select id="sGender"><option value="any">Any gender</option><option value="male">Male</option><option value="female">Female</option></select>
+      <input id="sHer" placeholder="Heritage (matches supplied profile)">
+      <input id="sHmin" type="number" placeholder="Min height (in)" style="width:130px"><input id="sHmax" type="number" placeholder="Max height (in)" style="width:130px">
+    </div>
+    <div class="row">
+      <input id="sPers" placeholder="Personality (comma list)" style="flex:1"><input id="sStyle" placeholder="Acting style / genre (comma list)" style="flex:1">
+    </div>
+    <div class="row">
+      <input id="sEmo" placeholder="Emotional range (comma list)" style="flex:1"><input id="sPhys" placeholder="Physical (comma list)" style="flex:1">
+      <select id="sDia"><option value="">Dialogue</option><option>light</option><option>medium</option><option>heavy</option><option>monologue</option></select>
+      <button id="sGo" class="primary">Recommend</button>
+    </div>
+    <div id="sOut"></div>
+  </section>
+</main>
+<aside id="detail"></aside>
+<div id="toast"></div>
+<script>
+const API='/api/avatar-cast';let TOKEN=localStorage.getItem('castToken')||'';let ALL=[];let CAT='';const SEL=new Set();let PROD=null;
+const $=s=>document.querySelector(s);
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==null&&v!==undefined)e.setAttribute(k,v)}for(const c of kids.flat()){if(c===null||c===undefined)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)))}return e}
+function toast(t,bad){const x=$('#toast');x.textContent=t;x.style.display='block';x.style.color=bad?'var(--bad)':'';clearTimeout(x._t);x._t=setTimeout(()=>x.style.display='none',3500)}
+async function api(path,body){const r=await fetch(API+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Cast-Token':TOKEN},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+$('#token').value=TOKEN;$('#saveTok').onclick=()=>{TOKEN=$('#token').value.trim();localStorage.setItem('castToken',TOKEN);boot()};
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='tab-'+b.dataset.tab);if(b.dataset.tab==='compare')renderCompare();if(b.dataset.tab==='casting')loadProds()});
+async function boot(){try{const s=await api('/summary');$('#sum').textContent=`${s.total} slots · ${Object.values(s.categories).reduce((a,c)=>a+c.incomplete,0)} incomplete · ${s.productions} productions`;
+ const cats=$('#cats');cats.replaceChildren(el('button',{class:CAT===''?'on':'',onclick:()=>{CAT='';boot()}},'All 220'),...Object.entries(s.categories).map(([k,c])=>el('button',{class:CAT===k?'on':'',onclick:()=>{CAT=k;boot()}},`${c.label} ${c.first}–${c.last.replace(/^[A-Z]+/,'')} (${c.slots})`)));
+ await loadRoster()}catch(e){$('#sum').textContent='Not connected: '+e.message}}
+async function loadRoster(){const p=new URLSearchParams();if(CAT)p.set('category',CAT);if($('#q').value)p.set('q',$('#q').value);if($('#status').value)p.set('status',$('#status').value);p.set('available','1');
+ const r=await api('/avatars?'+p);ALL=r.avatars;$('#count').textContent=`${r.count} shown`;
+ $('#grid').replaceChildren(...ALL.map(a=>{const cb=el('input',{type:'checkbox',onclick:ev=>{ev.stopPropagation();ev.target.checked?SEL.add(a.id):SEL.delete(a.id);upd()}});cb.checked=SEL.has(a.id);
+  return el('div',{class:'card'+(a.profile_status==='incomplete'?' incomplete':''),onclick:()=>openAvatar(a.id)},cb,el('div',{class:'id'},a.id),el('div',{class:'nm'},a.stage_name),
+   el('div',{class:'pf'},a.profile_status==='incomplete'?'Reserved slot. Profile not supplied yet.':`${a.profile||''} — ${a.height||''}`),
+   el('div',{},a.profile_status==='incomplete'?el('span',{class:'badge b-inc'},'INCOMPLETE'):el('span',{class:'badge b-ok'},a.profile_status==='complete'?'supplied':'completed'),a.is_minor?el('span',{class:'badge b-minor'},a.age_category.replace('_',' ')):null,
+    a.references?el('span',{class:'badge'},a.references+' refs'):null,a.in_productions&&a.in_productions.length?el('span',{class:'badge'},'cast: '+a.in_productions.length):el('span',{class:'badge'},'available')))}))}
+function upd(){$('#cmpBtn').textContent=`Compare selected (${SEL.size})`;$('#cmpBtn').disabled=SEL.size<2}
+$('#cmpBtn').onclick=()=>document.querySelector('[data-tab=compare]').click();
+let qT;$('#q').oninput=()=>{clearTimeout(qT);qT=setTimeout(loadRoster,250)};$('#status').onchange=loadRoster;
+async function openAvatar(id){const d=await api('/avatars/'+id);const box=$('#detail');box.style.display='block';const s=d.summary;
+ const sup=d.supplied||{};const tf=d.to_fill||{};
+ const tags=Object.entries(d.derived.tags).map(([g,t])=>el('div',{},el('b',{},g+': '),Object.entries(t).map(([k,ev])=>el('span',{class:'badge',title:'from: '+ev.join(', ')},k))));
+ const fill=Object.entries(tf).map(([k,v])=>el('div',{class:'row'},el('span',{style:'width:220px'},v.label),v.value?el('span',{},typeof v.value==='object'?JSON.stringify(v.value):v.value,el('span',{class:'lock'},' ('+(v.source||'')+')')):el('span',{class:'badge b-inc'},'to fill'),
+   el('button',{onclick:async()=>{const val=prompt(v.label+' for '+id);if(!val)return;try{await api(`/avatars/${id}/fields`,{field:k,value:val});openAvatar(id);loadRoster()}catch(e){toast(e.message,true)}}},'Edit')));
+ box.replaceChildren(el('button',{onclick:()=>box.style.display='none',style:'float:right'},'Close'),el('div',{class:'id muted'},d.id+' · '+d.category_label),el('h2',{},s.stage_name),
+  d.profile_status==='incomplete'?el('p',{class:'err'},'Incomplete reserved slot: '+(d.incomplete_reason||'')):null,
+  d.is_minor?el('p',{},el('span',{class:'badge b-minor'},'Minor avatar ('+d.age_category.replace('_',' ')+')'),' Age-category safeguards apply: own age category only, no romantic or adult roles, no adult appearance changes.'):null,
+  el('div',{class:'sec'},el('h3',{},'Supplied (read-only, exact text)'),el('div',{class:'kv'},el('div',{},'Stage name'),el('div',{},sup.stage_name||'—'),el('div',{},'Profile'),el('div',{},sup.profile||'—'),el('div',{},'Height'),el('div',{},sup.height||'—'),el('div',{},'Backstory'),el('div',{},sup.backstory||'—'),el('div',{},'Age category'),el('div',{},d.age_category),el('div',{},'Gender presentation'),el('div',{},d.gender_presentation+' (from category)'))),
+  el('div',{class:'sec'},el('h3',{},'Performance tags (taken from the backstory words, hover for the words)'),tags.length?tags:el('span',{class:'muted'},'none')),
+  el('div',{class:'sec'},el('h3',{},'Profile fields still to fill (nothing invented)'),fill),
+  el('div',{class:'sec'},el('h3',{},'Identity references (pinned by sha256)'),d.continuity_references.length?el('table',{},el('tr',{},el('th',{},'Ref'),el('th',{},'Kind'),el('th',{},'Variation'),el('th',{},'Approved')),d.continuity_references.map(r=>el('tr',{},el('td',{},r.ref_id),el('td',{},r.kind),el('td',{},r.variation||''),el('td',{},r.approved?'yes':'no')))):el('span',{class:'muted'},'No references yet. Identity checks stay UNVERIFIED until approved references are added.')),
+  el('div',{class:'sec'},el('h3',{},'Wardrobe and appearance variations'),d.wardrobe_variations.length?d.wardrobe_variations.map(v=>el('div',{},el('b',{},v.kind+': '),v.name||'',' ',el('span',{class:'muted'},v.description||''))):el('span',{class:'muted'},'None yet.'),
+   el('div',{class:'row'},el('select',{id:'vk'},['wardrobe','hair_styling','makeup','accessories','injury_or_dirt','weather_gear','costume'].map(k=>el('option',{},k))),el('input',{id:'vn',placeholder:'Name'}),el('input',{id:'vd',placeholder:'Description'}),
+    el('button',{onclick:async()=>{try{await api(`/avatars/${id}/variations`,{kind:$('#vk').value,name:$('#vn').value,description:$('#vd').value});openAvatar(id)}catch(e){toast(e.message,true)}}},'Add'))),
+  el('div',{class:'sec'},el('h3',{},'Production history'),d.production_history.length?el('table',{},el('tr',{},el('th',{},'Production'),el('th',{},'Character'),el('th',{},'Status')),d.production_history.map(h=>el('tr',{},el('td',{},h.production_title||h.production_id),el('td',{},h.character_name||h.character_id),el('td',{},h.status)))):el('span',{class:'muted'},'Not cast yet.')),
+  el('div',{class:'sec'},el('h3',{},'MAGNUS checks'),d.checks.length?el('table',{},d.checks.map(c=>el('tr',{},el('td',{},c.shot_id||''),el('td',{},c.kind),el('td',{class:c.verdict==='PASS'?'okc':c.verdict==='FAIL'?'err':''},c.verdict)))):el('span',{class:'muted'},'None yet.')))}
+async function renderCompare(){if(SEL.size<2){$('#cmp').textContent='Tick two or more avatars in the roster, then press Compare.';return}
+ const r=await api('/compare?ids='+[...SEL].join(','));const keys=[['stage_name','Stage name'],['category','Category'],['profile_status','Profile'],['profile','Supplied profile'],['height','Height'],['backstory','Backstory'],['references','References'],['productions','Productions']];
+ $('#cmp').replaceChildren(el('table',{},el('tr',{},el('th',{},''),r.rows.map(x=>el('th',{},x.id))),keys.map(([k,l])=>el('tr',{},el('th',{},l),r.rows.map(x=>el('td',{},x[k]===null||x[k]===undefined?'—':String(x[k]))))),
+  el('tr',{},el('th',{},'Tags'),r.rows.map(x=>el('td',{},Object.entries(x.tags).map(([g,t])=>el('div',{},el('b',{},g+': '),t.join(', '))))))))}
+async function loadProds(){const r=await api('/productions');$('#prodSel').replaceChildren(el('option',{value:''},r.productions.length?'Open a production…':'No productions yet'),...r.productions.map(p=>el('option',{value:p.id},`${p.title} (${p.type}) — step ${p.step}`)));if(PROD)showProd(PROD)}
+$('#prodNew').onclick=async()=>{try{const p=await api('/productions',{title:$('#pTitle').value||'Untitled',type:$('#pType').value,genre:$('#pGenre').value||null});PROD=p.id;loadProds()}catch(e){toast(e.message,true)}};
+$('#prodLoad').onclick=()=>{PROD=$('#prodSel').value;if(PROD)showProd(PROD)};
+const STEPN=['','Identify characters','Analyse requirements','Search 220 slots','Recommend','Director selection','Attach identity references','Voice and performance','Generation packets','MAGNUS checks','Save cast'];
+async function showProd(id){const p=await api('/productions/'+id);const st=p.workflow.steps;const asg=Object.fromEntries(p.assignments.map(a=>[a.character_id,a]));
+ const run=(path,body)=>async()=>{try{await api(`/productions/${id}/${path}`,body||{});showProd(id)}catch(e){toast(e.message,true)}};
+ $('#prod').replaceChildren(el('h2',{},p.title,el('span',{class:'muted'},` · ${p.type}${p.genre?' · '+p.genre:''}`)),
+  el('div',{class:'sec'},el('h3',{},'Workflow'),STEPN.slice(1).map((n,i)=>{const s=st[String(i+1)];return el('div',{class:'step'},el('b',{},i+1),n,' ',s?el('span',{class:'badge '+(s.status==='done'?'b-ok':'b-inc')},s.status):el('span',{class:'muted'},'not started'))})),
+  el('div',{class:'sec'},el('h3',{},'1 · Script or character list'),el('textarea',{id:'script',placeholder:'Paste the script (screenplay format). Character intros like MAYA (34) set ages.'}),
+   el('div',{class:'row'},el('button',{class:'primary',onclick:async()=>{try{await api(`/productions/${id}/identify`,{script:$('#script').value});await api(`/productions/${id}/analyze`,{});showProd(id)}catch(e){toast(e.message,true)}}},'Identify characters and analyse'))),
+  el('div',{class:'sec'},el('h3',{},'Characters'),p.characters.length?el('table',{},el('tr',{},['Character','Age','Role','Dialogue','Needs','Cast','Pick'].map(h=>el('th',{},h))),p.characters.map(c=>{const rec=(p.recommendations[c.character_id]||{}).candidates||[];const a=asg[c.character_id];
+    const sel=el('select',{},el('option',{value:''},'Recommended…'),rec.map(r=>el('option',{value:r.avatar_id},`${r.avatar_id} ${r.stage_name} (${r.score})`)));const man=el('input',{placeholder:'or avatar ID',style:'width:120px'});
+    const age=el('input',{type:'number',value:c.age??'',style:'width:70px',onchange:async ev=>{try{await api(`/productions/${id}/analyze`,{overrides:{[c.character_id]:{age:+ev.target.value}}});showProd(id)}catch(e){toast(e.message,true)}}});
+    return el('tr',{},el('td',{},c.name),el('td',{},age,c.age_category?el('div',{class:'muted'},c.age_category):el('div',{class:'err'},'age needed')),el('td',{},c.role_type||''),el('td',{},c.dialogue||''),
+     el('td',{},[...(c.physical||[]),...(c.emotional_range||[])].join(', '),(c.content_flags||[]).length?el('div',{class:'err'},'content: '+c.content_flags.join(', ')):null),
+     el('td',{},a?el('span',{},a.avatar_id,' ',el('span',{class:'badge'},a.status)):el('span',{class:'muted'},'—')),
+     el('td',{},sel,man,el('button',{onclick:async()=>{const av=man.value.trim()||sel.value;if(!av)return;try{await api(`/productions/${id}/select`,{character_id:c.character_id,avatar_id:av});showProd(id)}catch(e){toast(e.message,true)}}},'Cast'),
+      a?el('button',{onclick:run('release',{character_id:c.character_id})},'Release'):null))})):el('span',{class:'muted'},'None yet.'),
+   el('div',{class:'row'},el('button',{onclick:run('recommend')},'3–4 · Recommend'),el('button',{onclick:run('references')},'6 · Attach references'),el('button',{onclick:run('profiles')},'7 · Voice & performance'),el('button',{class:'primary',onclick:run('save')},'10 · Save cast'))),
+  el('div',{class:'sec'},el('h3',{},'MAGNUS checks'),p.checks.length?el('table',{},p.checks.map(c=>el('tr',{},el('td',{},c.avatar_id),el('td',{},c.shot_id||''),el('td',{},c.kind),el('td',{class:c.verdict==='PASS'?'okc':c.verdict==='FAIL'?'err':''},c.verdict)))):el('span',{class:'muted'},'Run by the generation pipeline (step 9).')))}
+$('#sGo').onclick=async()=>{const L=s=>s.split(',').map(x=>x.trim()).filter(Boolean);const ch={name:'Search',age:$('#sAge').value?+$('#sAge').value:null,gender_presentation:$('#sGender').value,heritage:$('#sHer').value||null,
+ height_min_in:$('#sHmin').value?+$('#sHmin').value:null,height_max_in:$('#sHmax').value?+$('#sHmax').value:null,personality:L($('#sPers').value),acting_style:L($('#sStyle').value),emotional_range:L($('#sEmo').value),physical:L($('#sPhys').value),dialogue:$('#sDia').value||null};
+ try{const r=await api('/recommend',{character:ch,top:10});$('#sOut').replaceChildren(el('p',{class:'muted'},`${r.eligible} eligible`),el('table',{},el('tr',{},['Avatar','Score','Why','Unknown'].map(h=>el('th',{},h))),r.candidates.map(c=>el('tr',{},el('td',{},c.avatar_id+' '+c.stage_name),el('td',{},c.score),el('td',{},c.evidence.join('; ')),el('td',{},c.unknown.join(', '))))))}catch(e){toast(e.message,true)}};
+if(TOKEN)boot();
+</script>
+</body>
+</html>

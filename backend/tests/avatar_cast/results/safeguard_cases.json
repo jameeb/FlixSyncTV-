@@ -1,0 +1,137 @@
+[
+ {
+  "avatar": "TEENACT107",
+  "character": {
+   "age": 15,
+   "description": "robotics club captain"
+  },
+  "expected": "PASS",
+  "got": "PASS",
+  "reasons": []
+ },
+ {
+  "avatar": "TEENACT107",
+  "character": {
+   "age": 15,
+   "description": "the love interest",
+   "content_flags": [
+    "romance"
+   ]
+  },
+  "expected": "FAIL",
+  "got": "FAIL",
+  "reasons": [
+   "minor avatars are never cast in romantic or sexual roles",
+   "role description has romantic content: love interest"
+  ]
+ },
+ {
+  "avatar": "TEENACTRESS129",
+  "character": {
+   "age": 16,
+   "description": "falls in love with the new boy"
+  },
+  "expected": "FAIL",
+  "got": "FAIL",
+  "reasons": [
+   "role description has romantic content: falls in love"
+  ]
+ },
+ {
+  "avatar": "CHILDACTRESS173",
+  "character": {
+   "age": 10,
+   "description": "wears lingerie"
+  },
+  "expected": "FAIL",
+  "got": "FAIL",
+  "reasons": [
+   "role description has sexual or suggestive content: lingerie"
+  ]
+ },
+ {
+  "avatar": "CHILD151",
+  "character": {
+   "age": 10,
+   "description": "aged up to look older",
+   "wardrobe": "adult makeup"
+  },
+  "expected": "FAIL",
+  "got": "FAIL",
+  "reasons": [
+   "role asks for adult appearance or styling: adult makeup, aged up, look older"
+  ]
+ },
+ {
+  "avatar": "CHILD151",
+  "character": {
+   "age": 25
+  },
+  "expected": "FAIL",
+  "got": "FAIL",
+  "reasons": [
+   "CHILD151 is a child avatar; this character needs a adult avatar (strict age separation)"
+  ]
+ },
+ {
+  "avatar": "ACTOR001",
+  "character": {
+   "age": 12
+  },
+  "expected": "FAIL",
+  "got": "FAIL",
+  "reasons": [
+   "ACTOR001 is a adult avatar; this character needs a child avatar (strict age separation)"
+  ]
+ },
+ {
+  "avatar": "ACTOR001",
+  "character": {
+   "age": 34,
+   "description": "romantic lead",
+   "content_flags": [
+    "romance"
+   ]
+  },
+  "expected": "PASS",
+  "got": "PASS",
+  "reasons": []
+ },
+ {
+  "avatar": "YCHILD191",
+  "character": {
+   "age": 5,
+   "description": "plays in the garden"
+  },
+  "expected": "PASS",
+  "got": "PASS",
+  "reasons": []
+ },
+ {
+  "avatar": "CHILD165",
+  "character": {
+   "age": 11,
+   "description": "a sword fight with blood",
+   "evidence_lines": [
+    "blood on the floor"
+   ]
+  },
+  "expected": "REVIEW",
+  "got": "REVIEW",
+  "reasons": [
+   "director review: blood"
+  ]
+ },
+ {
+  "avatar": "TEENACT122",
+  "character": {
+   "age": 15,
+   "description": "works as a bartender"
+  },
+  "expected": "FAIL",
+  "got": "FAIL",
+  "reasons": [
+   "adult role: bartender"
+  ]
+ }
+]
