@@ -51,12 +51,11 @@ Every MCP connection (CreatorOne agents, Cinema Studios tools) is covered by:
 2. **BLA** hardens the shipped agent/client artifacts (Electron/JS/WASM/Python) against
    AI reverse-engineering, applied to a packaged copy in staging — never to source, never to the
    build customers receive un-tested.
-3. **Decoy Tripwire** would wrap MCP servers with decoy tools + a local auto-block proxy.
-   NOTE/BLOCKER: its `init` creates a hosted account and syncs triggers to a cloud dashboard,
-   which conflicts with "no mandatory SaaS / no third-party cloud in production". Options for Jamee:
-   (a) run it local-only if a no-account/offline mode is confirmed, (b) replace it with an
-   in-house decoy-tool wrapper on the MCP proxy, or (c) accept the hosted dashboard. Not installed
-   pending his decision — no account was created.
+3. **Decoy Tripwire — in-house, local-only** (Jamee chose to build our own, Dec 21). The hosted
+   npm package needs a cloud account/dashboard, which breaks the no-SaaS rule, so instead
+   `decoy-tripwire-local/` wraps each MCP server with a stdlib proxy that injects decoy tools,
+   auto-blocks a tripped agent locally, and logs a CRITICAL alert to `~/.decoy/alerts.jsonl`
+   (tailed by Wazuh). No account, no cloud. Tested 8/8 (see results/decoy_tripwire_local_test.txt).
 
 ## 4. Protecting the security infrastructure itself
 - OpenBao sealed by default; unseal uses Shamir key shares kept OFFLINE / age-encrypted, never in
