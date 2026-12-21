@@ -26,6 +26,7 @@ services:
       - VOD_MEDIA_ROOT=/mnt/encrypted_data/vod
     volumes:
       - flixsynctv-media:/mnt/encrypted_data
+      - flixsynctv-demo-videos:/app/static/demo_videos   # copy backend/static/demo_videos here once
     depends_on:
       mongo:
         condition: service_healthy
@@ -41,4 +42,5 @@ services:
     restart: unless-stopped
 volumes:
   flixsynctv-media:
+  flixsynctv-demo-videos:
   flixsynctv-mongo:

@@ -2,17 +2,18 @@
 # Build context: the FlixSyncTV repo root.
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PATH=/opt/venv/bin:$PATH
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-dev build-essential \
-      ffmpeg libgl1 libglib2.0-0 curl ca-certificates && rm -rf /var/lib/apt/lists/* && python3 -m venv /opt/venv
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv \
+      ffmpeg libgl1 libglib2.0-0 curl ca-certificates && rm -rf /var/lib/apt/lists/* && python3 -m venv /opt/venv \
+ && useradd -u 10001 -m app && mkdir -p /mnt/encrypted_data /app && chown app /mnt/encrypted_data /app
 WORKDIR /app
 COPY deploy/flixsynctv/requirements-api.txt /tmp/requirements-api.txt
 # The optional "ca" secret is only for build machines behind a TLS-inspecting proxy; normal servers build without it.
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi; \
     pip install --upgrade pip && pip install -r /tmp/requirements-api.txt
-COPY backend/ /app/
+# backend/static/demo_videos (1.3 GB) is left out of the image; mount it as media (see compose).
+COPY --chown=app backend/ /app/
 # The backend writes uploads and media under /mnt/encrypted_data (mount a volume there).
-RUN useradd -u 10001 -m app && mkdir -p /mnt/encrypted_data && chown -R app /app /mnt/encrypted_data
 VOLUME ["/mnt/encrypted_data"]
 USER app
 EXPOSE 8001

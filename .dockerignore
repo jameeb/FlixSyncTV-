@@ -5,3 +5,4 @@ backend/generated_videos
 gpu_nodes
 test_reports
 frontend/node_modules
+backend/static/demo_videos

@@ -2,7 +2,7 @@
 # GitHub runners are only used to BUILD and TEST. Production runs on your own server (Coolify or Homelab).
 # Runner sizes: each job reads a repository variable and falls back to the free standard runner.
 # Once an organization with larger runners exists, set these variables (Settings > Secrets and variables > Actions > Variables):
-#   CREATORONE_RUNNER_32CPU  = name of the 32 CPU / 128 GB Linux runner
+#   (no job here needs a larger runner; see runner-workflows/ in the project folder for the ones that do)
 #   CREATORONE_RUNNER_GPU_T4 = name of the Tesla T4 runner (compatibility test only, never required)
 name: selfhost-ci
 on:
@@ -42,13 +42,12 @@ jobs:
         if: failure()
         run: docker compose -f /tmp/stack.yml -p fx logs --tail 200
   ai-worker-cpu:
-    name: AI worker image, CPU torch (32 CPU runner when configured)
-    runs-on: ${{ vars.CREATORONE_RUNNER_32CPU || 'ubuntu-latest' }}
+    name: AI worker image, CPU torch (standard runner; mostly downloads, more cores don't help)
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Free disk on the standard runner
-        if: ${{ !vars.CREATORONE_RUNNER_32CPU }}
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - run: docker build -f deploy/flixsynctv/Dockerfile.backend -t flixsynctv/backend:api .
       - run: docker build -f deploy/flixsynctv/Dockerfile.backend.ai -t flixsynctv/backend:ai-cpu .
