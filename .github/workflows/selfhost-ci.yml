@@ -34,6 +34,8 @@ jobs:
           yaml.safe_dump(d, open('/tmp/stack.yml', 'w'), sort_keys=False)
           PY
           docker compose -f /tmp/stack.yml -p fx up -d --wait --wait-timeout 300
+      - name: Test tools (ffmpeg makes the test clip)
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - name: Smoke test through the web container (/api proxied)
         run: bash deploy/flixsynctv/smoke_test.sh http://127.0.0.1:8080 | tee /tmp/smoke.txt && grep -q "fail=0" /tmp/smoke.txt
       - name: VOD engine test suite (real ffmpeg transcodes)
