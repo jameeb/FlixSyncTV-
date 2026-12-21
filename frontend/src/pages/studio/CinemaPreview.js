@@ -170,6 +170,7 @@ export default function CinemaPreview({
           </div>
           <CostRow label="Est. render time" value={`~${cost.time_seconds}s`} />
           <CostRow label="Shots × duration" value={`${cost.shot_count} × ${cost.total_duration}s`} />
+          <CostRow label="Final export" value={`${Number(cost.credits || 0).toFixed(2)} credits`} />
           <p className="text-[9px] text-emerald-400/80 pt-1 border-t border-slate-800 mt-1.5" data-testid="preview-free-note">
             Previews & renders are free — credits are only used on final Export.
           </p>

@@ -7,6 +7,17 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, List
 import logging
 
+from pymongo.errors import DuplicateKeyError
+
+from services.credit_billing import (
+    credits_hundredths_for_seconds,
+    credits_to_hundredths,
+    ensure_ledger_indexes,
+    hundredths_to_credits,
+    is_billable,
+    normalize_engine,
+)
+
 logger = logging.getLogger(__name__)
 
 # Subscription Plans
@@ -127,56 +138,121 @@ class MonetizationService:
         else:
             return VIEWER_PLANS.get(plan_tier, VIEWER_PLANS["free"])
     
-    async def check_export_credits(self, user_id: str, quality: str) -> int:
-        """
-        Check how many export credits user has
-        """
-        # Check subscription free credits
+    # ---- Export credits: 1 credit = 1 minute of final exported video ----
+    # Stored as int hundredths so fractional charges never drift.
+    #   users.export_credit_hundredths.{quality}         purchased pack credits
+    #   users.monthly_credit_used_hundredths.{quality}   used from this period's allowance
+    #   users.monthly_credit_period_start                start of the 30-day allowance period
+    # Plan allowances are unchanged: free_exports_1080p 5 -> 5 credits/month, free_exports_4k 10 -> 10.
+
+    @staticmethod
+    def _allowance_key(quality: str) -> str:
+        return "free_exports_4k" if quality.lower() == "4k" else "free_exports_1080p"
+
+    async def _migrate_legacy_user_credits(self, user: Dict) -> Dict:
+        """Old whole-export counts (users.export_credits.{q}) -> credits, once."""
+        legacy = user.get("export_credits") or {}
+        if legacy and "export_credit_hundredths" not in user:
+            converted = {q: credits_to_hundredths(n) for q, n in legacy.items()}
+            await self.db.users.update_one(
+                {"user_id": user["user_id"], "export_credit_hundredths": {"$exists": False}},
+                {"$set": {"export_credit_hundredths": converted, "export_credits_migrated": legacy}},
+            )
+            user = await self.db.users.find_one({"user_id": user["user_id"]})
+        return user
+
+    async def _current_period(self, user: Dict) -> Dict:
+        """Start a new 30-day allowance period when the old one is over."""
+        now = datetime.now(timezone.utc)
+        start = user.get("monthly_credit_period_start")
+        if isinstance(start, datetime) and start.tzinfo is None:
+            start = start.replace(tzinfo=timezone.utc)
+        if not isinstance(start, datetime) or (now - start).days >= 30:
+            await self.db.users.update_one(
+                {"user_id": user["user_id"]},
+                {"$set": {"monthly_credit_period_start": now, "monthly_credit_used_hundredths": {}}},
+            )
+            user = await self.db.users.find_one({"user_id": user["user_id"]})
+        return user
+
+    async def export_credit_balance_hundredths(self, user_id: str, quality: str) -> Dict[str, int]:
         features = await self.check_subscription_features(user_id)
-        
-        # Get user's export pack credits
         user = await self.db.users.find_one({"user_id": user_id})
-        export_credits = user.get("export_credits", {})
-        
-        total_credits = 0
-        
-        # Add subscription free credits
-        if quality == "1080p" and "free_exports_1080p" in features:
-            # Check if used this month
-            last_reset = user.get("export_credits_reset", datetime(2000, 1, 1, tzinfo=timezone.utc))
-            if (datetime.now(timezone.utc) - last_reset).days >= 30:
-                total_credits += features["free_exports_1080p"]
-        
-        if quality == "4k" and "free_exports_4k" in features:
-            last_reset = user.get("export_credits_reset", datetime(2000, 1, 1, tzinfo=timezone.utc))
-            if (datetime.now(timezone.utc) - last_reset).days >= 30:
-                total_credits += features["free_exports_4k"]
-        
-        # Add purchased pack credits
-        total_credits += export_credits.get(quality, 0)
-        
-        return total_credits
-    
-    async def use_export_credit(self, user_id: str, quality: str) -> bool:
+        if not user:
+            return {"allowance_left": 0, "packs": 0, "total": 0}
+        user = await self._migrate_legacy_user_credits(user)
+        user = await self._current_period(user)
+        allowance = credits_to_hundredths(features.get(self._allowance_key(quality), 0))
+        used = int((user.get("monthly_credit_used_hundredths") or {}).get(quality, 0))
+        allowance_left = max(0, allowance - used)
+        packs = int((user.get("export_credit_hundredths") or {}).get(quality, 0))
+        return {"allowance_left": allowance_left, "packs": packs, "total": allowance_left + packs}
+
+    async def check_export_credits(self, user_id: str, quality: str) -> float:
         """
-        Use one export credit
+        Credits left for this quality (monthly allowance + packs), 2 decimals.
         """
-        credits = await self.check_export_credits(user_id, quality)
-        
-        if credits <= 0:
-            return False
-        
-        # Deduct credit
-        await self.db.users.update_one(
-            {"user_id": user_id},
-            {"$inc": {f"export_credits.{quality}": -1}}
-        )
-        
-        return True
-    
+        bal = await self.export_credit_balance_hundredths(user_id, quality)
+        return hundredths_to_credits(bal["total"])
+
+    async def use_export_credit(self, user_id: str, quality: str, duration_seconds: float,
+                                export_id: str, export_kind: str = "final",
+                                engine: Optional[str] = None) -> Dict:
+        """
+        Charge a SUCCESSFUL export by its exact runtime: seconds / 60 credits, 2 decimals.
+        Call only after the final file exists. Non-final kinds (trailer, preview,
+        draft, ...) are free. The same export_id is never charged twice.
+        Monthly allowance is used first, then purchased packs.
+        """
+        if not is_billable(export_kind):
+            return {"charged": True, "credits": 0.0, "free": True}
+        cost = credits_hundredths_for_seconds(duration_seconds)
+        await ensure_ledger_indexes(self.db)
+        try:
+            await self.db.credit_ledger.insert_one({
+                "export_id": export_id, "user_id": user_id, "resolution": quality,
+                "engine": normalize_engine(engine), "hundredths": cost, "status": "charging",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+        except DuplicateKeyError:
+            row = await self.db.credit_ledger.find_one({"export_id": export_id})
+            ok = bool(row and row.get("status") == "charged")
+            return {"charged": ok, "credits": hundredths_to_credits(row["hundredths"]) if ok else 0.0, "duplicate": True}
+
+        bal = await self.export_credit_balance_hundredths(user_id, quality)
+        if bal["total"] < cost:
+            await self.db.credit_ledger.delete_one({"export_id": export_id})
+            return {"charged": False, "credits": 0.0, "needed": hundredths_to_credits(cost),
+                    "available": hundredths_to_credits(bal["total"])}
+
+        from_allowance = min(cost, bal["allowance_left"])
+        from_packs = cost - from_allowance
+        features = await self.check_subscription_features(user_id)
+        allowance = credits_to_hundredths(features.get(self._allowance_key(quality), 0))
+        q = {"user_id": user_id}
+        inc = {}
+        if from_allowance:
+            inc[f"monthly_credit_used_hundredths.{quality}"] = from_allowance
+            # guard: don't go past the allowance if another export ran at the same time
+            q["$or"] = [{f"monthly_credit_used_hundredths.{quality}": {"$lte": allowance - from_allowance}},
+                        {f"monthly_credit_used_hundredths.{quality}": {"$exists": False}}]
+        if from_packs:
+            inc[f"export_credit_hundredths.{quality}"] = -from_packs
+            q[f"export_credit_hundredths.{quality}"] = {"$gte": from_packs}
+        r = await self.db.users.update_one(q, {"$inc": inc})
+        if not r.modified_count:
+            await self.db.credit_ledger.delete_one({"export_id": export_id})
+            return {"charged": False, "credits": 0.0, "retry": True}
+        await self.db.credit_ledger.update_one(
+            {"export_id": export_id},
+            {"$set": {"status": "charged", "from_allowance": from_allowance, "from_packs": from_packs}})
+        return {"charged": True, "credits": hundredths_to_credits(cost),
+                "from_allowance": hundredths_to_credits(from_allowance),
+                "from_packs": hundredths_to_credits(from_packs)}
+
     async def add_export_credits(self, user_id: str, pack_id: str):
         """
-        Add export credits from purchased pack
+        Add export credits from purchased pack (quantity N -> N credits = N minutes)
         """
         pack = EXPORT_PACKS.get(pack_id)
         if not pack:
@@ -185,9 +261,12 @@ class MonetizationService:
         quality = pack["quality"]
         quantity = pack["quantity"]
         
+        user = await self.db.users.find_one({"user_id": user_id})
+        if user:
+            await self._migrate_legacy_user_credits(user)
         await self.db.users.update_one(
             {"user_id": user_id},
-            {"$inc": {f"export_credits.{quality}": quantity}}
+            {"$inc": {f"export_credit_hundredths.{quality}": credits_to_hundredths(quantity)}}
         )
     
     async def check_revenue_share_eligibility(self, creator_id: str) -> Dict:

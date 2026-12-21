@@ -93,7 +93,7 @@ const ExportCenter = () => {
       loadCredits();
     } catch (err) {
       if (err.response?.status === 402) {
-        toast.error('No export credits remaining! Please purchase an export pack.');
+        toast.error(err.response?.data?.detail || 'Not enough export credits. Please purchase an export pack.');
         setShowPurchase(true);
       } else {
         toast.error('Failed to create export');

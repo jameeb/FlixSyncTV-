@@ -10,6 +10,7 @@ import ControlTabs from './studio/ControlTabs';
 import ProjectsDrawer from './studio/ProjectsDrawer';
 import RenderNodesModal from './studio/RenderNodesModal';
 import { DEFAULT_SHOT, RESOLUTIONS } from './studio/constants';
+import { creditsForSeconds } from '@/lib/credits';
 
 const StudioWorkspace = () => {
   const { api, user } = useAuth();
@@ -251,9 +252,10 @@ const StudioWorkspace = () => {
   const cost = useMemo(() => {
     if (!selectedShot) return { credits: 0, time_seconds: 0, shot_count: shots.length, total_duration: 0 };
     const resMul = RESOLUTIONS.find((r) => r.id === selectedShot.resolution)?.cost || 1;
-    const credits = Math.max(1, Math.round(selectedShot.duration_seconds * 0.25 * resMul));
     const time_seconds = Math.max(5, selectedShot.duration_seconds * 3 * resMul);
     const total_duration = shots.reduce((acc, s) => acc + s.duration_seconds, 0);
+    // Final export cost: 1 credit per minute of final video, 2 decimals (previews stay free)
+    const credits = creditsForSeconds(total_duration);
     return { credits, time_seconds, shot_count: shots.length, total_duration };
   }, [selectedShot, shots]);
 

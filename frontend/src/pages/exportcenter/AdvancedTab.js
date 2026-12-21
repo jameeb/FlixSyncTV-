@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Sparkles, Zap, Download } from 'lucide-react';
+import { creditsForSeconds, formatCredits } from '@/lib/credits';
 
 export default function AdvancedTab({ exportConfig, setExportConfig, stylePresets, onSubmit, onBack }) {
   const update = (patch) => setExportConfig({ ...exportConfig, ...patch });
@@ -79,7 +80,11 @@ export default function AdvancedTab({ exportConfig, setExportConfig, stylePreset
           </div>
           <div>
             <span className="text-gray-400">Credits Required:</span>
-            <span className="text-emerald-400 ml-2 font-medium">1× {exportConfig.resolution}</span>
+            <span className="text-emerald-400 ml-2 font-medium" data-testid="credits-required">
+              {exportConfig.estimated_duration_seconds
+                ? `${formatCredits(creditsForSeconds(exportConfig.estimated_duration_seconds))} ${exportConfig.resolution}`
+                : `1 per minute of final video (${exportConfig.resolution})`}
+            </span>
           </div>
         </div>
       </div>

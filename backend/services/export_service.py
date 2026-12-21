@@ -4,6 +4,21 @@ from typing import Dict, Any, List, Optional, Literal
 from datetime import datetime, timezone
 import uuid
 
+from pymongo.errors import DuplicateKeyError
+
+from services.credit_billing import (
+    FINAL_EXPORT,
+    credits_hundredths_for_seconds,
+    credits_to_hundredths,
+    ensure_ledger_indexes,
+    format_credits,
+    hundredths_to_credits,
+    is_billable,
+    normalize_engine,
+    normalize_kind,
+    probe_duration_seconds,
+)
+
 logger = logging.getLogger(__name__)
 
 class ExportService:
@@ -46,10 +61,17 @@ class ExportService:
         subtitle_format: Literal["srt", "vtt"] = "srt",
         apply_mocha_transfer: bool = False,
         mocha_source_video: Optional[str] = None,
-        style_preset: Optional[str] = None
+        style_preset: Optional[str] = None,
+        export_kind: str = FINAL_EXPORT,
+        engine: Optional[str] = None,
+        estimated_duration_seconds: Optional[float] = None,
     ) -> Dict[str, Any]:
         """
-        Create a new export job for Filmhub distribution
+        Create a new export job for Filmhub distribution.
+
+        Nothing is charged here. The renderer reports the finished file through
+        complete_export_job() (charged by its measured runtime) or
+        fail_export_job() (never charged).
         """
         
         # Verify project ownership
@@ -57,6 +79,8 @@ class ExportService:
         if not project:
             raise ValueError("Project not found or access denied")
         
+        kind = normalize_kind(export_kind)
+        billable = is_billable(kind)
         # Create export job
         export_job = {
             "id": str(uuid.uuid4()),
@@ -71,25 +95,131 @@ class ExportService:
             "apply_mocha_transfer": apply_mocha_transfer,
             "mocha_source_video": mocha_source_video,
             "style_preset": style_preset,
-            "status": "pending",  # pending, processing, completed, failed
+            "export_kind": kind,
+            "engine": normalize_engine(engine),
+            "status": "processing",  # processing, completed, failed
             "progress": 0,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "completed_at": None,
             "output_file_url": None,
             "metadata": self._generate_metadata(project),
-            "estimated_file_size_mb": self._estimate_file_size(resolution, video_codec)
+            "estimated_file_size_mb": self._estimate_file_size(resolution, video_codec),
+            "estimated_duration_seconds": estimated_duration_seconds,
+            "estimated_credits": (
+                hundredths_to_credits(credits_hundredths_for_seconds(estimated_duration_seconds))
+                if billable and estimated_duration_seconds is not None else 0.0
+            ),
+            # billing: pending (final, not finished) | free | charged | not_charged (failed)
+            #          | insufficient_credits (finished but balance too low; file held)
+            "billable": billable,
+            "billing_status": "pending" if billable else "free",
+            "duration_seconds": None,
+            "duration_source": None,
+            "credits_charged": 0.0,
+            "credits_charged_hundredths": 0,
         }
         
         await self.db.export_jobs.insert_one(export_job)
+        export_job.pop("_id", None)
         
-        logger.info(f"Created export job {export_job['id']} for project {project_id}")
-        
-        # In production, trigger async export processing
-        # For now, mock completion
-        await self._mock_export_processing(export_job['id'])
-        
+        logger.info(f"Created export job {export_job['id']} ({kind}) for project {project_id}")
         return export_job
-    
+
+    async def complete_export_job(
+        self,
+        export_id: str,
+        output_path: Optional[str] = None,
+        duration_seconds: Optional[float] = None,
+        output_file_url: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Called by the renderer when the final file is written.
+
+        Runtime comes from the file itself (ffprobe) when output_path is given;
+        otherwise from the renderer's own measurement (duration_seconds).
+        A file that can't be measured counts as a FAILED export: no charge.
+        Calling this twice for the same export never charges twice.
+        """
+        job = await self.db.export_jobs.find_one({"id": export_id}, {"_id": 0})
+        if not job:
+            raise ValueError("Export job not found")
+        if job["status"] == "completed" and job.get("billing_status") != "insufficient_credits":
+            return job  # already settled; idempotent
+        if job["status"] == "failed":
+            raise ValueError("Export already marked failed")
+
+        try:
+            if job.get("billing_status") == "insufficient_credits" and job.get("duration_seconds"):
+                seconds, source = float(job["duration_seconds"]), job.get("duration_source")
+            elif output_path:
+                seconds = probe_duration_seconds(output_path)
+                source = "ffprobe"
+            elif duration_seconds is not None:
+                seconds = float(duration_seconds)
+                if seconds <= 0:
+                    raise ValueError("duration must be > 0")
+                source = "renderer_reported"
+            else:
+                raise ValueError("no output file or duration given")
+        except Exception as e:  # unreadable output = failed export, free
+            return await self.fail_export_job(export_id, f"export output unreadable: {e}")
+
+        cost = credits_hundredths_for_seconds(seconds) if job.get("billable") else 0
+        update = {
+            "status": "completed",
+            "progress": 100,
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "duration_seconds": round(seconds, 3),
+            "duration_source": source,
+            "metadata.runtime_minutes": round(seconds / 60, 2),
+        }
+        url = output_file_url or job.get("held_output_file_url") or (f"file://{output_path}" if output_path else None)
+
+        if not job.get("billable"):
+            update.update({"billing_status": "free", "output_file_url": url})
+        else:
+            charged = await self._charge(job["creator_id"], job["resolution"], cost, export_id, job.get("engine"))
+            if charged:
+                update.update({
+                    "billing_status": "charged",
+                    "credits_charged_hundredths": cost,
+                    "credits_charged": hundredths_to_credits(cost),
+                    "output_file_url": url,
+                    "held_output_file_url": None,
+                })
+            else:
+                # Export worked but the balance can't cover it: keep the file, hold the link.
+                update.update({
+                    "billing_status": "insufficient_credits",
+                    "credits_due_hundredths": cost,
+                    "credits_due": hundredths_to_credits(cost),
+                    "output_file_url": None,
+                    "held_output_file_url": url,
+                })
+        await self.db.export_jobs.update_one({"id": export_id}, {"$set": update})
+        return await self.db.export_jobs.find_one({"id": export_id}, {"_id": 0})
+
+    async def fail_export_job(self, export_id: str, reason: str = "export failed") -> Dict[str, Any]:
+        """A failed export never consumes credits."""
+        job = await self.db.export_jobs.find_one({"id": export_id}, {"_id": 0})
+        if not job:
+            raise ValueError("Export job not found")
+        if job["status"] == "completed":
+            raise ValueError("Export already completed")
+        await self.db.export_jobs.update_one(
+            {"id": export_id},
+            {"$set": {
+                "status": "failed",
+                "error": reason[:500],
+                "billing_status": "not_charged" if job.get("billable") else "free",
+                "credits_charged": 0.0,
+                "credits_charged_hundredths": 0,
+                "completed_at": datetime.now(timezone.utc).isoformat(),
+            }},
+        )
+        logger.info(f"Export {export_id} failed ({reason}); no credits charged")
+        return await self.db.export_jobs.find_one({"id": export_id}, {"_id": 0})
+
     def _generate_metadata(self, project: Dict[str, Any]) -> Dict[str, Any]:
         """
         Auto-generate Filmhub-compliant metadata
@@ -121,22 +251,6 @@ class ExportService:
             ("4K", "prores_hq"): 180000,
         }
         return estimates.get((resolution, codec), 5000)
-    
-    async def _mock_export_processing(self, export_id: str):
-        """
-        Mock export processing (in production, this would be async job)
-        """
-        await asyncio.sleep(0.1)  # Simulate processing
-        
-        await self.db.export_jobs.update_one(
-            {"id": export_id},
-            {"$set": {
-                "status": "completed",
-                "progress": 100,
-                "completed_at": datetime.now(timezone.utc).isoformat(),
-                "output_file_url": f"https://exports.example.com/{export_id}.mp4"
-            }}
-        )
     
     async def get_export_jobs(self, creator_id: str) -> List[Dict[str, Any]]:
         """
@@ -175,7 +289,8 @@ class ExportService:
             "creator_id": creator_id,
             "pack_id": pack_id,
             "resolution": pack["resolution"],
-            "exports_remaining": pack["count"],
+            # 1 credit = 1 minute of final video; stored as hundredths
+            "credits_hundredths": credits_to_hundredths(pack["count"]),
             "price_paid": pack["price"],
             "purchased_at": datetime.now(timezone.utc).isoformat(),
             "expires_at": None  # No expiration
@@ -188,41 +303,113 @@ class ExportService:
         logger.info(f"Creator {creator_id} purchased export pack {pack_id}")
         return purchase
     
+    async def _migrate_legacy_purchases(self, creator_id: str):
+        """Old packs counted whole exports (exports_remaining). Convert each to
+        credits once: N exports left -> N credits (N minutes)."""
+        legacy = await self.db.export_purchases.find(
+            {"creator_id": creator_id, "credits_hundredths": {"$exists": False}}
+        ).to_list(1000)
+        for p in legacy:
+            await self.db.export_purchases.update_one(
+                {"id": p["id"], "credits_hundredths": {"$exists": False}},
+                {"$set": {
+                    "credits_hundredths": credits_to_hundredths(p.get("exports_remaining", 0)),
+                    "migrated_from_exports_remaining": p.get("exports_remaining", 0),
+                }},
+            )
+
+    async def _balance_hundredths(self, creator_id: str, resolution: str) -> int:
+        await self._migrate_legacy_purchases(creator_id)
+        docs = await self.db.export_purchases.find(
+            {"creator_id": creator_id, "resolution": resolution, "credits_hundredths": {"$gt": 0}},
+            {"credits_hundredths": 1},
+        ).to_list(1000)
+        return sum(int(d["credits_hundredths"]) for d in docs)
+
     async def get_creator_export_credits(self, creator_id: str) -> Dict[str, Any]:
         """
-        Get remaining export credits for a creator
+        Remaining export credits (1 credit = 1 minute of final video), to 2 decimals.
         """
+        await self._migrate_legacy_purchases(creator_id)
         purchases = await self.db.export_purchases.find(
-            {"creator_id": creator_id, "exports_remaining": {"$gt": 0}},
+            {"creator_id": creator_id, "credits_hundredths": {"$gt": 0}},
             {"_id": 0}
         ).to_list(100)
+        for p in purchases:
+            p["credits_remaining"] = hundredths_to_credits(p["credits_hundredths"])
         
-        total_1080p = sum(p["exports_remaining"] for p in purchases if p["resolution"] == "1080p")
-        total_4k = sum(p["exports_remaining"] for p in purchases if p["resolution"] == "4K")
+        h_1080p = sum(p["credits_hundredths"] for p in purchases if p["resolution"] == "1080p")
+        h_4k = sum(p["credits_hundredths"] for p in purchases if p["resolution"] == "4K")
         
         return {
-            "1080p_remaining": total_1080p,
-            "4k_remaining": total_4k,
+            "1080p_remaining": hundredths_to_credits(h_1080p),
+            "4k_remaining": hundredths_to_credits(h_4k),
+            "1080p_remaining_hundredths": h_1080p,
+            "4k_remaining_hundredths": h_4k,
+            "unit": "1 credit = 1 minute of final exported video",
             "purchases": purchases
         }
-    
-    async def deduct_export_credit(self, creator_id: str, resolution: str):
-        """
-        Deduct one export credit after successful export
-        """
-        purchase = await self.db.export_purchases.find_one({
-            "creator_id": creator_id,
-            "resolution": resolution,
-            "exports_remaining": {"$gt": 0}
-        })
-        
-        if purchase:
-            await self.db.export_purchases.update_one(
-                {"id": purchase["id"]},
-                {"$inc": {"exports_remaining": -1}}
-            )
-            logger.info(f"Deducted 1 {resolution} export credit for creator {creator_id}")
-    
+
+    async def _charge(self, creator_id: str, resolution: str, cost: int,
+                      export_id: str, engine: Optional[str]) -> bool:
+        """Take `cost` hundredths from the creator's packs, oldest first.
+        Returns False (and takes nothing) if the balance can't cover it."""
+        await ensure_ledger_indexes(self.db)
+        try:
+            await self.db.credit_ledger.insert_one({
+                "export_id": export_id, "creator_id": creator_id, "resolution": resolution,
+                "engine": normalize_engine(engine), "hundredths": cost, "status": "charging",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+        except DuplicateKeyError:
+            row = await self.db.credit_ledger.find_one({"export_id": export_id})
+            return bool(row and row.get("status") == "charged")
+
+        if cost == 0:
+            await self.db.credit_ledger.update_one({"export_id": export_id}, {"$set": {"status": "charged", "takes": []}})
+            return True
+
+        takes: List[Dict[str, Any]] = []
+        need = cost
+        for _ in range(50):  # retry loop for concurrent spends
+            if need == 0:
+                break
+            if await self._balance_hundredths(creator_id, resolution) < need:
+                break
+            docs = await self.db.export_purchases.find(
+                {"creator_id": creator_id, "resolution": resolution, "credits_hundredths": {"$gt": 0}},
+                {"_id": 0, "id": 1, "credits_hundredths": 1},
+            ).sort("purchased_at", 1).to_list(1000)
+            for d in docs:
+                take = min(need, int(d["credits_hundredths"]))
+                r = await self.db.export_purchases.update_one(
+                    {"id": d["id"], "credits_hundredths": {"$gte": take}},
+                    {"$inc": {"credits_hundredths": -take}},
+                )
+                if r.modified_count:
+                    takes.append({"purchase_id": d["id"], "hundredths": take})
+                    need -= take
+                    if need == 0:
+                        break
+        if need:
+            for t in takes:  # put back anything taken
+                await self.db.export_purchases.update_one(
+                    {"id": t["purchase_id"]}, {"$inc": {"credits_hundredths": t["hundredths"]}})
+            await self.db.credit_ledger.delete_one({"export_id": export_id})
+            logger.info(f"Export {export_id}: balance too low for {format_credits(cost)} credits")
+            return False
+        await self.db.credit_ledger.update_one(
+            {"export_id": export_id}, {"$set": {"status": "charged", "takes": takes}})
+        logger.info(f"Charged {format_credits(cost)} {resolution} credits for export {export_id}")
+        return True
+
+    async def retry_billing(self, export_id: str) -> Dict[str, Any]:
+        """After a top-up, settle an export that finished with too few credits."""
+        job = await self.db.export_jobs.find_one({"id": export_id}, {"_id": 0})
+        if not job or job.get("billing_status") != "insufficient_credits":
+            return job
+        return await self.complete_export_job(export_id, duration_seconds=job["duration_seconds"])
+
     def get_export_packs(self) -> Dict[str, Any]:
         """
         Get available export packs and pricing
