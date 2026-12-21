@@ -35,7 +35,7 @@ const MovieMode = () => {
   const [newProject, setNewProject] = useState({
     title: '',
     mode: 'video',
-    duration_preset: 'medium',
+    duration_preset: 'half_hour_episode',
     script: ''
   });
 
@@ -80,7 +80,7 @@ const MovieMode = () => {
       setNewProject({
         title: '',
         mode: 'video',
-        duration_preset: 'medium',
+        duration_preset: 'half_hour_episode',
         script: ''
       });
       loadProjects();
@@ -163,10 +163,16 @@ const MovieMode = () => {
 
   const getDurationLabel = (preset, minutes) => {
     const labels = {
+      micro_episode: 'Micro Episode',
+      half_hour_episode: 'Half-Hour Episode',
+      one_hour_episode: 'One-Hour Episode',
+      short_film: 'Short Film',
+      feature_film: 'Feature Film',
+      // projects saved before Dec 21 2026
       short: 'Short Film',
-      medium: 'Medium Film',
-      long: 'Feature Length',
-      full_movie: 'Full Movie'
+      medium: 'Half-Hour Episode',
+      long: 'One-Hour Episode',
+      full_movie: 'Feature Film'
     };
     return `${labels[preset] || preset} (${minutes} min)`;
   };
@@ -418,10 +424,11 @@ const MovieMode = () => {
               <Label>Duration</Label>
               <div className="grid grid-cols-2 gap-3 mt-2">
                 {[
-                  { id: 'short', label: 'Short Film', time: '10 min' },
-                  { id: 'medium', label: 'Medium Film', time: '30 min' },
-                  { id: 'long', label: 'Feature Length', time: '60 min' },
-                  { id: 'full_movie', label: 'Full Movie', time: '120 min' }
+                  { id: 'micro_episode', label: 'Micro Episode', time: '10 min' },
+                  { id: 'half_hour_episode', label: 'Half-Hour Episode', time: '22 min' },
+                  { id: 'one_hour_episode', label: 'One-Hour Episode', time: '45-60 min' },
+                  { id: 'short_film', label: 'Short Film', time: '10-60 min' },
+                  { id: 'feature_film', label: 'Feature Film', time: '80-90+ min' }
                 ].map((preset) => (
                   <Card
                     key={preset.id}

@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/moviemode", tags=["Movie Mode"])
 class CreateProjectRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=200, description="Movie title")
     mode: str = Field(..., description="Generation mode: 'video' or 'audio_only'")
-    duration_preset: str = Field(..., description="Duration preset: 'short', 'medium', 'long', 'full_movie'")
+    duration_preset: str = Field(..., description="Runtime preset: micro_episode, half_hour_episode, one_hour_episode, short_film, feature_film")
     script: Optional[str] = Field(None, description="Optional script/story text")
     
     class Config:
@@ -27,7 +27,7 @@ class CreateProjectRequest(BaseModel):
             "example": {
                 "title": "Epic Space Adventure",
                 "mode": "video",
-                "duration_preset": "medium",
+                "duration_preset": "half_hour_episode",
                 "script": "In a distant galaxy, a brave explorer discovers an ancient civilization..."
             }
         }
@@ -82,11 +82,12 @@ async def create_project(
     - video: Long-form video generation using CreatorOne models
     - audio_only: Audio stories with synced animations
     
-    Duration Presets:
-    - short: 10 minutes
-    - medium: 30 minutes
-    - long: 60 minutes
-    - full_movie: 120 minutes (2 hours)
+    Runtime presets (CreatorOne runtime standards):
+    - micro_episode: 10 minutes
+    - half_hour_episode: 22 minutes
+    - one_hour_episode: 45-60 minutes
+    - short_film: 10-60 minutes
+    - feature_film: 80-90+ minutes
     """
     try:
         service = get_movie_mode_service()
@@ -264,11 +265,13 @@ async def get_duration_presets():
     
     return {
         "presets": [
-            {"id": "short", "label": "Short Film", "duration_minutes": presets["short"]},
-            {"id": "medium", "label": "Medium Film", "duration_minutes": presets["medium"]},
-            {"id": "long", "label": "Feature Length", "duration_minutes": presets["long"]},
-            {"id": "full_movie", "label": "Full Movie", "duration_minutes": presets["full_movie"]}
-        ]
+            {"id": "micro_episode", "label": "Micro Episode", "duration_minutes": presets["micro_episode"], "range": "10 min"},
+            {"id": "half_hour_episode", "label": "Half-Hour Episode", "duration_minutes": presets["half_hour_episode"], "range": "22 min"},
+            {"id": "one_hour_episode", "label": "One-Hour Episode", "duration_minutes": presets["one_hour_episode"], "range": "45-60 min"},
+            {"id": "short_film", "label": "Short Film", "duration_minutes": presets["short_film"], "range": "10-60 min"},
+            {"id": "feature_film", "label": "Feature Film", "duration_minutes": presets["feature_film"], "range": "80-90+ min"},
+        ],
+        "long_form_api": "/api/longform (segments, continuity, single-segment redo, full-runtime export)"
     }
 
 
@@ -303,10 +306,11 @@ async def get_movie_mode_info():
             }
         },
         "duration_presets": {
-            "short": "10 minutes - Perfect for short films",
-            "medium": "30 minutes - Standard episode length",
-            "long": "60 minutes - Feature-length content",
-            "full_movie": "120 minutes - Full cinematic experience"
+            "micro_episode": "10 minutes",
+            "half_hour_episode": "22 minutes (2-3 micro episodes)",
+            "one_hour_episode": "45-60 minutes (5-6 micro episodes)",
+            "short_film": "10-60 minutes",
+            "feature_film": "80-90+ minutes (13-20+ segments)"
         },
         "features": [
             "Script upload and management",
