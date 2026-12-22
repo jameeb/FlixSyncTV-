@@ -43,6 +43,11 @@ SETS = {
     "anime": [("Pepper&Carrot", "anime"), ("Anime-style artworks", "anime"), ("Manga-style drawings", "manga"),
               ("Anime and manga fan art", "anime"), ("Cyberpunk art", "scifi"), ("Digital fantasy art", "fantasy"),
               ("Fantasy art", "fantasy"), ("Concept art", "illustration"), ("Digital paintings", "illustration")],
+    # kaiju / giant-monster look: public-domain monster films and openly licensed creature art and destruction photos
+    "kaiju": [("The Lost World (1925 film)", "kaiju"), ("Gertie the Dinosaur", "kaiju"), ("Kaiju", "kaiju"),
+              ("Giant monsters", "kaiju"), ("Dinosaurs in art", "kaiju"), ("Paleoart", "kaiju"),
+              ("Dragons in art", "kaiju"), ("Sea monsters in art", "kaiju"), ("Monster statues", "kaiju"),
+              ("Volcanic eruptions", "cinematic"), ("Destroyed buildings", "cinematic"), ("Lightning", "cinematic")],
 }
 
 LIC_MAP = [(re.compile(r"^cc0"), "CC0-1.0"), (re.compile(r"public domain|^pd"), "public-domain"),

@@ -34,7 +34,7 @@ jobs:
           github-token: ${{ github.token }}
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 && pip install numpy pillow
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 && pip install numpy pillow requests
       - name: Replay latents
         run: |
           V=$(find /tmp/rel -type d -name "${{ steps.req.outputs.version }}" | head -1)
@@ -42,6 +42,13 @@ jobs:
           cd backend && python -m cvision.c1model.make_replay --model "$V" --data $(ls -d /tmp/c1data/*/) --out /tmp/replay.pt
           mkdir -p /tmp/pack && cp -r "$V" /tmp/pack/ && cp /tmp/replay.pt /tmp/pack/
           cp -r /tmp/rel/*/c1eval /tmp/pack/ 2>/dev/null || cp -r /tmp/rel/c1eval /tmp/pack/ 2>/dev/null || true
+      - name: Open kaiju set (public-domain monster films, openly licensed creature art)
+        working-directory: backend
+        run: |
+          timeout 35m python -m cvision.c1model.build_dataset_commons /tmp/pack/extra/kaiju --set kaiju --max 2500 --minutes 28 > /tmp/kaiju.log 2>&1 || true
+          tail -30 /tmp/kaiju.log
+          [ -f /tmp/pack/extra/kaiju/images.npy ] || rm -rf /tmp/pack/extra/kaiju
+          pip install -q requests >/dev/null 2>&1 || true
       - name: Encrypt and store on c1-ship branch
         run: |
           set -e

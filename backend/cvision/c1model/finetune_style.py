@@ -85,7 +85,7 @@ def main():
     ap.add_argument("--out", required=True, help="models dir (registry.json is updated)")
     ap.add_argument("--work", default=None)
     ap.add_argument("--minutes", type=float, default=120)
-    ap.add_argument("--views", type=int, default=48, help="augmented views per crop")
+    ap.add_argument("--views", type=int, default=10, help="augmented versions per crop (10 = the 10x set)")
     ap.add_argument("--holdout-files", type=int, default=4, help="source images held out per shard")
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--p-owner", type=float, default=0.5, help="share of each batch from the owner set")
@@ -113,11 +113,32 @@ def main():
     text, unet = TextEncoder(**cfg["text"]), C1UNet(**cfg["unet"])
     text.load_state_dict(sd["text"])
     unet.load_state_dict(sd["unet"])
+    styles = list(cfg["styles"])
+
+    imgs, metas = load_shards(a.data)
+
+    # ---- new style labels (e.g. kaiju): grow the style table, new rows start from a related style ------------------
+    from .styles import FALLBACK
+    new_styles = sorted({m["style"] for m in metas} - set(styles))
+    if new_styles:
+        emb = unet.style
+        w = emb.weight.data
+        rows = [w[styles.index(FALLBACK.get(ns, "any"))
+                  if FALLBACK.get(ns, "any") in styles else 0].clone() for ns in new_styles]
+        grown = torch.nn.Embedding(w.shape[0] + len(rows), w.shape[1])
+        grown.weight.data[:w.shape[0]] = w
+        grown.weight.data[w.shape[0]:] = torch.stack(rows)
+        unet.style = grown
+        styles += new_styles
+        cfg["styles"] = styles
+        cfg["unet"]["n_styles"] = len(styles)
+        unet.config["n_styles"] = len(styles)
+        print(f"added style labels {new_styles} (start from {[FALLBACK.get(n, 'any') for n in new_styles]})", flush=True)
+
+    # the untouched base for before/after numbers (new style rows = the related old style, so "before" is fair)
     base_text, base_unet = copy.deepcopy(text).eval(), copy.deepcopy(unet).eval()
-    styles = cfg["styles"]
 
     # ---- owner set: hold out whole source files, augment the rest --------------------------------------------
-    imgs, metas = load_shards(a.data)
     files = {}
     for i, m in enumerate(metas):
         key = (m.get("provenance", {}).get("supplied_by", ""), m.get("provenance", {}).get("file", m["id"]))
