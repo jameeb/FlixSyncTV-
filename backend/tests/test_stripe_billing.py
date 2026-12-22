@@ -3,7 +3,7 @@ Subscriptions and creator tips, through the site's own addresses and Stripe's of
 machine (deploy/tests/fake_stripe.py). No Stripe account, no card and no money is involved. Database: MONGO_URL if one answers, else
 an in-memory one. Run:  python tests/test_stripe_billing.py
 """
-import asyncio, importlib.util, io, json, logging, os, sys, time, types, uuid
+import asyncio, importlib.util, io, json, logging, os, re, sys, time, types, uuid
 from datetime import datetime, timedelta, timezone
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 for extra in (os.environ.get("TEST_PYLIB"),): extra and sys.path.append(extra)
@@ -156,7 +156,8 @@ async def main():
     r = await req("POST", "/checkout/subscription", await user(), json={"plan_id": "viewer_basic", "origin_url": "https://evil.example"}); check("people are only sent back to this site", r.status_code == 400, r.text)
     r = await req("GET", "/transactions", v, params={"user_email": a["email"]}); check("asking for someone else's payments by email gives only your own", all(z["type"] == "donation" for z in r.json()["transactions"]))
     dump = "".join([json.dumps(z, default=str) for col in ("payment_transactions", "subscriptions", "creator_ledger", "stripe_events", "checkout_attempts", "users") for z in await db[col].find({}).to_list(1000)])
-    check("no key, webhook secret or card data in the database or the logs", not any(w_ in dump + log.getvalue() for w_ in (KEY, SECRET, "card_number", "cvc", "4242")))
+    seen = dump + log.getvalue(); leak = [w_ for w_ in (KEY, SECRET, "card_number", "cvc") if w_ in seen] + re.findall(r"4242[ -]?4242|(?<![0-9a-f])4242(?![0-9a-f])", seen); stray = len(re.findall("4242", seen))
+    check("no key, webhook secret or card data in the database or the logs", not leak, (leak, "4242 inside random ids: %d" % stray)); print("(4242 inside random ids: %d)" % stray)
     ran = await I.run_checks(db); check("the owner's billing check finds no wrong prices", not [q for q in ran["alerts"] if "price" in q["type"].lower()], ran["alerts"])
     if kind == "MongoDB": await db.client.drop_database(db.name)
 asyncio.run(main())
