@@ -34,6 +34,17 @@ The owner saw heads morph forward. A nod turned about the base of the neck, so t
 Action check, same pass marks: 19/19, 9/9, 7/7. All three shots pass for the first time. Still not checked by it: eyes, expression, grip, lean. Lip-sync realism is for the owner's eye.
 Left: a soft patch beside the storyboard man's head when he looks up, and a thin cut edge between the older man and the bookshelf.
 
+## Heads and handwriting (Dec 22 2026, fourth round)
+Owner's note: unnatural movement around the head, and the writing. Causes and changes:
+- A seam in the rebuilt wall showed beside every head. The fill now melts into the real picture over a wide band; shelves carry on behind a head (`behind='level'`), busy walls go soft.
+- Heads floated and nodded too fast. Idle drift is halved, nods are slower and smaller (7 degrees, 0.75 s), shoulders follow a little.
+- The hand slid as a block. Fingers and wrist now make the letters, the arm only steps from word to word, the pen lifts between words.
+- The older man's pen point was missing from his cut-out and stayed on the page. Fixed; ink now starts exactly at the point.
+- The page depth had a bump under the hand, which bends printed words as the camera moves. It is flattened. The storyboard man no longer draws over his own sketches.
+Printed words on walls and boards bend at most 0.9 px and jitter about 0.02 px a frame at 1280 wide.
+Action check, same pass marks: 19/19, 9/9, 7/7. Rig tests 16/16.
+Left: white paper shows under the storyboard man's hand where the picture has nothing behind it; background beside heads is softer than the rest.
+
 ## What was wrong
 1. Faces were nearly flat: the depth estimate put the nose no nearer than the jaw, so a turn slid the face. Heads now have a rounded shape. Tracked nose shift for a known 8-degree turn: about 0.03-0.07 with no direction before, 0.30-0.43 in the right direction after.
 2. The drawing hand was tied to the wrong arm. 3. Quick nods were smoothed away. 4. Lips were drawn slightly above the real lip line.

@@ -32,8 +32,9 @@ def aim(a, b):
 
 
 class Actor:
-    def __init__(self, rgb, depth, focal, joints, box=None, mask=None, front=None):
-        """mask: the person. front: a hand, with what it holds, that moves in front of them (its own layer)."""
+    def __init__(self, rgb, depth, focal, joints, box=None, mask=None, front=None, behind='soft'):
+        """mask: the person. front: a hand, with what it holds, that moves in front of them (its own layer).
+        behind: what a moving head uncovers: 'soft' (a busy or plain wall) or 'level' (shelves, window bars: lines that run straight on)."""
         self.k = k = joints
         base = SceneMemory(rgb, depth, focal); self.h, self.w, self.f = base.h, base.w, base.f
         self.size = float(np.linalg.norm(k[5, :2] - k[6, :2]))                         # shoulder width in pixels: the ruler
@@ -63,13 +64,22 @@ class Actor:
         busy = bl(np.abs(g_ - cv2.GaussianBlur(g_, (0, 0), 2)) * out_) / np.maximum(bl(out_), 1e-3); near = np.clip(bl(out_) * 6, 0, 1)
         flat = (np.clip((2.6 - busy) / 1.2, 0, 1) * near * (hole > 0))[..., None]                         # beside a plain wall the hidden part is plain wall too
         wide = cv2.dilate(self.mask, E(int(.09 * self.size) | 1)); wall = self._near(rgb, wide)          # colours from clear of the hair
-        f_ = k[23:91, :2]; c_ = f_.mean(0); r_ = 1.5 * np.ptp(f_[:, 1]); yy, xx = np.mgrid[0:self.h, 0:self.w]; by_head = np.clip((1.35 - np.hypot(xx - c_[0], yy - c_[1] + .25 * r_) / r_) / .25, 0, 1)
-        flat = np.maximum(flat, (by_head * (hole > 0))[..., None])                  # a head moves most and what is behind it is usually out of focus: soft colour, not copied texture
-        back = (back * (1 - flat) + wall * flat).astype(np.uint8)
+        back = (back * (1 - flat) + wall * flat).astype(np.float32)
+        # Around a head the join has to be invisible, because the head keeps uncovering it: colours come from level with it (a shelf stays a shelf, a wall a wall),
+        # and the fill melts into the real picture over a wide band instead of stopping at the outline, where light hair always leaves a rim.
+        f_ = k[23:91, :2]; c_ = f_.mean(0); r_ = 1.5 * np.ptp(f_[:, 1]); yy, xx = np.mgrid[0:self.h, 0:self.w]; by_head = np.clip((1.45 - np.hypot(xx - c_[0], yy - c_[1] + .25 * r_) / r_) / .3, 0, 1)
+        far_ = cv2.distanceTransform((1 - self.mask).astype(np.uint8), cv2.DIST_L2, 5) / self.size; melt = np.clip((.115 - far_) / .06, 0, 1); melt = melt * melt * (3 - 2 * melt)
+        side_ = self._near(rgb, (far_ < .055).astype(np.uint8), level=True).astype(np.float32); deep_ = np.clip((.055 - far_) / .09, 0, 1); inside = cv2.distanceTransform(self.mask.astype(np.uint8), cv2.DIST_L2, 5) / self.size; deep_ = np.clip(deep_ * .5 + inside / .10, 0, 1)[..., None]
+        # sideways colour is only believable near the edge; further in it turns to streaks, so it goes soft like the rest of the room
+        if behind == 'level': g3 = cv2.GaussianBlur(side_, (0, 0), 1.2)
+        else:
+            level_ok = np.clip((3.2 - busy) / 1.2, .25, 1)[..., None]; g3 = cv2.GaussianBlur(side_, (0, 0), 1.2) * level_ok + cv2.GaussianBlur(side_ * .35 + wall * .65, (0, 0), .035 * self.size) * (1 - level_ok); g3 = g3 * (1 - deep_) + cv2.GaussianBlur(side_ * .5 + wall * .5, (0, 0), .05 * self.size) * deep_
+        a_ = (by_head * melt)[..., None]; back = np.clip(back * (1 - a_) + g3 * a_, 0, 255).astype(np.uint8)
         if front is not None:                                                          # what a hand rests on is mostly plain: page, desk, screen
             plain = self._near(rgb, hole, level=True); nr = cv2.dilate(fronts[-1]['mask'], E(9)) & (1 - cv2.erode(body & (1 - hand), E(5)))
             hy = np.nonzero(fronts[-1]['mask'])[0]; nr[:int(np.percentile(hy, 45))] = 0           # only where it rests, not what stands behind it
             a_ = cv2.GaussianBlur(nr.astype(np.float32), (0, 0), 3)[..., None]; back = np.where(hole[..., None] > 0, back * (1 - a_) + plain * a_, back).astype(np.uint8)
+        for F in fronts: self._flat_page(plate_d, base.d, F['mask'], hole)
         self.plate = SceneMemory(np.ascontiguousarray(back), plate_d, focal)
         self.plate.unit = base.unit; self.unit = base.unit
         self.d = self._own_depth(base.d, self.mask)
@@ -112,6 +122,21 @@ class Actor:
             g = lambda v: cv2.GaussianBlur(v, (0, 0), sigmaX=sg * self.size * (3 if level else 1), sigmaY=.012 * self.size if level else sg * self.size); c = g(src); a = np.clip(c * 12, 0, 1)[..., None]
             out = out * (1 - a) + g(rgb.astype(np.float32) * src[..., None]) / np.maximum(c, 1e-4)[..., None] * a
         return np.where(hole[..., None] > 0, out, rgb)
+
+    def _flat_page(self, plate_d, d, hand, hole):
+        """What a hand rests on is flat. A bump left in the depth under it makes the words beside the hand bend as the camera moves."""
+        ys, xs = np.nonzero(hand); y0 = int(np.percentile(ys, 60)); r = int(.35 * self.size); n = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+        low = hand.copy(); low[:y0] = 0; ring = (cv2.dilate(low, n) > 0) & (cv2.dilate(hole, np.ones((9, 9), np.uint8)) == 0); ring[:y0] = False; Y, X = np.nonzero(ring)
+        if len(Y) < 500: return
+        q = 1 / d[Y, X]; A = np.c_[X, Y, np.ones(len(X))]; ok = np.abs(q - np.median(q)) < .3 * np.median(q)
+        for _ in range(6): co = np.linalg.lstsq(A[ok][::5], q[ok][::5], rcond=None)[0]; e = np.abs(A @ co - q) / q; ok = e < max(.015, 1.5 * np.median(e[ok]))
+        if ok.mean() < .4: return                                                      # not one flat thing: leave the depth alone
+        yy, xx = np.mgrid[0:self.h, 0:self.w]; flat = 1 / np.clip(co[0] * xx + co[1] * yy + co[2], 1e-3, None); on = (cv2.dilate(low, n) > 0) & (yy >= y0); on &= (hole > 0) | (np.abs(flat - d) < .04 * d)
+        w = cv2.GaussianBlur(on.astype(np.float32), (0, 0), 4) * np.clip((yy - y0) / (.05 * self.size), 0, 1); plate_d[:] = plate_d * (1 - w) + flat * w
+
+    def rest(self, side, xy):
+        """Put a hand layer at the depth of what its pen touches at xy, so pen and page stay together when the camera moves. The start picture does not change."""
+        L = next(l for l in self.layers[1:] if l['side'] == side); x, y = int(xy[0]), int(xy[1]); L['d'] = L['d'] * float(self.plate.d[y, x] / L['d'][y, x])
 
     def _round_head(self, L, on, hw):
         """Depth from one picture often makes a face a flat card, so a turn only slides it. Give the head its shape: as deep as it is wide, with a nose."""
