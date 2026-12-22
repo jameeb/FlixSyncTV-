@@ -134,6 +134,7 @@ def generate(proj, gen, only_missing=True, progress=None, include_changed=False,
     scene remakes every shot of one scene, in whichever segments it runs through, and nothing else.
     on_progress receives {done, total, failed, waiting, shot, eta_seconds}; should_stop is asked between shots.
     """
+    shot_start(proj)          # refuse a wrong setting before any work starts
     t0 = time.time()
     changed = {c['shot'] for c in recovery.changed_shots(proj)['changed']} if include_changed else set()
     todo = [(seg, sh) for seg, sh in proj.all_shots()
