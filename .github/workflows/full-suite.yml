@@ -29,7 +29,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
           python3 -m pip install -q -r deploy/flixsynctv/requirements-api.txt
-          python3 -m pip install -q pytest pytest-asyncio httpx requests pillow python-multipart
+          python3 -m pip install -q pytest pytest-asyncio httpx requests pillow python-multipart scipy
       - name: Start the site (API, web, MongoDB)
         env: { ECOSYSTEM_PUBLISH_SECRET: ci-shared-secret-0123456789abcdef, JWT_SECRET: ci-site-jwt, STUDIO_WORKER_TOKEN: e2e-worker }
         run: |

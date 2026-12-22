@@ -1,6 +1,8 @@
 # Character movement from one start frame (experimental, off by default)
 `backend/creatorone_memory/actor.py` (the rig) and `acting.py` (the action list). CPU only. Nothing in the site calls it. It does not use or change v5a.
 
+Needs numpy, OpenCV, scipy and gcc. scipy is not in the site's requirements yet; it is only added to the test workflow.
+
 How: track 133 body, hand and face points -> cut the person and their working hand onto layers -> rebuild what is behind them -> bend bones in 3D on real depth -> edit eyelids and mouth -> draw over the moving-camera background.
 
 Actions: look, nod, shake, tap, write, reach, lean, face, blink; speech from a voice recording through CreatorOne's own mouth track.
