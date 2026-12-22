@@ -19,11 +19,11 @@ services:
       DB_NAME: flixsynctv
       JWT_SECRET_KEY: ${VIEWER_JWT_SECRET:?set VIEWER_JWT_SECRET}
       ECOSYSTEM_PUBLISH_SECRET: ${ECOSYSTEM_PUBLISH_SECRET:?set ECOSYSTEM_PUBLISH_SECRET}
-      DISTRIBUTION_MEDIA_ROOT: /data/distribution
-      VOD_MEDIA_ROOT: /data/vod
+      DISTRIBUTION_MEDIA_ROOT: /mnt/encrypted_data/distribution
+      VOD_MEDIA_ROOT: /mnt/encrypted_data/vod
       AFTER_DARK_REQUIRED_LEVEL: verified
       CORS_ORIGINS: ${VIEWER_ORIGIN:-*}
-    volumes: [viewer-media:/data]
+    volumes: [viewer-media:/mnt/encrypted_data]   # folder owned by the app user in the image
     depends_on: [mongo]
 
   studios-api:
@@ -35,13 +35,13 @@ services:
       DB_NAME: creatorone_studios
       JWT_SECRET_KEY: ${STUDIOS_JWT_SECRET:?set STUDIOS_JWT_SECRET}
       ECOSYSTEM_PUBLISH_SECRET: ${ECOSYSTEM_PUBLISH_SECRET:?set ECOSYSTEM_PUBLISH_SECRET}
-      STUDIO_MEDIA_ROOT: /data/studio
-      VOD_MEDIA_ROOT: /data/vod
+      STUDIO_MEDIA_ROOT: /mnt/encrypted_data/studio
+      VOD_MEDIA_ROOT: /mnt/encrypted_data/vod
       FLIXSYNC_INGEST_URL: http://viewer-api:8001
       STUDIO_PUBLIC_URL: http://studios-api:8001
       STUDIO_WORKER_TOKEN: ${STUDIO_WORKER_TOKEN:?set STUDIO_WORKER_TOKEN}
       CORS_ORIGINS: ${STUDIOS_ORIGIN:-*}
-    volumes: [studios-media:/data]
+    volumes: [studios-media:/mnt/encrypted_data]
     depends_on: [mongo, viewer-api]
 
   viewer-web:
