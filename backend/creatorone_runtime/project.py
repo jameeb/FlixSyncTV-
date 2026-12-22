@@ -129,7 +129,8 @@ def create(root, title, fmt, minutes=None, segments=None, bible=None, beats=None
     bible: continuity bible {characters, environments, costumes, lighting, story} (see continuity.py)
     beats: optional per-segment story plan: [{title, summary, scenes: [{scene_id, environment, lighting,
            characters, costume, story, prompts: [..per shot..],
-           cues: [..per shot: [{start, end, text}]..]}]}]; shots are spread over the scenes.
+           cues: [..per shot: [{start, end, text}]..], lines: [..per shot, see sound.py..], effects: [..per shot..],
+           acting: [..per shot, see performance.py..]}]}]; shots are spread over the scenes.
     """
     sp = dict(DEFAULT_SPEC)
     sp.update(spec or {})
@@ -158,6 +159,9 @@ def create(root, title, fmt, minutes=None, segments=None, bible=None, beats=None
                 'characters': list(sc.get('characters', [])), 'speaking': list(sc.get('speaking', sc.get('characters', [])[:1])),
                 'environment': sc.get('environment'), 'lighting': sc.get('lighting'),
                 'costume': dict(sc.get('costume', {})), 'cues': list((sc.get('cues') or [])[k]) if k < len(sc.get('cues') or []) else [],
+                'lines': list((sc.get('lines') or [])[k]) if k < len(sc.get('lines') or []) else [],
+                'effects': list((sc.get('effects') or [])[k]) if k < len(sc.get('effects') or []) else [],
+                'acting': dict((sc.get('acting') or [])[k]) if k < len(sc.get('acting') or []) else {},
                 'version': 0, 'takes': []})
         segs.append({'id': sid, 'index': i, 'title': beat.get('title', 'Segment %d' % i),
                      'summary': beat.get('summary', ''), 'target_seconds': p['seconds'],

@@ -1,0 +1,46 @@
+# Runs every backend test against a real MongoDB and the real one-site stack, twice: on the version this branch started from and
+# on this branch, so a failure that was already there is told apart from one we caused. Tests only; deploys nothing.
+name: full-suite
+on:
+  push:
+    branches: [reliability-dec22]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  suite:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: original, ref: 6872e912a75590b6a71f16939c7f0aba7df23e75 }
+          - { name: updated, ref: "" }
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref || github.sha }}" }
+      - uses: actions/checkout@v4
+        with: { path: _tools, sparse-checkout: "deploy/tests", ref: "${{ github.sha }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install -q -r deploy/flixsynctv/requirements-api.txt
+          python3 -m pip install -q pytest pytest-asyncio httpx requests pillow python-multipart
+      - name: Start the site (API, web, MongoDB)
+        env: { ECOSYSTEM_PUBLISH_SECRET: ci-shared-secret-0123456789abcdef, JWT_SECRET: ci-site-jwt, STUDIO_WORKER_TOKEN: e2e-worker }
+        run: |
+          printf 'services:\n  mongo:\n    ports: ["27018:27017"]\n' > /tmp/ci.override.yml
+          docker compose -f deploy/flixsynctv/docker-compose.ecosystem.yml -f /tmp/ci.override.yml up -d --build
+          for i in $(seq 1 120); do curl -sf http://127.0.0.1:8080/api/product && break; sleep 3; done
+      - name: Every test
+        run: python3 _tools/deploy/tests/run_full_suite.py /tmp/suite.json
+      - name: Result
+        if: always()
+        run: cat /tmp/suite.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "suite-${{ matrix.name }}", path: /tmp/suite.json }

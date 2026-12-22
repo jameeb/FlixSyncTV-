@@ -87,6 +87,8 @@ def shot_inputs(proj, seg, shot):
     """Fingerprint of everything the creator controls for a shot, by field, so a change can be named.
     Story history and neighbour frames are left out: they shift with every edit and would mark the whole film."""
     pk = continuity.packet(proj, seg, shot)
+    if pk['environment']:
+        pk['environment'].pop('ambience', None)     # background sound is laid on at the join; the picture does not depend on it
     chars, costumes, refs = {}, {}, {}
     for cid, c in pk['characters'].items():
         c = dict(c)
@@ -96,7 +98,7 @@ def shot_inputs(proj, seg, shot):
             c.pop(k, None)
         chars[cid] = c
     return {'prompt': _digest(pk['prompt']), 'characters': _digest([chars, pk['speaking']]), 'costumes': _digest(costumes),
-            'references': _digest(refs), 'environment': _digest(pk['environment']), 'lighting': _digest(pk['lighting']),
+            'acting': _digest(shot.get('acting') or None), 'references': _digest(refs), 'environment': _digest(pk['environment']), 'lighting': _digest(pk['lighting']),
             'format': _digest([pk[k] for k in ('seconds', 'width', 'height', 'fps')])}
 
 
@@ -112,7 +114,7 @@ def changed_shots(proj):
             unknown += 1
             continue
         now = shot_inputs(proj, seg, sh)
-        diff = [k for k in now if now[k] != t['inputs'].get(k)]
+        diff = [k for k in now if now[k] != t['inputs'].get(k, now[k])]
         if diff:
             changed.append({'shot': sh['id'], 'segment': seg['id'], 'changed': diff})
     return {'changed': changed, 'segments_to_render': sorted({c['segment'] for c in changed}),

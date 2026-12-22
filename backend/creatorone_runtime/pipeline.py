@@ -10,7 +10,7 @@ import os
 import threading
 import time
 
-from . import continuity, media, project as P, recovery, subtitles
+from . import continuity, media, performance, project as P, recovery, sound, subtitles
 
 SECTION_TOL_FRAMES = 1
 _SAVE = threading.Lock()      # segments render in parallel; only one may touch the manifest at a time
@@ -108,17 +108,20 @@ def generate_shot(proj, gen, seg, shot, fault=None, end_anchor=True):
     return take
 
 
-def generate(proj, gen, only_missing=True, progress=None, include_changed=False, on_progress=None, should_stop=None):
+def generate(proj, gen, only_missing=True, progress=None, include_changed=False, on_progress=None, should_stop=None, scene=None):
     """Make every shot that has no take (and, with include_changed, every shot whose inputs changed since its take).
 
     The manifest is saved after every shot, so a crash or restart costs at most the shot being made. A shot that keeps
     failing is recorded, the rest of its scene waits for it (those shots start from its last frame), and other scenes go on.
+    scene remakes every shot of one scene, in whichever segments it runs through, and nothing else.
     on_progress receives {done, total, failed, waiting, shot, eta_seconds}; should_stop is asked between shots.
     """
     t0 = time.time()
     changed = {c['shot'] for c in recovery.changed_shots(proj)['changed']} if include_changed else set()
     todo = [(seg, sh) for seg, sh in proj.all_shots()
-            if not only_missing or not proj.current_take(sh) or sh['id'] in changed]
+            if (sh.get('scene_id') == scene if scene else not only_missing or not proj.current_take(sh) or sh['id'] in changed)]
+    if scene and not todo:
+        raise KeyError('No scene %r' % scene)
     left = {sh['id'] for _, sh in todo}
     total, total_s, done_s, n = len(todo), sum(sh['seconds'] for _, sh in todo), 0.0, 0
     failed, waiting, blocked, in_a_row, stopped = [], [], None, 0, None
@@ -213,11 +216,26 @@ def _spec_audio(sp):
     return {'codec': 'aac', 'sample_rate': sp['sample_rate'], 'channels': sp['channels']}
 
 
+_PICTURE = ('width', 'height', 'fps', 'video_codec', 'crf', 'x264_preset')
+
+
+def _same_picture(proj, seg):
+    """An earlier join of exactly these takes at these settings: its picture can be copied instead of encoded again."""
+    want = {sh['id']: sh['version'] for sh in seg['shots']}
+    key = [sh['seconds'] for sh in seg['shots']] + [proj.spec[k] for k in _PICTURE]
+    for r in reversed(seg.get('renders', [])):
+        p = proj.abspath(r['path'])
+        if r.get('source') != 'edited file' and r['takes'] == want and r.get('picture') == key and os.path.isfile(p) and media.sha256(p) == r['sha256']:
+            return p
+    return None
+
+
 def render_segment(proj, seg):
     """Join a segment's current takes into one file at the project spec (H.264 + AAC, loudness-normalised)."""
     sp = proj.spec
     t0 = time.time()
-    lines, normalised = [], 0
+    same = _same_picture(proj, seg)
+    lines, joined, normalised = [], [], 0
     for sh in seg['shots']:
         take = proj.current_take(sh)
         if not take:
@@ -228,6 +246,7 @@ def render_segment(proj, seg):
             path = _normalise_shot(proj, path, sh['seconds'])
             normalised += 1
         lines.append("file '%s'\nduration %.6f\n" % (path.replace("'", "'\\''"), sh['seconds']))
+        joined.append((path, sh['seconds']))
     version = seg.get('version', 0) + 1
     lst = os.path.join(proj.root, 'segments', '%s.v%d.list' % (seg['id'], version))
     with open(lst, 'w') as f:
@@ -237,18 +256,47 @@ def render_segment(proj, seg):
     frames = int(round(secs * sp['fps']))
     af = ('loudnorm=I=%.1f:TP=%.1f:LRA=11,aresample=%d,aformat=channel_layouts=stereo,apad=whole_dur=%.6f'
           % (sp['loudness_lufs'], sp['true_peak'], sp['sample_rate'], secs))
-    media.run([media.FFMPEG, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst,
-               '-vf', 'fps=%d,format=yuv420p' % sp['fps'], '-af', af,
-               '-frames:v', str(frames), '-t', '%.6f' % secs,
-               '-c:v', sp['video_codec'], '-preset', sp['x264_preset'], '-crf', str(sp['crf']),
-               '-g', str(sp['fps'] * 2), '-pix_fmt', 'yuv420p', '-video_track_timescale', str(sp['fps'] * 1000),
+    print_ = sound.fingerprint(proj, seg)
+    tmp = [os.path.join(proj.root, 'segments', '.%s.v%d.%s.wav' % (seg['id'], version, k)) for k in ('shots', 'lines', 'ambience', 'effects')]
+    sound.shot_track(proj, joined, tmp[0])
+    lines_wav = print_ and sound.dialogue_track(proj, seg, tmp[1])
+    under = [w for w in (print_ and sound.ambience_track(proj, seg, tmp[2]), print_ and sound.effects_track(proj, seg, tmp[3])) if w]
+    # shot sound + lines are levelled together; ambience and effects go in afterwards so the leveller cannot pump them up in pauses
+    fmt = 'aresample=%d,aformat=sample_fmts=fltp:channel_layouts=stereo' % sp['sample_rate']
+    g, k = [], 2
+    if lines_wav:
+        g.append('[1:a]%s[a1];[%d:a]%s[ln];[a1][ln]amix=inputs=2:normalize=0:duration=first,%s[s]' % (fmt, k, fmt, af))
+        k += 1
+    else:
+        g.append('[1:a]%s[s]' % af)
+    if under:
+        for j in range(len(under)):
+            g.append('[%d:a]%s[u%d]' % (k + j, fmt, j))
+        g.append('[s]%samix=inputs=%d:normalize=0:duration=first,alimiter=limit=%.5f:level=0:latency=1,apad=whole_dur=%.6f[aout]'
+                 % (''.join('[u%d]' % j for j in range(len(under))), len(under) + 1, 10 ** (sp['true_peak'] / 20), secs))
+    else:
+        g[-1] = g[-1][:-3] + '[aout]'
+    wavs = sum((['-i', w] for w in [tmp[0], lines_wav] + under if w), [])
+    if same:
+        src, pic = ['-i', same], ['-c:v', 'copy']
+    else:
+        src = ['-f', 'concat', '-safe', '0', '-i', lst]
+        pic = ['-vf', 'fps=%d,format=yuv420p' % sp['fps'], '-frames:v', str(frames), '-c:v', sp['video_codec'], '-preset', sp['x264_preset'],
+               '-crf', str(sp['crf']), '-g', str(sp['fps'] * 2), '-pix_fmt', 'yuv420p']
+    media.run([media.FFMPEG, '-v', 'error', '-y'] + src + wavs + [
+               '-filter_complex', ';'.join(g), '-map', '0:v:0', '-map', '[aout]'] + pic + [
+               '-t', '%.6f' % secs, '-video_track_timescale', str(sp['fps'] * 1000),
                '-c:a', 'aac', '-b:a', sp['audio_bitrate'], '-ar', str(sp['sample_rate']), '-ac', str(sp['channels']),
                '-movflags', '+faststart', out], timeout=6 * 3600)
     info = media.probe(out)
     r = {'version': version, 'path': proj.rel(out), 'sha256': media.sha256(out), 'created': P._now(),
          'takes': {sh['id']: sh['version'] for sh in seg['shots']}, 'seconds_to_render': round(time.time() - t0, 2),
          'duration': info['duration'], 'frames': info['video']['frames'], 'expected_frames': frames,
-         'shots_normalised': normalised}
+         'shots_normalised': normalised, 'sound': print_, 'picture_reused': bool(same),
+         'picture': [sh['seconds'] for sh in seg['shots']] + [sp[k] for k in _PICTURE]}
+    for w in tmp:
+        if os.path.exists(w):
+            os.remove(w)
     with _SAVE:
         seg.setdefault('renders', []).append(r)
         seg['version'] = version
@@ -266,7 +314,10 @@ def current_render(seg):
 
 def segment_is_stale(proj, seg):
     r = current_render(seg)
-    return (not r) or r['takes'] != {sh['id']: sh['version'] for sh in seg['shots']}
+    if not r or r['takes'] != {sh['id']: sh['version'] for sh in seg['shots']}:
+        return True
+    # an edited file brings its own sound; otherwise new lines, new times or new ambience mean a new join (no shot is remade)
+    return r.get('source') != 'edited file' and r.get('sound') != sound.fingerprint(proj, seg)
 
 
 def render_all(proj, workers=None):
@@ -308,18 +359,22 @@ def export(proj, name=None, full_decode=True):
     with open(lst, 'w') as f:
         f.write('ffconcat version 1.0\n')
         for seg in proj.segments:
-            f.write("file '%s'\n" % proj.abspath(current_render(seg)['path']).replace("'", "'\\''"))
+            f.write("file '%s'\nduration %.6f\n" % (proj.abspath(current_render(seg)['path']).replace("'", "'\\''"), sum(sh['seconds'] for sh in seg['shots'])))
     meta = os.path.join(exp_dir, base + '.chapters.txt')
     with open(meta, 'w') as f:
         f.write(_chapters(proj))
     out = os.path.join(exp_dir, base + '.mp4')
-    media.run([media.FFMPEG, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', meta,
-               '-map', '0', '-map_metadata', '1', '-map_chapters', '1', '-c', 'copy', '-movflags', '+faststart', out],
-               timeout=6 * 3600)
+    # picture: stream copy. sound: one continuous track, so there is no gap where two segments meet
+    sound.pipe_track([(proj.abspath(current_render(s)['path']), sum(sh['seconds'] for sh in s['shots'])) for s in proj.segments], sp,
+                     [media.FFMPEG, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', meta, '-f', 's16le',
+                      '-ar', str(sp['sample_rate']), '-ac', '2', '-i', '-', '-map', '0:v:0', '-map', '2:a:0', '-map_metadata', '1',
+                      '-map_chapters', '1', '-c:v', 'copy', '-bsf:v', 'setts=pts=PTS-STARTPTS:dts=DTS-STARTPTS', '-c:a', 'aac', '-b:a', sp['audio_bitrate'], '-ac', str(sp['channels']),
+                      '-t', '%.6f' % proj.planned_seconds(), '-movflags', '+faststart', out])
     join_s = time.time() - t0
     rep = verify_export(proj, out, full_decode=full_decode)
     rep.update({'export': proj.rel(out), 'join_seconds': round(join_s, 2),
                 'subtitles': subtitles.write(proj, os.path.join(exp_dir, base)),
+                'performance': performance.write(proj, os.path.join(exp_dir, base)),
                 'segment_versions': {s['id']: s['version'] for s in proj.segments},
                 'format_label': presets.FORMATS[proj.data['format']]['label']})
     proj.data.setdefault('exports', []).append({k: rep[k] for k in (

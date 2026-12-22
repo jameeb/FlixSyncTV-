@@ -15,6 +15,7 @@ import os
 import shlex
 import subprocess
 import tempfile
+import wave
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -45,26 +46,40 @@ def probe_duration(path: str) -> float:
     return float(json.loads(r.stdout)["format"]["duration"])
 
 
-def _normalise(src: str, dst: str, seconds: Optional[float] = None) -> None:
-    """Same size, frame rate and audio layout for every clip so the concat is clean. Adds silence if a clip has none."""
-    cmd = ["ffmpeg", "-y", "-v", "error", "-i", src, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
-    vf = f"scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,fps={FPS},setsar=1"
-    cmd += ["-filter_complex", f"[0:v]{vf}[v];[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];"
-            f"[a0][1:a]amix=inputs=2:duration=first:dropout_transition=0[a]", "-map", "[v]", "-map", "[a]"]
-    if seconds:
-        cmd += ["-t", f"{seconds:.3f}"]
-    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
-            "-shortest", dst]
-    try:
-        _run(cmd)
-    except MediaError:  # source without an audio stream
-        cmd2 = ["ffmpeg", "-y", "-v", "error", "-i", src, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-                "-filter_complex", f"[0:v]{vf}[v]", "-map", "[v]", "-map", "1:a"]
-        if seconds:
-            cmd2 += ["-t", f"{seconds:.3f}"]
-        cmd2 += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac",
-                 "-b:a", "160k", "-shortest", dst]
-        _run(cmd2)
+def _picture_seconds(path: str) -> float:
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration:format=duration", "-of", "json", path],
+                       capture_output=True, text=True, timeout=60)
+    d = json.loads(r.stdout or "{}")
+    if r.returncode != 0 or not d.get("streams"):
+        raise MediaError(f"no picture in media file: {path}")
+    return float(d["streams"][0].get("duration") or d["format"]["duration"])
+
+
+def _normalise(src: str, dst: str, seconds: Optional[float] = None) -> int:
+    """Picture only, same size and frame rate for every clip. The picture sets the length, never the sound. Returns its frame count."""
+    n = max(1, round((seconds or _picture_seconds(src)) * FPS))
+    vf = (f"scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,fps={FPS},setsar=1,"
+          f"tpad=stop_mode=clone:stop_duration=1")
+    _run(["ffmpeg", "-y", "-v", "error", "-i", src, "-an", "-vf", vf, "-frames:v", str(n), "-c:v", "libx264", "-preset", "veryfast",
+          "-crf", "20", "-pix_fmt", "yuv420p", "-video_track_timescale", str(FPS * 1000), dst])
+    return int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", dst],
+                              capture_output=True, text=True).stdout.strip().strip(",") or n)
+
+
+def _append_sound(track, src: str, total_samples: int) -> None:
+    """Add a clip's sound to the running track so that it ends exactly at total_samples. Silence fills what is missing."""
+    want = (total_samples - track.getnframes()) * 4
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", src, "-map", "0:a:0?", "-ar", "48000", "-ac", "2", "-f", "s16le", "-"],
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    while want > 0 and (b := p.stdout.read(min(want, 1 << 20))):
+        track.writeframes(b[:len(b) // 4 * 4])
+        want -= len(b) // 4 * 4
+    p.stdout.close()
+    p.wait()
+    while want > 0:
+        n = min(want, 1 << 20)
+        track.writeframes(b"\0" * n)
+        want -= n
 
 
 def _srt_time(t: float) -> str:
@@ -84,26 +99,33 @@ def make_srt(cues: List[Dict], out: str) -> str:
     return out
 
 
-def final_cut(clips: List[Dict], out: str, music: Optional[str] = None, subtitles: Optional[List[Dict]] = None,
-              burn_subtitles: bool = False) -> Dict:
-    """clips: [{path, seconds?, shot_id?}] in order. Returns the export and the measured runtime."""
+def final_cut(clips: List[Dict], out: str, music: Optional[str] = None, subtitles=None, burn_subtitles: bool = False) -> Dict:
+    """clips: [{path, seconds?, shot_id?}] in order. Returns the export and the measured runtime.
+    subtitles: a list of cues, or a function that is given the finished timeline and returns them (so one render is enough).
+    Picture is cut frame for frame; sound is one unbroken track, so it cannot drift from shot to shot."""
     if not clips:
         raise MediaError("no clips to cut")
     with tempfile.TemporaryDirectory() as td:
-        parts = []
-        timeline = []
-        t = 0.0
-        for i, c in enumerate(clips):
-            p = os.path.join(td, f"p{i:04d}.mp4")
-            _normalise(c["path"], p, c.get("seconds"))
-            d = probe_duration(p)
-            timeline.append({"shot_id": c.get("shot_id"), "start": round(t, 3), "end": round(t + d, 3)})
-            t += d
-            parts.append(p)
+        parts, timeline, frames = [], [], 0
+        sound = os.path.join(td, "sound.wav")
+        with wave.open(sound, "wb") as track:
+            track.setnchannels(2)
+            track.setsampwidth(2)
+            track.setframerate(48000)
+            for i, c in enumerate(clips):
+                p = os.path.join(td, f"p{i:04d}.mp4")
+                n = _normalise(c["path"], p, c.get("seconds"))
+                timeline.append({"shot_id": c.get("shot_id"), "start": round(frames / FPS, 3), "end": round((frames + n) / FPS, 3)})
+                frames += n
+                _append_sound(track, c["path"], round(frames * 48000 / FPS))
+                parts.append(p)
+        t = frames / FPS
         lst = os.path.join(td, "list.txt")
         Path(lst).write_text("".join(f"file {shlex.quote(p)}\n" for p in parts))
-        joined = os.path.join(td, "joined.mp4")
-        _run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", joined])
+        joined = os.path.join(td, "joined.mkv")
+        _run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-i", sound, "-map", "0:v", "-map", "1:a", "-c", "copy", joined])
+        if callable(subtitles):
+            subtitles = subtitles(timeline)
         srt_path = None
         if subtitles:
             srt_path = str(Path(out).with_suffix(".srt"))
@@ -127,7 +149,7 @@ def final_cut(clips: List[Dict], out: str, music: Optional[str] = None, subtitle
             cmd += ["-filter_complex", ";".join(fc), "-map", "[v]" if vfilter else "0:v", "-map", "[a]" if filt_a else "0:a"]
             cmd += ["-c:v", "libx264" if vfilter else "copy", "-c:a", "aac", "-b:a", "192k", "-t", f"{t:.3f}"]
         else:
-            cmd += ["-c", "copy"]
+            cmd += ["-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", f"{t:.3f}"]
         cmd += ["-movflags", "+faststart", out]
         _run(cmd)
     return {"path": out, "runtime_s": round(probe_duration(out), 3), "timeline": timeline, "subtitles": srt_path}

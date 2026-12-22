@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from creatorone_runtime import presets
+from creatorone_runtime import presets, sound
 
 from . import director, media, story, universe
 from .common import clean, db, new_id, now_iso
@@ -420,18 +420,23 @@ async def final_cut(owner_id: str, pid: str, unit_id: str, music_asset_id: Optio
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{unit_id}.mp4"
     # subtitles from dialogue shots, timed by the cut
-    first = media.final_cut(clips, str(out), music=music)
-    times = {t["shot_id"]: t for t in first["timeline"]}
-    cues = []
-    for s in shots:
-        desc = s.get("description", "")
-        if s.get("beat") in ("dialogue", "emotional") and ": " in desc and s["shot_id"] in times:
-            cues.append({"start": times[s["shot_id"]]["start"], "end": times[s["shot_id"]]["end"],
-                         "text": desc.split(": ", 1)[1]})
-    if cues:
-        res = media.final_cut(clips, str(out), music=music, subtitles=cues, burn_subtitles=burn_subtitles)
-    else:
-        res = first
+    cues, path_of = [], {c["shot_id"]: c["path"] for c in clips}
+
+    def spoken(timeline):
+        times = {t["shot_id"]: t for t in timeline}
+        for s in shots:
+            desc = s.get("description", "")
+            if s.get("beat") in ("dialogue", "emotional") and ": " in desc and s["shot_id"] in times:
+                a, b = times[s["shot_id"]]["start"], times[s["shot_id"]]["end"]
+                try:                                    # show the line while it is spoken, when the clip's sound tells us
+                    m = sound.measure(path_of[s["shot_id"]])
+                    if m["seconds"] >= 0.3:
+                        a, b = a + m["in"], min(b, a + m["out"])
+                except (sound.SoundError, RuntimeError, ValueError):
+                    pass                                # silent clip: the line covers the shot
+                cues.append({"start": round(a, 3), "end": round(b, 3), "text": desc.split(": ", 1)[1]})
+        return cues or None
+    res = media.final_cut(clips, str(out), music=music, subtitles=spoken, burn_subtitles=burn_subtitles)
     rel = str(out.relative_to(media.media_root()))
     final = await universe.register_asset(owner_id, pid, "video", "easyedit", f"studio-media://{rel}",
                                           name=f"{u['title']} final cut", meta={"unit_id": unit_id, "final": True,

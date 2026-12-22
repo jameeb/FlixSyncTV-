@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -26,13 +27,14 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from auth import User, get_current_user
-from creatorone_runtime import generator as G, pipeline, presets, project as P, qc as QC, recovery as R
+from creatorone_runtime import generator as G, media, performance as PF, pipeline, presets, project as P, qc as QC, recovery as R, sound as S
 
 router = APIRouter(prefix="/api/longform", tags=["Long-form episodes and films"])
 ROOT = os.environ.get("LONGFORM_DIR", "/mnt/encrypted_data/longform")
 JOBS: Dict[str, Dict[str, Any]] = {}
 _LOCKS: Dict[str, threading.Lock] = {}
 _STOP: Dict[str, threading.Event] = {}
+MAX_AUDIO = 100 << 20
 
 
 def _user_dir(user: User) -> str:
@@ -163,8 +165,111 @@ def project_jobs(project_id: str, user: User = Depends(get_current_user)):
     return {"jobs": R.list_jobs(_project(user, project_id).root, _STOP)[:50]}
 
 
+class SoundRequest(BaseModel):
+    class Line(BaseModel):
+        text: str = Field("", max_length=2000)
+        character: Optional[str] = None
+        audio: Optional[str] = Field(None, description="Path returned by the audio upload")
+        start: Optional[float] = Field(None, ge=0, le=600, description="Seconds from the start of the shot")
+
+    class Effect(BaseModel):
+        src: str = Field(..., description="Path returned by the audio upload")
+        at: float = Field(0.0, ge=0, le=600)
+        lufs: float = Field(-22.0, ge=-60, le=-6)
+    lines: Optional[List[Line]] = Field(None, max_length=50)
+    effects: Optional[List[Effect]] = Field(None, max_length=50)
+    acting: Optional[Dict[str, Dict[str, Any]]] = Field(None, description="Per character: emotion, intensity, gaze, gesture")
+
+
+@contextmanager
+def _editing(user: User, project_id: str):
+    """Load, change and save a project while no job is running on it."""
+    _project(user, project_id)
+    lock = _LOCKS.setdefault(project_id, threading.Lock())
+    if not lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="A job is running on this project")
+    try:
+        pr = _project(user, project_id)
+        yield pr
+        pr.save()
+    finally:
+        lock.release()
+
+
+@router.post("/projects/{project_id}/audio")
+def upload_audio(project_id: str, file: UploadFile = File(...), user: User = Depends(get_current_user)):
+    """Store a recorded line or a background sound. Kept as WAV; returns the path to use and its measured speech."""
+    pr = _project(user, project_id)
+    d = os.path.join(pr.root, "audio")
+    os.makedirs(d, exist_ok=True)
+    name = uuid.uuid4().hex[:16]
+    raw, out = os.path.join(d, "." + name), os.path.join(d, name + ".wav")
+    try:
+        size = 0
+        with open(raw, "wb") as f:
+            while chunk := file.file.read(1 << 20):
+                size += len(chunk)
+                if size > MAX_AUDIO:
+                    raise HTTPException(status_code=413, detail="Sound files can be up to 100 MB")
+                f.write(chunk)
+        try:
+            media.run([media.FFMPEG, "-v", "error", "-y", "-format_whitelist", "wav,mp3,flac,ogg,aac,mov,matroska", "-i", raw, "-map", "0:a:0",
+                       "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", out], timeout=300)
+            m = S.measure(out)
+        except (RuntimeError, OSError):
+            if os.path.exists(out):
+                os.remove(out)
+            raise HTTPException(status_code=400, detail="This is not a sound file CreatorOne can use")
+    finally:
+        if os.path.exists(raw):
+            os.remove(raw)
+    return {"audio": pr.rel(out), "speech_seconds": m["seconds"], "lufs": m["lufs"]}
+
+
+@router.put("/projects/{project_id}/shots/{shot_id}/sound")
+def set_sound(project_id: str, shot_id: str, req: SoundRequest, user: User = Depends(get_current_user)):
+    """Set a shot's spoken lines, sound effects and acting. Only the parts sent are changed. Answers with the dialogue check."""
+    with _editing(user, project_id) as pr:
+        try:
+            _, shot = pr.shot(shot_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Shot not found")
+        for path in [ln.audio for ln in req.lines or []] + [e.src for e in req.effects or []]:
+            if path:
+                try:
+                    S.resolve(pr, path)
+                except S.SoundError as e:
+                    raise HTTPException(status_code=400, detail=str(e))
+        if req.acting is not None:
+            try:
+                bad = PF.acting_problems(dict(shot, acting=req.acting))
+            except (TypeError, ValueError):
+                bad = ["intensity must be a number from 0 to 1"]
+            if bad:
+                raise HTTPException(status_code=400, detail="; ".join(bad))
+            shot["acting"] = req.acting
+        if req.lines is not None:
+            shot["lines"] = [ln.model_dump(exclude_none=True) for ln in req.lines]
+        if req.effects is not None:
+            shot["effects"] = [e.model_dump() for e in req.effects]
+        return S.check(pr)
+
+
+@router.get("/projects/{project_id}/dialogue")
+def dialogue(project_id: str, user: User = Depends(get_current_user)):
+    """Does every line fit its shot? Changes nothing."""
+    return S.check(_project(user, project_id))
+
+
+@router.post("/projects/{project_id}/dialogue/fit")
+def fit_dialogue(project_id: str, user: User = Depends(get_current_user)):
+    """Lengthen shots that are too short for their lines. The film keeps its planned length."""
+    with _editing(user, project_id) as pr:
+        return {"fit": S.fit(pr), "check": S.check(pr)}
+
+
 @router.post("/projects/{project_id}/generate")
-async def generate(project_id: str, include_changed: bool = False, user: User = Depends(get_current_user)):
+async def generate(project_id: str, include_changed: bool = False, ignore_dialogue: bool = False, user: User = Depends(get_current_user)):
     """Make the missing shots (also the way to resume). include_changed also remakes shots whose inputs changed."""
     pr, gen = _project(user, project_id), _generator()
     missing = R.missing_references(pr)
@@ -172,9 +277,23 @@ async def generate(project_id: str, include_changed: bool = False, user: User = 
         raise HTTPException(status_code=400, detail={"message": "Character reference files are missing. Add them before "
                                                      "generating, or these characters will not keep their look or voice.",
                                                      "missing": missing})
+    talk = S.check(pr)
+    if talk["issues"] and not ignore_dialogue:
+        raise HTTPException(status_code=400, detail={"message": "Some lines do not fit their shots. Use dialogue/fit, or generate with "
+                                                     "ignore_dialogue=true.", "issues": talk["issues"]})
     return _job("generate", pr, project_id, lambda p, progress, stop: {
         "generate": pipeline.generate(p, gen, include_changed=include_changed, on_progress=progress, should_stop=stop),
         "render": pipeline.render_all(p)})
+
+
+@router.post("/projects/{project_id}/scenes/{scene_id}/regenerate")
+async def regenerate_scene(project_id: str, scene_id: str, user: User = Depends(get_current_user)):
+    """Remake every shot of one scene, in whichever segments it runs through. Nothing else is touched."""
+    pr, gen = _project(user, project_id), _generator()
+    if not any(sh.get("scene_id") == scene_id for _, sh in pr.all_shots()):
+        raise HTTPException(status_code=404, detail="Scene not found")
+    return _job("generate", pr, project_id, lambda p, progress, stop: {
+        "generate": pipeline.generate(p, gen, scene=scene_id, on_progress=progress, should_stop=stop), "render": pipeline.render_all(p)})
 
 
 @router.post("/projects/{project_id}/segments/{segment_id}/regenerate")

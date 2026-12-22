@@ -16,7 +16,7 @@ import sys
 
 import numpy as np
 
-from . import media
+from . import media, performance
 
 HISTORY_FULL_SEGMENTS = 2
 HISTORY_MAX_CHARS = 1500
@@ -88,6 +88,7 @@ def packet(project, seg, shot, anchor_png=None, end_anchor_png=None, carry=None,
         'segment_summary': seg.get('summary', ''),
         'first_frame_anchor': anchor_png, 'end_frame_anchor': end_anchor_png,
         'carry': carry or {},
+        'performance': performance.shot_performance(project, shot),
         'seed': stable_seed(project.data['title'], shot['id'], shot.get('version', 0) + 1),
     }
     if fault:
