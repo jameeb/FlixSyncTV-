@@ -27,7 +27,7 @@ jobs:
         with: { python-version: "3.12" }
       - name: Tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
           python3 -m pip install -q -r deploy/flixsynctv/requirements-api.txt
           python3 -m pip install -q pytest pytest-asyncio httpx requests pillow python-multipart
       - name: Start the site (API, web, MongoDB)
@@ -38,9 +38,17 @@ jobs:
           for i in $(seq 1 120); do curl -sf http://127.0.0.1:8080/api/product && break; sleep 3; done
       - name: Every test
         run: python3 _tools/deploy/tests/run_full_suite.py /tmp/suite.json
+      - name: Pages against the server (web image, then the AI image's routes)
+        if: always()
+        run: |
+          curl -s http://127.0.0.1:8080/openapi.json -o /tmp/openapi.json || true
+          docker compose -f deploy/flixsynctv/docker-compose.ecosystem.yml ps -q | while read c; do docker inspect -f '{{.Name}}' $c; docker logs $c 2>&1 | grep -iE "skip|not loaded|unavailable|disabled" | head -60; done > /tmp/skipped.txt || true
+          API=$(docker compose -f deploy/flixsynctv/docker-compose.ecosystem.yml ps -q | while read c; do docker exec $c python -c "import fastapi" 2>/dev/null && echo $c; done | head -1)
+          docker exec $API python -c "import json,server;print('@@'+json.dumps(server.app.openapi()))" 2>/dev/null | sed -n 's/^@@//p' > /tmp/openapi_api.json || true
+          python3 _tools/deploy/tests/check_page_calls.py frontend/src /tmp/openapi_api.json /tmp/pages.json || true
       - name: Result
         if: always()
         run: cat /tmp/suite.json
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "suite-${{ matrix.name }}", path: /tmp/suite.json }
+        with: { name: "suite-${{ matrix.name }}", path: "/tmp/suite.json\n/tmp/pages.json\n/tmp/skipped.txt\n/tmp/openapi_api.json" }
