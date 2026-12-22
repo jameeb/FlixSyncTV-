@@ -73,6 +73,23 @@ def _attempts(gen, pk, out, seconds):
             time.sleep(recovery.RETRY_WAIT * n)
 
 
+def shot_start(proj):
+    """Which picture a shot starts from: 'last_frame' of the shot before it (default, unbroken action), or 'scene_start',
+    the scene's own opening frame. Models whose picture wears out within a shot pass that wear on through last frames,
+    so it builds up over a scene; scene_start stops the build-up, at the price of a visible cut between shots.
+    Set per project (generator.shot_start) or for a whole engine (CREATORONE_SHOT_START)."""
+    v = proj.data.get('generator', {}).get('shot_start') or os.environ.get('CREATORONE_SHOT_START') or 'last_frame'
+    if v not in ('last_frame', 'scene_start'):
+        raise ValueError("shot_start must be 'last_frame' or 'scene_start', not %r" % v)
+    return v
+
+
+def _scene_opening(proj, shot):
+    first = next(s for _, s in proj.all_shots() if s.get('scene_id') == shot.get('scene_id'))
+    t = proj.current_take(first) if first['id'] != shot['id'] else None
+    return _anchor(proj, proj.abspath(t['path']), 'first', '%s.v%d.first' % (first['id'], first['version'])) if t else None
+
+
 def generate_shot(proj, gen, seg, shot, fault=None, end_anchor=True):
     prev = proj.previous_shot(shot['id'])
     anchor, carry = None, {}
@@ -81,7 +98,8 @@ def generate_shot(proj, gen, seg, shot, fault=None, end_anchor=True):
         if ptake:
             carry = ptake.get('carry', {})
             if prev[1].get('scene_id') == shot.get('scene_id'):
-                anchor = _anchor(proj, proj.abspath(ptake['path']), 'last', '%s.v%d.last' % (prev[1]['id'], prev[1]['version']))
+                anchor = _scene_opening(proj, shot) if shot_start(proj) == 'scene_start' else None
+                anchor = anchor or _anchor(proj, proj.abspath(ptake['path']), 'last', '%s.v%d.last' % (prev[1]['id'], prev[1]['version']))
     end = None
     nxt = proj.next_shot(shot['id'])
     if end_anchor and nxt and proj.current_take(nxt[1]) and nxt[1].get('scene_id') == shot.get('scene_id'):

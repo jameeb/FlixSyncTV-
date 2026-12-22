@@ -154,6 +154,25 @@ d = P.Project.load(pr.root); d.data["bible"]["characters"]["A"]["identity_refs"]
 r = c.post(A + "/projects/abc/generate"); check("a missing character picture is refused before work starts, without showing the path", r.status_code == 400 and r.json()["detail"]["missing"][0]["character"] == "A" and "gone" not in r.text, r.text)
 check("bad job ids are refused", c.get(A + "/jobs/..%2F..%2Fproject").status_code == 404)
 
+# --- which picture a shot starts from ---
+class Seen(Gen):
+    def generate(self, pk, out): self.anchors = getattr(self, "anchors", []) + [os.path.basename(pk["first_frame_anchor"] or "-")]; return super().generate(pk, out)
+def starts(mode, scenes=1, env=None):
+    pr = make(4, scenes=scenes); g = Seen()
+    if mode: pr.data["generator"]["shot_start"] = mode
+    if env: os.environ["CREATORONE_SHOT_START"] = env
+    try: PL.generate(pr, g)
+    finally: os.environ.pop("CREATORONE_SHOT_START", None)
+    return [a.split("SH")[-1] for a in g.anchors]
+chain = ["-", "001.v1.last.png", "002.v1.last.png", "003.v1.last.png"]; fresh = ["-"] + ["001.v1.first.png"] * 3
+check("by default each shot starts from the last frame before it", starts(None) == chain, starts(None))
+check("scene_start: every shot starts from the scene's opening frame", starts("scene_start") == fresh and starts(None, env="scene_start") == fresh, starts("scene_start"))
+check("scene_start keeps scenes apart", starts("scene_start", 2) == ["-", "001.v1.first.png", "-", "003.v1.first.png"], starts("scene_start", 2))
+check("a project's own choice beats the engine's", starts("last_frame", env="scene_start") == chain)
+try: starts("nonsense"); ok = False
+except ValueError: ok = True
+check("an unknown start setting is refused", ok)
+
 # --- video job queue ---
 from services.video_gen_queue import JobStatus, VideoGenQueue
 async def queue():
