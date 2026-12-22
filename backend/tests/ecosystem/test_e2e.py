@@ -28,6 +28,8 @@ T0 = time.time()
 def check(name, cond, detail=""):
     RESULTS.append({"check": name, "pass": bool(cond), "detail": detail})
     print(("PASS " if cond else "FAIL ") + name + (f"  [{detail}]" if detail and not cond else ""), flush=True)
+    if not cond and os.environ.get("GITHUB_ACTIONS"):
+        print(f"::error title=e2e check failed::{name} {str(detail)[:300]}", flush=True)
     return cond
 
 
@@ -478,4 +480,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:  # report where it stopped in CI annotations too
+        import traceback
+        tb = traceback.format_exc().strip().splitlines()
+        if os.environ.get("GITHUB_ACTIONS"):
+            print(f"::error title=e2e stopped::{type(exc).__name__}: {str(exc)[:300]} | {' / '.join(tb[-4:])[:600]}", flush=True)
+        raise
