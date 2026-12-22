@@ -851,6 +851,8 @@ _include_router_module("routes.motion_engine_routes")
 # CreatorOne Studios <-> FlixSyncTV ecosystem layer (Dec 22 2026): production workflow, continuity, publishing,
 # distribution, destinations, After Dark age gating. See ecosystem/__init__.py.
 _include_router_module("ecosystem.routes_studios")
+# CVision (Dec 22 2026): CreatorOne image generator and editor, part of CreatorOne Studios. See cvision/__init__.py.
+_include_router_module("cvision.routes")
 _include_router_module("ecosystem.routes_viewer")
 
 # Product split: drop every route that belongs to the other product (covers routers included directly above
@@ -862,8 +864,8 @@ def _route_allowed(r):
     mod = getattr(r.endpoint, "__module__", "") or ""
     if mod == __name__ or mod == "server":
         return not _product.blocked_path(r.path)
-    if mod.startswith(("routes.", "ecosystem.")):
-        return _product.allows(mod)
+    if mod.startswith(("routes.", "ecosystem.", "cvision.")):
+        return _product.allows("cvision.routes" if mod.startswith("cvision.") else mod)
     return True
 PRODUCT_DROPPED_ROUTES = [r.path for r in app.router.routes if not _route_allowed(r)]
 app.router.routes = [r for r in app.router.routes if _route_allowed(r)]

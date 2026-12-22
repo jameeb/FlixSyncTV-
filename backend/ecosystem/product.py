@@ -26,7 +26,7 @@ STUDIOS_ROUTERS = {
     "routes.reality_show_routes", "routes.sacarr_routes", "routes.sacarr_orchestration_routes",
     "routes.script_intel_routes", "routes.studio_project_routes", "routes.subtitle_routes", "routes.upload_routes",
     "routes.video_gen_routes", "routes.workflow_routes", "routes.creator_subscription_routes",
-    "routes.monetization_routes", "routes.storage_routes", "ecosystem.routes_studios",
+    "routes.monetization_routes", "routes.storage_routes", "ecosystem.routes_studios", "cvision.routes",
 }
 VIEWER_ROUTERS = {
     "routes.cineverse_routes", "routes.content_aggregator_routes", "routes.flixsync_content_routes",
