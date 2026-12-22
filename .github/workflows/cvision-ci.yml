@@ -29,8 +29,6 @@ jobs:
       - name: Install
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          # the backend writes uploads under /mnt/encrypted_data (the Docker image creates it; a bare runner doesn't)
-          sudo mkdir -p /mnt/encrypted_data && sudo chown "$USER" /mnt/encrypted_data
           python -m pip install -q -r deploy/flixsynctv/requirements-api.txt pytest opencv-python-headless
       - name: CVision API tests (stand-in engines)
         working-directory: backend
@@ -39,11 +37,11 @@ jobs:
         working-directory: backend
         run: MONGO_URL=mongodb://localhost:27017 DB_NAME=unit python tests/ecosystem/test_units.py
       - name: Existing one-site end-to-end test (FlixSyncTV + CreatorOne Studios still work)
-        working-directory: backend
-        run: MONGO_URL=mongodb://localhost:27017 bash tests/ecosystem/run_one_site.sh
-      - name: Site log on failure
-        if: failure()
-        run: tail -n 120 /tmp/flixsync_one_site/site.log || true
+        # Runs inside the backend image (the app expects /app and /mnt/encrypted_data, as in production).
+        run: |
+          docker build -q -f deploy/flixsynctv/Dockerfile.backend -t flixsync-backend:ci .
+          docker run --rm --network host -u root -v "$PWD/backend:/app" -w /app -e MONGO_URL=mongodb://localhost:27017 \
+            flixsync-backend:ci bash tests/ecosystem/run_one_site.sh || { tail -n 120 /tmp/flixsync_one_site/site.log; exit 1; }
 
   web:
     runs-on: ubuntu-latest
