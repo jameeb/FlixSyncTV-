@@ -102,24 +102,31 @@ class SceneMemory:
             cur = p + up * (1 - t)
         return np.clip(cur, 0, 255).astype(np.uint8) if img.dtype == np.uint8 else cur
 
-    def _draw(self, dep, mv, R, t, zoom, jump, step):
+    def _draw(self, dep, mv, R, t, zoom, jump, step, xyz=None, use=None):
         """-> source map (x, y) and coverage for one layer seen from the new camera."""
         h, w = self.h, self.w
         gy, gx = np.mgrid[0:h + step - 1:step, 0:w + step - 1:step].astype(np.float32)      # reaches the last row and column
         iy, ix = np.minimum(gy.astype(int), h - 1), np.minimum(gx.astype(int), w - 1)
         z = np.ascontiguousarray(dep[iy, ix])
         px, py = (gx, gy) if mv is None else (gx + mv[iy, ix, 0], gy + mv[iy, ix, 1])
-        X, Y = (px - w / 2) * z / self.f, (py - h / 2) * z / self.f
-        Q = [(R[k, 0] * X + R[k, 1] * Y + R[k, 2] * z + t[k]).astype(np.float32) for k in range(3)]
+        X, Y, Z = ((px - w / 2) * z / self.f, (py - h / 2) * z / self.f, z) if xyz is None else xyz
+        Q = [(R[k, 0] * X + R[k, 1] * Y + R[k, 2] * Z + t[k]).astype(np.float32) for k in range(3)]
         zz = np.ascontiguousarray(Q[2]); inv = self.f * zoom / np.maximum(zz, 1e-6)
         sx = np.ascontiguousarray((Q[0] * inv + w / 2).astype(np.float32))
         sy = np.ascontiguousarray((Q[1] * inv + h / 2).astype(np.float32))
         mapx = np.full((h, w), -1, np.float32); mapy = mapx.copy()
         own = np.zeros((h, w), np.uint8); zb = np.full((h, w), 1e30, np.float32)
         ok = (zz > 0.02 * self.unit).astype(np.uint8)
+        if use is not None:
+            ok = np.ascontiguousarray(ok & use)
         _lib().raster(_p(sx), _p(sy), _p(zz), _p(z), _p(ok, ctypes.c_uint8), z.shape[1], z.shape[0], ctypes.c_float(step),
                       ctypes.c_float(jump), w, h, _p(zb), _p(mapx), _p(mapy), _p(own, ctypes.c_uint8), 1)
         return mapx, mapy, own
+
+    def grid(self, step):
+        h, w = self.h, self.w
+        gy, gx = np.mgrid[0:h + step - 1:step, 0:w + step - 1:step]
+        return np.minimum(gy, h - 1), np.minimum(gx, w - 1)
 
     def frame(self, R=np.eye(3), t=np.zeros(3), zoom=1.0, move=None, step=1, measure=False):
         """R,t: world-to-camera (OpenCV axes, units of the depth map). move: (H,W,2) pixel displacement of the scene.
