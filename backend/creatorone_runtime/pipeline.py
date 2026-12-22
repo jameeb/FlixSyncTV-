@@ -297,8 +297,8 @@ def _render_segment(proj, seg):
         src, pic = ['-i', same], ['-c:v', 'copy']
     else:
         src = ['-f', 'concat', '-safe', '0', '-i', lst]
-        # some ffmpeg versions drop the last frame when files are joined: hold one ready, the exact count then cuts it
-        pic = ['-vf', 'fps=%d,tpad=stop_mode=clone:stop=3,format=yuv420p' % sp['fps'], '-frames:v', str(frames), '-c:v', sp['video_codec'], '-preset', sp['x264_preset'],
+        # newer ffmpeg starts a join 0.02 s late, which lost the last frame: start the clock at zero, and hold a spare last frame ready
+        pic = ['-vf', 'setpts=PTS-STARTPTS,fps=%d,tpad=stop_mode=clone:stop=3,format=yuv420p' % sp['fps'], '-frames:v', str(frames), '-c:v', sp['video_codec'], '-preset', sp['x264_preset'],
                '-crf', str(sp['crf']), '-g', str(sp['fps'] * 2), '-pix_fmt', 'yuv420p']
     media.run([media.FFMPEG, '-v', 'error', '-y'] + src + wavs + [
                '-filter_complex', ';'.join(g), '-map', '0:v:0', '-map', '[aout]'] + pic + [
