@@ -19,13 +19,22 @@ logger = logging.getLogger(__name__)
 MOVIE_PROJECTS_DIR = Path("/mnt/encrypted_data/movie_projects")
 MOVIE_PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
 
-# Duration presets in minutes
+# Duration presets in minutes: CreatorOne runtime standards (Dec 21 2026), see creatorone_runtime/presets.py.
+# These are default lengths; long-form projects in /api/longform take any runtime the standard allows
+# (one-hour 45-60, short film 10-60, feature 80-90+ min) and are built from joined segments.
 DURATION_PRESETS = {
+    "micro_episode": 10,
+    "half_hour_episode": 22,
+    "one_hour_episode": 45,
+    "short_film": 20,
+    "feature_film": 90,
+    # names used before Dec 21 2026, kept so saved projects still load
     "short": 10,
-    "medium": 30,
+    "medium": 22,
     "long": 60,
-    "full_movie": 120  # 2 hours for full movie
+    "full_movie": 120,
 }
+STANDARD_PRESETS = ["micro_episode", "half_hour_episode", "one_hour_episode", "short_film", "feature_film"]
 
 class MovieProject:
     """Represents a movie project"""
@@ -36,7 +45,7 @@ class MovieProject:
         user_id: str,
         title: str,
         mode: str,  # "video" or "audio_only"
-        duration_preset: str,  # "short", "medium", "long", "full_movie"
+        duration_preset: str,  # one of STANDARD_PRESETS (older names still accepted)
         script: Optional[str] = None,
         scenes: Optional[List[Dict]] = None,
         status: str = "draft",
