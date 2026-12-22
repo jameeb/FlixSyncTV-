@@ -92,7 +92,7 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.3):
     head = head + np.stack([nz(.31) * .7, nz(.23) * 1.0, nz(.19) * .7], 1)
     if loud is not None:
         e = np.interp(t, np.linspace(0, n / fps, len(loud)), loud); e = _spring(e[:, None], fps, 2.6)[:, 0]; slow = _spring(e[:, None], fps, .45)[:, 0]
-        head[:, 0] += (e - slow) * 7.0; head[:, 1] += slow * nz(.55) * 3.2; head[:, 2] += slow * nz(.4) * 2.2; brow = brow + np.clip(e - slow, 0, 1) * .6; lean[:, 0] += slow * 1.0
+        head[:, 0] += (e - slow) * 4.0; head[:, 1] += slow * nz(.55) * 3.2; head[:, 2] += slow * nz(.4) * 2.2; brow = brow + np.clip(e - slow, 0, 1) * .6; lean[:, 0] += slow * 1.0
     lean = _spring(lean, fps, .9); lean[:, 0] += .35 * np.sin(2 * np.pi * t / 3.9); lean[:, 2] += nz(.12) * .5
     for q in used:
         hands[q] = _spring(hands[q], fps, 6.0, .9); twist[q] = _spring(twist[q], fps, 2.2, .85)

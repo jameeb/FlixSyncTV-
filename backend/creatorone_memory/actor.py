@@ -62,7 +62,9 @@ class Actor:
         g_ = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32); out_ = (hole == 0).astype(np.float32); bl = lambda v: cv2.GaussianBlur(v, (0, 0), .12 * self.size)
         busy = bl(np.abs(g_ - cv2.GaussianBlur(g_, (0, 0), 2)) * out_) / np.maximum(bl(out_), 1e-3); near = np.clip(bl(out_) * 6, 0, 1)
         flat = (np.clip((2.6 - busy) / 1.2, 0, 1) * near * (hole > 0))[..., None]                         # beside a plain wall the hidden part is plain wall too
-        wall = self._near(rgb, hole)
+        wide = cv2.dilate(self.mask, E(int(.09 * self.size) | 1)); wall = self._near(rgb, wide)          # colours from clear of the hair
+        f_ = k[23:91, :2]; c_ = f_.mean(0); r_ = 1.5 * np.ptp(f_[:, 1]); yy, xx = np.mgrid[0:self.h, 0:self.w]; by_head = np.clip((1.35 - np.hypot(xx - c_[0], yy - c_[1] + .25 * r_) / r_) / .25, 0, 1)
+        flat = np.maximum(flat, (by_head * (hole > 0))[..., None])                  # a head moves most and what is behind it is usually out of focus: soft colour, not copied texture
         back = (back * (1 - flat) + wall * flat).astype(np.uint8)
         if front is not None:                                                          # what a hand rests on is mostly plain: page, desk, screen
             plain = self._near(rgb, hole, level=True); nr = cv2.dilate(fronts[-1]['mask'], E(9)) & (1 - cv2.erode(body & (1 - hand), E(5)))
@@ -205,7 +207,8 @@ class Actor:
         k, s = self.k, self.size; J = lambda i: k[i, :2]
         sh = (J(5) + J(6)) / 2; face = k[23:91, :2]; chin = J(23 + 8); fc = face.mean(0)
         neck = sh * .45 + chin * .55; hip = (J(11) + J(12)) / 2 if min(k[11, 2], k[12, 2]) > .3 else sh + [0, 1.3 * s]
-        self.at = {'base': hip, 'torso': hip, 'head': neck, 'l_upper': J(5), 'l_fore': J(7), 'l_hand': J(9), 'r_upper': J(6), 'r_fore': J(8), 'r_hand': J(10)}
+        # a head nods and turns where the skull sits on the neck, just under the ears; from the base of the neck it would slide forward and swell
+        self.at = {'base': hip, 'torso': hip, 'head': (face[0] + face[16]) / 2 * .7 + chin * .3, 'l_upper': J(5), 'l_fore': J(7), 'l_hand': J(9), 'r_upper': J(6), 'r_fore': J(8), 'r_hand': J(10)}
         fh = np.ptp(face[:, 1]); up = fc - neck; up = up / np.linalg.norm(up)
         lines = {'torso': [(sh, hip), (J(5), J(11)), (J(6), J(12)), (J(5), J(6))], 'head': [(chin, fc + up * fh), (J(3), J(4))]}
         for q, a in (('l', 5), ('r', 6)):

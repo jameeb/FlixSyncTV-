@@ -1,0 +1,160 @@
+"""The one agent. It plans, sends shots to video models, has every take reviewed, corrects, remembers and answers questions."""
+import json
+import os
+import re
+import time
+
+import cv2
+import numpy as np
+
+from creatorone_runtime import continuity, pipeline, project as P, qc
+from .judges import Judges
+from .memory import SAME_PERSON, ProductionMemory
+from .reasoning import guard, scatter
+from .understanding.configuration.config import Config
+from .understanding.embeddings import builtin, models
+from .understanding.pipeline import build_memory
+
+
+def _rgb(p, side=0):
+    im = cv2.imread(p)
+    if im is None: raise ValueError("cannot read the picture %s" % p)
+    if side and min(im.shape[:2]) > side: s = side / min(im.shape[:2]); im = cv2.resize(im, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    return cv2.cvtColor(im, cv2.COLOR_BGR2RGB)
+
+
+class Vista:
+    def __init__(self, root, engines=(), mode="fast", magnus_dir=None, config=None, tries=3, say=lambda *_: None):
+        self.root = os.path.abspath(root); self.film = os.path.join(self.root, "film"); self.memory = ProductionMemory(self.root); self.tries, self.say = tries, say
+        self.cfg = config or Config.for_mode(mode, data_dir=os.path.join(self.root, "understanding"), llm_backend="none"); self.judges = Judges(self.cfg, magnus_dir)
+        from .engines import Router
+        self.router = Router(engines, self.memory)
+
+    # ------------------------------------------------------------ plan
+    @property
+    def project(self): return P.Project.load(self.film)
+
+    def plan(self, script, title="Untitled", references=None, **kw):
+        from .planning import plan
+        proj, rep = plan(self.film, title, script, references, **kw); rep["references"]["read"] = {c: self.learn_person(c, p) for c, p in ((references or {}).get("characters") or {}).items()}
+        self.memory.note("plan", **rep); return rep
+
+    # ------------------------------------------------------------ references
+    def _person_in(self, im):
+        b, s, _ = builtin.detect([im], self.cfg)[0]
+        if not len(b): return None
+        x0, y0, x1, y1 = b[int(np.argmax(s))].astype(int); crop = im[y0:y1, x0:x1]; v = models.dino_images([crop], self.cfg)[0]; return v / max(np.linalg.norm(v), 1e-9)
+
+    def learn_person(self, name, picture):
+        """Read a character picture: what it shows, and what this person looks like, so they can be recognised in footage."""
+        im = _rgb(picture, 384); v = next((x for x in (self._person_in(_rgb(picture, z)) for z in (384, 540, 720, 300)) if x is not None), None)      # a lowered face is found at one size and missed at another
+        if v is not None: self.memory.person(name.upper(), v)
+        return {"shows": models.caption([im], self.cfg)[0], "face_found": v is not None}
+
+    # ------------------------------------------------------------ footage
+    def watch(self, path, label=None, shot=None, take=None):
+        """Read a film into memory. Finished steps are kept, so asking twice costs nothing."""
+        return self.memory.add(build_memory(path, self.cfg, video_id=None), label or os.path.basename(path), shot, take)
+
+    def ask(self, question):
+        """Answers only from memory, with where each answer comes from. Says so when it does not know."""
+        known = {r["name"] for r in self.memory.rows("SELECT DISTINCT name FROM People")}; cast = set(self.project.data["bible"]["characters"]) if os.path.isdir(self.film) else set()
+        asked = [w for w in re.findall(r"(?<!^)(?<![.?!] )\b[A-Z][a-zA-Z'-]+", question) if w.upper().split("'")[0] not in known]
+        for w in asked:                                                                  # a name it cannot recognise is said so, never answered with whoever looks closest
+            n = w.upper().split("'")[0]; return {"answer": None, "why": "%s is in the script but VISTA has not learned what they look like (no face could be read in their picture)" % w if n in cast else "nobody called %s is known in this production" % w, "evidence": []}
+        q = question.lower(); names = [r["name"] for r in self.memory.rows("SELECT DISTINCT name FROM People")]; who = next((n for n in names if n.lower() in q), None)
+        if not self.memory.rows("SELECT 1 FROM Footage LIMIT 1"): return {"answer": None, "why": "no footage has been watched yet", "evidence": []}
+        rest = q.replace(who.lower(), "a person") if who else q; hits = self.memory.search(models.clip_texts(["a photo of " + rest.replace("when does", "").replace("where is", "").replace("?", "").strip()], self.cfg)[0], 8)
+        if who:
+            seen = self.memory.seen(who)
+            if not seen: return {"answer": None, "why": "%s has not been recognised in any footage" % who, "evidence": []}
+            inside = [h for h in hits if any(s["film"] == h["film"] and s["start"] < h["end"] and s["end"] >= h["start"] for s in seen)]
+            if any(w in q for w in ("when", "where", "which", "hold", "writ", "draw", "talk", "walk", "run")) and len(rest.split()) > 5 and inside: return {"answer": "%s, %.0f-%.0f s: %s" % (inside[0]["film"], inside[0]["start"], inside[0]["end"], inside[0]["words"]), "evidence": inside[:3]}
+            return {"answer": "; ".join("%s %.0f-%.0f s" % (s["film"], s["start"], s["end"]) for s in seen), "evidence": seen}
+        return {"answer": "%s, %.0f-%.0f s: %s" % (hits[0]["film"], hits[0]["start"], hits[0]["end"], hits[0]["words"]), "evidence": hits[:3]}
+
+    # ------------------------------------------------------------ review
+    def review(self, video, prompt="", others=(), start=None, seconds=None, people=(), camera=None, lighting="", spec=None, shot=None, take=None, **more):
+        q = dict(video=video, prompt=prompt, others=list(others), start=start, seconds=seconds, people=list(people), camera=camera, lighting=lighting, spec=spec, **more)
+        g = guard(scatter(q, self.judges.all()), lambda m: self.memory.trust("judge", m))
+        if q.get("must_act") and g["verdict"] == "pass" and not any(r["model"] == "acting" and r["choice"] for r in g["rows"]): g.update(verdict="ask", not_checked="the script asks for an action here and nothing has checked that it happens")
+        self.memory.review(shot or os.path.basename(video), take, g["verdict"], g); return g
+
+    def decide(self, shot, good):
+        """The director's word on the last reviewed take. Judges that agreed gain trust, the others lose it."""
+        r = self.memory.reviews(shot)
+        if not r: raise KeyError("nothing has been reviewed for %s" % shot)
+        for x in r[-1]["detail"]["rows"]:
+            if x["choice"] in ("pass", "fail"): self.memory.record("judge", x["model"], (x["choice"] == "pass") == bool(good))
+        self.memory.note("director", shot=shot, good=bool(good))
+
+    # ------------------------------------------------------------ produce, review, correct
+    def _question(self, proj, seg, sh, take):
+        env = proj.data["bible"]["environments"].get(sh.get("environment"), {}); plate = proj.abspath(env["plate"]) if env.get("plate") else None
+        return dict(video=proj.abspath(take["path"]), prompt=sh["prompt"], others=[x["prompt"] for _, x in proj.all_shots() if x.get("environment") != sh.get("environment")][:12], start=plate, seconds=sh["seconds"], people=sh["characters"], camera=None, lighting=sh.get("lighting") or "", spec=proj.spec, draft=True, must_act=bool(sh["characters"]) and sh.get("source") == "action", **(self.extra(sh) if getattr(self, "extra", None) else {}))
+
+    def make_shot(self, proj, seg, sh):
+        """Up to `tries` takes. A refused take is never deleted; the next goes to another model if there is one, or the same with a new seed."""
+        used, last = [], None
+        for n in range(self.tries):
+            pk = dict(continuity.packet(proj, seg, sh), story_shot=sh.get("story_shot"), camera=sh.get("camera")); order, cannot = self.router.order(pk)
+            if not order: raise RuntimeError("no video model can make %s: %s" % (sh["id"], cannot))
+            e = next((e for e in order if e.name not in used), order[0]); used.append(e.name)
+            eng = _Extra(e, story_shot=sh.get("story_shot"), camera=sh.get("camera")); t = pipeline.generate_shot(proj, eng, seg, sh, end_anchor=False); proj.save()
+            g = self.review(shot=sh["id"], take=t["version"], **self._question(proj, seg, sh, t)); last = dict(take=t["version"], engine=e.name, verdict=g["verdict"], against=g["against"], why=[r["reason"] for r in g["rows"] if r["choice"] == "fail"])
+            self.memory.record("engine", e.name, g["verdict"] == "pass", "people" if sh["characters"] else "place"); self.memory.note("take", shot=sh["id"], **last); self.say("take", dict(shot=sh["id"], **last))
+            t["vista"] = {"verdict": g["verdict"], "engine": e.name}; proj.save()
+            if g["verdict"] == "pass": break
+        if last["verdict"] != "pass":                                                    # nothing passed: keep the least bad take showing and call a person
+            sh["needs_person"] = last["why"] or [g.get("not_checked", "too few checks could run")]; proj.save(); self.memory.note("needs_person", shot=sh["id"], why=sh["needs_person"])
+        else: sh.pop("needs_person", None); proj.save()
+        return last
+
+    def produce(self, only=None):
+        """Make every shot that has no reviewed take. Stopping and starting again carries on where it was."""
+        proj = self.project; t = time.time(); out = []
+        for seg, sh in list(proj.all_shots()):
+            cur = proj.current_take(sh)
+            if (only and sh["id"] not in only) or (not only and cur and cur.get("vista")): continue
+            out.append(dict(shot=sh["id"], **self.make_shot(proj, seg, sh)))
+        return {"made": len(out), "takes": sum(len(s["takes"]) for _, s in proj.all_shots()), "passed": sum(o["verdict"] == "pass" for o in out), "needs_person": [s["id"] for _, s in proj.all_shots() if s.get("needs_person")], "seconds": round(time.time() - t, 1), "shots": out}
+
+    def continuity(self):
+        """The whole film together: joins, loudness and drift (the production engine's own checks), and whether each character stays the same person."""
+        proj = self.project; pipeline.render_all(proj); r = qc.run(proj, identity=False, voice=False, external=False); issues = list(r["issues"]); looks = {}
+        for _, sh in proj.all_shots():
+            if len(sh["characters"]) != 1: continue
+            c, tk = sh["characters"][0], proj.current_take(sh); from .understanding.decoding.decode import frames_at
+            v = [x for x in (self._person_in(f) for f in frames_at(proj.abspath(tk["path"]), [sh["seconds"] * a for a in (.1, .5, .9)], 384)) if x is not None]
+            if v: m = np.mean(v, 0); looks.setdefault(c, []).append((sh["id"], m / np.linalg.norm(m)))
+        same = {}
+        for c, l in looks.items():
+            ref = [np.frombuffer(x["vec"], np.float32) for x in self.memory.rows("SELECT vec FROM People WHERE name=?", (c,))] or [l[0][1]]
+            for i, v in l:
+                s = float(max(v @ x for x in ref)); same["%s in %s" % (c, i)] = round(s, 3)
+                if s < SAME_PERSON: issues.append({"where": i, "problems": ["%s does not look like the approved %s (%.2f, needs %.2f)" % (c, c, s, SAME_PERSON)]})
+        rep = {"status": "PASS" if not issues else "FLAG", "issues": issues, "same_person": same, "joins": r["joins_checked"], "cuts": r["cuts_checked"]}; self.memory.note("continuity", **rep); return rep
+
+    def correct(self, report=None):
+        """Send every shot a continuity report points at back for a new take. -> what was redone"""
+        report = report or self.continuity(); proj = self.project; ids = {s["id"] for _, s in proj.all_shots()}; bad = []
+        for i in report["issues"]:
+            w = i["where"].replace("join ", "").split(" -> ")[-1]
+            if w in ids and w not in bad: bad.append(w)
+        res = self.produce(only=bad) if bad else {"made": 0, "shots": []}; self.memory.note("correction", asked=bad, result=[(s["shot"], s["verdict"]) for s in res["shots"]]); return res
+
+    def export(self):
+        """Join the film. Refuses while a shot still needs a person."""
+        proj = self.project; open_ = [s["id"] for _, s in proj.all_shots() if s.get("needs_person") or not proj.current_take(s)]
+        if open_: raise RuntimeError("not finished: %s" % ", ".join(open_))
+        pipeline.render_all(proj); e = pipeline.export(proj); e["path"] = proj.abspath(e["export"]); self.memory.note("export", path=e["path"], status=e["status"], problems=e["problems"]); return e
+
+    def status(self):
+        return {"parts": models.status(self.cfg), "engines": [e.name for e in self.router.engines], "footage": len(self.memory.rows("SELECT 1 FROM Footage")), "people": [r["name"] for r in self.memory.rows("SELECT DISTINCT name FROM People")], "film": self.project.summary() if os.path.isdir(self.film) else None}
+
+
+class _Extra:
+    """Adds what the engine needs and the production packet does not carry."""
+    def __init__(self, engine, **more): self.e, self.more, self.name = engine, more, engine.name
+
+    def generate(self, packet, output): return self.e.generate(dict(packet, **self.more), output)

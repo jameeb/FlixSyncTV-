@@ -1,0 +1,43 @@
+# C1 VISTA: what exists, what overlaps, where it goes
+Branch `vista-agi`, made from `preview-jan7`. Experimental. Nothing in the site calls it. Nothing here was merged or deployed.
+
+## The three systems as found in the code
+| Job | Long Video Agent (`backend/creatorone_runtime`) | CPU VideoAgent (`videoagent_cpu`, not on GitHub before) | ViMax side: S.A.C.A.R.R., MAGNUS (`creatorone_vimax`, separate) | Big-AGI |
+|---|---|---|---|---|
+| Plan long films | Yes: segments, shots, formats 10-90+ min | No | Screenplay parser, shot planner | No |
+| Read a script | Through `ecosystem/story.py` | No | Own parser (overlap) | No |
+| Make shots | Yes: any model behind one interface, retries, resume, versions | No | Own provider layer (overlap) | No |
+| Join, sound, subtitles, export | Yes | No | Own assembly (overlap) | No |
+| Read footage | Colour and loudness at cuts only | Yes: cuts, words, people, search | Asks VideoAgent through a bridge | No |
+| Remember | Project file | One database per video | Production state file | Chat history |
+| Judge | Technical, joins, drift | Compares a video with its shot plan | MAGNUS loop: review, correct, lock | A person compares answers |
+| Reason with several models | No | One small language model | No | Yes: Beam scatter and gather |
+
+## Decision for each piece
+| Piece | Where it goes | State |
+|---|---|---|
+| Footage reading, tracking, re-identification, per-film memory | Moved in: `vista/understanding` | In, tested. Three faults fixed (below) |
+| Long-film making, resume, joins, export | Stays `creatorone_runtime`; VISTA drives it. One production engine, not two | In use, unchanged |
+| Script reading | Stays `ecosystem/story.py`; `vista/planning.py` turns it into a film plan | In, tested |
+| Production memory across films, takes and runs | New: `vista/memory.py` | In, tested |
+| Beam-style reasoning | New: `vista/reasoning.py` (see BIG_AGI_ASSESSMENT.md) | In, tested without a language model |
+| Judges, choice of video model, corrections | New: `vista/judges.py`, `engines.py`, `agent.py` | In, tested |
+| MAGNUS B.O.C.E. | Unchanged. Asked as one judge through its own code and its own verdict rule | Works when its folder is present; it is not on GitHub |
+| Appearance memory, photo rig, action check | Stay in `creatorone_memory`; used as video models and a judge | In use. Storyboard shot still fails its own check, so it is not used |
+| S.A.C.A.R.R. | Should become a caller of VISTA, not a second planner | NOT STARTED |
+| ViMax planner, assembly, providers | Overlap with the above; keep for ViMax until VISTA covers the same tests, then retire | NOT STARTED |
+| Cinema Studios, 3D Studio, OmniRender | Call VISTA / be called as a video model | NOT STARTED |
+| Old `videoagent_cpu` web address, training-set tools, benchmark | Not moved: not needed by the agent; the web address needs a security review | LEFT OUT |
+| Language models (planning help, open questions about footage) | Place is ready; none is on this machine | NOT PROVEN |
+
+## Faults found in the old footage reader and fixed on the way in
+1. Cuts between rooms of similar colour were missed (0 of 4 in a real test film). Now every frame is compared: 4 of 4, and 5 of 5 in the 60-second film.
+2. A person's track carried on through a cut into the next person. Tracks now end at cuts.
+3. Sampled frames were stamped up to half a step early (0.71 s of film called 0.50 s).
+
+## Order from here
+1. Language model and full-size vision models tested on a CPU machine (needs a download OK).
+2. S.A.C.A.R.R. sends its work to VISTA; same instructions, same results, tested side by side.
+3. OmniRender as the place long jobs run; then Cinema Studios and 3D Studio.
+4. A supervised 15-minute film with real shots.
+5. Only then: a request to Jamee to merge. Each step keeps the old path working until the new one passes the same tests.
