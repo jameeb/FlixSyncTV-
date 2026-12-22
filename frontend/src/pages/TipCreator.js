@@ -75,7 +75,7 @@ const TipCreator = () => {
             {data?.creators.length === 0 && <p className="text-gray-400 text-sm" data-testid="no-creators">No creators found.</p>}
             {data?.creators.map((c) => (
               <button type="button" key={c.id} data-testid={`creator-${c.id}`} aria-pressed={chosen === c.id} onClick={() => setChosen(c.id)}
-                className={`w-full text-left p-3 rounded-lg border ${chosen === c.id ? 'border-pink-500 bg-pink-500/10' : 'border-slate-700 bg-slate-800 hover:border-slate-500'}`}>
+                className={`w-full text-left text-white p-3 rounded-lg border ${chosen === c.id ? 'border-pink-500 bg-pink-500/10' : 'border-slate-700 bg-slate-800 hover:border-slate-500'}`}>
                 <span className="text-white font-medium block">{c.name}</span>
                 <span className="text-gray-400 text-sm">{c.titles.join(' · ')}</span>
               </button>
