@@ -4,7 +4,7 @@ import collections, json, os, re, subprocess, sys, time
 SITE, MONGO = "http://127.0.0.1:8080", "mongodb://127.0.0.1:27018"
 env = dict(os.environ, REACT_APP_BACKEND_URL=SITE, MONGO_URL=MONGO, DB_NAME="suite", VOD_MEDIA_ROOT="/tmp/vod", EXPORT_OUTPUT_DIR="/tmp/exports", EXPORT_WORKER_TOKEN="ci",
            STUDIO_MEDIA_ROOT="/tmp/studio", LONGFORM_DIR="/tmp/longform", PYTHONPATH=os.path.abspath("backend"), JWT_SECRET_KEY="ci-site-jwt", E2E_MODE="one_site", E2E_STUDIOS=SITE, E2E_VIEWER=SITE, STUDIO_DB="flixsync", VIEWER_DB="flixsync", E2E_WORK="/tmp/e2e")
-subprocess.run("sudo mkdir -p /mnt/encrypted_data && sudo chmod 777 /mnt/encrypted_data", shell=True)   # the site's media folder; some suites write to it
+subprocess.run("sudo mkdir -p /mnt/encrypted_data && sudo chmod 777 /mnt/encrypted_data && sudo mkdir -p /app/backend && sudo chmod -R 777 /app", shell=True)   # the site's media folder; some suites write to it
 for d in ("/tmp/vod", "/tmp/exports", "/tmp/studio", "/tmp/longform"): os.makedirs(d, exist_ok=True)
 os.chdir("backend"); out = {"_ffmpeg": subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True).stdout.split(" Copyright")[0]}
 files = sorted(os.path.join(d, f) for d, _, fs in os.walk("tests") for f in fs if re.match(r"test_.*\.py$", f))

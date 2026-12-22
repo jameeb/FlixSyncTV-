@@ -167,6 +167,8 @@ async def queue():
         def generate(self): time.sleep(.6); return "out.mp4", {}
     for m in ("ltx_studio:LTXStudio", "wan:WAN", "skyreels:SkyReels", "framepack:FramePack", "lucy_edit:LucyEdit", "unianimate:UniAnimate", "holocine:HoloCine", "ovi_video:OVIVideo", "stable_video_infinite:StableVideoInfinite", "mocha:MoCha", "lynx:Lynx"):
         f, n = m.split(":"); sys.modules[f"services.{f}_service"] = types.SimpleNamespace(**{n + "Service": Svc})
+    try: import torch                                     # the worker's base module needs it; the web image does not carry it
+    except ImportError: sys.modules["torch"] = types.SimpleNamespace(cuda=types.SimpleNamespace(is_available=lambda: False), dtype=object, Tensor=object, float16=None)
     import services.video_gen_worker as W
     w = W.VideoGenWorker.__new__(W.VideoGenWorker); w.queue, w.model_services = q, {"M": Svc()}
     j = await q.create_job("M", {}); ticks = 0; t = asyncio.create_task(w.process_job(j))
