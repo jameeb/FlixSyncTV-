@@ -44,15 +44,22 @@ def probe(path):
     return info
 
 
+def _tail(t):
+    # The last frame starts one frame-time before the end (0.125 s at 8 fps), so read the final second and keep its last frame.
+    return ['-sseof', '-%.3f' % max(t, 1.0)]
+
+
 def frame_at(path, t, w=160, h=90, from_end=False):
-    """One frame as float32 RGB array (h, w, 3) in 0..1, small for fast comparison."""
-    seek = ['-sseof', '-%.3f' % max(t, 0.05)] if from_end else ['-ss', '%.3f' % t]
-    p = subprocess.run([FFMPEG, '-v', 'error'] + seek + ['-i', path, '-frames:v', '1', '-vf',
+    """One frame as float32 RGB array (h, w, 3) in 0..1, small for fast comparison. from_end gives the very last frame."""
+    seek = _tail(t) if from_end else ['-ss', '%.3f' % t]
+    p = subprocess.run([FFMPEG, '-v', 'error'] + seek + ['-i', path] + ([] if from_end else ['-frames:v', '1']) + ['-vf',
                         'scale=%d:%d:flags=area' % (w, h), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
                        capture_output=True)
-    if p.returncode != 0 or len(p.stdout) < w * h * 3:
+    n = w * h * 3
+    if p.returncode != 0 or len(p.stdout) < n:
         raise RuntimeError('could not read frame at %.3fs of %s: %s' % (t, path, p.stderr[-400:]))
-    return np.frombuffer(p.stdout[:w * h * 3], np.uint8).reshape(h, w, 3).astype(np.float32) / 255.0
+    k = (len(p.stdout) // n - 1) * n if from_end else 0
+    return np.frombuffer(p.stdout[k:k + n], np.uint8).reshape(h, w, 3).astype(np.float32) / 255.0
 
 
 def frames_window(path, start, seconds, fps=8, w=160, h=90, from_end=False):
@@ -68,8 +75,13 @@ def frames_window(path, start, seconds, fps=8, w=160, h=90, from_end=False):
 
 
 def save_frame_png(path, t, out, from_end=False):
-    seek = ['-sseof', '-%.3f' % max(t, 0.05)] if from_end else ['-ss', '%.3f' % t]
-    run([FFMPEG, '-v', 'error', '-y'] + seek + ['-i', path, '-frames:v', '1', out])
+    """from_end saves the very last frame, at any frame rate."""
+    seek = _tail(t) if from_end else ['-ss', '%.3f' % t]
+    if os.path.exists(out):
+        os.remove(out)
+    run([FFMPEG, '-v', 'error', '-y'] + seek + ['-i', path] + (['-update', '1'] if from_end else ['-frames:v', '1']) + [out])
+    if not os.path.isfile(out):          # ffmpeg reports success even when it wrote no picture
+        raise RuntimeError('no frame could be saved from %s' % path)
     return out
 
 

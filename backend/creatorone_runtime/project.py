@@ -128,7 +128,8 @@ def create(root, title, fmt, minutes=None, segments=None, bible=None, beats=None
 
     bible: continuity bible {characters, environments, costumes, lighting, story} (see continuity.py)
     beats: optional per-segment story plan: [{title, summary, scenes: [{scene_id, environment, lighting,
-           characters, costume, story, prompts: [..per shot..]}]}]; shots are spread over the scenes.
+           characters, costume, story, prompts: [..per shot..],
+           cues: [..per shot: [{start, end, text}]..]}]}]; shots are spread over the scenes.
     """
     sp = dict(DEFAULT_SPEC)
     sp.update(spec or {})
@@ -156,7 +157,8 @@ def create(root, title, fmt, minutes=None, segments=None, bible=None, beats=None
                 'prompt': prompts[k] if k < len(prompts) else (sc.get('prompt') or sc.get('story') or ''),
                 'characters': list(sc.get('characters', [])), 'speaking': list(sc.get('speaking', sc.get('characters', [])[:1])),
                 'environment': sc.get('environment'), 'lighting': sc.get('lighting'),
-                'costume': dict(sc.get('costume', {})), 'version': 0, 'takes': []})
+                'costume': dict(sc.get('costume', {})), 'cues': list((sc.get('cues') or [])[k]) if k < len(sc.get('cues') or []) else [],
+                'version': 0, 'takes': []})
         segs.append({'id': sid, 'index': i, 'title': beat.get('title', 'Segment %d' % i),
                      'summary': beat.get('summary', ''), 'target_seconds': p['seconds'],
                      'shots': shots, 'version': 0, 'renders': [], 'status': 'planned'})

@@ -7,11 +7,13 @@ Rules:
 - Old takes and old segment versions are kept on disk and in the manifest (nothing is overwritten).
 """
 import os
+import threading
 import time
 
-from . import continuity, media, project as P
+from . import continuity, media, project as P, recovery, subtitles
 
 SECTION_TOL_FRAMES = 1
+_SAVE = threading.Lock()      # segments render in parallel; only one may touch the manifest at a time
 
 
 def _log(proj, event, **kw):
@@ -27,8 +29,48 @@ def _take_path(proj, seg, shot, version):
 def _anchor(proj, take_path, which, name):
     out = os.path.join(proj.root, 'anchors', name + '.png')
     if not os.path.isfile(out):
-        media.save_frame_png(take_path, 0.05 if which == 'last' else 0.0, out, from_end=(which == 'last'))
+        tmp = out[:-4] + '.part.png'
+        media.save_frame_png(take_path, 0.05 if which == 'last' else 0.0, tmp, from_end=(which == 'last'))
+        os.replace(tmp, out)
     return out
+
+
+def _usable(path, seconds):
+    """Refuse a take that would break the film. Size, rate, codec and small length differences are fixed at render."""
+    try:
+        info = media.probe(path)
+    except RuntimeError as e:
+        raise recovery.UnusableOutput('generator output cannot be read: %s' % str(e)[-200:])
+    if not info.get('video'):
+        raise recovery.UnusableOutput('generator output has no picture')
+    got = info['video']['duration'] or info['duration']
+    if seconds - got > max(0.25, 0.05 * seconds):
+        raise recovery.UnusableOutput('generator made %.2fs, the shot needs %.2fs' % (got, seconds))
+
+
+def _attempts(gen, pk, out, seconds):
+    """Run the generator into a .part file and move it into place only when it is usable, retrying passing faults."""
+    part = os.path.splitext(out)[0] + '.part.mp4'
+    base_seed, n = pk['seed'], 0
+    while True:
+        try:
+            if os.path.exists(part):
+                os.remove(part)
+            res = gen.generate(pk, part) or {}
+            _usable(part, seconds)
+            os.replace(part, out)
+            pj = os.path.splitext(part)[0] + '.packet.json'
+            if os.path.isfile(pj):
+                os.replace(pj, os.path.splitext(out)[0] + '.packet.json')
+            return res, n + 1
+        except Exception as e:  # noqa: BLE001
+            if n >= recovery.retry_limit(e):
+                e.attempts = n + 1
+                raise
+            n += 1
+            if isinstance(e, recovery.UnusableOutput):
+                pk['seed'] = base_seed + n          # the same seed would make the same unusable clip
+            time.sleep(recovery.RETRY_WAIT * n)
 
 
 def generate_shot(proj, gen, seg, shot, fault=None, end_anchor=True):
@@ -49,11 +91,15 @@ def generate_shot(proj, gen, seg, shot, fault=None, end_anchor=True):
     out = _take_path(proj, seg, shot, version)
     pk = continuity.packet(proj, seg, shot, anchor, end, carry, fault)
     t0 = time.time()
-    res = gen.generate(pk, out) or {}
+    inputs = recovery.shot_inputs(proj, seg, shot)
+    res, attempts = _attempts(gen, pk, out, shot['seconds'])
     tech = continuity.technical(out, proj.spec, shot['seconds'])
     take = {'version': version, 'path': proj.rel(out), 'sha256': media.sha256(out), 'created': P._now(),
             'generator': gen.name, 'seconds_to_generate': round(time.time() - t0, 2),
-            'carry': res.get('carry', {}), 'technical': {k: tech[k] for k in ('status', 'problems')}}
+            'carry': res.get('carry', {}), 'technical': {k: tech[k] for k in ('status', 'problems')}, 'inputs': inputs}
+    if attempts > 1:
+        take['attempts'] = attempts
+    shot.pop('last_error', None)
     if fault:
         take['test_fault'] = fault
     shot.setdefault('takes', []).append(take)
@@ -62,20 +108,76 @@ def generate_shot(proj, gen, seg, shot, fault=None, end_anchor=True):
     return take
 
 
-def generate(proj, gen, only_missing=True, progress=None):
+def generate(proj, gen, only_missing=True, progress=None, include_changed=False, on_progress=None, should_stop=None):
+    """Make every shot that has no take (and, with include_changed, every shot whose inputs changed since its take).
+
+    The manifest is saved after every shot, so a crash or restart costs at most the shot being made. A shot that keeps
+    failing is recorded, the rest of its scene waits for it (those shots start from its last frame), and other scenes go on.
+    on_progress receives {done, total, failed, waiting, shot, eta_seconds}; should_stop is asked between shots.
+    """
     t0 = time.time()
-    n = 0
-    for seg, shot in proj.all_shots():
-        if only_missing and proj.current_take(shot):
+    changed = {c['shot'] for c in recovery.changed_shots(proj)['changed']} if include_changed else set()
+    todo = [(seg, sh) for seg, sh in proj.all_shots()
+            if not only_missing or not proj.current_take(sh) or sh['id'] in changed]
+    left = {sh['id'] for _, sh in todo}
+    total, total_s, done_s, n = len(todo), sum(sh['seconds'] for _, sh in todo), 0.0, 0
+    failed, waiting, blocked, in_a_row, stopped = [], [], None, 0, None
+
+    def report(shot_id):
+        if on_progress:
+            spent = time.time() - t0
+            on_progress({'done': n, 'total': total, 'failed': len(failed), 'waiting': len(waiting), 'shot': shot_id,
+                         'eta_seconds': round(spent / done_s * (total_s - done_s)) if done_s else None})
+
+    for seg, shot in todo:
+        if should_stop and should_stop():
+            stopped = 'cancelled'
+            break
+        if blocked is not None and shot.get('scene_id') == blocked:
+            waiting.append(shot['id'])
             continue
-        generate_shot(proj, gen, seg, shot)
+        blocked = None
+        report(shot['id'])
+        nxt = proj.next_shot(shot['id'])
+        try:
+            # do not pull a shot toward a neighbour that is itself about to be remade
+            generate_shot(proj, gen, seg, shot, end_anchor=not (nxt and nxt[1]['id'] in left))
+        except Exception as e:  # noqa: BLE001
+            in_a_row += 1
+            blocked = shot.get('scene_id')
+            shot['last_error'] = {'error': ('%s: %s' % (type(e).__name__, e))[:500], 'attempts': getattr(e, 'attempts', 1), 'at': P._now()}
+            failed.append({'shot': shot['id'], 'error': shot['last_error']['error']})
+            proj.save()
+            if recovery.retry_limit(e, 1) == 0 or in_a_row >= recovery.MAX_FAILED_IN_A_ROW:
+                stopped = 'generator problem'
+                break
+            continue
+        left.discard(shot['id'])
+        in_a_row = 0
         n += 1
+        done_s += shot['seconds']
+        proj.save()
         if progress and n % 25 == 0:
             progress(n)
-            proj.save()
-    _log(proj, 'generate', shots=n, seconds=round(time.time() - t0, 1))
+    report(None)
+    res = {'shots_generated': n, 'seconds': round(time.time() - t0, 1)}
+    _log(proj, 'generate', shots=n, seconds=res['seconds'], **({'failed': len(failed)} if failed else {}))
     proj.save()
-    return {'shots_generated': n, 'seconds': round(time.time() - t0, 1)}
+    if stopped == 'cancelled':
+        raise recovery.Cancelled('Stopped after %d of %d shots. Finished shots are saved.' % (n, total))
+    if failed:
+        raise recovery.GenerationIncomplete(
+            '%d of %d shots made and saved; %d failed%s. First error, %s: %s' % (
+                n, total, len(failed), ', stopped early' if stopped else '', failed[0]['shot'], failed[0]['error']),
+            dict(res, failed=failed, waiting=waiting, not_tried=total - n - len(failed) - len(waiting)))
+    return res
+
+
+def _fits_length(info, seconds, fps):
+    """Picture and sound must both fill the shot: joining files with short sound pulls every later sound early."""
+    v, a = info.get('video'), info.get('audio')
+    return bool(v and a and abs((v['duration'] or info['duration']) - seconds) <= 1.0 / fps + 0.001
+                and seconds - 0.03 <= a['duration'] <= seconds + 0.06)
 
 
 def _matches_spec(info, spec):
@@ -86,17 +188,29 @@ def _matches_spec(info, spec):
 
 
 def _normalise_shot(proj, path, seconds):
-    """Bring a take that a generator delivered in another size/rate/codec to the project spec."""
+    """Bring a take to the project's size, rate and codec, with picture and sound filling the shot exactly.
+    Missing sound becomes silence. A picture that already matches is copied, not re-encoded."""
     sp = proj.spec
     out = os.path.splitext(path)[0] + '.norm.mp4'
     if os.path.isfile(out):
         return out
-    vf = ('scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,fps=%d,format=yuv420p'
-          % (sp['width'], sp['height'], sp['width'], sp['height'], sp['fps']))
-    media.run([media.FFMPEG, '-v', 'error', '-y', '-i', path, '-vf', vf, '-af',
-               'aresample=%d,aformat=channel_layouts=stereo,apad' % sp['sample_rate'], '-t', '%.6f' % seconds,
-               '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', out])
+    info = media.probe(path)
+    v, a = info['video'], info.get('audio')
+    vf = ('scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,fps=%d,'
+          'tpad=stop_mode=clone:stop_duration=1,format=yuv420p' % (sp['width'], sp['height'], sp['width'], sp['height'], sp['fps']))
+    keep = _matches_spec(dict(info, audio=_spec_audio(sp)), sp) and abs((v['duration'] or info['duration']) - seconds) <= 1.0 / sp['fps'] + 0.001
+    pic = ['-c:v', 'copy'] if keep else ['-vf', vf, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '18']
+    silence = [] if a else ['-f', 'lavfi', '-i', 'anullsrc=r=%d:cl=stereo' % sp['sample_rate']]
+    tmp = out[:-4] + '.part.mp4'
+    media.run([media.FFMPEG, '-v', 'error', '-y', '-i', path] + silence + ['-map', '0:v:0', '-map', '0:a:0' if a else '1:a:0', '-af',
+               'aresample=%d,aformat=channel_layouts=stereo,apad' % sp['sample_rate'], '-t', '%.6f' % seconds]
+              + pic + ['-c:a', 'aac', '-b:a', '192k', tmp])
+    os.replace(tmp, out)
     return out
+
+
+def _spec_audio(sp):
+    return {'codec': 'aac', 'sample_rate': sp['sample_rate'], 'channels': sp['channels']}
 
 
 def render_segment(proj, seg):
@@ -109,7 +223,8 @@ def render_segment(proj, seg):
         if not take:
             raise RuntimeError('%s has no take yet; generate it first' % sh['id'])
         path = proj.abspath(take['path'])
-        if not _matches_spec(media.probe(path), sp):
+        info = media.probe(path)
+        if not (_matches_spec(info, sp) and _fits_length(info, sh['seconds'], sp['fps'])):
             path = _normalise_shot(proj, path, sh['seconds'])
             normalised += 1
         lines.append("file '%s'\nduration %.6f\n" % (path.replace("'", "'\\''"), sh['seconds']))
@@ -134,9 +249,11 @@ def render_segment(proj, seg):
          'takes': {sh['id']: sh['version'] for sh in seg['shots']}, 'seconds_to_render': round(time.time() - t0, 2),
          'duration': info['duration'], 'frames': info['video']['frames'], 'expected_frames': frames,
          'shots_normalised': normalised}
-    seg.setdefault('renders', []).append(r)
-    seg['version'] = version
-    seg['status'] = 'rendered'
+    with _SAVE:
+        seg.setdefault('renders', []).append(r)
+        seg['version'] = version
+        seg['status'] = 'rendered'
+        proj.save()                 # a crash during a long render keeps every segment already finished
     return r
 
 
@@ -202,11 +319,12 @@ def export(proj, name=None, full_decode=True):
     join_s = time.time() - t0
     rep = verify_export(proj, out, full_decode=full_decode)
     rep.update({'export': proj.rel(out), 'join_seconds': round(join_s, 2),
+                'subtitles': subtitles.write(proj, os.path.join(exp_dir, base)),
                 'segment_versions': {s['id']: s['version'] for s in proj.segments},
                 'format_label': presets.FORMATS[proj.data['format']]['label']})
     proj.data.setdefault('exports', []).append({k: rep[k] for k in (
         'export', 'created', 'status', 'duration', 'target_seconds', 'video_frames', 'expected_frames',
-        'av_drift_seconds', 'join_seconds', 'segment_versions')})
+        'av_drift_seconds', 'join_seconds', 'segment_versions', 'subtitles')})
     _log(proj, 'export', path=proj.rel(out), status=rep['status'])
     proj.save()
     return rep
@@ -255,6 +373,7 @@ def regenerate_segment(proj, gen, seg_id, shot_ids=None, fault=None):
     targets = [sh for sh in seg['shots'] if not shot_ids or sh['id'] in shot_ids]
     for sh in targets:
         generate_shot(proj, gen, seg, sh, fault=fault)
+        proj.save()
     gen_s = time.time() - t0
     r = render_segment(proj, seg)
     _log(proj, 'regenerate_segment', segment=seg['id'], shots=[s['id'] for s in targets],

@@ -8,8 +8,11 @@ One segment can be regenerated or replaced with an edited file without rebuildin
 
 The generator is the CreatorOne Video Model, reached through CREATORONE_GENERATOR_CMD or CREATORONE_GENERATOR_URL
 on the AI worker. Projects live on disk under LONGFORM_DIR (default /mnt/encrypted_data/longform, the media volume), one folder per project.
-Jobs run in-process (the API runs one worker, see deploy notes).
+Jobs run in-process (the API runs one worker, see deploy notes). Every job is also recorded in the project folder
+(jobs/<id>.json) with its progress, so after a restart it is reported as interrupted and can be started again;
+finished shots are kept and only the missing ones are made. A running generate job can be cancelled between shots.
 """
+import glob
 import os
 import shutil
 import tempfile
@@ -23,12 +26,13 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from auth import User, get_current_user
-from creatorone_runtime import generator as G, pipeline, presets, project as P, qc as QC
+from creatorone_runtime import generator as G, pipeline, presets, project as P, qc as QC, recovery as R
 
 router = APIRouter(prefix="/api/longform", tags=["Long-form episodes and films"])
 ROOT = os.environ.get("LONGFORM_DIR", "/mnt/encrypted_data/longform")
 JOBS: Dict[str, Dict[str, Any]] = {}
 _LOCKS: Dict[str, threading.Lock] = {}
+_STOP: Dict[str, threading.Event] = {}
 
 
 def _user_dir(user: User) -> str:
@@ -53,23 +57,46 @@ def _generator():
         raise HTTPException(status_code=503, detail=str(e))
 
 
-def _job(kind: str, project_id: str, fn) -> Dict[str, Any]:
+def _job(kind: str, pr: P.Project, project_id: str, fn) -> Dict[str, Any]:
+    """fn(project, on_progress, should_stop) runs on a fresh copy of the project, loaded once this job owns it."""
     lock = _LOCKS.setdefault(project_id, threading.Lock())
     if not lock.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="Another job is running on this project")
     jid = uuid.uuid4().hex[:12]
-    JOBS[jid] = {"job_id": jid, "kind": kind, "project_id": project_id, "state": "running", "started": time.time()}
+    j = {"job_id": jid, "kind": kind, "project_id": project_id, "state": "running", "started": time.time()}
+    stop = threading.Event()
+
+    def record():
+        try:
+            R.write_job(pr.root, j)
+        except OSError:  # a full disk must not hide the job's real outcome
+            pass
+
+    def on_progress(p):
+        j["progress"] = p
+        record()
 
     def run():
+        state = "failed"
         try:
-            JOBS[jid]["result"] = fn()
-            JOBS[jid]["state"] = "completed"
+            j["result"] = fn(P.Project.load(pr.root), on_progress, stop.is_set)
+            state = "completed"
+        except R.Cancelled as e:
+            state = "cancelled"
+            j["error"] = str(e)
+        except R.GenerationIncomplete as e:
+            j.update(error=str(e), result=e.result, resumable=True)
         except Exception as e:  # noqa: BLE001
-            JOBS[jid]["state"] = "failed"
-            JOBS[jid]["error"] = "%s: %s" % (type(e).__name__, e)
+            j["error"] = "%s: %s" % (type(e).__name__, e)
         finally:
-            JOBS[jid]["seconds"] = round(time.time() - JOBS[jid]["started"], 1)
+            j["seconds"] = round(time.time() - j["started"], 1)
+            j["state"] = state
+            record()
+            _STOP.pop(jid, None)
             lock.release()
+    JOBS[jid] = j
+    _STOP[jid] = stop
+    record()
     threading.Thread(target=run, daemon=True).start()
     return {"job_id": jid, "state": "running", "kind": kind}
 
@@ -125,10 +152,29 @@ async def get_project(project_id: str, user: User = Depends(get_current_user)):
     return dict(_project(user, project_id).summary(), project_id=project_id)
 
 
+@router.get("/projects/{project_id}/impact")
+def impact(project_id: str, user: User = Depends(get_current_user)):
+    """Which shots were made from inputs that have changed since, and what changed. Changes nothing."""
+    return R.changed_shots(_project(user, project_id))
+
+
+@router.get("/projects/{project_id}/jobs")
+def project_jobs(project_id: str, user: User = Depends(get_current_user)):
+    return {"jobs": R.list_jobs(_project(user, project_id).root, _STOP)[:50]}
+
+
 @router.post("/projects/{project_id}/generate")
-async def generate(project_id: str, user: User = Depends(get_current_user)):
+async def generate(project_id: str, include_changed: bool = False, user: User = Depends(get_current_user)):
+    """Make the missing shots (also the way to resume). include_changed also remakes shots whose inputs changed."""
     pr, gen = _project(user, project_id), _generator()
-    return _job("generate", project_id, lambda: {"generate": pipeline.generate(pr, gen), "render": pipeline.render_all(pr)})
+    missing = R.missing_references(pr)
+    if missing:
+        raise HTTPException(status_code=400, detail={"message": "Character reference files are missing. Add them before "
+                                                     "generating, or these characters will not keep their look or voice.",
+                                                     "missing": missing})
+    return _job("generate", pr, project_id, lambda p, progress, stop: {
+        "generate": pipeline.generate(p, gen, include_changed=include_changed, on_progress=progress, should_stop=stop),
+        "render": pipeline.render_all(p)})
 
 
 @router.post("/projects/{project_id}/segments/{segment_id}/regenerate")
@@ -138,7 +184,7 @@ async def regenerate(project_id: str, segment_id: str, req: RedoRequest, user: U
         pr.segment(segment_id)
     except KeyError:
         raise HTTPException(status_code=404, detail="Segment not found")
-    return _job("regenerate", project_id, lambda: pipeline.regenerate_segment(pr, gen, segment_id, req.shots))
+    return _job("regenerate", pr, project_id, lambda p, *_: pipeline.regenerate_segment(p, gen, segment_id, req.shots))
 
 
 @router.post("/projects/{project_id}/segments/{segment_id}/replace")
@@ -153,24 +199,24 @@ async def replace(project_id: str, segment_id: str, file: UploadFile = File(...)
     with open(path, "wb") as f:
         shutil.copyfileobj(file.file, f)
 
-    def work():
+    def work(p, *_):
         try:
-            return pipeline.replace_segment_file(pr, segment_id, path)
+            return pipeline.replace_segment_file(p, segment_id, path)
         finally:
             shutil.rmtree(tmp_dir, ignore_errors=True)
-    return _job("replace", project_id, work)
+    return _job("replace", pr, project_id, work)
 
 
 @router.post("/projects/{project_id}/qc")
 async def run_qc(project_id: str, user: User = Depends(get_current_user)):
     pr = _project(user, project_id)
-    return _job("qc", project_id, lambda: QC.run(pr))
+    return _job("qc", pr, project_id, lambda p, *_: QC.run(p))
 
 
 @router.post("/projects/{project_id}/export")
 async def export(project_id: str, user: User = Depends(get_current_user)):
     pr = _project(user, project_id)
-    return _job("export", project_id, lambda: pipeline.export(pr))
+    return _job("export", pr, project_id, lambda p, *_: pipeline.export(p))
 
 
 @router.get("/projects/{project_id}/exports/latest")
@@ -183,9 +229,26 @@ async def latest_export(project_id: str, user: User = Depends(get_current_user))
                         filename=os.path.basename(ex[-1]["export"]))
 
 
+def _find_job(user: User, job_id: str) -> Dict[str, Any]:
+    if job_id.isalnum():
+        for p in glob.glob(os.path.join(_user_dir(user), "*", "jobs", job_id + ".json")):
+            return JOBS.get(job_id) or R.read_job(p)
+        j = JOBS.get(job_id)
+        if j and os.path.isdir(os.path.join(_user_dir(user), j["project_id"])):
+            return j
+    raise HTTPException(status_code=404, detail="Job not found")
+
+
 @router.get("/jobs/{job_id}")
-async def job(job_id: str, user: User = Depends(get_current_user)):
-    j = JOBS.get(job_id)
-    if not j or not os.path.isdir(os.path.join(_user_dir(user), j["project_id"])):
-        raise HTTPException(status_code=404, detail="Job not found")
-    return j
+def job(job_id: str, user: User = Depends(get_current_user)):
+    return _find_job(user, job_id)
+
+
+@router.post("/jobs/{job_id}/cancel")
+def cancel_job(job_id: str, user: User = Depends(get_current_user)):
+    """Stops a generate job after the shot it is making. Finished shots are kept."""
+    j = _find_job(user, job_id)
+    if j["state"] != "running" or job_id not in _STOP or j["kind"] != "generate":
+        raise HTTPException(status_code=409, detail="Only a running generate job can be cancelled")
+    _STOP[job_id].set()
+    return {"job_id": job_id, "state": "cancelling"}

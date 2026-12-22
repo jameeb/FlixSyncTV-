@@ -101,7 +101,7 @@ class VideoGenWorker:
                 logger.info(f"Loading model {job.model_name}...")
                 await self.queue.update_job_status(job_id, JobStatus.PROCESSING, progress=0.1)
                 
-                success = service.load_model()
+                success = await asyncio.to_thread(service.load_model)
                 if not success:
                     raise RuntimeError(f"Failed to load model {job.model_name}")
             
@@ -110,7 +110,10 @@ class VideoGenWorker:
             
             # Generate video
             logger.info(f"Generating video for job {job_id}...")
-            output_path, metadata = service.generate(**job.parameters)
+            # in a thread: the site must keep answering while a video is made
+            output_path, metadata = await asyncio.to_thread(service.generate, **job.parameters)
+            if job.status == JobStatus.CANCELLED:
+                return False
             
             # Update progress
             await self.queue.update_job_status(job_id, JobStatus.PROCESSING, progress=0.9)

@@ -3,7 +3,10 @@
   formats                                   list the runtime standards
   plan DIR --title T --format F [--minutes M] [--segments N] [--bible bible.json] [--beats beats.json]
        [--width W --height H --fps F --shot-seconds S]
-  generate DIR [--generator command|http|standin]   generate every shot that has no take yet
+  generate DIR [--generator command|http|standin] [--changed]
+                                            generate every shot that has no take yet (--changed: also shots whose
+                                            prompt, characters, references, environment or lighting changed)
+  impact DIR                                list shots whose inputs changed since they were made
   render DIR                                re-make only segments whose shots changed
   qc DIR                                    VideoAgent QC report
   export DIR [--name NAME] [--no-decode]    join all segments (no re-encode) and verify the runtime
@@ -15,7 +18,7 @@ import argparse
 import json
 import sys
 
-from . import generator, pipeline, presets, project, qc
+from . import generator, pipeline, presets, project, qc, recovery
 
 
 def main(argv=None):
@@ -27,10 +30,10 @@ def main(argv=None):
     p.add_argument('--bible'); p.add_argument('--beats'); p.add_argument('--width', type=int, default=1920)
     p.add_argument('--height', type=int, default=1080); p.add_argument('--fps', type=int, default=24)
     p.add_argument('--shot-seconds', type=float, default=10.0)
-    for name in ('generate', 'render', 'qc', 'status'):
+    for name in ('generate', 'render', 'qc', 'status', 'impact'):
         q = sub.add_parser(name); q.add_argument('dir')
         if name == 'generate':
-            q.add_argument('--generator')
+            q.add_argument('--generator'); q.add_argument('--changed', action='store_true')
     e = sub.add_parser('export'); e.add_argument('dir'); e.add_argument('--name'); e.add_argument('--no-decode', action='store_true')
     r = sub.add_parser('redo'); r.add_argument('dir'); r.add_argument('segment'); r.add_argument('--shots'); r.add_argument('--generator')
     f = sub.add_parser('replace'); f.add_argument('dir'); f.add_argument('segment'); f.add_argument('file')
@@ -45,7 +48,9 @@ def main(argv=None):
     else:
         pr = project.Project.load(a.dir)
         if a.cmd == 'generate':
-            out = pipeline.generate(pr, generator.get_generator(a.generator))
+            out = pipeline.generate(pr, generator.get_generator(a.generator), include_changed=a.changed)
+        elif a.cmd == 'impact':
+            out = recovery.changed_shots(pr)
         elif a.cmd == 'render':
             out = pipeline.render_all(pr)
         elif a.cmd == 'qc':

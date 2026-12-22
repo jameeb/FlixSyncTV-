@@ -6,6 +6,7 @@ Handles job queuing, status tracking, and progress updates
 import asyncio
 import json
 import logging
+import os
 from typing import Dict, Any, Optional, List
 from datetime import datetime, timezone
 from enum import Enum
@@ -87,8 +88,10 @@ class VideoGenQueue:
         """Save job to disk"""
         try:
             file_path = self._get_job_file_path(job.job_id)
-            with open(file_path, 'w') as f:
+            tmp = file_path.with_suffix('.json.tmp')  # a crash mid-write must not leave a broken job file
+            with open(tmp, 'w') as f:
                 json.dump(job.to_dict(), f, indent=2)
+            os.replace(tmp, file_path)
         except Exception as e:
             logger.error(f"Error saving job {job.job_id}: {e}")
     
@@ -105,6 +108,18 @@ class VideoGenQueue:
                     logger.error(f"Error loading job from {job_file}: {e}")
         except Exception as e:
             logger.error(f"Error loading jobs: {e}")
+        self._recover()
+
+    def _recover(self):
+        """After a restart: waiting jobs go back in line in order; a job that was mid-render is failed, not left 'processing'."""
+        for job in sorted(self.jobs.values(), key=lambda j: j.created_at):
+            if job.status == JobStatus.QUEUED:
+                self.queue.put_nowait(job.job_id)
+            elif job.status == JobStatus.PROCESSING:
+                job.status = JobStatus.FAILED
+                job.error_message = "The server restarted while this video was being made. Nothing was charged; start it again."
+                job.completed_at = datetime.now(timezone.utc)
+                self._save_job(job)
     
     async def create_job(
         self,
@@ -171,6 +186,9 @@ class VideoGenQueue:
             logger.warning(f"Job {job_id} not found")
             return
         
+        if job.status == JobStatus.CANCELLED:  # a late result or error must not bring a cancelled job back
+            return
+
         job.status = status
         
         if progress is not None:
@@ -243,7 +261,8 @@ class VideoGenQueue:
         """
         try:
             job_id = await asyncio.wait_for(self.queue.get(), timeout=1.0)
-            return job_id
+            job = self.jobs.get(job_id)
+            return job_id if job and job.status == JobStatus.QUEUED else None  # cancelled while waiting
         except asyncio.TimeoutError:
             return None
     
