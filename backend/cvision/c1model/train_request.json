@@ -1,0 +1,8 @@
+{
+  "version": "c1-v0.1",
+  "parent": "",
+  "resume_run": "",
+  "ae_minutes": 140,
+  "unet_minutes": 300,
+  "note": "Editing this file on the cvision branch starts a c1-train run (workflow_dispatch only works once the workflow is on main)."
+}
