@@ -29,6 +29,11 @@ Each of 1 and 2 has a test. Action check after the fix: 19/19 pass, 9/9 pass, 6/
 The face-shape number (points against one stiff head) barely shows this: 1.05 -> 1.08%, 1.74 -> 1.51%, 1.59 -> 1.70% on average. The third shot also turns further now. The improvement is judged from the close-ups, not from that number.
 The mouth opens 1.3 times wider on speech.
 
+## Head fix (Dec 22 2026, third round)
+The owner saw heads morph forward. A nod turned about the base of the neck, so the head slid over the neck and swelled. It now turns just under the ears. The hidden background beside a head is a soft fill instead of copied texture, the head bobs less on loud words, and the storyboard man's first turn was set back from 11 to 8 degrees.
+Action check, same pass marks: 19/19, 9/9, 7/7. All three shots pass for the first time. Still not checked by it: eyes, expression, grip, lean. Lip-sync realism is for the owner's eye.
+Left: a soft patch beside the storyboard man's head when he looks up, and a thin cut edge between the older man and the bookshelf.
+
 ## What was wrong
 1. Faces were nearly flat: the depth estimate put the nose no nearer than the jaw, so a turn slid the face. Heads now have a rounded shape. Tracked nose shift for a known 8-degree turn: about 0.03-0.07 with no direction before, 0.30-0.43 in the right direction after.
 2. The drawing hand was tied to the wrong arm. 3. Quick nods were smoothed away. 4. Lips were drawn slightly above the real lip line.
