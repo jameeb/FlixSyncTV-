@@ -84,6 +84,7 @@ def main():
     ap.add_argument("--captions", help="CSV: file name, caption")
     ap.add_argument("--min-sharpness", type=float, default=60.0)
     ap.add_argument("--min-contrast", type=float, default=28.0)
+    ap.add_argument("--keep-similar", action="store_true", help="keep look-alike images (e.g. signs that differ only in their words)")
     ap.add_argument("--min-brightness", type=float, default=20.0, help="lower it for low-key film frames")
     ap.add_argument("--max-per-file", type=int, default=3000)
     a = ap.parse_args()
@@ -123,7 +124,7 @@ def main():
                 stats["blurry"] += 1
                 continue
             h = ahash(arr)
-            if any((h != o).sum() <= 12 for o in hashes[-400:]):
+            if not a.keep_similar and any((h != o).sum() <= 12 for o in hashes[-400:]):
                 stats["duplicate"] += 1
                 continue
             hashes.append(h)

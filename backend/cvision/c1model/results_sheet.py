@@ -30,6 +30,8 @@ PROMPTS = [
     ("cinematic", "cinematic film still, man in a suit lit by green neon, rain"),
     ("handwriting", "handwriting, cursive, neat cursive paragraph in black ink on lined paper"),
     ("handwriting", "handwriting, copperplate calligraphy, red calligraphy quote on lined paper"),
+    ("billboard", "billboard, red billboard on a highway, text: \"OPEN NOW\""),
+    ("billboard", "billboard, movie billboard over a city street, text: \"COMING SOON\""),
     ("painting", "painting of flowers in a vase"),
 ]
 
