@@ -72,6 +72,7 @@ class Judges:
         o = [p for p in dict.fromkeys(q.get("others") or []) if p and p != q.get("prompt")]
         if not q.get("prompt") or not o: raise Unavailable("nothing to compare the words with")
         T = models.clip_texts([q["prompt"]] + o, self.cfg); s = T @ models.clip_images(_look(q["video"], 1), self.cfg).mean(0); gap = float(s[0] - s[1:].max())
+        if s.max() < .20: raise Unavailable("the words describe nothing this test can see")
         return _verdict(gap > -.03, min(.4, 4 * abs(gap + .03)), "fits its own words %.3f, best other shot %.3f" % (s[0], s[1:].max()), gap=round(gap, 3))
 
     def people(self, q):

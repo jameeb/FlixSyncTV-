@@ -90,8 +90,9 @@ class Vista:
 
     # ------------------------------------------------------------ produce, review, correct
     def _question(self, proj, seg, sh, take):
-        env = proj.data["bible"]["environments"].get(sh.get("environment"), {}); plate = proj.abspath(env["plate"]) if env.get("plate") else None
-        return dict(video=proj.abspath(take["path"]), prompt=sh["prompt"], others=[x["prompt"] for _, x in proj.all_shots() if x.get("environment") != sh.get("environment")][:12], start=plate, seconds=sh["seconds"], people=sh["characters"], camera=None, lighting=sh.get("lighting") or "", spec=proj.spec, draft=True, must_act=bool(sh["characters"]) and sh.get("source") == "action", **(self.extra(sh) if getattr(self, "extra", None) else {}))
+        E = proj.data["bible"]["environments"]; env = E.get(sh.get("environment"), {}); say = lambda x: "%s: %s" % (E.get(x.get("environment"), {}).get("name", ""), x["prompt"])       # where it is, then what happens
+        plate = proj.abspath(env["plate"]) if env.get("plate") else None
+        return dict(video=proj.abspath(take["path"]), prompt=say(sh), others=list(dict.fromkeys(say(x) for _, x in proj.all_shots() if x.get("environment") != sh.get("environment")))[:12], start=plate, seconds=sh["seconds"], people=sh["characters"], camera=None, lighting=sh.get("lighting") or "", spec=proj.spec, draft=True, must_act=bool(sh["characters"]) and sh.get("source") == "action", **(self.extra(sh) if getattr(self, "extra", None) else {}))
 
     def make_shot(self, proj, seg, sh):
         """Up to `tries` takes. A refused take is never deleted; the next goes to another model if there is one, or the same with a new seed."""

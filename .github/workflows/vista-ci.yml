@@ -1,0 +1,25 @@
+# VISTA on a clean machine with no graphics card and no model files: logic, cuts, timing, planning, corrections. Deploys nothing.
+name: vista-ci
+on:
+  push:
+    branches: [vista-agi]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { CUDA_VISIBLE_DEVICES: "", HF_HUB_OFFLINE: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg gcc
+          python3 -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install -q transformers opencv-python-headless scipy pydantic fastapi pymongo motor numpy requests httpx python-multipart
+      - run: python3 -c "import torch; assert not torch.cuda.is_available(); print('no graphics card, torch', torch.__version__)"
+      - run: python3 backend/tests/test_vista_core.py
+      - run: python3 backend/tests/test_vista_footage.py
+      - run: python3 backend/tests/test_actor_rig.py && python3 backend/tests/test_acting_check.py
