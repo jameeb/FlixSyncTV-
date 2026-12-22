@@ -163,9 +163,14 @@ class PublishRequest(BaseModel):
     is_exclusive: bool = False
 
 
+from fastapi import Depends as _Depends
+from ecosystem.common import current_admin as _current_admin
+
+
 @router.post("/publish")
-async def publish_to_cineverse(req: PublishRequest):
-    """Auto-route a piece of content to the right theater by genre."""
+async def publish_to_cineverse(req: PublishRequest, admin: dict = _Depends(_current_admin)):
+    """Auto-route a piece of content to the right theater by genre. Admin only (Dec 22 2026): creators publish
+    through CreatorOne Studios -> FlixSyncTV review, which keeps the age and approval checks."""
     svc = get_cineverse()
     result = await svc.publish_to_theater(
         title=req.title, description=req.description, video_url=req.video_url,

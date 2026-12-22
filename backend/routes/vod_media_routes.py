@@ -110,6 +110,9 @@ async def serve_hls(job_id: str, file_path: str, viewer: User = Depends(get_curr
     job = svc.get(job_id)
     if job is None or job.status != "completed":
         raise HTTPException(status_code=404, detail="not found")
+    if (job.content_id or "").startswith("fs:"):
+        # published FlixSyncTV titles play only through /api/catalog/stream (age gate + profile checks)
+        raise HTTPException(status_code=404, detail="not found")
     try:
         p = svc.safe_hls_path(job_id, file_path)
     except VODMediaError:

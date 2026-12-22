@@ -696,7 +696,10 @@ app.include_router(api_router)
 import importlib as _importlib
 _AI_ONLY_PACKAGES = {"torch", "torchvision", "torchaudio", "diffusers", "transformers", "accelerate", "emergentintegrations"}
 SKIPPED_AI_ROUTERS = []
+from ecosystem import product as _product  # FLIXSYNC_PRODUCT = studios | viewer | all (Dec 22 2026)
 def _include_router_module(module_name, attr="router"):
+    if not _product.allows(module_name):
+        return None
     try:
         mod = _importlib.import_module(module_name)
     except ModuleNotFoundError as exc:
@@ -845,6 +848,30 @@ _include_router_module("routes.storage_routes")
 _include_router_module("routes.gpu_rotation_routes")
 # Motion Engine — Kaggle+WAN 2.2 live bridge (fulfills the motion_engine node contract)
 _include_router_module("routes.motion_engine_routes")
+# CreatorOne Studios <-> FlixSyncTV ecosystem layer (Dec 22 2026): production workflow, continuity, publishing,
+# distribution, destinations, After Dark age gating. See ecosystem/__init__.py.
+_include_router_module("ecosystem.routes_studios")
+_include_router_module("ecosystem.routes_viewer")
+
+# Product split: drop every route that belongs to the other product (covers routers included directly above
+# and the endpoints defined in this file), so a studios deployment serves no viewer API and the reverse.
+from fastapi.routing import APIRoute as _APIRoute
+def _route_allowed(r):
+    if not isinstance(r, _APIRoute):
+        return True
+    mod = getattr(r.endpoint, "__module__", "") or ""
+    if mod == __name__ or mod == "server":
+        return not _product.blocked_path(r.path)
+    if mod.startswith(("routes.", "ecosystem.")):
+        return _product.allows(mod)
+    return True
+PRODUCT_DROPPED_ROUTES = [r.path for r in app.router.routes if not _route_allowed(r)]
+app.router.routes = [r for r in app.router.routes if _route_allowed(r)]
+
+@app.get("/api/product")
+async def which_product():
+    return {**_product.describe(), "dropped_routes": len(PRODUCT_DROPPED_ROUTES)}
+
 app.state.db = db
 
 app.add_middleware(
@@ -864,6 +891,8 @@ logger = logging.getLogger(__name__)
 @app.on_event("startup")
 async def startup_event():
     """Start video generation worker on app startup"""
+    if _product.product() == "viewer":
+        return  # the FlixSyncTV viewer deployment runs no generation worker or GPU scheduler
     try:
         from services.video_gen_worker import start_worker
         await start_worker()
