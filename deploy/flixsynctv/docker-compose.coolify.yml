@@ -1,4 +1,4 @@
-# FlixSyncTV on Coolify (self-hosted). CPU only. Paste into Coolify: Project > New Resource > Docker Compose,
+# FlixSyncTV + CreatorOne Studios on Coolify as ONE site (self-hosted). CPU only. Studios is the /studios section. Paste into Coolify: Project > New Resource > Docker Compose,
 # or point Coolify at this file in your Git repo. Coolify fills SERVICE_* values and routes the domain.
 services:
   web:
@@ -6,6 +6,7 @@ services:
     build:
       context: ../..
       dockerfile: deploy/flixsynctv/Dockerfile.frontend
+      args: { REACT_APP_PRODUCT: all }   # one site: FlixSyncTV + the CreatorOne Studios section
     environment:
       - SERVICE_FQDN_WEB_80          # Coolify: public domain for the web app
     depends_on:
@@ -24,6 +25,16 @@ services:
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-}        # optional: card payments only
       - CORS_ORIGINS=${SERVICE_FQDN_WEB:-*}
       - VOD_MEDIA_ROOT=/mnt/encrypted_data/vod
+      # One site: both products in this one backend. Publishing from Studios to FlixSyncTV goes through the signed
+      # hand-off to this same backend, so the secret and both addresses below must be set or publishing fails.
+      - FLIXSYNC_PRODUCT=all
+      - ECOSYSTEM_PUBLISH_SECRET=${SERVICE_PASSWORD_64_PUBLISH}   # Coolify generates and keeps this
+      - FLIXSYNC_INGEST_URL=http://backend:8001
+      - STUDIO_PUBLIC_URL=http://backend:8001
+      - STUDIO_MEDIA_ROOT=/mnt/encrypted_data/studio              # CreatorOne Studios working files
+      - DISTRIBUTION_MEDIA_ROOT=/mnt/encrypted_data/distribution  # FlixSyncTV's own copy of published titles
+      - STUDIO_WORKER_TOKEN=${SERVICE_PASSWORD_64_WORKER}         # the AI worker uses this to pick up jobs
+      - AFTER_DARK_REQUIRED_LEVEL=verified
     volumes:
       - flixsynctv-media:/mnt/encrypted_data
       - flixsynctv-demo-videos:/app/static/demo_videos   # copy backend/static/demo_videos here once
