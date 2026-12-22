@@ -1,0 +1,62 @@
+name: c1-ship
+# Packs a finished C1 model version (plus base-data latents for fine-tune replay) from a c1-train run, encrypts it
+# to the CreatorOne key in deploy/cvision/c1_ship_pub.pem, and stores the ciphertext on the c1-ship branch so the
+# private fine-tune machine can fetch it. Only the holder of the private key can read it.
+on:
+  push:
+    branches: [cvision]
+    paths: ["backend/cvision/c1model/ship_request.json"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: cvision }
+      - id: req
+        run: |
+          echo "run_id=$(jq -r .run_id backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
+          echo "version=$(jq -r .version backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1-model-${{ steps.req.outputs.version }}
+          path: /tmp/rel
+          run-id: ${{ steps.req.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1-data
+          path: /tmp/c1data
+          run-id: ${{ steps.req.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 && pip install numpy pillow
+      - name: Replay latents
+        run: |
+          V=$(find /tmp/rel -type d -name "${{ steps.req.outputs.version }}" | head -1)
+          echo "model folder: $V"; ls -la "$V"
+          cd backend && python -m cvision.c1model.make_replay --model "$V" --data $(ls -d /tmp/c1data/*/) --out /tmp/replay.pt
+          mkdir -p /tmp/pack && cp -r "$V" /tmp/pack/ && cp /tmp/replay.pt /tmp/pack/
+          cp -r /tmp/rel/*/c1eval /tmp/pack/ 2>/dev/null || cp -r /tmp/rel/c1eval /tmp/pack/ 2>/dev/null || true
+      - name: Encrypt and store on c1-ship branch
+        run: |
+          set -e
+          V=${{ steps.req.outputs.version }}
+          tar -C /tmp/pack -cf - . | gzip -1 > /tmp/pack.tgz
+          openssl rand -out /tmp/k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in /tmp/pack.tgz -out /tmp/pack.enc -pass file:/tmp/k.bin
+          openssl pkeyutl -encrypt -pubin -inkey deploy/cvision/c1_ship_pub.pem -pkeyopt rsa_padding_mode:oaep \
+            -in /tmp/k.bin -out /tmp/key.enc
+          shred -u /tmp/k.bin
+          mkdir -p /tmp/ship && cd /tmp/ship && git init -q && git checkout -q -b c1-ship
+          mkdir -p "$V" && split -b 90m -d /tmp/pack.enc "$V/pack.enc.part" && cp /tmp/key.enc "$V/key.enc"
+          sha256sum /tmp/pack.enc | cut -d' ' -f1 > "$V/pack.enc.sha256"
+          echo "{\"version\":\"$V\",\"run_id\":\"${{ steps.req.outputs.run_id }}\",\"bytes\":$(stat -c%s /tmp/pack.enc)}" > "$V/ship.json"
+          git config user.name "c1-ship"; git config user.email "c1-ship@users.noreply.github.com"
+          git add -A && git commit -qm "c1 ship $V (encrypted)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" c1-ship
+          ls -la "$V"
