@@ -1,0 +1,24 @@
+# FlixSyncTV / CreatorOne — Fail2Ban jails
+# RESPONSIBILITY: host-level auth brute-force (SSH + app login). L3 banning via nftables.
+# Does NOT touch HTTP-layer scenarios (CrowdSec owns those) — see INTEGRATION.md.
+[DEFAULT]
+banaction = nftables-multiport
+bantime   = 1h
+findtime  = 10m
+maxretry  = 5
+# Never ban our own infra / Coolify / Homelab nodes:
+ignoreip  = 127.0.0.1/8 ::1 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+
+[sshd]
+enabled  = true
+port     = ssh
+backend  = systemd
+
+[flixsynctv-auth]
+enabled  = true
+port     = http,https
+logpath  = /var/log/flixsynctv/auth.log
+filter   = flixsynctv-auth
+maxretry = 6
+findtime = 5m
+bantime  = 2h

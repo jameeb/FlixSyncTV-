@@ -1,0 +1,21 @@
+# CreatorOne/FlixSyncTV container-runtime rules. RESPONSIBILITY: syscall/container behaviour only
+# (not network bans) — alerts flow to Wazuh, see INTEGRATION.md.
+- rule: Shell spawned in CreatorOne render container
+  desc: A shell was started inside a CreatorOne/FlixSyncTV container (possible RCE)
+  condition: >
+    spawned_process and container
+    and proc.name in (bash, sh, zsh, dash)
+    and container.image.repository contains "creatorone"
+  output: "Shell in render container (user=%user.name cmd=%proc.cmdline image=%container.image.repository)"
+  priority: WARNING
+  tags: [container, shell, mitre_execution]
+
+- rule: Write to secret or model dir
+  desc: Unexpected write under a secrets or model-weights path
+  condition: >
+    open_write and container
+    and (fd.name startswith "/run/secrets" or fd.name startswith "/srv/creatorone/models")
+    and not proc.name in (creatorone, uvicorn, python3)
+  output: "Write to protected path (file=%fd.name proc=%proc.name image=%container.image.repository)"
+  priority: ERROR
+  tags: [filesystem, secrets]

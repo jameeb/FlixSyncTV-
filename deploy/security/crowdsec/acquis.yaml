@@ -1,0 +1,11 @@
+# What CrowdSec reads. RESPONSIBILITY: HTTP-layer + network IDS; remediation via bouncer at the
+# reverse proxy (Coolify/Traefik), NOT host nftables — avoids clashing with Fail2Ban. See INTEGRATION.md.
+filenames:
+  - /var/log/flixsynctv/access.log
+labels:
+  type: nginx
+---
+filenames:
+  - /var/log/flixsynctv/auth.log
+labels:
+  type: syslog
