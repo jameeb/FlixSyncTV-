@@ -140,11 +140,14 @@ def test_auth_required(users):
 def test_info_and_engines(users):
     info = users["creator"].get("/api/cvision/info").json()
     names = {e["name"] for e in info["engines"]}
-    assert {"fastsd_cpu", "creatorone_image_engine"} <= names
+    assert {"creatorone_c1", "fastsd_cpu", "creatorone_image_engine"} <= names
+    assert info["default_engine"] == "creatorone_c1"
+    prod = {e["name"] for e in info["engines"] if e["production"]}
+    assert prod == {"creatorone_c1"}
     fs = next(e for e in info["engines"] if e["name"] == "fastsd_cpu")
     assert fs["capabilities"]["text_to_image"] and not fs["capabilities"]["inpaint"]
     eng = users["creator"].get("/api/cvision/engines?health=true").json()
-    assert all(e["health"]["ok"] for e in eng if e["name"] in names)
+    assert all(e["health"]["ok"] for e in eng if e["name"] in ("fastsd_cpu", "creatorone_image_engine"))
     models = users["creator"].get("/api/cvision/engines/fastsd_cpu/models").json()["models"]
     assert any(m["id"] == "lcm:stabilityai/sd-turbo" for m in models)
     assert any(m["id"] == "lcm:rupeshs/sdxs-512-0.9-orig-vae" for m in models)

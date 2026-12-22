@@ -50,7 +50,7 @@ def extra_engines() -> List[Dict]:
 
 
 def default_engine() -> str:
-    return os.environ.get("CVISION_DEFAULT_ENGINE", "fastsd_cpu")
+    return os.environ.get("CVISION_DEFAULT_ENGINE", "creatorone_c1")
 
 
 def worker_count() -> int:

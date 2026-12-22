@@ -5,6 +5,7 @@ from typing import Dict, List
 
 from . import config
 from .adapters.base import EngineAdapter, EngineError
+from .adapters.c1 import C1Adapter
 from .adapters.creatorone_engine import SDAPIAdapter
 from .adapters.fastsd_cpu import FastSDCPUAdapter
 
@@ -20,9 +21,12 @@ def unregister(name: str) -> None:
 
 
 def engines() -> Dict[str, EngineAdapter]:
+    # CreatorOne C1 is the production generator. The other two run other people's model weights, so they are
+    # development and test fallbacks only (Jamee, Dec 22 2026).
     out: Dict[str, EngineAdapter] = {
-        "fastsd_cpu": FastSDCPUAdapter(),
-        "creatorone_image_engine": SDAPIAdapter(),
+        "creatorone_c1": C1Adapter(),
+        "fastsd_cpu": FastSDCPUAdapter(label="FastSD CPU (dev/test only, third-party weights)"),
+        "creatorone_image_engine": SDAPIAdapter(label="External SD server (dev/test only)"),
     }
     for e in config.extra_engines():
         cls = SDAPIAdapter if e["kind"] == "a1111" else FastSDCPUAdapter
@@ -38,10 +42,14 @@ def get(name: str) -> EngineAdapter:
     return eng
 
 
+PRODUCTION = {"creatorone_c1"}
+
+
 def describe_all(check_health: bool = False) -> List[Dict]:
     out = []
     for e in engines().values():
         d = e.describe()
+        d["production"] = e.name in PRODUCTION
         if check_health:
             d["health"] = e.health()
         out.append(d)

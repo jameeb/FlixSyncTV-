@@ -162,11 +162,12 @@ async def prepare_generation(user: Dict, body: Dict) -> Dict:
     req = GenerationRequest(task=task, prompt=prompt, negative_prompt=negative, width=w, height=h,
                             steps=int(body.get("steps") or flags.get("steps") or 0) or default_steps,
                             guidance=float(body["guidance"]) if body.get("guidance") is not None
-                            else (1.0 if engine.kind == "fastsd" else 7.0),
+                            else {"fastsd": 1.0, "c1": 4.0}.get(engine.kind, 7.0),
                             seed=int(seed) if seed is not None else None, batch=batch, model=model,
                             sampler=body.get("sampler"), strength=float(strength), init_image=init,
                             mask_image=mask, references=ref_images,
-                            extra={"outpaint": body.get("outpaint") or {}, "tiny_vae": bool(body.get("tiny_vae"))})
+                            extra={"outpaint": body.get("outpaint") or {}, "tiny_vae": bool(body.get("tiny_vae")),
+                                   "cvision_style": style})
     recipe = {"task": task, "prompt": prompt, "user_prompt": body.get("prompt"), "negative_prompt": negative,
               "style": style, "engine": engine.name, "model": model, "width": w, "height": h,
               "steps": req.steps, "guidance": req.guidance, "strength": req.strength if task != "text_to_image"
