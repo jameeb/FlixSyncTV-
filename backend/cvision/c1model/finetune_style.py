@@ -213,6 +213,13 @@ def main():
             per = [loss_on(t_mod, u_mod, ow["held"].float(), held_ids.clone(), held_msk.clone(), held_sty.clone(),
                            train=False)[1].mean().item() for _ in range(8)]
             out["heldout_owner_loss"] = float(np.mean(per))
+            # the same, per style label, so each category (anime, kaiju, cinematic, handwriting) is measured apart
+            for sty_name in sorted({metas[i]["style"] for i in held_idx}):
+                sel = torch.tensor([metas[i]["style"] == sty_name for i in held_idx])
+                torch.manual_seed(4321)
+                ps = [loss_on(t_mod, u_mod, ow["held"][sel].float(), held_ids[sel].clone(), held_msk[sel].clone(),
+                              held_sty[sel].clone(), train=False)[1].mean().item() for _ in range(8)]
+                out[f"heldout_loss_{sty_name}"] = float(np.mean(ps))
         torch.manual_seed(4321)
         per = [loss_on(t_mod, u_mod, rp_lat[rp_val, 0].float(), rp_ids[rp_val].clone(), rp_msk[rp_val].clone(),
                        rp_sty[rp_val].clone(), train=False)[1].mean().item() for _ in range(4)]

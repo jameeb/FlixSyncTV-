@@ -26,6 +26,10 @@ PROMPTS = [
     ("anime", "cyberpunk edgerunners anime, neon city at night"),
     ("kaiju", "kaiju, giant monster roaring over a burning city"),
     ("kaiju", "kaiju, drlagonscilla firing the helix sunburst blast"),
+    ("cinematic", "cinematic film still, lone figure walking in thick orange fog"),
+    ("cinematic", "cinematic film still, man in a suit lit by green neon, rain"),
+    ("handwriting", "handwriting, cursive, neat cursive paragraph in black ink on lined paper"),
+    ("handwriting", "handwriting, copperplate calligraphy, red calligraphy quote on lined paper"),
     ("painting", "painting of flowers in a vase"),
 ]
 
