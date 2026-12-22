@@ -3,7 +3,7 @@ import SiteBar from './SiteBar';
 
 const LINKS = [
   ['/creator/studios', 'Productions'], ['/creator/script-intel', 'Story Intelligence'], ['/creator/director', 'Director'],
-  ['/creator/picture-me', 'PictureMe'], ['/creator/omnianime', 'OmniAnime'], ['/creator/season-maker', 'SeasonMaker'],
+  ['/creator/cvision', 'CVision'], ['/creator/picture-me', 'PictureMe'], ['/creator/omnianime', 'OmniAnime'], ['/creator/season-maker', 'SeasonMaker'],
   ['/creator/moviemode', 'MovieMaker'], ['/creator/reality-show', 'Reality TV Maker'], ['/creator/easyedit', 'EasyEdit'],
 ];
 

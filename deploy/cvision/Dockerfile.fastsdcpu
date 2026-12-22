@@ -1,0 +1,19 @@
+# FastSD CPU (github.com/rupeshs/fastsdcpu, MIT) as CVision's CPU image engine. API mode only (no desktop UI).
+# Pinned upstream commit so builds are repeatable. Model weights download from Hugging Face on first use into
+# /data/huggingface (mount a volume so they download once).
+FROM python:3.11-slim
+ARG FASTSD_COMMIT=86bf5ad4fed0aef42425d00f896fad3424f6eb7e
+ENV DEVICE=cpu PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HF_HOME=/data/huggingface
+RUN apt-get update && apt-get install -y --no-install-recommends git libgl1 libglib2.0-0 curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+RUN git clone https://github.com/rupeshs/fastsdcpu.git . && git checkout "$FASTSD_COMMIT"
+# CPU-only PyTorch, then FastSD CPU's own requirements minus the desktop GUI (PyQt5) and the Gradio web UI.
+RUN pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu \
+ && grep -viE '^(PyQt5|gradio)' requirements.txt > /tmp/req.txt && pip install -r /tmp/req.txt
+COPY deploy/cvision/fastsd_api.py /app/src/fastsd_api.py
+RUN useradd -u 10002 -m fastsd && mkdir -p /data/huggingface /app/results /app/configs && chown -R fastsd /data /app
+USER fastsd
+EXPOSE 8000
+HEALTHCHECK --interval=20s --timeout=5s --start-period=60s --retries=10 CMD curl -fs http://127.0.0.1:8000/api/info || exit 1
+CMD ["python", "src/fastsd_api.py", "--port", "8000"]

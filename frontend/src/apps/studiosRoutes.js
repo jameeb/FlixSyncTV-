@@ -39,6 +39,7 @@ import StudioStatus from '@/pages/StudioStatus';
 import StudiosHome from '@/pages/ecosystem/StudiosHome';
 import ProductionWorkspace from '@/pages/ecosystem/ProductionWorkspace';
 import UniverseEditor from '@/pages/ecosystem/UniverseEditor';
+import CVision from '@/pages/cvision/CVision';
 
 function CreatorRoutes() {
   return (
@@ -83,6 +84,7 @@ function CreatorRoutes() {
           <Route path="/studios" element={<StudiosHome />} />
           <Route path="/studios/production/:pid" element={<ProductionWorkspace />} />
           <Route path="/studios/universe/:uid" element={<UniverseEditor />} />
+          <Route path="/cvision" element={<CVision />} />
         </Routes>
       </WorkflowProvider>
     </DesktopOnlyGuard>

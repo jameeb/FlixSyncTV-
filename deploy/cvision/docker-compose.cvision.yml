@@ -1,0 +1,25 @@
+# CVision add-on for the one-site stack: runs FastSD CPU next to the API and points CVision at it.
+#   docker compose -f deploy/flixsynctv/docker-compose.ecosystem.yml -f deploy/cvision/docker-compose.cvision.yml up -d --build
+# CPU only. The first image downloads its model (about 2-5 GB per model) into the fastsd-models volume.
+# Optional: CREATORONE_IMAGE_ENGINE_URL points CVision at your CreatorOne Image Engine (an A1111-compatible
+# Stable Diffusion server running your own checkpoint, started with --api).
+services:
+  fastsdcpu:
+    build: { context: ../.., dockerfile: deploy/cvision/Dockerfile.fastsdcpu }
+    restart: unless-stopped
+    environment:
+      DEVICE: cpu
+      HF_HOME: /data/huggingface
+    volumes: [fastsd-models:/data/huggingface]
+
+  api:
+    environment:
+      FASTSD_CPU_URL: http://fastsdcpu:8000
+      CREATORONE_IMAGE_ENGINE_URL: ${CREATORONE_IMAGE_ENGINE_URL:-}
+      CVISION_DEFAULT_ENGINE: ${CVISION_DEFAULT_ENGINE:-fastsd_cpu}
+      CVISION_STORAGE_DIR: /mnt/encrypted_data/studio/cvision
+      CVISION_ENGINE_TIMEOUT: "1800"
+    depends_on: [mongo, fastsdcpu]
+
+volumes:
+  fastsd-models:

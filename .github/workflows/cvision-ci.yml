@@ -1,0 +1,114 @@
+# CVision (Dec 22 2026): tests the CreatorOne image generator. GitHub runners only build and test; nothing deploys.
+#  unit        CVision API tests against stand-in engines + the existing one-site end-to-end test (nothing else broke)
+#  web         builds the web app with the CVision page
+#  real-images real FastSD CPU server with real model weights on CPU; CVision makes real images through its own
+#              job manager and library, with timings. Images and results.json are uploaded as an artifact.
+name: cvision-ci
+on:
+  push:
+    branches: [cvision]
+  workflow_dispatch:
+    inputs:
+      skip_lora:
+        description: "Skip the DreamShaper 8 + LCM-LoRA model-switch run (saves a 2 GB download)"
+        default: "false"
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m pip install -q -r deploy/flixsynctv/requirements-api.txt pytest opencv-python-headless
+      - name: CVision API tests (stand-in engines)
+        working-directory: backend
+        run: MONGO_URL=mongodb://localhost:27017 python -m pytest -q -p no:cacheprovider tests/cvision_suite/test_cvision.py
+      - name: Existing ecosystem unit checks
+        working-directory: backend
+        run: MONGO_URL=mongodb://localhost:27017 DB_NAME=unit python tests/ecosystem/test_units.py
+      - name: Existing one-site end-to-end test (FlixSyncTV + CreatorOne Studios still work)
+        working-directory: backend
+        run: MONGO_URL=mongodb://localhost:27017 bash tests/ecosystem/run_one_site.sh
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Build the one-site web app
+        working-directory: frontend
+        env: { CI: "false", GENERATE_SOURCEMAP: "false", REACT_APP_PRODUCT: all, REACT_APP_BACKEND_URL: "" }
+        run: |
+          corepack enable
+          yarn install --frozen-lockfile --network-timeout 600000 || yarn install --network-timeout 600000
+          yarn build
+          grep -l "cvision/info" build/static/js/*.js
+
+  real-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    env:
+      FASTSD_COMMIT: 86bf5ad4fed0aef42425d00f896fad3424f6eb7e
+      HF_HOME: /home/runner/hf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.11
+            3.12
+      - name: Model cache
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/hf
+          key: cvision-hf-${{ env.FASTSD_COMMIT }}-v1
+      - name: Install FastSD CPU (CPU-only PyTorch)
+        run: |
+          git clone -q https://github.com/rupeshs/fastsdcpu.git /home/runner/fastsdcpu
+          cd /home/runner/fastsdcpu && git checkout -q "$FASTSD_COMMIT"
+          python3.11 -m venv /home/runner/fsvenv
+          /home/runner/fsvenv/bin/pip install -q torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+          grep -viE '^(PyQt5|gradio)' requirements.txt > /tmp/req.txt
+          /home/runner/fsvenv/bin/pip install -q -r /tmp/req.txt
+          cp "$GITHUB_WORKSPACE/deploy/cvision/fastsd_api.py" src/fastsd_api.py
+          /home/runner/fsvenv/bin/python -c "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())"
+      - name: Start FastSD CPU API
+        run: |
+          cd /home/runner/fastsdcpu
+          nohup /home/runner/fsvenv/bin/python src/fastsd_api.py --port 8000 > /tmp/fastsd.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8000/api/info && break; sleep 2; done
+          nproc; free -g
+      - name: Install CVision backend
+        run: python3.12 -m pip install -q -r deploy/flixsynctv/requirements-api.txt numpy
+      - name: Real generation through CVision
+        working-directory: backend
+        env:
+          FASTSD_CPU_URL: http://127.0.0.1:8000
+          MONGO_URL: mongodb://localhost:27017
+          CVISION_REAL_SKIP_LORA: ${{ github.event.inputs.skip_lora == 'true' && '1' || '0' }}
+        run: python3.12 -I tests/cvision_suite/real_generation_test.py /tmp/cvision_real
+      - name: FastSD CPU log
+        if: always()
+        run: tail -n 80 /tmp/fastsd.log; cp /tmp/fastsd.log /tmp/cvision_real/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cvision-real-images
+          path: /tmp/cvision_real
+          retention-days: 30
