@@ -1,0 +1,201 @@
+{
+ "resolution": 128,
+ "clips": 20,
+ "frames": 12,
+ "aggregate": {
+  "seg_iou": 0.5378085974596841,
+  "id_consistency": 0.7947192513368984,
+  "track_err_pct_width": 2.781472153081253,
+  "vis_acc": 0.9446944444444443,
+  "seg_sec": 0.6478607892990113,
+  "seg_iou_by_camera": {
+   "orbit": 0.4615597353652496,
+   "dolly": 0.508274919213586,
+   "static": 0.5763645142995745,
+   "crane": 0.2858397044767169
+  }
+ },
+ "per_clip": [
+  {
+   "seed": 1000,
+   "camera": "orbit",
+   "seg_iou": 0.4926024348808127,
+   "id_consistency": 1.0,
+   "track_err_pct_width": 2.5021053896643624,
+   "vis_acc": 0.9977777777777778,
+   "seg_sec": 0.7969615459442139
+  },
+  {
+   "seed": 1001,
+   "camera": "dolly",
+   "seg_iou": 0.3203921234387113,
+   "id_consistency": 0.7352941176470589,
+   "track_err_pct_width": 5.854426963848911,
+   "vis_acc": 0.751388888888889,
+   "seg_sec": 1.3109960556030273
+  },
+  {
+   "seed": 1002,
+   "camera": "static",
+   "seg_iou": 0.7177484325214888,
+   "id_consistency": 0.5,
+   "track_err_pct_width": 1.491120386964499,
+   "vis_acc": 0.878888888888889,
+   "seg_sec": 0.4511082172393799
+  },
+  {
+   "seed": 1003,
+   "camera": "static",
+   "seg_iou": 0.6828009337313796,
+   "id_consistency": 0.8333333333333334,
+   "track_err_pct_width": 1.3719470681531203,
+   "vis_acc": 0.9944444444444446,
+   "seg_sec": 0.16625237464904785
+  },
+  {
+   "seed": 1004,
+   "camera": "static",
+   "seg_iou": 0.5728791094263964,
+   "id_consistency": 0.6944444444444444,
+   "track_err_pct_width": 1.6513822792270094,
+   "vis_acc": 0.9991666666666666,
+   "seg_sec": 0.4603085517883301
+  },
+  {
+   "seed": 1005,
+   "camera": "static",
+   "seg_iou": 0.4371462403955972,
+   "id_consistency": 0.6666666666666666,
+   "track_err_pct_width": 1.9484211215622966,
+   "vis_acc": 0.8833333333333332,
+   "seg_sec": 0.19114160537719727
+  },
+  {
+   "seed": 1006,
+   "camera": "static",
+   "seg_iou": 0.7366425798241053,
+   "id_consistency": 0.9166666666666666,
+   "track_err_pct_width": 4.848590747315197,
+   "vis_acc": 0.9963888888888889,
+   "seg_sec": 0.4709179401397705
+  },
+  {
+   "seed": 1007,
+   "camera": "static",
+   "seg_iou": 0.7629811875301652,
+   "id_consistency": 0.6666666666666666,
+   "track_err_pct_width": 1.1272385635691624,
+   "vis_acc": 1.0,
+   "seg_sec": 0.16695690155029297
+  },
+  {
+   "seed": 1008,
+   "camera": "static",
+   "seg_iou": 0.5997150227519614,
+   "id_consistency": 0.7083333333333334,
+   "track_err_pct_width": 1.6747835814857746,
+   "vis_acc": 0.9836111111111112,
+   "seg_sec": 0.49460649490356445
+  },
+  {
+   "seed": 1009,
+   "camera": "static",
+   "seg_iou": 0.34585704344142454,
+   "id_consistency": 0.9166666666666666,
+   "track_err_pct_width": 4.474558918513159,
+   "vis_acc": 0.9611111111111111,
+   "seg_sec": 0.6073188781738281
+  },
+  {
+   "seed": 1010,
+   "camera": "static",
+   "seg_iou": 0.39937844964997365,
+   "id_consistency": 0.8611111111111112,
+   "track_err_pct_width": 2.355254983458541,
+   "vis_acc": 0.9283333333333333,
+   "seg_sec": 0.7943003177642822
+  },
+  {
+   "seed": 1011,
+   "camera": "static",
+   "seg_iou": 0.6415918304338987,
+   "id_consistency": 1.0,
+   "track_err_pct_width": 1.2760977199849433,
+   "vis_acc": 1.0,
+   "seg_sec": 0.20636510848999023
+  },
+  {
+   "seed": 1012,
+   "camera": "static",
+   "seg_iou": 0.5305818305052399,
+   "id_consistency": 0.8333333333333334,
+   "track_err_pct_width": 3.1591377448066367,
+   "vis_acc": 0.9713888888888887,
+   "seg_sec": 0.6192247867584229
+  },
+  {
+   "seed": 1013,
+   "camera": "dolly",
+   "seg_iou": 0.6961577149884607,
+   "id_consistency": 0.8333333333333334,
+   "track_err_pct_width": 1.8194109446199942,
+   "vis_acc": 0.9955555555555554,
+   "seg_sec": 0.6798655986785889
+  },
+  {
+   "seed": 1014,
+   "camera": "orbit",
+   "seg_iou": 0.625564379079833,
+   "id_consistency": 0.875,
+   "track_err_pct_width": 2.255919295504419,
+   "vis_acc": 0.9299999999999998,
+   "seg_sec": 1.4920449256896973
+  },
+  {
+   "seed": 1015,
+   "camera": "static",
+   "seg_iou": 0.4990848868143603,
+   "id_consistency": 0.6666666666666666,
+   "track_err_pct_width": 1.516146494298032,
+   "vis_acc": 0.9963888888888889,
+   "seg_sec": 0.4768855571746826
+  },
+  {
+   "seed": 1016,
+   "camera": "static",
+   "seg_iou": 0.3978995300535977,
+   "id_consistency": 0.8333333333333334,
+   "track_err_pct_width": 5.609277011776558,
+   "vis_acc": 0.998611111111111,
+   "seg_sec": 0.5425004959106445
+  },
+  {
+   "seed": 1017,
+   "camera": "crane",
+   "seg_iou": 0.2858397044767169,
+   "id_consistency": 0.7777777777777778,
+   "track_err_pct_width": 2.1290527373183714,
+   "vis_acc": 0.7327777777777778,
+   "seg_sec": 1.3223624229431152
+  },
+  {
+   "seed": 1018,
+   "camera": "orbit",
+   "seg_iou": 0.2665123921351031,
+   "id_consistency": 0.9090909090909091,
+   "track_err_pct_width": 6.39383045430374,
+   "vis_acc": 0.8969444444444444,
+   "seg_sec": 1.2445595264434814
+  },
+  {
+   "seed": 1019,
+   "camera": "static",
+   "seg_iou": 0.7447961231144538,
+   "id_consistency": 0.6666666666666666,
+   "track_err_pct_width": 2.1707406552503317,
+   "vis_acc": 0.9977777777777778,
+   "seg_sec": 0.462538480758667
+  }
+ ],
+ "wall_sec": 15.39053201675415
+}

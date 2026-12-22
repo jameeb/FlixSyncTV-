@@ -1,0 +1,31 @@
+{
+ "gates": {
+  "version": 1,
+  "champion": "F0_rgb_continue (same fine-tune steps); compute-matched control F0x2 reported alongside",
+  "eval": {
+   "clips": 96,
+   "sampling_seeds": [
+    0,
+    1,
+    2
+   ],
+   "ddim_steps": 20,
+   "cond_frames": 2,
+   "frames": 12
+  },
+  "physics_required": {
+   "traj_err_px": "candidate mean <= champion mean * 0.95 AND paired 95% CI of (cand - champ) entirely < 0",
+   "accel_err_px": "candidate mean <= champion mean * 1.02"
+  },
+  "no_regression_required": {
+   "psnr": "candidate >= champion - 0.10 dB",
+   "flicker": "candidate <= champion + 0.002 (absolute, background temporal diff above ground truth)",
+   "motion_ratio": "candidate within [0.8, 1.2] AND |cand - 1| <= |champ - 1| + 0.05",
+   "vanish_rate": "candidate <= champion + 0.01 (identity persistence)",
+   "area_err": "candidate <= champion * 1.05 (3D size / depth consistency)"
+  },
+  "inference_overhead": "promoted production form must be single-stream: params and step time within 1% of the champion",
+  "rule": "every required gate must pass; no averaging across gates; failures reported per gate"
+ },
+ "sha256": "9c9eeb92116345c4235fdd324e61a26267b29fccb5c9f2fc8a7e6c313d182814"
+}
