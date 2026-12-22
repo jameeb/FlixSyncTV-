@@ -1,0 +1,31 @@
+# OmniRender against a real, empty MongoDB that exists only for this run. Tests only: no secrets, no deploy, no production data.
+name: omnirender-ci
+on:
+  push:
+    branches: [preview-jan7]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27018:27017"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg gcc
+          python3 -m pip install -q -r deploy/flixsynctv/requirements-api.txt
+          python3 -m pip install -q httpx numpy opencv-python-headless
+      - name: Suite, three times (races do not always show the first time)
+        env: { MONGO_URL: "mongodb://127.0.0.1:27018", REQUIRE_MONGO: "1", DB_NAME: "unused" }
+        run: |
+          set -o pipefail
+          for i in 1 2 3; do python3 -u backend/tests/test_omnirender.py 2>&1 | tee /tmp/omni_$i.txt; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: omnirender, path: "/tmp/omni_*.txt" }

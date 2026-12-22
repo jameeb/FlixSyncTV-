@@ -3,7 +3,7 @@
 name: full-suite
 on:
   push:
-    branches: [reliability-dec22]
+    branches: [reliability-dec22, preview-jan7]
   workflow_dispatch:
 permissions:
   contents: read

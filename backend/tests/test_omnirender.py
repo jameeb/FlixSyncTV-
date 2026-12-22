@@ -50,7 +50,9 @@ async def database():
         from motor.motor_asyncio import AsyncIOMotorClient
         c = AsyncIOMotorClient(os.environ["MONGO_URL"], serverSelectionTimeoutMS=3000)
         try: await c.admin.command("ping"); return c["omni_" + uuid.uuid4().hex[:8]], "MongoDB"
-        except Exception: pass
+        except Exception as e:
+            if os.environ.get("REQUIRE_MONGO"): raise SystemExit(f"[FAIL] MongoDB did not answer: {type(e).__name__}")
+    elif os.environ.get("REQUIRE_MONGO"): raise SystemExit("[FAIL] MONGO_URL is not set")
     from mongomock_motor import AsyncMongoMockClient
     return AsyncMongoMockClient()["t"], "in-memory database"
 
@@ -173,6 +175,11 @@ async def main():
     n0 = P.MODES["lite"].frames_per_day; await db.omnirender_jobs.insert_one({"id": "old", "mode": "lite", "owner": ids["vic"]["id"], "state": "done", "created": time.time() - 60, "frames": n0 - 10})
     await db.users.update_one({"id": ids["vic"]["id"]}, {"$set": {"role": "creator"}}); r = await call("vic", "POST", "/lite/jobs", json=spec()); check("the daily frame limit holds", r.status_code == 429, r.text)
 
+    # ---------- many machines grabbing at once
+    big = (await call("studio", "POST", "/core/jobs", json=spec("core", chunk=1, scenes=[{"id": "r", "frames": 40, "seed": 1}]))).json()
+    grabs = await asyncio.gather(*[c.post("/worker/claim", headers={"X-Render-Key": wc["key"]}, json={"engines": ["testcard"], "host": f"z{i}"}) for i in range(60)])
+    ts = [g.json()["task"] for g in grabs if g.status_code == 200 and g.json()["task"]]; check("60 grabs at the same moment for 40 pieces: 40 given out, none twice", len(ts) == 40 and len(set(ts)) == 40, (len(ts), len(set(ts)), [g.status_code for g in grabs if g.status_code != 200]))
+    await call("studio", "POST", f"/core/jobs/{big['id']}/cancel")
     # ---------- crossing attempts with live jobs on both sides
     aid = {}
     for who, mode in (("ana", "lite"), ("ben", "lite"), ("studio", "core")):
@@ -220,6 +227,7 @@ async def main():
     r = [await c.request(x, y, json=z) for x, y, z in (("POST", "/render", {"scene_id": "1", "tier": "owner_full"}), ("GET", "/infrastructure", None), ("GET", "/layers/anime?tier=owner_full", None))]
     check("the old open addresses are gone", all(x.status_code in (401, 403, 404, 405) for x in r), [x.status_code for x in r])
     sv.should_exit = True; await task
+    if kind == "MongoDB": await db.client.drop_database(db.name)      # its own throwaway database, made by this run
     print(f"\n{sum(results)}/{len(results)} passed"); raise SystemExit(0 if all(results) else 1)
 
 asyncio.run(main())
