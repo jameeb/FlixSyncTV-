@@ -815,6 +815,9 @@ _include_router_module("routes.evolution_memory_routes")
 _include_router_module("routes.heartmula_routes")
 # Cinematography & Storyboarding Guide
 _include_router_module("routes.cinematography_routes")
+# CreatorOne Cinematography & Virtual Camera System (camera planning + evaluation, separate from generation)
+_include_router_module("routes.camera_system_routes")
+
 # MagaHuman - Human Synthesis Layer
 _include_router_module("routes.magahuman_routes")
 # OmniRender - Dual-Style Fusion Engine
