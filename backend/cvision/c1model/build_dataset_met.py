@@ -68,6 +68,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--query", nargs="+", default=["painting=3500", "photograph=2500", "woodblock print=2500",
                                                    "drawing=2000", "watercolor=1000"])
+    ap.add_argument("--minutes", type=float, default=0, help="stop collecting after this long and keep what we have")
     ap.add_argument("--workers", type=int, default=8)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -86,8 +87,13 @@ def main():
                 if got >= int(n) * 1.4:
                     break
     imgs, metas = [], []
+    deadline = time.time() + a.minutes * 60 if a.minutes else None
     with cf.ThreadPoolExecutor(a.workers) as ex:
         for res in ex.map(obj, ids):
+            if deadline and time.time() > deadline:
+                print(f"time budget reached with {len(imgs)} images; keeping them", flush=True)
+                ex.shutdown(wait=False, cancel_futures=True)
+                break
             if res is None:
                 continue
             arr, o = res

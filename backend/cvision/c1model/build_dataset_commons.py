@@ -154,6 +154,7 @@ def main():
     ap.add_argument("--set", choices=list(SETS), required=True)
     ap.add_argument("--max", type=int, default=5000)
     ap.add_argument("--keep-top", type=float, default=0.7, help="cinematic: keep this share by quality score")
+    ap.add_argument("--minutes", type=float, default=0, help="stop collecting after this long and keep what we have")
     ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -171,8 +172,13 @@ def main():
                 pages.append((p, style))
         print(f"{cat}: {len(got)} files listed", flush=True)
     rows = []
+    deadline = time.time() + a.minutes * 60 if a.minutes else None
     with cf.ThreadPoolExecutor(a.workers) as ex:
         for (page, style), res in zip(pages, ex.map(lambda ps: fetch(ps[0]), pages)):
+            if deadline and time.time() > deadline:
+                print(f"time budget reached with {len(rows)} images; keeping them", flush=True)
+                ex.shutdown(wait=False, cancel_futures=True)
+                break
             if res is None:
                 continue
             arr, lic, meta, ii = res

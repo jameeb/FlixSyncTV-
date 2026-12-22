@@ -58,10 +58,10 @@ jobs:
         run: |
           pip install -q $TORCH && pip install -q numpy pillow requests
           # each source is optional; the job fails only if no shard was built
-          python -m cvision.c1model.build_dataset_met /tmp/c1data/met > /tmp/met.log 2>&1 || true; tail -25 /tmp/met.log
-          python -m cvision.c1model.build_dataset_aic /tmp/c1data/aic --per-class painting=3000 photograph=3000 print=3000 drawing=2000 > /tmp/aic.log 2>&1 || true; tail -15 /tmp/aic.log
-          python -m cvision.c1model.build_dataset_commons /tmp/c1data/cinematic --set cinematic --max 6000 > /tmp/cin.log 2>&1 || true; tail -30 /tmp/cin.log
-          python -m cvision.c1model.build_dataset_commons /tmp/c1data/anime --set anime --max 5000 > /tmp/ani.log 2>&1 || true; tail -30 /tmp/ani.log
+          timeout 45m python -m cvision.c1model.build_dataset_met /tmp/c1data/met --minutes 38 > /tmp/met.log 2>&1 || true; tail -25 /tmp/met.log
+          timeout 12m python -m cvision.c1model.build_dataset_aic /tmp/c1data/aic --per-class painting=3000 photograph=3000 print=3000 drawing=2000 > /tmp/aic.log 2>&1 || true; tail -15 /tmp/aic.log
+          timeout 40m python -m cvision.c1model.build_dataset_commons /tmp/c1data/cinematic --set cinematic --max 6000 --minutes 33 > /tmp/cin.log 2>&1 || true; tail -30 /tmp/cin.log
+          timeout 35m python -m cvision.c1model.build_dataset_commons /tmp/c1data/anime --set anime --max 5000 --minutes 28 > /tmp/ani.log 2>&1 || true; tail -30 /tmp/ani.log
           for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] || rm -rf "$d"; done
           ls /tmp/c1data/*/images.npy
           ls -la /tmp/c1data/*
