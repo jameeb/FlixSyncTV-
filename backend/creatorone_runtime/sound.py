@@ -15,7 +15,6 @@ import math
 import os
 import subprocess
 import tempfile
-import wave
 
 import numpy as np
 
@@ -240,10 +239,17 @@ def fingerprint(proj, seg):
 
 
 def _write(path, blocks, rate):
-    with wave.open(path, 'wb') as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate)
+    """Stereo 16-bit sound file from blocks. FLAC for working files: silence costs nothing and the rest about half of WAV."""
+    p = subprocess.Popen([media.FFMPEG, '-v', 'error', '-y', '-f', 's16le', '-ar', str(rate), '-ac', '2', '-i', '-', '-compression_level', '1', path],
+                         stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
         for x in blocks:
-            w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())
+            p.stdin.write((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())
+    except BrokenPipeError:
+        pass
+    err = p.communicate()[1]
+    if p.returncode != 0:
+        raise RuntimeError('could not write sound: %s' % err[-300:].decode(errors='replace'))
     return path
 
 

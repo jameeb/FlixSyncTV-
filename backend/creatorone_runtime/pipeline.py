@@ -231,6 +231,22 @@ def _same_picture(proj, seg):
 
 
 def render_segment(proj, seg):
+    """Join a segment's current takes into one file (see _render_segment). Working files and half-written joins never stay behind."""
+    before = seg.get('version', 0)
+    try:
+        return _render_segment(proj, seg)
+    finally:
+        d, v = os.path.join(proj.root, 'segments'), before + 1
+        for k in ('shots', 'lines', 'ambience', 'effects'):
+            f = os.path.join(d, '.%s.v%d.%s.flac' % (seg['id'], v, k))
+            if os.path.exists(f):
+                os.remove(f)
+        half = os.path.join(d, '%s.v%d.mp4' % (seg['id'], v))
+        if seg.get('version', 0) == before and os.path.exists(half):
+            os.remove(half)
+
+
+def _render_segment(proj, seg):
     """Join a segment's current takes into one file at the project spec (H.264 + AAC, loudness-normalised)."""
     sp = proj.spec
     t0 = time.time()
@@ -257,7 +273,7 @@ def render_segment(proj, seg):
     af = ('loudnorm=I=%.1f:TP=%.1f:LRA=11,aresample=%d,aformat=channel_layouts=stereo,apad=whole_dur=%.6f'
           % (sp['loudness_lufs'], sp['true_peak'], sp['sample_rate'], secs))
     print_ = sound.fingerprint(proj, seg)
-    tmp = [os.path.join(proj.root, 'segments', '.%s.v%d.%s.wav' % (seg['id'], version, k)) for k in ('shots', 'lines', 'ambience', 'effects')]
+    tmp = [os.path.join(proj.root, 'segments', '.%s.v%d.%s.flac' % (seg['id'], version, k)) for k in ('shots', 'lines', 'ambience', 'effects')]
     sound.shot_track(proj, joined, tmp[0])
     lines_wav = print_ and sound.dialogue_track(proj, seg, tmp[1])
     under = [w for w in (print_ and sound.ambience_track(proj, seg, tmp[2]), print_ and sound.effects_track(proj, seg, tmp[3])) if w]
@@ -272,16 +288,17 @@ def render_segment(proj, seg):
     if under:
         for j in range(len(under)):
             g.append('[%d:a]%s[u%d]' % (k + j, fmt, j))
-        g.append('[s]%samix=inputs=%d:normalize=0:duration=first,alimiter=limit=%.5f:level=0:latency=1,apad=whole_dur=%.6f[aout]'
+        g.append('[s]%samix=inputs=%d:normalize=0:duration=first,alimiter=limit=%.5f:level=0:latency=1,asetpts=N/SR/TB,apad=whole_dur=%.6f[aout]'
                  % (''.join('[u%d]' % j for j in range(len(under))), len(under) + 1, 10 ** (sp['true_peak'] / 20), secs))
     else:
-        g[-1] = g[-1][:-3] + '[aout]'
+        g[-1] = g[-1][:-3] + ',asetpts=N/SR/TB[aout]'
     wavs = sum((['-i', w] for w in [tmp[0], lines_wav] + under if w), [])
     if same:
         src, pic = ['-i', same], ['-c:v', 'copy']
     else:
         src = ['-f', 'concat', '-safe', '0', '-i', lst]
-        pic = ['-vf', 'fps=%d,format=yuv420p' % sp['fps'], '-frames:v', str(frames), '-c:v', sp['video_codec'], '-preset', sp['x264_preset'],
+        # some ffmpeg versions drop the last frame when files are joined: hold one ready, the exact count then cuts it
+        pic = ['-vf', 'fps=%d,tpad=stop_mode=clone:stop=3,format=yuv420p' % sp['fps'], '-frames:v', str(frames), '-c:v', sp['video_codec'], '-preset', sp['x264_preset'],
                '-crf', str(sp['crf']), '-g', str(sp['fps'] * 2), '-pix_fmt', 'yuv420p']
     media.run([media.FFMPEG, '-v', 'error', '-y'] + src + wavs + [
                '-filter_complex', ';'.join(g), '-map', '0:v:0', '-map', '[aout]'] + pic + [
@@ -294,9 +311,6 @@ def render_segment(proj, seg):
          'duration': info['duration'], 'frames': info['video']['frames'], 'expected_frames': frames,
          'shots_normalised': normalised, 'sound': print_, 'picture_reused': bool(same),
          'picture': [sh['seconds'] for sh in seg['shots']] + [sp[k] for k in _PICTURE]}
-    for w in tmp:
-        if os.path.exists(w):
-            os.remove(w)
     with _SAVE:
         seg.setdefault('renders', []).append(r)
         seg['version'] = version

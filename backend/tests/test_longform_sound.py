@@ -94,8 +94,16 @@ check("no hole in the sound after a cut", max(b - a for a, b in zip(t, t[1:])) <
 q = make([3, 2.5], segs=3); q.data["segments"] = q.segments * 1; PL.generate(q, G.StandInGenerator()); PL.render_all(q); e = PL.export(q); f = q.abspath(e["export"]); n = sum(int(s["seconds"] * 24) for _, s in q.all_shots())
 t = sorted(float(v.split(",")[0]) for v in subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "packet=pts_time", "-of", "csv=p=0", f], capture_output=True, text=True).stdout.split())
 check("every picture of the finished film sits exactly on its frame, across segment joins", e["status"] == "PASS" and len(t) == n and max(abs(x - i / 24) for i, x in enumerate(t)) < .001 and e["duration"] == round(n / 24, 3), (t[:2], len(t), n, e["duration"]))
-check("a project with no lines or ambience needs no extra sound files", r["sound"] is None and not PL.segment_is_stale(pr, pr.segments[0]) and not [f for f in os.listdir(pr.root + "/segments") if f.endswith(".wav")])
+check("a project with no lines or ambience needs no extra sound files", r["sound"] is None and not PL.segment_is_stale(pr, pr.segments[0]) and not [f for f in os.listdir(pr.root + "/segments") if not f.endswith((".mp4", ".list"))])
 r.pop("sound"); check("projects joined before this update are not re-joined for nothing", not PL.segment_is_stale(pr, pr.segments[0]))
+
+pr = make([2, 2]); PL.generate(pr, Silent()); shots(pr)[0]["lines"] = [{"text": "x", "audio": line(pr, "1", 0, 1.0)}]; real = media.run
+def full(*a, **k): raise OSError(28, "No space left on device")
+media.run = full
+try: PL.render_segment(pr, pr.segments[0]); hit = False
+except OSError: hit = True
+media.run = real; left = [f for f in os.listdir(pr.root + "/segments") if not f.endswith(".list")]
+check("a join that fails (disk full) leaves no working files, and works again afterwards", hit and left == [] and PL.render_segment(pr, pr.segments[0])["version"] == 1, left)
 
 # --- API ---
 from fastapi import FastAPI, Header
