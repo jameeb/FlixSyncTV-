@@ -828,6 +828,9 @@ _include_router_module("routes.sacarr_orchestration_routes")
 _include_router_module("routes.unified_security_routes")
 # Perfect Casting System (220 AI Avatars)
 _include_router_module("routes.casting_routes")
+# Master AI Avatar Cast - permanent 220-slot database, casting workflow, identity checks (services/avatar_cast)
+_include_router_module("routes.avatar_cast_routes")
+
 # Creator Onboarding (Podcast/Live, AI Content, Indie Film, Hybrid)
 _include_router_module("routes.onboarding_routes")
 # Auto-Pilot Orchestrator — one-click 10-stage cinematic demo reel

@@ -1,0 +1,66 @@
+{
+ "recommendations": {
+  "ELENA": [
+   "ACTRESS054",
+   "ACTRESS063",
+   "ACTRESS071",
+   "ACTRESS085",
+   "ACTRESS088"
+  ],
+  "MARCUS": [
+   "ACTOR009",
+   "ACTOR002",
+   "ACTOR015",
+   "ACTOR019",
+   "ACTOR007"
+  ],
+  "NOAH": [
+   "TEENACT106",
+   "TEENACT122",
+   "TEENACT101",
+   "TEENACT102",
+   "TEENACT103"
+  ],
+  "LILY": [
+   "CHILDACTRESS185",
+   "CHILDACTRESS172",
+   "CHILDACTRESS177",
+   "CHILDACTRESS182",
+   "CHILDACTRESS187"
+  ]
+ },
+ "magnus_good": [
+  [
+   "ELENA",
+   "PASS"
+  ],
+  [
+   "MARCUS",
+   "FLAG"
+  ]
+ ],
+ "magnus_substitution": [
+  [
+   "MARCUS",
+   "FAIL"
+  ]
+ ],
+ "magnus_rerun": [
+  [
+   "MARCUS",
+   "FLAG"
+  ]
+ ],
+ "workflow_steps": {
+  "1": "done",
+  "2": "done",
+  "3": "done",
+  "4": "done",
+  "5": "done",
+  "6": "needs_input",
+  "7": "needs_input",
+  "8": "partly_refused",
+  "9": "done",
+  "10": "done"
+ }
+}
