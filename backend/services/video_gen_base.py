@@ -207,6 +207,22 @@ class VideoGenBaseService(ABC):
             self.clear_gpu_memory()
             logger.info(f"{self.model_name} model unloaded")
     
+    def save_memory(self):
+        """Turn on the memory savers this pipeline has; not every pipeline has both."""
+        for part, name in ((self.model, "enable_attention_slicing"), (self.model, "enable_vae_tiling"), (getattr(self.model, "vae", None), "enable_tiling")):
+            if callable(getattr(part, name, None)):
+                getattr(part, name)()
+                if name == "enable_vae_tiling":
+                    break
+    
+    def save_video(self, frames, fps: int = 24, prefix: str = "video") -> str:
+        """Write frames to a new video file and return its path."""
+        path = self.generate_output_filename()
+        path = os.path.join(os.path.dirname(path), f"{prefix}_{os.path.basename(path)}")
+        if not VideoOutputHandler.save_frames_to_video(frames, path, fps=fps):
+            raise VideoGenException("The video could not be saved")
+        return path
+    
     def generate_output_filename(self, extension: str = "mp4") -> str:
         """
         Generate unique output filename

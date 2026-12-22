@@ -17,7 +17,7 @@ import tempfile
 
 import numpy as np
 
-from . import sound
+from . import sound, speech
 
 SHAPES = 'ABCDEFGHX'
 EMOTIONS = ('neutral', 'calm', 'happy', 'worried', 'scared', 'shock', 'angry', 'sad', 'sly')
@@ -54,7 +54,7 @@ def _median(x, k):
     return np.median(np.lib.stride_tricks.sliding_window_view(p, k), axis=1)
 
 
-def built_in(path):
+def _features(path):
     x = sound._pcm(path, RATE, 1)[:, 0].astype(np.float64)
     n = max(1, len(x) // HOP)
     pad = np.pad(x, (WIN // 2, WIN))
@@ -69,6 +69,13 @@ def built_in(path):
     f8 = np.lib.stride_tricks.sliding_window_view(np.pad(pre, (100, 200)), 200)[::HOP // 2][:n]
     form = _formants(f8, RATE // 2)
     f1, f2 = _median(form[:, 0], 5), _median(form[:, 1], 5)
+    return {'db': db, 'high': high, 'body': body, 'f1': f1, 'f2': f2}
+
+
+def built_in(path):
+    f = _features(path)
+    db, high, body, f1, f2 = (f[k] for k in ('db', 'high', 'body', 'f1', 'f2'))
+    n = len(db)
     s = np.full(n, 'C')
     s[(f1 < 420) & (f2 >= 1250)] = 'B'
     s[(f1 < 420) & (f2 < 1250)] = 'F'
@@ -104,6 +111,11 @@ def built_in(path):
     return [{'start': round(a * HOP / RATE, 3), 'end': round(b * HOP / RATE, 3), 'value': str(v)} for a, b, v in out]
 
 
+def scripted(path, text):
+    """Mouth shapes from the recording and its words together. None when they do not fit each other."""
+    return speech.shapes(text, _features(path), HOP / RATE) if text else None
+
+
 def rhubarb(path, text='', program=None):
     program = program or os.environ.get('CREATORONE_RHUBARB')
     if not program or not os.path.isfile(program):
@@ -124,10 +136,16 @@ _CACHE = {}
 
 
 def mouth(path, text=''):
+    """Best available mouth shapes for one recorded line: guided by its words, else Rhubarb if installed, else by ear."""
     k = (sound._key(path), text, os.environ.get('CREATORONE_RHUBARB'))
     if k not in _CACHE:
-        r = rhubarb(path, text)
-        _CACHE[k] = ('rhubarb', r) if r else ('built-in', built_in(path))
+        for name, get in (('script', scripted), ('rhubarb', rhubarb)):
+            r = get(path, text)
+            if r:
+                _CACHE[k] = (name, r)
+                break
+        else:
+            _CACHE[k] = ('built-in', built_in(path))
     return _CACHE[k]
 
 
@@ -142,6 +160,22 @@ def acting_problems(shot):
         if not 0 <= float(a.get('intensity', 0.5)) <= 1:
             out.append('%s: intensity must be 0 to 1' % cid)
     return out
+
+
+_WORDS = {'left': 'looking left', 'right': 'looking right', 'up': 'looking up', 'down': 'looking down', 'camera': 'looking at the camera', 'partner': 'looking at the other person',
+          'explain': 'explaining with open hands', 'point': 'pointing', 'reach': 'reaching out', 'recoil': 'recoiling, hands up', 'clutch': 'hands clutched to the chest'}
+
+
+def in_words(proj, shot):
+    """The acting as a short description, for engines that only read text ({acting} in CREATORONE_GENERATOR_CMD, "acting_prompt" in the packet)."""
+    out = []
+    for cid, a in (shot.get('acting') or {}).items():
+        k = float(a.get('intensity', .5))
+        feel = a.get('emotion') if a.get('emotion') not in (None, 'neutral') else None
+        bits = ([('slightly ' if k < .35 else 'very ' if k > .75 else '') + {'shock': 'shocked'}.get(feel, feel)] if feel else []) + [_WORDS[a[x]] for x in ('gaze', 'gesture') if a.get(x) in _WORDS]
+        if bits:
+            out.append('%s: %s' % (proj.data['bible']['characters'].get(cid, {}).get('name', cid), ', '.join(bits)))
+    return '; '.join(out)
 
 
 def shot_performance(proj, shot):
@@ -192,7 +226,8 @@ def write(proj, base):
 def blender_script(performance_file):
     """A script to run inside Blender: keys each character's mouth and acting from a .performance.json.
     A character is an object named like the character. Mouth shapes are shape keys Mouth_A ... Mouth_X, expressions are shape keys
-    Emotion_worried and so on; keys that a model does not have are skipped and listed. Gaze and gesture become timeline markers."""
+    Emotion_worried and so on; keys that a model does not have are skipped and listed. Gaze drives shape keys
+    Look_left, Look_right, Look_up, Look_down, Look_partner; a gesture plays the action Gesture_point (and so on) on the character's armature."""
     data = json.load(open(performance_file, encoding='utf-8'))
     return '''# CreatorOne performance -> Blender. Generated file.
 import bpy
@@ -223,8 +258,20 @@ for name, perf in DATA["characters"].items():
             k = "Emotion_" + c["emotion"]
             for f, v in ((a, 0.0), (a + 0.25 * fps, c["intensity"]), (max(a + 0.25 * fps, b - 0.25 * fps), c["intensity"]), (b, 0.0)):
                 key(k, f, v)
-        for what in ("gaze", "gesture"):
-            if c.get(what) and c[what] != "none":
-                scene.timeline_markers.new("%s %s: %s" % (name, what, c[what]), frame=round(a))
+        if c.get("gaze") and c["gaze"] != "camera":
+            k = "Look_" + c["gaze"]
+            for f, v in ((a, 0.0), (a + 0.2 * fps, 1.0), (max(a + 0.2 * fps, b - 0.2 * fps), 1.0), (b, 0.0)):
+                key(k, f, v)
+        if obj and c.get("gesture") and c["gesture"] != "none":
+            action = bpy.data.actions.get("Gesture_" + c["gesture"])       # an arm movement saved in the model file, laid over what it already does
+            rig = obj if obj.type == "ARMATURE" else obj.find_armature()
+            if action and rig:
+                rig.animation_data_create()
+                track = rig.animation_data.nla_tracks.new()
+                track.name = "CreatorOne gesture"
+                strip = track.strips.new(action.name, round(a), action)
+                strip.blend_in = strip.blend_out = 0.25 * fps
+            else:
+                missing.add(name + "/Gesture_" + c["gesture"])
 print("CreatorOne: not found in this file:", sorted(missing) or "nothing missing")
 '''.replace('__DATA__', repr(data))

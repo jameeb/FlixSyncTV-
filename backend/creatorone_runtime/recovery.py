@@ -99,6 +99,7 @@ def shot_inputs(proj, seg, shot):
         chars[cid] = c
     return {'prompt': _digest(pk['prompt']), 'characters': _digest([chars, pk['speaking']]), 'costumes': _digest(costumes),
             'acting': _digest(shot.get('acting') or None), 'references': _digest(refs), 'environment': _digest(pk['environment']), 'lighting': _digest(pk['lighting']),
+            'engine': _digest([shot.get('engine'), shot.get('framing')]),
             'format': _digest([pk[k] for k in ('seconds', 'width', 'height', 'fps')])}
 
 

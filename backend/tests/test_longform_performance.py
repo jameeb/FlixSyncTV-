@@ -28,7 +28,7 @@ q = F.built_in(pr.root + "/" + f); at = lambda t: next((c["value"] for c in q if
 check("mouth: 'ah' opens wide, 'ee' shows teeth, 'oo' purses, pauses rest", [at(t) for t in (.2, .75, 1.15, 1.55, 2.05, 2.6, 3.1)] == ["X", "D", "X", "B", "F", "D", "X"], [at(t) for t in (.2, .75, 1.15, 1.55, 2.05, 2.6, 3.1)])
 check("mouth: lips close in a 60 ms gap inside speech", any(c["value"] == "A" and 2.25 < c["start"] < 2.4 for c in q), q)
 check("mouth: shapes join up with no gaps or overlaps, none shorter than 20 ms", all(abs(a["end"] - b["start"]) < 1e-6 for a, b in zip(q, q[1:])) and min(c["end"] - c["start"] for c in q) >= .0199, q)
-sh = shots(pr); sh[1].update(lines=[{"character": "A", "text": "ah ee oo ah", "audio": f, "start": .5}], characters=["A"], acting={"A": {"emotion": "worried", "intensity": .8, "gaze": "left"}})
+sh = shots(pr); sh[1].update(lines=[{"character": "A", "text": "ah ee oo ah", "audio": f, "start": .5}], characters=["A"], acting={"A": {"emotion": "worried", "intensity": .8, "gaze": "left", "gesture": "point"}})
 p = F.shot_performance(pr, sh[1])["A"]; ah = [c for c in p["mouth"] if c["value"] == "D"][0]
 check("mouth and voice share one clock: silence at the start of the recording is not added twice", abs(ah["start"] - .52) < .04, ah)
 check("the expression comes just before the first word and leaves just after the last", abs(p["acting"]["start"] - .2) < .02 and abs(p["acting"]["end"] - (p["speaking"][0][1] + .3)) < .02 and p["acting"]["emotion"] == "worried", p["acting"])
@@ -46,13 +46,17 @@ class Key:                                               # a stand-in for Blende
     def __init__(self, n): self.n, self.value = n, 0
     def keyframe_insert(self, what, frame): seen_keys.append((self.n, frame, self.value))
 seen_keys, marks = [], []; ns = types.SimpleNamespace
-kb = {k: Key(k) for k in ["Mouth_" + c for c in F.SHAPES if c != "F"] + ["Emotion_worried"]}
-sys.modules["bpy"] = ns(context=ns(scene=ns(render=ns(fps=24, fps_base=1), timeline_markers=ns(new=lambda n, frame: marks.append((n, frame))))), data=ns(objects={"A": ns(data=ns(shape_keys=ns(key_blocks=kb)))}))
+kb = {k: Key(k) for k in ["Mouth_" + c for c in F.SHAPES if c != "F"] + ["Emotion_worried", "Look_left"]}
+class Rig:                                                                    # an armature that records which arm movement was laid on it
+    type = "ARMATURE"
+    def animation_data_create(self): self.animation_data = ns(nla_tracks=ns(new=lambda: ns(name="", strips=ns(new=lambda n, f, a: marks.append((n, f)) or ns()))))
+rig = Rig()
+sys.modules["bpy"] = ns(context=ns(scene=ns(render=ns(fps=24, fps_base=1), timeline_markers=ns(new=lambda n, frame: marks.append((n, frame))))), data=ns(actions={"Gesture_point": ns(name="Gesture_point")}, objects={"A": ns(type="MESH", find_armature=lambda: rig, data=ns(shape_keys=ns(key_blocks=kb)))}))
 import io, contextlib
 said = io.StringIO()
 with contextlib.redirect_stdout(said): exec(compile(F.blender_script(pr.abspath(e["performance"]["file"])), "b", "exec"), {})
 d_on = [f for n, f, v in seen_keys if n == "Mouth_D" and v == 1][0]; d0 = [c for c in d["mouth"] if c["value"] == "D"][0]
-check("Blender script: mouth, expression and gaze land on the right frames; a missing shape is named, not fatal (stand-in Blender)", abs(d_on - (d0["start"] * 24 + 1.75)) < .01 and any(n == "Emotion_worried" and v == .8 for n, f, v in seen_keys) and marks and "gaze: left" in marks[0][0] and "A/Mouth_F" in said.getvalue(), (d_on, d0, marks, said.getvalue()))
+check("Blender script: mouth, expression, gaze and gesture drive the model on the right frames; a missing shape is named, not fatal (stand-in Blender)", abs(d_on - (d0["start"] * 24 + 1.75)) < .01 and any(n == "Emotion_worried" and v == .8 for n, f, v in seen_keys) and any(n == "Look_left" and v == 1 for n, f, v in seen_keys) and [m[0] for m in marks] == ["Gesture_point"] and "A/Mouth_F" in said.getvalue(), (d_on, d0, marks, said.getvalue()))
 
 # --- effects ---
 pr = make([2, 2, 2]); shots(pr)[1]["effects"] = [{"src": line(pr, "bang", 0, .5, 0, hz=1000), "at": 1.8}]; PL.generate(pr, Silent()); r = PL.render_segment(pr, pr.segments[0]); g = spans(pcm(pr.abspath(r["path"])), 1000)

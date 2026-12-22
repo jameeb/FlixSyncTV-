@@ -1,6 +1,6 @@
 """
 S.A.C.A.R.R. AI Storytelling Routes
-Powered by Emergent LLM Key for script generation, scene breakdown,
+Powered by CreatorOne's own Script Intelligence node for script generation, scene breakdown,
 character development, dialogue suggestions, and plot analysis.
 """
 
@@ -13,9 +13,6 @@ import logging
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/sacarr", tags=["S.A.C.A.R.R. AI Tools"])
-
-# Get Emergent LLM Key
-EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
 
 # S.A.C.A.R.R. Framework Definition
 SACARR_FRAMEWORK = """
@@ -87,27 +84,15 @@ class SAACARROptimizeRequest(BaseModel):
     content_type: str = "script"  # script, story, scene
 
 async def call_llm(prompt: str, system_prompt: str = None) -> str:
-    """Call the LLM using Emergent Integration"""
+    """Write with CreatorOne's own Script Intelligence node (any self-hosted OpenAI-style server; attach it under Nodes or
+    set SCRIPT_INTEL_ENDPOINT). The hosted Emergent service this used before is no longer part of the site."""
+    from services import motion_engine
     try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        import uuid
-        
-        session_id = str(uuid.uuid4())
-        system_msg = system_prompt or "You are a helpful AI assistant specialized in storytelling and screenwriting."
-        
-        chat_client = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=session_id,
-            system_message=system_msg
-        ).with_model("openai", "gpt-4o")
-        
-        user_message = UserMessage(text=prompt)
-        response = await chat_client.send_message(user_message)
-        
-        return response
-    except Exception as e:
-        logger.error(f"LLM call failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")
+        return await motion_engine.script_intelligence_via_node(
+            prompt, system_message=system_prompt or "You are a helpful AI assistant specialized in storytelling and screenwriting.", max_tokens=4000)
+    except motion_engine.MotionEngineError as e:
+        logger.error(f"Story model unavailable: {e}")
+        raise HTTPException(status_code=503, detail=f"The story tools need a language model: {e}")
 
 
 @router.get("/info")
@@ -181,6 +166,8 @@ Provide the complete script in proper screenplay format."""
                 "framework": "S.A.C.A.R.R."
             }
         }
+    except HTTPException as e:
+        return {"success": False, "error": e.detail}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -222,6 +209,8 @@ Format as a structured analysis."""
             "breakdown": breakdown,
             "detail_level": request.detail_level
         }
+    except HTTPException as e:
+        return {"success": False, "error": e.detail}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -264,6 +253,8 @@ Make each option distinct in approach while serving the same scene purpose."""
             "characters": request.characters,
             "emotion": request.emotion
         }
+    except HTTPException as e:
+        return {"success": False, "error": e.detail}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -347,6 +338,8 @@ Provide:
             "role": request.role,
             "arc_type": request.arc_type
         }
+    except HTTPException as e:
+        return {"success": False, "error": e.detail}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -419,6 +412,8 @@ Provide a comprehensive analysis including:
             "genre": request.genre,
             "framework_used": "S.A.C.A.R.R." if request.analyze_sacarr else "Standard"
         }
+    except HTTPException as e:
+        return {"success": False, "error": e.detail}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -464,5 +459,7 @@ Provide:
             "content_type": request.content_type,
             "framework": "S.A.C.A.R.R."
         }
+    except HTTPException as e:
+        return {"success": False, "error": e.detail}
     except Exception as e:
         return {"success": False, "error": str(e)}

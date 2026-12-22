@@ -512,6 +512,7 @@ async def generate_holocine(request: HoloCineRequest, background_tasks: Backgrou
             "prompt": request.prompt,
             "negative_prompt": request.negative_prompt,
             "num_shots": request.num_shots,
+            "frames_per_shot": int(request.shot_duration * 24),
             "shot_duration": request.shot_duration,
             "resolution": request.resolution,
             "style": request.style,
@@ -618,8 +619,8 @@ async def generate_ovi(request: OVIVideoRequest, background_tasks: BackgroundTas
         # Prepare parameters
         params = {
             "audio_url": request.audio_url,
-            "reference_image_url": request.reference_image_url,
-            "prompt": request.prompt,
+            "image_url": request.reference_image_url,
+            "prompt": request.prompt or "",
             "resolution": request.resolution,
             "fps": request.fps,
             "sync_quality": request.sync_quality,
@@ -722,9 +723,8 @@ async def generate_mocha(request: MoChaRequest, background_tasks: BackgroundTask
         # Prepare parameters
         params = {
             "source_video_url": request.source_video_url,
-            "source_mask_url": request.source_mask_url,
-            "reference_image_1_url": request.reference_image_1_url,
-            "reference_image_2_url": request.reference_image_2_url,
+            "first_frame_mask_url": request.source_mask_url,
+            "reference_image_urls": [u for u in (request.reference_image_1_url, request.reference_image_2_url) if u],
             "prompt": request.prompt,
             "guidance_scale": request.guidance_scale,
             "num_inference_steps": request.num_inference_steps,

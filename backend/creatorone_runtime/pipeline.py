@@ -9,8 +9,9 @@ Rules:
 import os
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
-from . import continuity, media, performance, project as P, recovery, sound, subtitles
+from . import continuity, generator, media, performance, project as P, recovery, sound, subtitles
 
 SECTION_TOL_FRAMES = 1
 _SAVE = threading.Lock()      # segments render in parallel; only one may touch the manifest at a time
@@ -91,6 +92,8 @@ def _scene_opening(proj, shot):
 
 
 def generate_shot(proj, gen, seg, shot, fault=None, end_anchor=True):
+    if shot.get('engine'):                    # this shot has its own engine, e.g. 'character' for an animated one
+        gen = generator.get_generator(shot['engine'])
     prev = proj.previous_shot(shot['id'])
     anchor, carry = None, {}
     if prev:
@@ -249,11 +252,25 @@ def _same_picture(proj, seg):
     return None
 
 
-def render_segment(proj, seg):
-    """Join a segment's current takes into one file (see _render_segment). Working files and half-written joins never stay behind."""
+MANY = 200                  # above this many shots their sound goes through a working file instead of one ffmpeg command
+MAX_COPY_BPP = 0.35         # bits per pixel above which a shot's own picture is too heavy to deliver as it is
+
+
+def _copyable(infos, seconds, sp):
+    """The shots' own pictures can be joined as they are, with no quality loss and no encoding time, only when every one has the
+    exact frame count and all were made with the same encoder set-up (players read that once, at the start of the file)."""
+    v = [i['video'] for i in infos]
+    return bool(len({x.get('setup') for x in v}) == 1 and v[0].get('setup')
+                and all(x['frames'] == int(round(s * sp['fps'])) for x, s in zip(v, seconds))
+                and sum(x['bit_rate'] * s for x, s in zip(v, seconds)) <= MAX_COPY_BPP * sp['width'] * sp['height'] * sp['fps'] * sum(seconds))
+
+
+def render_segment(proj, seg, encode=False):
+    """Join a segment's current takes into one file (see _render_segment). Working files and half-written joins never stay behind.
+    encode=True encodes the picture even where it could be copied."""
     before = seg.get('version', 0)
     try:
-        return _render_segment(proj, seg)
+        return _render_segment(proj, seg, encode)
     finally:
         d, v = os.path.join(proj.root, 'segments'), before + 1
         for k in ('shots', 'lines', 'ambience', 'effects'):
@@ -265,21 +282,26 @@ def render_segment(proj, seg):
             os.remove(half)
 
 
-def _render_segment(proj, seg):
+def _render_segment(proj, seg, encode=False):
     """Join a segment's current takes into one file at the project spec (H.264 + AAC, loudness-normalised)."""
     sp = proj.spec
     t0 = time.time()
-    same = _same_picture(proj, seg)
-    lines, joined, normalised = [], [], 0
-    for sh in seg['shots']:
+    same = None if encode else _same_picture(proj, seg)
+    lines, joined, infos, normalised = [], [], [], 0
+    with ThreadPoolExecutor(max_workers=min(8, 2 * (os.cpu_count() or 1))) as ex:       # reading 60 file headers one by one takes seconds
+        have = [t and proj.abspath(t['path']) for t in map(proj.current_take, seg['shots'])]
+        probes = list(ex.map(lambda q: media.probe(q) if q and os.path.isfile(q) else None, have))
+    for sh, info in zip(seg['shots'], probes):
         take = proj.current_take(sh)
         if not take:
             raise RuntimeError('%s has no take yet; generate it first' % sh['id'])
         path = proj.abspath(take['path'])
-        info = media.probe(path)
+        info = info or media.probe(path)
         if not (_matches_spec(info, sp) and _fits_length(info, sh['seconds'], sp['fps'])):
             path = _normalise_shot(proj, path, sh['seconds'])
             normalised += 1
+            info = media.probe(path)
+        infos.append(info)
         lines.append("file '%s'\nduration %.6f\n" % (path.replace("'", "'\\''"), sh['seconds']))
         joined.append((path, sh['seconds']))
     version = seg.get('version', 0) + 1
@@ -293,17 +315,29 @@ def _render_segment(proj, seg):
           % (sp['loudness_lufs'], sp['true_peak'], sp['sample_rate'], secs))
     print_ = sound.fingerprint(proj, seg)
     tmp = [os.path.join(proj.root, 'segments', '.%s.v%d.%s.flac' % (seg['id'], version, k)) for k in ('shots', 'lines', 'ambience', 'effects')]
-    sound.shot_track(proj, joined, tmp[0])
     lines_wav = print_ and sound.dialogue_track(proj, seg, tmp[1])
     under = [w for w in (print_ and sound.ambience_track(proj, seg, tmp[2]), print_ and sound.effects_track(proj, seg, tmp[3])) if w]
     # shot sound + lines are levelled together; ambience and effects go in afterwards so the leveller cannot pump them up in pauses
     fmt = 'aresample=%d,aformat=sample_fmts=fltp:channel_layouts=stereo' % sp['sample_rate']
-    g, k = [], 2
+    # shots' own sound: every shot is cut or padded to its exact number of samples, then set end to end, so nothing drifts and no cut has a gap
+    g, t, done = [], 0.0, 0
+    if len(joined) <= MANY:
+        shots_in = sum((['-vn', '-i', q] for q, _ in joined), [])
+        for j, (_, d) in enumerate(joined):
+            t += d
+            n = int(round(t * sp['sample_rate'])) - done
+            done += n
+            g.append('[%d:a:0]%s,asetpts=N/SR/TB,apad=whole_len=%d,atrim=end_sample=%d[s%d]' % (j + 1, fmt, n, n, j))
+        g.append('%sconcat=n=%d:v=0:a=1[own]' % (''.join('[s%d]' % j for j in range(len(joined))), len(joined)))
+        k = len(joined) + 1
+    else:
+        shots_in, k = ['-i', sound.shot_track(proj, joined, tmp[0])], 2
+        g.append('[1:a]%s[own]' % fmt)
     if lines_wav:
-        g.append('[1:a]%s[a1];[%d:a]%s[ln];[a1][ln]amix=inputs=2:normalize=0:duration=first,%s[s]' % (fmt, k, fmt, af))
+        g.append('[own]anull[a1];[%d:a]%s[ln];[a1][ln]amix=inputs=2:normalize=0:duration=first,%s[s]' % (k, fmt, af))
         k += 1
     else:
-        g.append('[1:a]%s[s]' % af)
+        g.append('[own]%s[s]' % af)
     if under:
         for j in range(len(under)):
             g.append('[%d:a]%s[u%d]' % (k + j, fmt, j))
@@ -311,24 +345,34 @@ def _render_segment(proj, seg):
                  % (''.join('[u%d]' % j for j in range(len(under))), len(under) + 1, 10 ** (sp['true_peak'] / 20), secs))
     else:
         g[-1] = g[-1][:-3] + ',asetpts=N/SR/TB[aout]'
-    wavs = sum((['-i', w] for w in [tmp[0], lines_wav] + under if w), [])
+    wavs = shots_in + sum((['-i', w] for w in [lines_wav] + under if w), [])
+    copied = not same and not encode and _copyable(infos, [sh['seconds'] for sh in seg['shots']], sp)
+    encoded = (['-f', 'concat', '-safe', '0', '-i', lst],
+               # newer ffmpeg starts a join 0.02 s late, which lost the last frame: start the clock at zero, and hold a spare last frame ready
+               ['-vf', 'setpts=PTS-STARTPTS,fps=%d,tpad=stop_mode=clone:stop=3,format=yuv420p' % sp['fps'], '-frames:v', str(frames), '-c:v', sp['video_codec'],
+                '-preset', sp['x264_preset'], '-crf', str(sp['crf']), '-g', str(sp['fps'] * 2), '-pix_fmt', 'yuv420p'])
+
+    def join(src, pic):
+        media.run([media.FFMPEG, '-v', 'error', '-y'] + src + wavs + [
+                   '-filter_complex', ';'.join(g), '-map', '0:v:0', '-map', '[aout]'] + pic + [
+                   '-t', '%.6f' % secs, '-video_track_timescale', str(sp['fps'] * 1000),
+                   '-c:a', 'aac', '-b:a', sp['audio_bitrate'], '-ar', str(sp['sample_rate']), '-ac', str(sp['channels']),
+                   '-movflags', '+faststart', out], timeout=6 * 3600)
     if same:
-        src, pic = ['-i', same], ['-c:v', 'copy']
-    else:
-        src = ['-f', 'concat', '-safe', '0', '-i', lst]
-        # newer ffmpeg starts a join 0.02 s late, which lost the last frame: start the clock at zero, and hold a spare last frame ready
-        pic = ['-vf', 'setpts=PTS-STARTPTS,fps=%d,tpad=stop_mode=clone:stop=3,format=yuv420p' % sp['fps'], '-frames:v', str(frames), '-c:v', sp['video_codec'], '-preset', sp['x264_preset'],
-               '-crf', str(sp['crf']), '-g', str(sp['fps'] * 2), '-pix_fmt', 'yuv420p']
-    media.run([media.FFMPEG, '-v', 'error', '-y'] + src + wavs + [
-               '-filter_complex', ';'.join(g), '-map', '0:v:0', '-map', '[aout]'] + pic + [
-               '-t', '%.6f' % secs, '-video_track_timescale', str(sp['fps'] * 1000),
-               '-c:a', 'aac', '-b:a', sp['audio_bitrate'], '-ar', str(sp['sample_rate']), '-ac', str(sp['channels']),
-               '-movflags', '+faststart', out], timeout=6 * 3600)
+        join(['-i', same], ['-c:v', 'copy'])
+    elif copied:
+        try:
+            join(encoded[0], ['-c:v', 'copy', '-bsf:v', 'setts=pts=PTS-STARTPTS:dts=DTS-STARTPTS'])
+            copied = media.probe(out)['video']['frames'] == frames and media.even_frames(out, sp['fps'])
+        except RuntimeError:
+            copied = False
+    if not same and not copied:
+        join(*encoded)
     info = media.probe(out)
     r = {'version': version, 'path': proj.rel(out), 'sha256': media.sha256(out), 'created': P._now(),
          'takes': {sh['id']: sh['version'] for sh in seg['shots']}, 'seconds_to_render': round(time.time() - t0, 2),
          'duration': info['duration'], 'frames': info['video']['frames'], 'expected_frames': frames,
-         'shots_normalised': normalised, 'sound': print_, 'picture_reused': bool(same),
+         'shots_normalised': normalised, 'sound': print_, 'picture_reused': bool(same), 'picture_copied': bool(copied),
          'picture': [sh['seconds'] for sh in seg['shots']] + [sp[k] for k in _PICTURE]}
     with _SAVE:
         seg.setdefault('renders', []).append(r)
@@ -355,7 +399,6 @@ def segment_is_stale(proj, seg):
 
 def render_all(proj, workers=None):
     """Re-make only the segments whose shots changed. Segments render in parallel (each is independent)."""
-    from concurrent.futures import ThreadPoolExecutor
     t0 = time.time()
     todo = [seg for seg in proj.segments if segment_is_stale(proj, seg)]
     workers = workers or min(4, os.cpu_count() or 1)
@@ -385,6 +428,11 @@ def export(proj, name=None, full_decode=True):
         raise RuntimeError('Segments need rendering first: %s' % ', '.join(stale))
     t0 = time.time()
     sp = proj.spec
+    setups = [media.probe(proj.abspath(current_render(s)['path']))['video'].get('setup') for s in proj.segments]
+    if len(set(setups)) > 1:                    # players read the encoder set-up once: every segment must share it
+        for seg in proj.segments:
+            if current_render(seg).get('picture_copied') or current_render(seg).get('picture_reused'):
+                render_segment(proj, seg, encode=True)
     n = len(proj.data.get('exports', [])) + 1
     base = name or '%s.export%d' % (''.join(c if c.isalnum() else '_' for c in proj.data['title']).strip('_'), n)
     exp_dir = os.path.join(proj.root, 'exports')
@@ -397,12 +445,16 @@ def export(proj, name=None, full_decode=True):
     with open(meta, 'w') as f:
         f.write(_chapters(proj))
     out = os.path.join(exp_dir, base + '.mp4')
-    # picture: stream copy. sound: one continuous track, so there is no gap where two segments meet
-    sound.pipe_track([(proj.abspath(current_render(s)['path']), sum(sh['seconds'] for sh in s['shots'])) for s in proj.segments], sp,
-                     [media.FFMPEG, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', meta, '-f', 's16le',
-                      '-ar', str(sp['sample_rate']), '-ac', '2', '-i', '-', '-map', '0:v:0', '-map', '2:a:0', '-map_metadata', '1',
-                      '-map_chapters', '1', '-c:v', 'copy', '-bsf:v', 'setts=pts=PTS-STARTPTS:dts=DTS-STARTPTS', '-c:a', 'aac', '-b:a', sp['audio_bitrate'], '-ac', str(sp['channels']),
-                      '-t', '%.6f' % proj.planned_seconds(), '-movflags', '+faststart', out])
+    # picture: stream copy. sound: one segment is copied as it is; more are laid end to end as one continuous track, so no join has a gap
+    tail = ['-c:v', 'copy', '-bsf:v', 'setts=pts=PTS-STARTPTS:dts=DTS-STARTPTS', '-t', '%.6f' % proj.planned_seconds(), '-movflags', '+faststart', out]
+    if len(proj.segments) == 1:
+        media.run([media.FFMPEG, '-v', 'error', '-y', '-i', proj.abspath(current_render(proj.segments[0])['path']), '-i', meta, '-map', '0:v:0', '-map', '0:a:0',
+                   '-map_metadata', '1', '-map_chapters', '1', '-c:a', 'copy'] + tail, timeout=3600)
+    else:
+        sound.pipe_track([(proj.abspath(current_render(s)['path']), sum(sh['seconds'] for sh in s['shots'])) for s in proj.segments], sp,
+                         [media.FFMPEG, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', meta, '-f', 's16le',
+                          '-ar', str(sp['sample_rate']), '-ac', '2', '-i', '-', '-map', '0:v:0', '-map', '2:a:0', '-map_metadata', '1',
+                          '-map_chapters', '1', '-c:a', 'aac', '-b:a', sp['audio_bitrate'], '-ac', str(sp['channels'])] + tail)
     join_s = time.time() - t0
     rep = verify_export(proj, out, full_decode=full_decode)
     rep.update({'export': proj.rel(out), 'join_seconds': round(join_s, 2),

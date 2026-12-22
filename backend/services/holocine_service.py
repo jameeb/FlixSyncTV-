@@ -18,12 +18,10 @@ class HoloCineService(VideoGenBaseService):
     
     def __init__(self):
         super().__init__(
-            model_name="HoloCine",
-            model_path="/app/models/holocine"
+            model_name="HoloCine"
         )
         self.huggingface_id = "hlwang06/HoloCine"
         self.model = None
-        self.loaded = False
     
     def load_model(self) -> bool:
         """
@@ -31,39 +29,39 @@ class HoloCineService(VideoGenBaseService):
         Returns True if successful, False otherwise
         """
         try:
-            if self.loaded:
+            if self.is_loaded:
                 return True
             
-            if not self.check_model_installed():
-                logger.warning(f"{self.model_name} model not installed at {self.model_path}")
+            installed, where = self.check_model_installed()
+            if not installed:
+                logger.warning(f"{self.model_name}: {where}")
                 return False
             
-            if not self.check_gpu_available():
-                logger.warning(f"No GPU available for {self.model_name}")
+            has_gpu, why = self.check_gpu_available()
+            if not has_gpu:
+                logger.warning(f"{self.model_name}: {why}")
                 return False
             
             # Import required libraries
             from diffusers import DiffusionPipeline
             import torch
             
-            logger.info(f"Loading {self.model_name} model from {self.model_path}")
+            logger.info(f"Loading {self.model_name} model from {where}")
             
             # Load pipeline
             self.model = DiffusionPipeline.from_pretrained(
-                self.model_path,
+                where,
                 torch_dtype=torch.float16,
                 use_safetensors=True
             )
             
             # Move to GPU
-            device = self.get_device()
-            self.model = self.model.to(device)
+            self.model = self.model.to(self.device)
             
             # Enable memory optimizations
-            self.model.enable_attention_slicing()
-            self.model.enable_vae_tiling()
+            self.save_memory()
             
-            self.loaded = True
+            self.is_loaded = True
             logger.info(f"{self.model_name} model loaded successfully")
             return True
             

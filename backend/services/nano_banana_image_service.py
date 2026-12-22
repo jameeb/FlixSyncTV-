@@ -25,7 +25,10 @@ from typing import Optional, Tuple
 
 import httpx
 from dotenv import load_dotenv
-from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
+try:  # a hosted service; the self-hosted site runs without it, and its pages must still load and use the site's own Image Engine node
+    from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
+except ImportError:
+    LlmChat = UserMessage = ImageContent = None
 
 from services import nextcloud_storage
 
@@ -48,13 +51,15 @@ class NanoBananaError(RuntimeError):
 
 
 def _api_key() -> str:
+    if LlmChat is None:
+        raise NanoBananaError("No image engine: attach an Image Engine node (SD_WEBUI_ENDPOINT)")
     key = os.getenv("EMERGENT_LLM_KEY")
     if not key:
         raise NanoBananaError("EMERGENT_LLM_KEY is not configured")
     return key
 
 
-def _new_chat(session_id: str, system_message: str) -> LlmChat:
+def _new_chat(session_id: str, system_message: str):
     # A fresh LlmChat per call — per playbook guidance.
     return (
         LlmChat(api_key=_api_key(), session_id=session_id, system_message=system_message)

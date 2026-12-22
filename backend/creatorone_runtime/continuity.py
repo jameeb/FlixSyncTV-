@@ -89,8 +89,15 @@ def packet(project, seg, shot, anchor_png=None, end_anchor_png=None, carry=None,
         'first_frame_anchor': anchor_png, 'end_frame_anchor': end_anchor_png,
         'carry': carry or {},
         'performance': performance.shot_performance(project, shot),
+        'acting_prompt': performance.in_words(project, shot),
+        'framing': shot.get('framing', 'medium'),
         'seed': stable_seed(project.data['title'], shot['id'], shot.get('version', 0) + 1),
     }
+    if p['environment'] and p['environment'].get('plate'):
+        plate = os.path.realpath(project.abspath(p['environment']['plate']))
+        if not plate.startswith(os.path.realpath(project.root) + os.sep):
+            raise ValueError('the background picture must be inside the project')
+        p['environment']['plate'] = plate
     if fault:
         p['fault'] = fault  # test only: lets the stand-in generator make a deliberate continuity break
     return p

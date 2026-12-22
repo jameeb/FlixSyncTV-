@@ -27,7 +27,7 @@ def sha256(path, chunk=1 << 20):
 
 
 def probe(path):
-    out = run([FFPROBE, '-v', 'error', '-show_format', '-show_streams', '-of', 'json', path]).stdout
+    out = run([FFPROBE, '-v', 'error', '-show_format', '-show_streams', '-show_data_hash', 'md5', '-of', 'json', path]).stdout
     d = json.loads(out)
     v = next((s for s in d['streams'] if s['codec_type'] == 'video'), None)
     a = next((s for s in d['streams'] if s['codec_type'] == 'audio'), None)
@@ -37,11 +37,22 @@ def probe(path):
         info['video'] = {'codec': v['codec_name'], 'width': v['width'], 'height': v['height'],
                          'pix_fmt': v.get('pix_fmt'), 'fps': round(float(num) / float(den or 1), 3) if float(den or 1) else 0,
                          'frames': int(v['nb_frames']) if v.get('nb_frames', 'N/A').isdigit() else None,
-                         'duration': float(v.get('duration', 0) or 0)}
+                         'duration': float(v.get('duration', 0) or 0),
+                         'setup': v.get('extradata_hash'), 'bit_rate': int(v.get('bit_rate', 0) or 0)}
     if a:
         info['audio'] = {'codec': a['codec_name'], 'sample_rate': int(a['sample_rate']), 'channels': a['channels'],
                          'duration': float(a.get('duration', 0) or 0)}
     return info
+
+
+def even_frames(path, fps):
+    """True when the picture's frames follow each other at exactly one frame-time, from the very start of the file."""
+    out = run([FFPROBE, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', path]).stdout
+    try:
+        t = np.sort([float(x.strip(',')) for x in out.split()])
+    except ValueError:
+        return False
+    return bool(len(t) and np.abs(t - np.arange(len(t)) / fps).max() < 0.2 / fps)
 
 
 def _tail(t):

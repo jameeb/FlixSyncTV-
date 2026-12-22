@@ -4,6 +4,7 @@ Processes jobs from the queue using appropriate model services
 """
 
 import asyncio
+import inspect
 import logging
 from typing import Dict, Any, Optional
 from datetime import datetime
@@ -23,6 +24,16 @@ from services.mocha_service import MoChaService
 from services.lynx_service import LynxService
 
 logger = logging.getLogger(__name__)
+
+def _run_service(service, params):
+    """Services answer in two ways: (path, metadata), or an async call that gives a dict with video_path. Always returns the first."""
+    out = service.generate(**params)
+    if inspect.iscoroutine(out):
+        out = asyncio.run(out)
+    if isinstance(out, dict):
+        out = (out["video_path"], {k: v for k, v in out.items() if k != "video_path"})
+    return out
+
 
 class VideoGenWorker:
     """
@@ -111,7 +122,7 @@ class VideoGenWorker:
             # Generate video
             logger.info(f"Generating video for job {job_id}...")
             # in a thread: the site must keep answering while a video is made
-            output_path, metadata = await asyncio.to_thread(service.generate, **job.parameters)
+            output_path, metadata = await asyncio.to_thread(_run_service, service, job.parameters)
             if job.status == JobStatus.CANCELLED:
                 return False
             

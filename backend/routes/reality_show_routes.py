@@ -525,26 +525,9 @@ async def run_full_episode(request: FullEpisodeRequest):
 # ==================== HELPER FUNCTIONS ====================
 
 async def call_llm(prompt: str, system_prompt: str = None) -> str:
-    """Call LLM using Emergent Integration"""
-    try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        
-        session_id = str(uuid.uuid4())
-        system_msg = system_prompt or "You are a helpful assistant."
-        
-        chat_client = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=session_id,
-            system_message=system_msg
-        ).with_model("openai", "gpt-4o")
-        
-        user_message = UserMessage(text=prompt)
-        response = await chat_client.send_message(user_message)
-        
-        return response
-    except Exception as e:
-        logger.error(f"LLM call failed: {str(e)}")
-        raise
+    """Write with CreatorOne's own Script Intelligence node (see services/motion_engine.py)."""
+    from services import motion_engine
+    return await motion_engine.script_intelligence_via_node(prompt, system_message=system_prompt or "You are a helpful assistant.", max_tokens=4000)
 
 
 def parse_contestants_response(response: str, count: int) -> List[Dict]:

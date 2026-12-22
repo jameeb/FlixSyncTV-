@@ -1,10 +1,11 @@
 """Video generator adapters. The CreatorOne Video Model plugs in here; nothing in this file is the model.
 
   CommandGenerator  runs CREATORONE_GENERATOR_CMD, e.g. the model's own sampling script on the user's PC.
-                    Placeholders: {packet} {output} {seconds} {frames} {width} {height} {fps} {prompt} {seed}
+                    Placeholders: {packet} {output} {seconds} {frames} {width} {height} {fps} {prompt} {seed} {acting}
                     The packet JSON path is also in the CREATORONE_PACKET environment variable, so the same
                     command Cinema Studios already uses ({output} {seconds} {width} {height} {prompt}) still works.
   HttpGenerator     POSTs the packet JSON to CREATORONE_GENERATOR_URL; the reply is the video bytes or {"url"}.
+  CharacterGenerator  2D animated characters that act the shot (animator.py). For whole projects or single shots.
   StandInGenerator  TEST ONLY. Draws placeholder footage with ffmpeg (no AI) that follows the packet: environment
                     colour, lighting, character boxes in their costume colour moving on from where the previous
                     shot left them, and each speaker's voice reference as the audio. It exists to test long-form
@@ -24,6 +25,9 @@ def get_generator(name=None):
     name = name or os.environ.get('CREATORONE_RUNTIME_GENERATOR')
     if name == 'standin':
         return StandInGenerator()
+    if name == 'character':
+        from .animator import CharacterGenerator
+        return CharacterGenerator()
     if name in (None, 'command') and os.environ.get('CREATORONE_GENERATOR_CMD'):
         return CommandGenerator(os.environ['CREATORONE_GENERATOR_CMD'])
     if name in (None, 'http') and os.environ.get('CREATORONE_GENERATOR_URL'):
@@ -49,7 +53,7 @@ class CommandGenerator:
         pk = _write_packet(packet, output)
         fill = {'packet': pk, 'output': output, 'seconds': packet['seconds'], 'frames': packet['frames'],
                 'width': packet['width'], 'height': packet['height'], 'fps': packet['fps'],
-                'prompt': packet['prompt'], 'seed': packet['seed']}
+                'prompt': packet['prompt'], 'seed': packet['seed'], 'acting': packet.get('acting_prompt', '')}
         args = [a.format(**fill) for a in shlex.split(self.cmd)]
         subprocess.run(args, check=True, timeout=6 * 3600, env=dict(os.environ, CREATORONE_PACKET=pk))
         if not os.path.isfile(output):
