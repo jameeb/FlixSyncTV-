@@ -10,7 +10,9 @@ import LoginPage from '@/pages/LoginPage';
 import PolicyDocument from '@/pages/PolicyDocument';
 import ContentPolicyDashboard from '@/pages/ContentPolicyDashboard';
 
-// FLIXSYNC PRODUCT SPLIT (Dec 22 2026): REACT_APP_PRODUCT=viewer builds the FlixSyncTV app, =studios builds
+// FLIXSYNC PRODUCTS (Dec 22 2026): the default build (REACT_APP_PRODUCT unset or 'all') is ONE site with both
+// products: FlixSyncTV at /flixsync and CreatorOne Studios as its own section at /studios (-> /creator/studios).
+// Optional separate builds: REACT_APP_PRODUCT=viewer builds the FlixSyncTV app, =studios builds
 // CreatorOne Studios, unset/all builds both (today's combined app). Webpack drops the other product's pages
 // from a single-product build because the condition below is a build-time constant.
 const PRODUCT = process.env.REACT_APP_PRODUCT || 'all';
@@ -144,6 +146,7 @@ function App() {
               element={user ? <ContentPolicyDashboard /> : <Navigate to="/login" state={{ role: 'creator', redirectTo: '/content-policy' }} />}
             />
             {viewerRoutes && viewerRoutes(user)}
+            {studiosRoutes && <Route path="/studios" element={<Navigate to="/creator/studios" replace />} />}
             {studiosRoutes && studiosRoutes(user)}
           </Routes>
         </BrowserRouter>

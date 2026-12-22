@@ -1,8 +1,9 @@
-# FlixSync ecosystem: two separate products on one machine (or split across two machines later).
-#   CreatorOne Studios  -> studios-web (port 8081) + studios-api, database creatorone_studios
-#   FlixSyncTV          -> viewer-web  (port 8080) + viewer-api,  database flixsynctv
-# The only link between them: studios-api posts signed publish packages to viewer-api, and viewer-api downloads its
-# own copy of the media. Set ECOSYSTEM_PUBLISH_SECRET to the same long random value on both API services.
+# FlixSync ecosystem as ONE site (default, Dec 22 2026): FlixSyncTV and CreatorOne Studios together at one address.
+#   https://your-domain/flixsync/...  -> FlixSyncTV (Cinema, Series, PanelVerse, Motion Stories, After Dark, CineVerse VR)
+#   https://your-domain/studios       -> CreatorOne Studios, its own section with its own navigation and workspace
+# One API (FLIXSYNC_PRODUCT=all), one web app, one database, one login. Studios still hands finished titles to
+# FlixSyncTV through the signed publish step and the review queue, and FlixSyncTV keeps its own copy of the media in
+# its own folder. (Two separate sites instead: docker-compose.ecosystem-split.yml.)
 # CPU only. Start: docker compose -f deploy/flixsynctv/docker-compose.ecosystem.yml up -d --build
 services:
   mongo:
@@ -10,61 +11,36 @@ services:
     restart: unless-stopped
     volumes: [mongo-data:/data/db]
 
-  viewer-api:
+  api:
     build: { context: ../.., dockerfile: deploy/flixsynctv/Dockerfile.backend }
     restart: unless-stopped
     environment:
-      FLIXSYNC_PRODUCT: viewer
+      FLIXSYNC_PRODUCT: all
       MONGO_URL: mongodb://mongo:27017
-      DB_NAME: flixsynctv
-      JWT_SECRET_KEY: ${VIEWER_JWT_SECRET:?set VIEWER_JWT_SECRET}
+      DB_NAME: flixsync
+      JWT_SECRET_KEY: ${JWT_SECRET:?set JWT_SECRET}
       ECOSYSTEM_PUBLISH_SECRET: ${ECOSYSTEM_PUBLISH_SECRET:?set ECOSYSTEM_PUBLISH_SECRET}
-      DISTRIBUTION_MEDIA_ROOT: /mnt/encrypted_data/distribution
+      STUDIO_MEDIA_ROOT: /mnt/encrypted_data/studio            # CreatorOne Studios working files
+      DISTRIBUTION_MEDIA_ROOT: /mnt/encrypted_data/distribution # FlixSyncTV's own copy of published titles
       VOD_MEDIA_ROOT: /mnt/encrypted_data/vod
+      FLIXSYNC_INGEST_URL: http://api:8001
+      STUDIO_PUBLIC_URL: http://api:8001
+      STUDIO_WORKER_TOKEN: ${STUDIO_WORKER_TOKEN:?set STUDIO_WORKER_TOKEN}
       AFTER_DARK_REQUIRED_LEVEL: verified
-      CORS_ORIGINS: ${VIEWER_ORIGIN:-*}
-    volumes: [viewer-media:/mnt/encrypted_data]   # folder owned by the app user in the image
+      CORS_ORIGINS: ${SITE_ORIGIN:-*}
+    volumes: [site-media:/mnt/encrypted_data]   # folder owned by the app user in the image
     depends_on: [mongo]
 
-  studios-api:
-    build: { context: ../.., dockerfile: deploy/flixsynctv/Dockerfile.backend }
-    restart: unless-stopped
-    environment:
-      FLIXSYNC_PRODUCT: studios
-      MONGO_URL: mongodb://mongo:27017
-      DB_NAME: creatorone_studios
-      JWT_SECRET_KEY: ${STUDIOS_JWT_SECRET:?set STUDIOS_JWT_SECRET}
-      ECOSYSTEM_PUBLISH_SECRET: ${ECOSYSTEM_PUBLISH_SECRET:?set ECOSYSTEM_PUBLISH_SECRET}
-      STUDIO_MEDIA_ROOT: /mnt/encrypted_data/studio
-      VOD_MEDIA_ROOT: /mnt/encrypted_data/vod
-      FLIXSYNC_INGEST_URL: http://viewer-api:8001
-      STUDIO_PUBLIC_URL: http://studios-api:8001
-      STUDIO_WORKER_TOKEN: ${STUDIO_WORKER_TOKEN:?set STUDIO_WORKER_TOKEN}
-      CORS_ORIGINS: ${STUDIOS_ORIGIN:-*}
-    volumes: [studios-media:/mnt/encrypted_data]
-    depends_on: [mongo, viewer-api]
-
-  viewer-web:
+  web:
     build:
       context: ../..
       dockerfile: deploy/flixsynctv/Dockerfile.frontend
-      args: { REACT_APP_PRODUCT: viewer }
+      args: { REACT_APP_PRODUCT: all }
     restart: unless-stopped
     ports: ["8080:80"]
-    volumes: [./nginx.viewer.conf:/etc/nginx/conf.d/default.conf:ro]
-    depends_on: [viewer-api]
-
-  studios-web:
-    build:
-      context: ../..
-      dockerfile: deploy/flixsynctv/Dockerfile.frontend
-      args: { REACT_APP_PRODUCT: studios }
-    restart: unless-stopped
-    ports: ["8081:80"]
-    volumes: [./nginx.studios.conf:/etc/nginx/conf.d/default.conf:ro]
-    depends_on: [studios-api]
+    volumes: [./nginx.site.conf:/etc/nginx/conf.d/default.conf:ro]
+    depends_on: [api]
 
 volumes:
   mongo-data:
-  viewer-media:
-  studios-media:
+  site-media:

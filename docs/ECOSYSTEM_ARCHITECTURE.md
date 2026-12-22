@@ -1,12 +1,20 @@
 # FlixSync ecosystem — architecture, inventory, status (Dec 22, 2026)
 
-**Principle:** CreatorOne Studios creates the entertainment. FlixSyncTV distributes and presents it. Two products,
-two web apps, two APIs, two databases, joined only by the signed publishing hand-off.
+**Principle:** CreatorOne Studios creates the entertainment. FlixSyncTV distributes and presents it. Both live
+together in **one site** (one address, one login): FlixSyncTV at `/flixsync`, CreatorOne Studios as its own section at
+`/studios` with its own navigation and workspace, and a bar at the top of both to move between them. Studios still
+hands finished titles to FlixSyncTV only through the signed publishing hand-off and the review queue, and FlixSyncTV
+keeps its own copy of the media. Running them as two separate sites is still possible (section 9) but is not the
+default.
 
 Branch `ecosystem-arch-dec21` (built on credit-billing-dec21 + selfhost-dec21, with runtime-standards, cinematography,
 avatar-cast, security-stack and physgeo merged in). `main` is untouched. The CreatorOne Video Model and C4 were not touched.
 
 ## 1. Architecture map
+
+One site (default): `web` (REACT_APP_PRODUCT=all) + `api` (FLIXSYNC_PRODUCT=all, one database). The diagram below
+shows the two halves; in one-site mode they are the same web app and the same API process, and the publish step
+posts to the site's own ingest address.
 
 ```
                  CreatorOne Studios (web only)                                FlixSyncTV (viewer + distribution)
@@ -123,8 +131,12 @@ the badge and suggests the dark theme.
 
 ## 9. Deployment
 
-`deploy/flixsynctv/docker-compose.ecosystem.yml`: mongo, viewer-api, studios-api, viewer-web (:8080), studios-web
-(:8081). Required env: `ECOSYSTEM_PUBLISH_SECRET` (same on both), `VIEWER_JWT_SECRET`, `STUDIOS_JWT_SECRET`,
-`STUDIO_WORKER_TOKEN`. CPU only. Fits the Coolify/Homelab setup from selfhost-dec21. GoDaddy currently has only the
+**One site (default):** `deploy/flixsynctv/docker-compose.ecosystem.yml`: mongo, api, web (:8080). Required env:
+`ECOSYSTEM_PUBLISH_SECRET`, `JWT_SECRET`, `STUDIO_WORKER_TOKEN`. Local test: `backend/tests/ecosystem/run_one_site.sh`
+(87/87 on Dec 22).
+
+**Two separate sites (optional):** `deploy/flixsynctv/docker-compose.ecosystem-split.yml`: mongo, viewer-api,
+studios-api, viewer-web (:8080), studios-web (:8081). Required env: `ECOSYSTEM_PUBLISH_SECRET` (same on both),
+`VIEWER_JWT_SECRET`, `STUDIOS_JWT_SECRET`, `STUDIO_WORKER_TOKEN`. Local test: `run_two_products.sh` (92/92). CPU only. Fits the Coolify/Homelab setup from selfhost-dec21. GoDaddy currently has only the
 domain, the free Airo site and a WordPress trial — no server, so the APIs can't run there; DNS A record points
 flixsynctv.com at the Airo site (162.247.54.153).

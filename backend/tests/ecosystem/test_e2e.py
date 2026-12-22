@@ -16,6 +16,7 @@ from pymongo import MongoClient
 
 S = os.environ.get("E2E_STUDIOS", "http://127.0.0.1:8101")
 V = os.environ.get("E2E_VIEWER", "http://127.0.0.1:8102")
+ONE_SITE = os.environ.get("E2E_MODE") == "one_site"   # both products in one site (one API, one address)
 WORK = Path(os.environ.get("E2E_WORK", "/tmp/flixsync_e2e"))
 FIX = WORK / "fixtures"
 FIX.mkdir(parents=True, exist_ok=True)
@@ -144,14 +145,20 @@ def main():
     # ------------------------------------------------------------------ product separation
     sp = httpx.get(f"{S}/api/product").json()
     vp = httpx.get(f"{V}/api/product").json()
-    check("studios process reports CreatorOne Studios", sp["product"] == "studios", sp)
-    check("viewer process reports FlixSyncTV", vp["product"] == "viewer", vp)
-    check("studios serves no viewer catalog", httpx.get(f"{S}/api/catalog/info").status_code == 404)
-    check("studios serves no viewer VOD list", httpx.get(f"{S}/api/vod/content").status_code == 404)
-    check("studios serves no live TV", httpx.get(f"{S}/api/iptv/channels").status_code == 404)
-    check("viewer serves no studio tools", httpx.get(f"{V}/api/studios/info").status_code == 404)
-    check("viewer serves no Story Intelligence", httpx.post(f"{V}/api/script-intel/analyze", json={"script": "x"}).status_code == 404)
-    check("viewer serves no legacy creator projects", httpx.get(f"{V}/api/creator/projects").status_code == 404)
+    if ONE_SITE:
+        # One site: both products are served from one address, and CreatorOne Studios is its own section of it.
+        check("one site serves both products", sp["product"] == "all" and S == V, sp)
+        check("site has the FlixSyncTV catalog", httpx.get(f"{V}/api/catalog/info").status_code == 200)
+        check("site has the CreatorOne Studios section", httpx.get(f"{S}/api/studios/info").status_code == 200)
+    else:
+        check("studios process reports CreatorOne Studios", sp["product"] == "studios", sp)
+        check("viewer process reports FlixSyncTV", vp["product"] == "viewer", vp)
+        check("studios serves no viewer catalog", httpx.get(f"{S}/api/catalog/info").status_code == 404)
+        check("studios serves no viewer VOD list", httpx.get(f"{S}/api/vod/content").status_code == 404)
+        check("studios serves no live TV", httpx.get(f"{S}/api/iptv/channels").status_code == 404)
+        check("viewer serves no studio tools", httpx.get(f"{V}/api/studios/info").status_code == 404)
+        check("viewer serves no Story Intelligence", httpx.post(f"{V}/api/script-intel/analyze", json={"script": "x"}).status_code == 404)
+        check("viewer serves no legacy creator projects", httpx.get(f"{V}/api/creator/projects").status_code == 404)
 
     stok, sid = reg(S, "creator@example.com", "creator")
     # ------------------------------------------------------------------ IDEA -> STORY -> DIRECTOR

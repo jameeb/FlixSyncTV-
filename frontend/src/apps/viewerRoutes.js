@@ -18,9 +18,12 @@ import TitlePage from '@/pages/ecosystem/TitlePage';
 import AfterDark from '@/pages/ecosystem/AfterDark';
 import ViewerSafety from '@/pages/ecosystem/ViewerSafety';
 import PublishingReview from '@/pages/ecosystem/PublishingReview';
+import SiteBar from '@/pages/ecosystem/SiteBar';
 
 function FlixSyncRoutes() {
   return (
+    <>
+    <SiteBar active="flixsync" />
     <Routes>
       <Route path="/" element={<FlixSyncTV />} />
       <Route path="/coming-soon" element={<ComingSoon />} />
@@ -31,6 +34,7 @@ function FlixSyncRoutes() {
       <Route path="/title/:titleId" element={<TitlePage />} />
       <Route path="/after-dark" element={<AfterDark />} />
     </Routes>
+    </>
   );
 }
 
