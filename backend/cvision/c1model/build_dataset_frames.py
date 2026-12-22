@@ -7,13 +7,14 @@ provenance record: the file it came from, the timestamp, who supplied it and how
   python -m cvision.c1model.build_dataset_frames OUT_DIR --inputs "D:/Training materials" --style cinematic \\
       --supplied-by "Jamee" --obtained "Google Drive folder 'Training materials'" [--every 2.0] [--captions captions.csv]
 
-captions.csv (optional): file name, caption text (e.g. the film's look: "night city, neon rain, anamorphic").
+captions.csv (optional): file name, caption text, visible credit (e.g. a signature or copyright line).
 Requires ffmpeg on PATH. Writes images.npy, meta.jsonl, manifest.json.
 """
 import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 import subprocess
 import tempfile
@@ -49,6 +50,19 @@ def square(img: Image.Image) -> np.ndarray:
     return np.asarray(img.convert("RGB").resize((STORE, STORE), Image.BICUBIC), dtype=np.uint8)
 
 
+def crops(img: Image.Image):
+    """Tall or wide stills (phone wallpapers, posters) give several overlapping square crops instead of one."""
+    w, h = img.size
+    s = min(w, h)
+    n = max(2, math.ceil(max(w, h) / s * 1.3)) if max(w, h) > 1.25 * s else 1
+    out = []
+    for k in range(n):
+        off = 0 if n == 1 else int(k * (max(w, h) - s) / (n - 1))
+        box = (0, off, s, off + s) if h > w else (off, 0, off + s, s)
+        out.append((k, img.crop(box)))
+    return out
+
+
 def frames_from_video(path, every, tmp):
     for f in os.listdir(tmp):
         os.remove(os.path.join(tmp, f))
@@ -73,11 +87,13 @@ def main():
     ap.add_argument("--max-per-file", type=int, default=3000)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    caps = {}
+    caps, credits = {}, {}
     if a.captions:
         for row in csv.reader(open(a.captions, encoding="utf-8")):
             if len(row) >= 2:
                 caps[row[0].strip()] = row[1].strip()
+            if len(row) >= 3 and row[2].strip():
+                credits[row[0].strip()] = row[2].strip()
     files = []
     for p in a.inputs:
         if os.path.isdir(p):
@@ -93,11 +109,11 @@ def main():
         title = os.path.splitext(base)[0].replace("_", " ")
         cap = caps.get(base) or caps.get(title) or title
         ext = os.path.splitext(path)[1].lower()
-        src = frames_from_video(path, a.every, tmp) if ext in VIDEO_EXT else [(0.0, Image.open(path).convert("RGB"))]
+        src = frames_from_video(path, a.every, tmp) if ext in VIDEO_EXT else crops(Image.open(path).convert("RGB"))
         kept_here = 0
         for ts, img in src:
             stats["sampled"] += 1
-            arr = square(strip_bars(img))
+            arr = square(strip_bars(img) if ext in VIDEO_EXT else img)
             q = quality(arr)
             if q["contrast"] < a.min_contrast or arr.mean() < 20:
                 stats["dark_or_flat"] += 1
@@ -114,8 +130,9 @@ def main():
             metas.append({"id": "own-" + hashlib.sha1(f"{base}:{ts}".encode()).hexdigest()[:12],
                           "caption": f"{a.style.replace('_', ' ')}, {cap}", "style": a.style,
                           "licence": "owner-supplied", "source": "owner-supplied",
-                          "provenance": {"file": base, "timestamp_s": round(ts, 2), "supplied_by": a.supplied_by,
-                                         "obtained": a.obtained},
+                          "provenance": {"file": base, ("timestamp_s" if ext in VIDEO_EXT else "crop"): round(ts, 2),
+                                         "supplied_by": a.supplied_by, "obtained": a.obtained,
+                                         **({"visible_credit": credits[base]} if base in credits else {})},
                           "quality": q, "sha256": hashlib.sha256(arr.tobytes()).hexdigest()[:16]})
             stats["kept"] += 1
             kept_here += 1
