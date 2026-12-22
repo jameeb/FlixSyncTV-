@@ -38,8 +38,9 @@ jobs:
           for i in $(seq 1 120); do curl -sf http://127.0.0.1:8080/api/product && break; sleep 3; done
       - name: Every test
         run: python3 _tools/deploy/tests/run_full_suite.py /tmp/suite.json
-      - name: Pages against the server (web image, then the AI image's routes)
+      - name: Pages against the running server
         if: always()
+        env: { ECOSYSTEM_PUBLISH_SECRET: ci-shared-secret-0123456789abcdef, JWT_SECRET: ci-site-jwt, STUDIO_WORKER_TOKEN: e2e-worker }
         run: |
           curl -s http://127.0.0.1:8080/openapi.json -o /tmp/openapi.json || true
           docker compose -f deploy/flixsynctv/docker-compose.ecosystem.yml ps -q | while read c; do docker inspect -f '{{.Name}}' $c; docker logs $c 2>&1 | grep -iE "skip|not loaded|unavailable|disabled" | head -60; done > /tmp/skipped.txt || true

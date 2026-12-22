@@ -179,25 +179,27 @@ const SeasonMaker = () => {
     try {
       // Step 1: Generate content
       toast.info('Generating content with AI...');
-      const generateRes = await api.post('/ai/generate-script', {
-        prompt: aiPrompt,
+      const generateRes = await api.post('/sacarr/generate-script', {
+        concept: aiPrompt,
         include_sacarr: true
       });
 
-      const content = generateRes.data.content;
+      if (!generateRes.data.success) throw new Error(generateRes.data.error);
+      const content = generateRes.data.script;
       setGeneratedContent(content);
 
       // Step 2: Automatically run S.A.C.A.R.R analysis
       toast.info('Analyzing with S.A.C.A.R.R framework...');
-      const analysisRes = await api.post('/ai/sacarr-analysis', {
-        text: content
+      const analysisRes = await api.post('/sacarr/plot-analysis', {
+        plot_summary: content
       });
 
-      setSacarrAnalysis(analysisRes.data.analysis);
+      if (!analysisRes.data.success) throw new Error(analysisRes.data.error);
+      setSacarrAnalysis({ analysis: analysisRes.data.analysis });
       toast.success('Content generated and analyzed!');
     } catch (err) {
       console.error('AI generation failed:', err);
-      toast.error('Failed to generate content');
+      toast.error(err.message || 'Failed to generate content');
     } finally {
       setAiGenerating(false);
     }
