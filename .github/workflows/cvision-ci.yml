@@ -29,6 +29,8 @@ jobs:
       - name: Install
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          # the backend writes uploads under /mnt/encrypted_data (the Docker image creates it; a bare runner doesn't)
+          sudo mkdir -p /mnt/encrypted_data && sudo chown "$USER" /mnt/encrypted_data
           python -m pip install -q -r deploy/flixsynctv/requirements-api.txt pytest opencv-python-headless
       - name: CVision API tests (stand-in engines)
         working-directory: backend
