@@ -55,19 +55,17 @@ class Actor:
         hand = np.zeros_like(body)
         for F in fronts: hand |= F['mask']
         self.mask = body | hand
-        hole = cv2.dilate(self.mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19)))
+        hole = cv2.dilate(self.mask, E(max(5, int(.035 * self.size) | 1)))
         plate_d = SceneMemory._fill(base.d[..., None].astype(np.float32), hole)[..., 0]
         back = SceneMemory._texture(rgb, hole); calm = cv2.medianBlur(cv2.medianBlur(back, 9), 9); far = np.abs(back.astype(int) - calm).max(-1) > 34
         back = np.where((far & (hole > 0))[..., None], calm, back)
         g_ = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32); out_ = (hole == 0).astype(np.float32); bl = lambda v: cv2.GaussianBlur(v, (0, 0), .12 * self.size)
         busy = bl(np.abs(g_ - cv2.GaussianBlur(g_, (0, 0), 2)) * out_) / np.maximum(bl(out_), 1e-3); near = np.clip(bl(out_) * 6, 0, 1)
         flat = (np.clip((2.6 - busy) / 1.2, 0, 1) * near * (hole > 0))[..., None]                         # beside a plain wall the hidden part is plain wall too
-        wall, src_ = SceneMemory._fill(rgb, hole).astype(np.float32), cv2.erode((hole == 0).astype(np.uint8), E(5)).astype(np.float32)
-        for sg in (.16, .08, .04, .02):                                                # nearest wall first: its own colour, not an average of the room
-            g2 = lambda v: cv2.GaussianBlur(v, (0, 0), sg * self.size); c_ = g2(src_); a_ = np.clip(c_ * 12, 0, 1)[..., None]; wall = wall * (1 - a_) + g2(rgb.astype(np.float32) * src_[..., None]) / np.maximum(c_, 1e-4)[..., None] * a_
+        wall = self._near(rgb, hole)
         back = (back * (1 - flat) + wall * flat).astype(np.uint8)
         if front is not None:                                                          # what a hand rests on is mostly plain: page, desk, screen
-            plain = SceneMemory._fill(rgb, hole).astype(np.float32); nr = cv2.dilate(fronts[-1]['mask'], E(9)) & (1 - cv2.erode(body & (1 - hand), E(5)))
+            plain = self._near(rgb, hole, level=True); nr = cv2.dilate(fronts[-1]['mask'], E(9)) & (1 - cv2.erode(body & (1 - hand), E(5)))
             hy = np.nonzero(fronts[-1]['mask'])[0]; nr[:int(np.percentile(hy, 45))] = 0           # only where it rests, not what stands behind it
             a_ = cv2.GaussianBlur(nr.astype(np.float32), (0, 0), 3)[..., None]; back = np.where(hole[..., None] > 0, back * (1 - a_) + plain * a_, back).astype(np.uint8)
         self.plate = SceneMemory(np.ascontiguousarray(back), plate_d, focal)
@@ -84,6 +82,7 @@ class Actor:
         self.rgb = self.layers[0]['rgb']; self.seen = rgb
         self._bones(); self._face()
         self.layers[0]['wt'] = self.wt
+        self.head_front = True
         for H_ in self.layers[1:]:                                                     # hand layers: only their own arm's bones, and stiff past the wrist
             q = H_['side']; e_, w_ = self.at[q + '_fore'], self.at[q + '_hand']; ax = (w_ - e_) / max(np.linalg.norm(w_ - e_), 1)
             yy, xx = np.mgrid[0:self.h, 0:self.w].astype(np.float32); u = (xx - w_[0]) * ax[0] + (yy - w_[1]) * ax[1]; b = .10 * self.size
@@ -103,6 +102,14 @@ class Actor:
             z0 = float(np.percentile(L['d'][on], 4)); deep = .34 * self.size * z0 / self.f; dz = np.clip(L['d'] - z0, 0, None)
             soft = z0 + deep * np.tanh(dz / deep); L['d'] = (L['d'] * (1 - hw) + soft * hw).astype(np.float32)
             self._round_head(L, on, hw)
+
+    def _near(self, rgb, hole, level=False):
+        """Fill with the colour of the nearest visible surface, not an average of the room. level: look sideways, so a page stays below its edge and the shelf above it."""
+        n = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)); out, src = SceneMemory._fill(rgb, hole).astype(np.float32), cv2.erode((hole == 0).astype(np.uint8), n).astype(np.float32)
+        for sg in (.16, .08, .04, .02):
+            g = lambda v: cv2.GaussianBlur(v, (0, 0), sigmaX=sg * self.size * (3 if level else 1), sigmaY=.012 * self.size if level else sg * self.size); c = g(src); a = np.clip(c * 12, 0, 1)[..., None]
+            out = out * (1 - a) + g(rgb.astype(np.float32) * src[..., None]) / np.maximum(c, 1e-4)[..., None] * a
+        return np.where(hole[..., None] > 0, out, rgb)
 
     def _round_head(self, L, on, hw):
         """Depth from one picture often makes a face a flat card, so a turn only slides it. Give the head its shape: as deep as it is wide, with a nose."""
@@ -131,7 +138,7 @@ class Actor:
 
     def _layer(self, rgb, d, mask, hidden):
         if hidden is not None and hidden.any():                                        # rebuild cloth behind the hand from this person only
-            c = rgb.copy(); off = (1 - (mask & (1 - hidden))).astype(np.uint8); c = SceneMemory._texture(c, off); rgb = np.where(mask[..., None] > 0, c, rgb)
+            c = rgb.copy(); off = (1 - (mask & (1 - hidden))).astype(np.uint8); c = np.clip(self._near(c, off), 0, 255).astype(np.uint8); rgb = np.where(mask[..., None] > 0, c, rgb)
         inside = cv2.erode(mask, np.ones((5, 5), np.uint8)); edge = cv2.dilate(mask, np.ones((9, 9), np.uint8)) & (1 - inside)
         ext = cv2.inpaint(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), edge, 4, cv2.INPAINT_TELEA)[:, :, ::-1]; m = cv2.GaussianBlur(inside.astype(np.float32), (0, 0), .8)[..., None]
         vis = mask if hidden is None else mask & (1 - hidden)
@@ -216,11 +223,13 @@ class Actor:
             cost = np.hypot(dx, dy) * (1 + np.abs(im[A] - im[B]).sum(-1) / 60 + np.abs(z[A] - z[B]) / z[A] * 40)
             r.append(idx[A][ok]); c.append(idx[B][ok]); v.append(cost[ok])
         N = int(m.sum()); G = coo_matrix((np.concatenate(v), (np.concatenate(r), np.concatenate(c))), shape=(N, N)).tocsr()
+        jaw = cv2.fillConvexPoly(np.zeros((H, W), np.uint8), cv2.convexHull((face / q).astype(np.int32)), 1)     # the whole face goes with the head, beard and all
         D = []
         for b in BONES[1:]:
             seed = np.zeros((H, W), np.uint8)
             for a, e in lines[b]:
                 cv2.line(seed, tuple((a / q).astype(int).tolist()), tuple((e / q).astype(int).tolist()), 1, 1)
+            seed = cv2.bitwise_or(seed, jaw) if b == 'head' else seed * (1 - cv2.dilate(jaw, np.ones((3, 3), np.uint8)))      # a shoulder line can run behind a lowered chin
             src = idx[(seed > 0) & m]
             D.append(dijkstra(G, directed=False, indices=src, min_only=True) if len(src) else np.full(N, 1e6))
         D = np.stack(D, -1); D = np.minimum(D, 1e6); soft = 0.055 * s / q
@@ -228,6 +237,8 @@ class Actor:
         Wt = np.zeros((H, W, len(BONES)), np.float32); yx = np.argwhere(m) * q
         axis = (sh - hip) / np.linalg.norm(sh - hip); rise = np.clip(((yx[:, ::-1] - hip) @ axis) / (.8 * s), 0, 1); rise = rise * rise * (3 - 2 * rise)
         Wt[m] = np.c_[E[:, 0] * (1 - rise), E[:, 0] * rise, E[:, 1:]]                    # hips and legs stay planted
+        gy, gx = np.mgrid[0:H, 0:W] * q; low = np.clip(((gx - chin[0]) * -up[0] + (gy - chin[1]) * -up[1]) / (.22 * fh) - .25, 0, 1); hb_ = BONES.index('head')       # and nothing far below the chin does
+        gone = Wt[..., hb_] * low * (1 - jaw); Wt[..., hb_] -= gone; Wt[..., BONES.index('torso')] += gone
         filled = np.stack([SceneMemory._fill(Wt[..., i:i + 1], (~m).astype(np.uint8))[..., 0] for i in range(len(BONES))], -1)
         filled = cv2.GaussianBlur(filled, (0, 0), max(1.0, .02 * s / q))
         self.wt = cv2.resize(filled, (self.w, self.h), interpolation=cv2.INTER_LINEAR); self.wt /= np.maximum(self.wt.sum(-1, keepdims=True), 1e-6)
@@ -355,6 +366,8 @@ class Actor:
             T = np.tensordot(L['wt'][iy, ix], B, 1)
             z = L['d'][iy, ix]; X = np.stack([(ix - self.w / 2) * z / self.f, (iy - self.h / 2) * z / self.f, z], -1)
             P = np.einsum('hwij,hwj->hwi', T[..., :3], X) + T[..., 3]
+            if n == 0 and self.head_front:                                               # a chin over a shoulder stays over it: nearer to the lens along the same line of sight, so nothing moves on screen
+                C = P @ R.T + t; C *= (1 - .4 * L['wt'][iy, ix, BONES.index('head')])[..., None]; P = (C - t) @ R
             use = cv2.dilate(L['mask'], np.ones((9, 9), np.uint8))[iy, ix].astype(np.uint8)
             mx, my, own = pl._draw(L['d'], None, R, t, zoom, 1e9, step, xyz=(P[..., 0], P[..., 1], P[..., 2]), use=use)
             a = cv2.remap(L['matte'], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) * own

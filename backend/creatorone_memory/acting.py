@@ -44,8 +44,8 @@ def _page(actor, hand):
     return u, v, n
 
 
-def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None):
-    """-> list of (bone matrices, face amounts), one per frame."""
+def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.3):
+    """-> list of (bone matrices, face amounts), one per frame. speak: how wide the mouth opens on speech."""
     t = np.arange(n) / fps; r = np.random.default_rng(seed); S = np.linalg.norm(actor.p3(actor.k[5, :2]) - actor.p3(actor.k[6, :2]))
     head, lean, hands = np.zeros((n, 3)), np.zeros((n, 3)), {'l': np.zeros((n, 3)), 'r': np.zeros((n, 3))}
     quick = np.zeros((n, 3))                                                     # nods and shakes: too fast for the slow easing of a look
@@ -111,7 +111,7 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None):
         m = mouth[i] if mouth is not None else (0, .9, 0, 0, 0)
         T = {'torso': rot(*lean[i]), 'head': rot(*(head[i] - lean[i] * .6))}
         T.update({q + '_hand': rot(*twist[q][i]) for q in used if np.abs(twist[q][i]).max() > 1e-3})
-        out.append((actor.solve(T, {q: hands[q][i] for q in used}), dict(blink=float(lid[i]), open_=float(m[0]), wide=float(np.clip((m[1] - .88) * 5, -.3, .7)), round_=float(m[2]), teeth=float(m[3]), gaze=(float(look[i, 0]), float(look[i, 1])),
+        out.append((actor.solve(T, {q: hands[q][i] for q in used}), dict(blink=float(lid[i]), open_=float(min(m[0] * speak, 1.15)), wide=float(np.clip((m[1] - .88) * 5, -.3, .7)), round_=float(m[2]), teeth=float(m[3]), gaze=(float(look[i, 0]), float(look[i, 1])),
                                                                                               brow=float(np.clip(brow[i], -1, 1)), smile=float(np.clip(smile[i], -1, 1)))))
     return out
 

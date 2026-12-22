@@ -19,6 +19,16 @@ Actions: look, nod, shake, tap, write, reach, lean, face, blink; speech from a v
 Read these with care: the reviewed video is judged against the new script, not the one it was made from. A still picture scores 0 on all three. Played backwards: 12/19, 4/9, 2/7. Wrong script: 7/9 and 5/7, so the check is weak at telling two similar desk scenes apart. Eyes, lean, expression and grip cannot be read from the points and are listed as not checked. The head-turn scale was set on one man at 8 degrees.
 Nods were slowed and scripted deeper (5-6 to 9-10 degrees), one head turn was scripted larger, and the tablet lift was halved because it exposed a damaged patch of table. Pass marks were not lowered; the nod target was redefined with the new down-and-back nod.
 
+## Morphing fix (Dec 22 2026, second round)
+The owner reported some morphing. Causes found in close-ups, all in the rig:
+1. When a chin is lowered in front of the shoulders, the jaw was tied to the jacket: the face turned and the chin stayed. The whole face now moves with the head and stays in front of the shoulders.
+2. The hole-filling routine faded to zero far from visible picture, which pulled sleeve outlines toward the lens (furry edge) and darkened patches. Fixed at the source; it also serves the appearance memory.
+3. Patches behind hands copied stray texture (a repeated chart strip, plaid cloth, grey page). They now take the nearest surface colour at the same height.
+4. The rebuilt ring around people is about a third as wide.
+Each of 1 and 2 has a test. Action check after the fix: 19/19 pass, 9/9 pass, 6/7 FAIL (storyboard: first head turn reads 0.36, needs 0.40).
+The face-shape number (points against one stiff head) barely shows this: 1.05 -> 1.08%, 1.74 -> 1.51%, 1.59 -> 1.70% on average. The third shot also turns further now. The improvement is judged from the close-ups, not from that number.
+The mouth opens 1.3 times wider on speech.
+
 ## What was wrong
 1. Faces were nearly flat: the depth estimate put the nose no nearer than the jaw, so a turn slid the face. Heads now have a rounded shape. Tracked nose shift for a known 8-degree turn: about 0.03-0.07 with no direction before, 0.30-0.43 in the right direction after.
 2. The drawing hand was tied to the wrong arm. 3. Quick nods were smoothed away. 4. Lips were drawn slightly above the real lip line.
@@ -37,7 +47,7 @@ ViTPose (Apache 2.0), SAM 2 (Apache 2.0) and MoGe (MIT): licences from their pro
 ## Limits
 - No walking, standing up, turning around, or anything that shows a side the start frame does not have. Head turns are safe to about 8 degrees.
 - Lips now follow the words from a local transcript. Not claimed as realistic lip-sync until it has been approved by eye.
-- Visible flaws: a blank pale patch on the page when the storyboard man lifts his hand, a beige smudge beside the older man's hand, faint edges by moving heads against busy walls, and a repeated strip of chart at the tablet's edge.
+- Visible flaws: the page under the storyboard man's lifted hand is blank, a soft dark blur sits by the tablet's corner when the hand moves off it, specks show beside moving heads against busy walls, and a small torn edge shows on the table under the lifted tablet.
 - No page turning, paper adjusting or picking things up yet. Three shots only, one seed each; no 30 or 60 s takes yet.
 - The cut-out points for the working hand were placed by hand for these three frames; making that automatic is next.
 - Not yet connected to OmniRender or the long-form runtime.

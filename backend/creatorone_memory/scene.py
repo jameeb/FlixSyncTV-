@@ -90,7 +90,7 @@ class SceneMemory:
         a = img.astype(np.float32); w = (1 - hole).astype(np.float32)
         if a.ndim == 2: a = a[..., None]
         pyr = [(a * w[..., None], w)]
-        while min(pyr[-1][1].shape) > 4:
+        while max(pyr[-1][1].shape) > 1:                                               # all the way down: an empty coarse cell would pull the fill to zero
             p, q = pyr[-1]
             sz = (max(1, q.shape[1] // 2), max(1, q.shape[0] // 2))
             p2 = cv2.resize(p, sz, interpolation=cv2.INTER_AREA).reshape(sz[1], sz[0], -1)
