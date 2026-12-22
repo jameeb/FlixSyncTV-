@@ -84,6 +84,7 @@ def main():
     ap.add_argument("--captions", help="CSV: file name, caption")
     ap.add_argument("--min-sharpness", type=float, default=60.0)
     ap.add_argument("--min-contrast", type=float, default=28.0)
+    ap.add_argument("--min-brightness", type=float, default=20.0, help="lower it for low-key film frames")
     ap.add_argument("--max-per-file", type=int, default=3000)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -115,7 +116,7 @@ def main():
             stats["sampled"] += 1
             arr = square(strip_bars(img) if ext in VIDEO_EXT else img)
             q = quality(arr)
-            if q["contrast"] < a.min_contrast or arr.mean() < 20:
+            if q["contrast"] < a.min_contrast or arr.mean() < a.min_brightness:
                 stats["dark_or_flat"] += 1
                 continue
             if q["sharpness"] < a.min_sharpness:
