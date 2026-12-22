@@ -39,6 +39,9 @@ jobs:
       - name: Existing one-site end-to-end test (FlixSyncTV + CreatorOne Studios still work)
         working-directory: backend
         run: MONGO_URL=mongodb://localhost:27017 bash tests/ecosystem/run_one_site.sh
+      - name: Site log on failure
+        if: failure()
+        run: tail -n 120 /tmp/flixsync_one_site/site.log || true
 
   web:
     runs-on: ubuntu-latest
