@@ -7,7 +7,9 @@ RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
     corepack enable && (yarn install --frozen-lockfile --network-timeout 600000 || yarn install --network-timeout 600000)
 COPY frontend/ ./
-ENV REACT_APP_BACKEND_URL="" GENERATE_SOURCEMAP=false CI=false
+# REACT_APP_PRODUCT=viewer -> FlixSyncTV app, =studios -> CreatorOne Studios app, unset -> combined app
+ARG REACT_APP_PRODUCT=all
+ENV REACT_APP_BACKEND_URL="" GENERATE_SOURCEMAP=false CI=false REACT_APP_PRODUCT=${REACT_APP_PRODUCT}
 RUN yarn build
 
 FROM nginx:1.27-alpine

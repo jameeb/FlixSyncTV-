@@ -1,0 +1,70 @@
+# FlixSync ecosystem: two separate products on one machine (or split across two machines later).
+#   CreatorOne Studios  -> studios-web (port 8081) + studios-api, database creatorone_studios
+#   FlixSyncTV          -> viewer-web  (port 8080) + viewer-api,  database flixsynctv
+# The only link between them: studios-api posts signed publish packages to viewer-api, and viewer-api downloads its
+# own copy of the media. Set ECOSYSTEM_PUBLISH_SECRET to the same long random value on both API services.
+# CPU only. Start: docker compose -f deploy/flixsynctv/docker-compose.ecosystem.yml up -d --build
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo-data:/data/db]
+
+  viewer-api:
+    build: { context: ../.., dockerfile: deploy/flixsynctv/Dockerfile.backend }
+    restart: unless-stopped
+    environment:
+      FLIXSYNC_PRODUCT: viewer
+      MONGO_URL: mongodb://mongo:27017
+      DB_NAME: flixsynctv
+      JWT_SECRET_KEY: ${VIEWER_JWT_SECRET:?set VIEWER_JWT_SECRET}
+      ECOSYSTEM_PUBLISH_SECRET: ${ECOSYSTEM_PUBLISH_SECRET:?set ECOSYSTEM_PUBLISH_SECRET}
+      DISTRIBUTION_MEDIA_ROOT: /data/distribution
+      VOD_MEDIA_ROOT: /data/vod
+      AFTER_DARK_REQUIRED_LEVEL: verified
+      CORS_ORIGINS: ${VIEWER_ORIGIN:-*}
+    volumes: [viewer-media:/data]
+    depends_on: [mongo]
+
+  studios-api:
+    build: { context: ../.., dockerfile: deploy/flixsynctv/Dockerfile.backend }
+    restart: unless-stopped
+    environment:
+      FLIXSYNC_PRODUCT: studios
+      MONGO_URL: mongodb://mongo:27017
+      DB_NAME: creatorone_studios
+      JWT_SECRET_KEY: ${STUDIOS_JWT_SECRET:?set STUDIOS_JWT_SECRET}
+      ECOSYSTEM_PUBLISH_SECRET: ${ECOSYSTEM_PUBLISH_SECRET:?set ECOSYSTEM_PUBLISH_SECRET}
+      STUDIO_MEDIA_ROOT: /data/studio
+      VOD_MEDIA_ROOT: /data/vod
+      FLIXSYNC_INGEST_URL: http://viewer-api:8001
+      STUDIO_PUBLIC_URL: http://studios-api:8001
+      STUDIO_WORKER_TOKEN: ${STUDIO_WORKER_TOKEN:?set STUDIO_WORKER_TOKEN}
+      CORS_ORIGINS: ${STUDIOS_ORIGIN:-*}
+    volumes: [studios-media:/data]
+    depends_on: [mongo, viewer-api]
+
+  viewer-web:
+    build:
+      context: ../..
+      dockerfile: deploy/flixsynctv/Dockerfile.frontend
+      args: { REACT_APP_PRODUCT: viewer }
+    restart: unless-stopped
+    ports: ["8080:80"]
+    volumes: [./nginx.viewer.conf:/etc/nginx/conf.d/default.conf:ro]
+    depends_on: [viewer-api]
+
+  studios-web:
+    build:
+      context: ../..
+      dockerfile: deploy/flixsynctv/Dockerfile.frontend
+      args: { REACT_APP_PRODUCT: studios }
+    restart: unless-stopped
+    ports: ["8081:80"]
+    volumes: [./nginx.studios.conf:/etc/nginx/conf.d/default.conf:ro]
+    depends_on: [studios-api]
+
+volumes:
+  mongo-data:
+  viewer-media:
+  studios-media:

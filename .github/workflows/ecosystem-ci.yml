@@ -1,0 +1,41 @@
+# FlixSync ecosystem (Dec 22 2026): builds both products' images and runs the two-product end-to-end test against
+# the docker compose stack. GitHub runners build and test only; production runs on your own machine.
+name: ecosystem-ci
+on:
+  push:
+    branches: [ecosystem-arch-dec21]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  two-products:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit checks
+        working-directory: backend
+        run: |
+          python3 -m pip install -q -r ../deploy/flixsynctv/requirements-api.txt
+          MONGO_URL=mongodb://localhost:27017 DB_NAME=unit python3 tests/ecosystem/test_units.py
+      - name: Build and start CreatorOne Studios + FlixSyncTV (two APIs, two web apps, one Mongo)
+        env:
+          ECOSYSTEM_PUBLISH_SECRET: ci-shared-secret-0123456789abcdef
+          VIEWER_JWT_SECRET: ci-viewer-jwt
+          STUDIOS_JWT_SECRET: ci-studios-jwt
+          STUDIO_WORKER_TOKEN: e2e-worker
+        run: |
+          printf 'services:\n  mongo:\n    ports: ["27018:27017"]\n' > /tmp/ci.override.yml
+          docker compose -f deploy/flixsynctv/docker-compose.ecosystem.yml -f /tmp/ci.override.yml up -d --build
+          for i in $(seq 1 120); do
+            curl -sf http://127.0.0.1:8081/api/product && curl -sf http://127.0.0.1:8080/api/product && break; sleep 3
+          done
+      - name: End-to-end (production -> publish -> review -> viewer, After Dark gate)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install -q httpx pymongo pillow
+          E2E_STUDIOS=http://127.0.0.1:8081 E2E_VIEWER=http://127.0.0.1:8080 MONGO_URL=mongodb://127.0.0.1:27018 \
+            STUDIO_DB=creatorone_studios VIEWER_DB=flixsynctv E2E_WORK=/tmp/e2e python3 -I backend/tests/ecosystem/test_e2e.py
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f deploy/flixsynctv/docker-compose.ecosystem.yml logs --tail 200

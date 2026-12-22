@@ -8,7 +8,7 @@ Combines all security services into a single API namespace:
 - Security Monitoring
 - Content Policy Validation
 
-This is the security gateway for FlixSyncTV CreatorHub.
+This is the security gateway for FlixSyncTV and CreatorOne Studios.
 """
 
 from fastapi import APIRouter, HTTPException, Query

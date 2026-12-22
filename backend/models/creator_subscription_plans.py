@@ -1,5 +1,5 @@
 """
-CreatorHub Subscription Plans Model
+CreatorOne Studios Subscription Plans Model
 Defines creator subscription tiers and their features
 """
 
@@ -44,7 +44,7 @@ class CreatorPlanFeatures(BaseModel):
     storytelling_ai: bool
 
 
-# CreatorHub Subscription Plans
+# CreatorOne Studios Subscription Plans
 CREATOR_PLANS: Dict[CreatorTier, CreatorPlanFeatures] = {
     CreatorTier.BASIC: CreatorPlanFeatures(
         name="Basic (Free)",

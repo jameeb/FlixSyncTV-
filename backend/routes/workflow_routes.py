@@ -1,6 +1,6 @@
 """
 Creator Workflow Routes
-Unified workflow system connecting all CreatorHub tools
+Unified workflow system connecting all CreatorOne Studios tools
 """
 
 from fastapi import APIRouter, HTTPException, Depends

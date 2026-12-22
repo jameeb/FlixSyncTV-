@@ -14,8 +14,8 @@ from pathlib import Path
 import httpx
 from pymongo import MongoClient
 
-S = "http://127.0.0.1:8101"
-V = "http://127.0.0.1:8102"
+S = os.environ.get("E2E_STUDIOS", "http://127.0.0.1:8101")
+V = os.environ.get("E2E_VIEWER", "http://127.0.0.1:8102")
 WORK = Path(os.environ.get("E2E_WORK", "/tmp/flixsync_e2e"))
 FIX = WORK / "fixtures"
 FIX.mkdir(parents=True, exist_ok=True)
@@ -234,7 +234,7 @@ def main():
     check("publish refuses a film to PanelVerse", bad3.status_code == 422)
     pk = httpx.post(f"{S}/api/studios/productions/{pid}/publish/prepare", headers=H(stok),
                     json={**base, "destination": "cinema", "rating": "PG-13"}).json()
-    check("package prepared with signed media links", pk["units"][0]["video"]["url"].startswith(S + "/api/studios/media/fetch"))
+    check("package prepared with signed media links", "/api/studios/media/fetch?" in pk["units"][0]["video"]["url"] and "sig=" in pk["units"][0]["video"]["url"])
     raw = json.dumps({**pk, "package_id": "pkg_forged"}).encode()
     forged = httpx.post(f"{V}/api/distribution/ingest", content=raw,
                         headers={"X-C1-Timestamp": str(int(time.time())), "X-C1-Signature": "00" * 32})

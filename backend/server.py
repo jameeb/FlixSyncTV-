@@ -267,7 +267,7 @@ async def login(user_login: UserLogin):
 async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
-# ============ CreatorHub - Projects ============
+# ============ CreatorOne Studios - Projects ============
 
 @api_router.post("/creator/projects", response_model=Project)
 async def create_project(project_create: ProjectCreate, current_user: User = Depends(get_current_creator)):
@@ -347,7 +347,7 @@ async def delete_project(project_id: str, current_user: User = Depends(get_curre
         raise HTTPException(status_code=404, detail="Project not found")
     return {"message": "Project deleted"}
 
-# ============ CreatorHub - Seasons ============
+# ============ CreatorOne Studios - Seasons ============
 
 @api_router.post("/creator/projects/{project_id}/seasons", response_model=Season)
 async def create_season(project_id: str, season_create: SeasonCreate, current_user: User = Depends(get_current_creator)):
@@ -379,7 +379,7 @@ async def get_seasons(project_id: str, current_user: User = Depends(get_current_
             s['created_at'] = datetime.fromisoformat(s['created_at'])
     return seasons
 
-# ============ CreatorHub - Episodes ============
+# ============ CreatorOne Studios - Episodes ============
 
 @api_router.post("/creator/seasons/{season_id}/episodes", response_model=Episode)
 async def create_episode(season_id: str, episode_create: EpisodeCreate, current_user: User = Depends(get_current_creator)):
@@ -427,7 +427,7 @@ async def update_episode(episode_id: str, episode_update: EpisodeCreate, current
     
     return Episode(**updated)
 
-# ============ CreatorHub - Characters ============
+# ============ CreatorOne Studios - Characters ============
 
 @api_router.post("/creator/projects/{project_id}/characters", response_model=Character)
 async def create_character(project_id: str, character_create: CharacterCreate, current_user: User = Depends(get_current_creator)):
@@ -460,7 +460,7 @@ async def get_characters(project_id: str, current_user: User = Depends(get_curre
             c['created_at'] = datetime.fromisoformat(c['created_at'])
     return characters
 
-# ============ CreatorHub - AI Jobs (MiniMax Agent M2) ============
+# ============ CreatorOne Studios - AI Jobs (MiniMax Agent M2) ============
 
 @api_router.post("/creator/ai-jobs", response_model=AIJob)
 async def create_ai_job(job_create: AIJobCreate, current_user: User = Depends(get_current_creator)):
