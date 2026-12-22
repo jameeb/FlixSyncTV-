@@ -11,7 +11,7 @@ import {
   CreditCard, CheckCircle, Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { TestModeNote, errorText, useSubscriptions } from '@/components/billing/billing';
+import { PRIMARY, TestModeNote, errorText, useSubscriptions } from '@/components/billing/billing';
 
 const SubscriptionPlans = () => {
   const navigate = useNavigate();
@@ -89,7 +89,7 @@ const SubscriptionPlans = () => {
               <li key={feature} className="flex items-center gap-2 text-gray-300"><Check className="w-5 h-5 text-green-500 flex-shrink-0" />{feature}</li>
             ))}
           </ul>
-          <Button data-testid={`choose-${plan.id}`} className="w-full" onClick={() => choose(plan)} disabled={!!checkoutLoading || isCurrent || pending || plan.amount === 0}>
+          <Button data-testid={`choose-${plan.id}`} className={`w-full ${PRIMARY}`} onClick={() => choose(plan)} disabled={!!checkoutLoading || isCurrent || pending || plan.amount === 0}>
             {checkoutLoading === plan.id ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : isCurrent ? <CheckCircle className="w-4 h-4 mr-2" /> : <CreditCard className="w-4 h-4 mr-2" />}
             {label}
           </Button>

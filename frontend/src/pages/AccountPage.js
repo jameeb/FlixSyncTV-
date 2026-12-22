@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { ArrowLeft, User, CreditCard, Shield, CheckCircle, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import AgeVerificationModal from '@/components/AgeVerificationModal';
-import { TestModeNote, day, errorText, money } from '@/components/billing/billing';
+import { OUTLINE, PRIMARY, TestModeNote, day, errorText, money } from '@/components/billing/billing';
 
 const AccountPage = () => {
   const { user, api } = useAuth();
@@ -83,10 +83,10 @@ const AccountPage = () => {
             : `Renews on ${day(sub.current_period_end)}.`}
         {sub.pending_plan_id && ' Your new plan starts on that date.'}
       </p>
-      <Button size="sm" variant="outline" disabled={!!busy} onClick={openPortal} data-testid={`portal-${product}`}>Card and receipts</Button>
+      <Button size="sm" className={OUTLINE} disabled={!!busy} onClick={openPortal} data-testid={`portal-${product}`}>Card and receipts</Button>
       {sub.cancel_at_period_end
-        ? <Button size="sm" disabled={!!busy} onClick={() => resumePlan(product)} data-testid={`resume-${product}`}>Keep my plan</Button>
-        : <Button size="sm" variant="ghost" className="text-red-300" disabled={!!busy} onClick={() => cancelPlan(product)} data-testid={`cancel-${product}`}>Cancel subscription</Button>}
+        ? <Button size="sm" className={PRIMARY} disabled={!!busy} onClick={() => resumePlan(product)} data-testid={`resume-${product}`}>Keep my plan</Button>
+        : <Button size="sm" variant="ghost" className="text-red-300 hover:text-red-200 hover:bg-slate-800" disabled={!!busy} onClick={() => cancelPlan(product)} data-testid={`cancel-${product}`}>Cancel subscription</Button>}
     </div>
   ) : null);
 
@@ -175,7 +175,7 @@ const AccountPage = () => {
                   <Button 
                     onClick={() => handleUpgrade(tier)}
                     disabled={!!busy || subscription?.pending_plan_id === tier.id}
-                    className="w-full"
+                    className={`w-full ${PRIMARY}`}
                     data-testid={`upgrade-${tier.tier}-btn`}
                   >
                     {subscription?.pending_plan_id === tier.id ? 'Starts next billing date' : subscription?.can_manage ? 'Switch to this plan' : 'Choose this plan'}
@@ -196,8 +196,8 @@ const AccountPage = () => {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 className="text-2xl font-bold text-white">Payments</h2>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => navigate('/tip')} data-testid="tip-link">Tip a creator</Button>
-              {user?.role === 'creator' && <Button size="sm" variant="outline" onClick={() => navigate('/account/tips')} data-testid="tips-received-link">Tips you received</Button>}
+              <Button size="sm" className={OUTLINE} onClick={() => navigate('/tip')} data-testid="tip-link">Tip a creator</Button>
+              {user?.role === 'creator' && <Button size="sm" className={OUTLINE} onClick={() => navigate('/account/tips')} data-testid="tips-received-link">Tips you received</Button>}
             </div>
           </div>
           {history.length === 0 && <p className="text-gray-400">No payments yet.</p>}
@@ -326,7 +326,7 @@ const AccountPage = () => {
             </p>
             <p className="text-white mb-4" data-testid="creator-tier">CreatorOneAiStudio plan: <span className="capitalize font-semibold">{subscription?.creator?.tier || 'basic'}</span></p>
             {PlanControls({ product: 'creator', sub: subscription?.creator })}
-            <Button size="sm" variant="outline" className="my-4" onClick={() => navigate('/subscribe?plans=creator')} data-testid="creator-plans-link">See creator plans</Button>
+            <Button size="sm" className={`my-4 ${OUTLINE}`} onClick={() => navigate('/subscribe?plans=creator')} data-testid="creator-plans-link">See creator plans</Button>
             <p className="text-gray-300">
               <strong>Note:</strong> Partial payments are not available for creator accounts.
             </p>

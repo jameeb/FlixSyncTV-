@@ -18,7 +18,12 @@ with sync_playwright() as pw:
         c = br.new_context(viewport={"width": 390, "height": 844} if phone else {"width": 1280, "height": 900}, base_url=SITE)
         if user: c.add_init_script(f"if (location.origin === {json.dumps(SITE)}) localStorage.setItem('token', {json.dumps(user['token'])})")
         p = c.new_page(); p.on("pageerror", lambda e: errors.append(str(e))); p.on("dialog", lambda d: d.accept()); return p
-    def shot(p, n): p.wait_for_timeout(400); p.screenshot(path=f"{OUT}/{n}.png", full_page=True)
+    dim = {}
+    def shot(p, n):
+        p.wait_for_timeout(400); p.screenshot(path=f"{OUT}/{n}.png", full_page=True)
+        # every enabled button's words must stand out from the dark pages
+        bad = p.evaluate('''() => [...document.querySelectorAll('#root button')].filter(b => !b.disabled && b.offsetParent && b.innerText.trim()).filter(b => { const x = c => (c.match(/[\\d.]+/g) || []).map(Number), lum = c => { const v = x(c); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }; const s = getComputedStyle(b), bg = x(s.backgroundColor), back = bg.length > 3 && bg[3] < 0.5 ? 25 : lum(s.backgroundColor); return Math.abs(lum(s.color) - back) < 70; }).map(b => b.innerText.trim())''')
+        if bad: dim[n] = bad
     text = lambda p, t: p.get_by_test_id(t).inner_text()
     def until(f, s=15):
         t = time.time()
@@ -53,6 +58,7 @@ with sync_playwright() as pw:
     p.goto("/subscribe?plans=creator"); p.get_by_test_id("choose-creator_ultimate").click(); p.get_by_text("invitation only").wait_for(); check("Ultimate says it is by invitation only", True); p.get_by_test_id("choose-creator_pro").click(); p.wait_for_url(FAKE + "/pay/**"); p.locator("#pay").click(); p.get_by_text("You are subscribed!").wait_for(timeout=30000); p.goto("/account"); until(lambda: "pro" in text(p, "creator-tier").lower()); check("creator plan bought and shown on the account", "pro" in text(p, "creator-tier").lower()); shot(p, "11_creator_account")
     for path in ("/subscribe", "/account", "/tip", "/payment/success", "/payment/cancel?reference=nope", "/account/tips"):
         p.goto(path); p.wait_for_timeout(700); check(f"{path} opens without an error", len(p.locator("#root").inner_text().strip()) > 40)
+    check("every button can be read", not dim, dim)
     check("no page threw an error", not errors, errors[:3])
     codes = {db.stripe_events.find_one({"_id": e["id"]}, {"state": 1}) and db.stripe_events.find_one({"_id": e["id"]})["state"] for e in events()}; check("every webhook sent was verified and recorded", codes == {"done"}, codes)
     br.close()

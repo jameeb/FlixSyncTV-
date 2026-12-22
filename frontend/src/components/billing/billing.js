@@ -7,6 +7,9 @@ export const errorText = (err, fallback) => {
   const d = err?.response?.data?.detail;
   return typeof d === 'string' ? d : fallback;
 };
+// The site's default button colours are made for light pages; these are readable on the dark ones.
+export const OUTLINE = 'border-slate-500 bg-slate-800/60 text-white hover:bg-slate-700 hover:text-white';
+export const PRIMARY = 'bg-purple-600 text-white hover:bg-purple-500';
 export const newRequestId = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`);
 
 export function useSubscriptions(api, user) {

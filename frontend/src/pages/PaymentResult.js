@@ -6,7 +6,7 @@ import { useAuth } from '@/App';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CheckCircle, Clock, Loader2, XCircle } from 'lucide-react';
-import { errorText, money } from '@/components/billing/billing';
+import { OUTLINE, PRIMARY, errorText, money } from '@/components/billing/billing';
 
 const PaymentResult = ({ outcome }) => {
   const { api } = useAuth();
@@ -54,8 +54,8 @@ const PaymentResult = ({ outcome }) => {
         <h1 className="text-2xl font-bold text-white mb-2" data-testid="payment-title">{title}</h1>
         <p className="text-gray-300 mb-8" data-testid="payment-text">{text}</p>
         <div className="flex flex-col gap-3">
-          {!paid && payment && <Button onClick={() => navigate(tip ? `/tip/${payment.creator_id}` : '/subscribe')} data-testid="payment-retry">Try again</Button>}
-          <Button variant={paid ? 'default' : 'outline'} onClick={() => navigate('/account')} data-testid="payment-account">Go to my account</Button>
+          {!paid && payment && <Button className={PRIMARY} onClick={() => navigate(tip ? `/tip/${payment.creator_id}` : '/subscribe')} data-testid="payment-retry">Try again</Button>}
+          <Button className={paid ? PRIMARY : OUTLINE} onClick={() => navigate('/account')} data-testid="payment-account">Go to my account</Button>
           <Button variant="ghost" className="text-white" onClick={() => navigate('/flixsync')} data-testid="payment-home">Back to FlixSyncTV</Button>
         </div>
       </Card>

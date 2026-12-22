@@ -17,7 +17,7 @@ def _viewer_features(p):
 
 def _creator_features(p):
     amount = lambda n, unit: f"Unlimited {unit}" if n == -1 else f"{n} {unit}"
-    out = [amount(p.max_uploads_per_month, "uploads a month"), amount(p.storage_gb, "GB storage"), f"Up to {p.max_video_quality} video",
+    out = [amount(p.max_uploads_per_month, "uploads a month"), "Unlimited storage" if p.storage_gb == -1 else f"{p.storage_gb} GB storage", f"Up to {p.max_video_quality} video",
            f"{p.revenue_share_percent:g}% revenue share"]
     return out + [n for on, n in ((p.ai_tools_access, "AI tools"), (p.advanced_analytics, "Advanced analytics"), (p.custom_branding, "Custom branding"),
                                   (p.priority_support, "Priority support")) if on]

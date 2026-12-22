@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Heart, Loader2, Search } from 'lucide-react';
-import { TestModeNote, errorText, money, newRequestId } from '@/components/billing/billing';
+import { OUTLINE, PRIMARY, TestModeNote, errorText, money, newRequestId } from '@/components/billing/billing';
 
 const TipCreator = () => {
   const { api } = useAuth();
@@ -86,7 +86,7 @@ const TipCreator = () => {
           <label htmlFor="tip-amount" className="text-white font-semibold">2. Choose an amount</label>
           <div className="grid grid-cols-4 gap-2 my-3">
             {(data?.presets || [2, 5, 10, 20]).map((p) => (
-              <Button key={p} type="button" data-testid={`preset-${p}`} variant={Number(amount) === p ? 'default' : 'outline'} onClick={() => setAmount(p.toFixed(2))}>${p}</Button>
+              <Button key={p} type="button" data-testid={`preset-${p}`} className={Number(amount) === p ? PRIMARY : OUTLINE} onClick={() => setAmount(p.toFixed(2))}>${p}</Button>
             ))}
           </div>
           <div className="relative mb-1">
@@ -97,7 +97,7 @@ const TipCreator = () => {
           <label htmlFor="tip-message" className="text-white font-semibold">Message (optional)</label>
           <Textarea id="tip-message" data-testid="tip-message" maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} className="mt-2 mb-4 bg-slate-800 border-slate-700 text-white" />
           {error && <p role="alert" className="text-red-400 mb-4" data-testid="tip-error">{error}</p>}
-          <Button className="w-full" data-testid="send-tip" disabled={!chosen || !valid || busy} onClick={send}>
+          <Button className={`w-full ${PRIMARY}`} data-testid="send-tip" disabled={!chosen || !valid || busy} onClick={send}>
             {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
             {who && valid ? `Tip ${who.name} ${money(amount)}` : 'Continue to payment'}
           </Button>
