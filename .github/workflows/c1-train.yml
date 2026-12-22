@@ -1,0 +1,162 @@
+# CreatorOne C1 image model: data -> autoencoder -> denoiser -> export, evaluation and CVision test.
+# Trains CreatorOne's own model from random weights on GitHub's CPU runners (no GPU, no pretrained weights).
+# Checkpoints are kept as run artifacts (90 days); a later run can continue from an earlier one (resume_run).
+name: c1-train
+on:
+  push:
+    branches: [cvision]
+    paths: ["backend/cvision/c1model/train_request.json"]
+  workflow_dispatch:
+    inputs:
+      version: { description: "Version name", default: "c1-v0.1" }
+      parent: { description: "Parent version (when continuing)", default: "" }
+      resume_run: { description: "Run id to continue from (reuses its data, autoencoder and denoiser)", default: "" }
+      ae_minutes: { description: "Autoencoder minutes", default: "140" }
+      unet_minutes: { description: "Denoiser minutes", default: "300" }
+permissions:
+  contents: read
+  actions: read
+env:
+  TORCH: "torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu"
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.r.outputs.version }}
+      parent: ${{ steps.r.outputs.parent }}
+      resume_run: ${{ steps.r.outputs.resume_run }}
+      ae_minutes: ${{ steps.r.outputs.ae_minutes }}
+      unet_minutes: ${{ steps.r.outputs.unet_minutes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          f=backend/cvision/c1model/train_request.json
+          for k in version parent resume_run ae_minutes unet_minutes; do
+            v=$(jq -r ".$k // \"\"" $f)
+            case $k in version) i="${{ inputs.version }}";; parent) i="${{ inputs.parent }}";; resume_run) i="${{ inputs.resume_run }}";;
+              ae_minutes) i="${{ inputs.ae_minutes }}";; unet_minutes) i="${{ inputs.unet_minutes }}";; esac
+            [ -n "$i" ] && [ "${{ github.event_name }}" = "workflow_dispatch" ] && v="$i"
+            echo "$k=$v" >> "$GITHUB_OUTPUT"; echo "$k=$v"
+          done
+
+  data:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Reuse data from an earlier run
+        if: ${{ needs.setup.outputs.resume_run != '' }}
+        uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /tmp/c1data, run-id: "${{ needs.setup.outputs.resume_run }}", github-token: "${{ github.token }}" }
+      - name: Build licensed / provenance-recorded shards
+        if: ${{ needs.setup.outputs.resume_run == '' }}
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow requests
+          python -m cvision.c1model.build_dataset_aic /tmp/c1data/aic --per-class painting=3500 photograph=3500 print=3500 drawing=2500 > /tmp/aic.log 2>&1 || (tail -40 /tmp/aic.log; exit 1)
+          tail -30 /tmp/aic.log
+          python -m cvision.c1model.build_dataset_commons /tmp/c1data/cinematic --set cinematic --max 6000 > /tmp/cin.log 2>&1 || true
+          tail -30 /tmp/cin.log
+          python -m cvision.c1model.build_dataset_commons /tmp/c1data/anime --set anime --max 5000 > /tmp/ani.log 2>&1 || true
+          tail -30 /tmp/ani.log
+          ls -la /tmp/c1data/*
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-data, path: /tmp/c1data, retention-days: 90, compression-level: 1 }
+
+  autoencoder:
+    needs: [setup, data]
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /tmp/c1data }
+      - name: Continue from an earlier autoencoder
+        if: ${{ needs.setup.outputs.resume_run != '' }}
+        uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /tmp/c1run, run-id: "${{ needs.setup.outputs.resume_run }}", github-token: "${{ github.token }}" }
+      - name: Train C1-AE from scratch
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          echo "shards: $SHARDS"
+          python -m cvision.c1model.train_ae --data $SHARDS --out /tmp/c1run --minutes ${{ needs.setup.outputs.ae_minutes }} --resume
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-autoencoder, path: "/tmp/c1run/ae_*", retention-days: 90 }
+
+  denoiser:
+    needs: [setup, autoencoder]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /tmp/c1data }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /tmp/c1run }
+      - name: Continue from an earlier denoiser
+        if: ${{ needs.setup.outputs.resume_run != '' }}
+        uses: actions/download-artifact@v4
+        with: { name: c1-denoiser, path: /tmp/c1run, run-id: "${{ needs.setup.outputs.resume_run }}", github-token: "${{ github.token }}" }
+      - name: Train C1-Text + C1-UNet from scratch
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          rm -f /tmp/c1run/latents.pt   # the autoencoder may have changed; re-encode
+          SHARDS=$(for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /tmp/c1run/ae_state.pt --out /tmp/c1run --minutes ${{ needs.setup.outputs.unet_minutes }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-denoiser, path: "/tmp/c1run/unet_*", retention-days: 90 }
+
+  release:
+    needs: [setup, denoiser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /tmp/c1data }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /tmp/c1run }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-denoiser, path: /tmp/c1run }
+      - name: Export the version, evaluate it
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow fastapi uvicorn
+          SHARDS=$(for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          PARENT="${{ needs.setup.outputs.parent }}"
+          python -m cvision.c1model.export --run /tmp/c1run --data $SHARDS --version "${{ needs.setup.outputs.version }}" --out /tmp/c1models ${PARENT:+--parent $PARENT} | tail -60
+          python -m cvision.c1model.evaluate --model "/tmp/c1models/${{ needs.setup.outputs.version }}" --data $SHARDS --out /tmp/c1eval
+          for f in /tmp/c1eval/*.jpg; do echo "CVIMG $(basename $f) $(base64 -w0 $f)"; done
+      - name: CVision on C1 (real generations through CVision's own job manager and library)
+        working-directory: backend
+        run: |
+          nohup python -m cvision.c1model.server --models /tmp/c1models --port 8010 > /tmp/c1server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8010/c1/health && break; sleep 2; done
+          python -m pip install -q -r ../deploy/flixsynctv/requirements-api.txt
+          C1_URL=http://127.0.0.1:8010 MONGO_URL=mongodb://localhost:27017 python -I tests/cvision_suite/real_c1_test.py /tmp/c1cvision
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1-model-${{ needs.setup.outputs.version }}
+          path: |
+            /tmp/c1models
+            /tmp/c1eval
+            /tmp/c1cvision
+          retention-days: 90

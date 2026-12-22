@@ -1,0 +1,14 @@
+# CreatorOne C1 image model service (CVision's main generator). CPU by default.
+# Build context: the FlixSyncTV repo root. Mount the model versions at /models (registry.json + version folders).
+FROM python:3.12-slim
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 C1_MODELS_DIR=/models
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \
+ && pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu \
+ && pip install numpy==2.3.4 Pillow==11.0.0 fastapi==0.110.1 uvicorn==0.25.0
+WORKDIR /app
+COPY backend/cvision /app/cvision
+RUN useradd -u 10003 -m c1 && mkdir -p /models && chown c1 /models
+USER c1
+EXPOSE 8010
+HEALTHCHECK --interval=20s --timeout=5s --start-period=30s --retries=10 CMD curl -fs http://127.0.0.1:8010/c1/health || exit 1
+CMD ["python", "-m", "cvision.c1model.server", "--models", "/models", "--port", "8010"]
