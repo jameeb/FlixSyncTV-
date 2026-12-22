@@ -154,7 +154,24 @@ async def main():
             if r7 and r1 and r7["images"] and r1["images"]:
                 check("switching back to SD-Turbo reproduces the first image",
                       r7["images"][0]["sha256"] == r1["images"][0]["sha256"])
-        # 5. library storage and retrieval
+        # 5. speed options: tiny VAE decoder (TAESD) and the OpenVINO build of SD-Turbo
+        r8 = await run("t2i_sdturbo_tinyvae", {"engine": "fastsd_cpu", "model": "lcm:stabilityai/sd-turbo",
+                                               "prompt": "a lighthouse on a rocky coast at dawn", "seed": 5,
+                                               "width": 512, "height": 512, "tiny_vae": True})
+        if r8 and r8["images"]:
+            looks_real(r8, "t2i_sdturbo_tinyvae")
+        if os.environ.get("CVISION_REAL_SKIP_OPENVINO") != "1":
+            r9 = await run("t2i_sdturbo_openvino_cold", {"engine": "fastsd_cpu", "model": "openvino:rupeshs/sd-turbo-openvino",
+                                                         "prompt": "a lighthouse on a rocky coast at dawn", "seed": 5,
+                                                         "width": 512, "height": 512})
+            r10 = await run("t2i_sdturbo_openvino_warm", {"engine": "fastsd_cpu",
+                                                          "model": "openvino:rupeshs/sd-turbo-openvino",
+                                                          "prompt": "a harbour at night with fishing boats", "seed": 6,
+                                                          "width": 512, "height": 512})
+            for rr, lb in ((r9, "t2i_sdturbo_openvino_cold"), (r10, "t2i_sdturbo_openvino_warm")):
+                if rr and rr["images"]:
+                    looks_real(rr, lb)
+        # 6. library storage and retrieval
         lib = (await c.get("/api/cvision/library?limit=200", headers=H)).json()
         made = sum(len(r["images"]) for r in results["runs"])
         check("every generated image is in the library", lib["total"] == made, f"{lib['total']} of {made}")
@@ -167,6 +184,15 @@ async def main():
     results["passed"] = sum(1 for c in results["checks"] if c["pass"])
     results["total"] = len(results["checks"])
     json.dump(results, open(os.path.join(OUT, "results.json"), "w"), indent=2)
+    # small previews in the log, so the images can be looked at where the artifact can't be downloaded
+    import base64
+    for r in results["runs"]:
+        for im in r["images"]:
+            p = Image.open(os.path.join(OUT, im["file"])).convert("RGB")
+            p.thumbnail((320, 320))
+            buf = io.BytesIO()
+            p.save(buf, "JPEG", quality=80)
+            print("CVIMG", im["file"], base64.b64encode(buf.getvalue()).decode())
     print(f"\n{results['passed']}/{results['total']} checks passed")
     for r in results["runs"]:
         print(f"{r['label']:32s} {r['status']:6s} wall {r['wall_s']:>7}s  per image "
