@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Header
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, status, Header
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -13,7 +13,6 @@ import uuid
 from datetime import datetime, timezone, timedelta
 from passlib.context import CryptContext
 from jose import JWTError, jwt
-import stripe
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -28,9 +27,6 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 SECRET_KEY = os.environ.get('JWT_SECRET_KEY', 'dev-secret-key-change-in-production')
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days
-
-# Stripe
-stripe.api_key = os.environ.get('STRIPE_SECRET_KEY', '')
 
 security = HTTPBearer()
 
@@ -50,6 +46,7 @@ class User(BaseModel):
     grace_period_start: Optional[datetime] = None
     stripe_customer_id: Optional[str] = None
     stripe_subscription_id: Optional[str] = None
+    creator_tier: Literal["basic", "pro", "premium", "ultimate"] = "basic"  # CreatorOneAiStudio plan
     device_limit: int = 1  # Based on subscription tier
     active_devices: List[str] = []  # Device IDs currently active
 
@@ -663,29 +660,33 @@ async def get_continue_watching(current_user: User = Depends(get_current_user)):
 
 # ============ Subscription & Billing ============
 
+# Test-mode Stripe; the work is in services/stripe_billing.py. These three addresses are the ones the Account page has always used.
+async def _billing(work):
+    from services.stripe_billing import BillingError
+    try:
+        return await work
+    except BillingError as e:
+        raise HTTPException(status_code=e.status, detail=e.message, headers={"X-Billing-Code": e.code or ""})
+
 @api_router.post("/billing/create-checkout")
-async def create_checkout(tier: Literal["basic", "plus", "premium"], current_user: User = Depends(get_current_user)):
-    # Mock Stripe integration
-    return {
-        "message": "Stripe checkout session created (mocked)",
-        "tier": tier,
-        "checkout_url": "https://stripe.com/checkout/mock"
-    }
+async def create_checkout(tier: Literal["basic", "plus", "premium"], request: Request, current_user: User = Depends(get_current_user)):
+    from services import stripe_billing as billing
+    async def go():
+        return await billing.start_subscription(db, current_user, f"viewer_{tier}", billing.site_url(request.headers.get("origin"), request.headers.get("host")))
+    return dict(await _billing(go()), tier=tier)
 
 @api_router.post("/billing/manage-subscription")
-async def manage_subscription(current_user: User = Depends(get_current_user)):
-    return {
-        "message": "Subscription management portal (mocked)",
-        "portal_url": "https://stripe.com/portal/mock"
-    }
+async def manage_subscription(request: Request, current_user: User = Depends(get_current_user)):
+    from services import stripe_billing as billing
+    async def go():
+        return await billing.portal(db, current_user, billing.site_url(request.headers.get("origin"), request.headers.get("host")))
+    return await _billing(go())
 
 @api_router.get("/billing/subscription")
 async def get_subscription(current_user: User = Depends(get_current_user)):
-    return {
-        "tier": current_user.subscription_tier,
-        "status": current_user.billing_status,
-        "grace_period_days_remaining": 0 if not current_user.grace_period_start else max(0, 14 - (datetime.now(timezone.utc) - current_user.grace_period_start).days)
-    }
+    from services import stripe_billing as billing
+    everything = await billing.account(db, current_user)
+    return {**everything["viewer"], "creator": everything["creator"]}
 
 app.include_router(api_router)
 
@@ -891,6 +892,14 @@ logger = logging.getLogger(__name__)
 @app.on_event("startup")
 async def startup_event():
     """Start video generation worker on app startup"""
+    if _product.product() != "studios":
+        import asyncio
+        from services import stripe_billing
+        try:
+            await stripe_billing.ensure_indexes(db)
+        except Exception as e:
+            logger.error(f"Billing indexes not ready: {type(e).__name__}")
+        app.state.billing_sweep = asyncio.create_task(stripe_billing.sweep_forever(db))
     if _product.product() == "viewer":
         return  # the FlixSyncTV viewer deployment runs no generation worker or GPU scheduler
     try:

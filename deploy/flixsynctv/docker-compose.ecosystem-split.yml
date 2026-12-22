@@ -23,6 +23,9 @@ services:
       VOD_MEDIA_ROOT: /mnt/encrypted_data/vod
       AFTER_DARK_REQUIRED_LEVEL: verified
       CORS_ORIGINS: ${VIEWER_ORIGIN:-*}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}           # payments, TEST keys only; a live key is refused
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      PUBLIC_SITE_URL: ${VIEWER_ORIGIN:-}
     volumes: [viewer-media:/mnt/encrypted_data]   # folder owned by the app user in the image
     depends_on: [mongo]
 

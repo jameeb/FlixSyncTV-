@@ -33,7 +33,7 @@ def screens_for_user(user_doc: Dict) -> int:
     sub = user_doc.get("subscription") or {}
     if sub.get("status") == "active" and sub.get("plan_id"):
         try:
-            from routes.stripe_routes import SUBSCRIPTION_PLANS as STRIPE_PLANS
+            from services.plan_catalog import PAID_PLANS as STRIPE_PLANS
             plan = STRIPE_PLANS.get(sub["plan_id"]) or {}
             for f in plan.get("features", []):
                 m = re.match(r"\s*(\d+)\s+devices?\b", f, re.I)

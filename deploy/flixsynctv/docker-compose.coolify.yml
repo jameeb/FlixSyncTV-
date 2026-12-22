@@ -21,7 +21,9 @@ services:
       - MONGO_URL=mongodb://mongo:27017
       - DB_NAME=flixsynctv
       - JWT_SECRET_KEY=${SERVICE_PASSWORD_64_JWT}      # Coolify generates and keeps this
-      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-}        # optional: card payments only
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-}          # optional: payments. TEST keys only (sk_test_... or rk_test_...); a live key is refused
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET:-}  # optional: whsec_... of the test webhook to https://your-domain/api/payments/webhook/stripe
+      - PUBLIC_SITE_URL=${SERVICE_FQDN_WEB:-}             # where Stripe sends people back to
       - CORS_ORIGINS=${SERVICE_FQDN_WEB:-*}
       - VOD_MEDIA_ROOT=/mnt/encrypted_data/vod
     volumes:

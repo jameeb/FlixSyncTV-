@@ -24,8 +24,8 @@ async def multiroom():
         {"id": "u-susp", "email": "c@x.io", "subscription_tier": "premium", "billing_status": "suspended"},
     ])
     check("plus tier allows 4 screens", screens_for_user({"subscription_tier": "plus"}) == 4)
-    check("Stripe viewer_premium allows 4 screens", screens_for_user({"subscription": {"plan_id": "viewer_premium", "status": "active"}}) == 4)
-    check("Stripe viewer_basic allows 1 screen", screens_for_user({"subscription": {"plan_id": "viewer_basic", "status": "active"}}) == 1)
+    check("paid Premium allows 8 screens, as on the plan", screens_for_user({"subscription": {"plan_id": "viewer_premium", "status": "active"}}) == 8)
+    check("paid Basic allows 2 screens, as on the plan", screens_for_user({"subscription": {"plan_id": "viewer_basic", "status": "active"}}) == 2)
     s = [await svc.start("u-plus", f"tv{i}", "film-1") for i in range(4)]
     check("4 rooms play at once on a 4-screen plan", (await svc.status("u-plus"))["in_use"] == 4)
     try:

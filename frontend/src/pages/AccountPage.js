@@ -6,17 +6,24 @@ import { Card } from '@/components/ui/card';
 import { ArrowLeft, User, CreditCard, Shield, CheckCircle, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import AgeVerificationModal from '@/components/AgeVerificationModal';
+import { TestModeNote, day, errorText, money } from '@/components/billing/billing';
 
 const AccountPage = () => {
   const { user, api } = useAuth();
   const navigate = useNavigate();
   const [subscription, setSubscription] = useState(null);
+  const [tiers, setTiers] = useState([]);
+  const [payments, setPayments] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [busy, setBusy] = useState('');
   const [complianceStatus, setComplianceStatus] = useState(null);
   const [showAgeVerification, setShowAgeVerification] = useState(false);
 
   useEffect(() => {
     loadSubscription();
     loadComplianceStatus();
+    api.get('/payments/plans').then((r) => { setTiers(r.data.plans.filter((p) => p.product === 'viewer')); setPayments(r.data.payments); }).catch(() => {});
+    api.get('/payments/transactions').then((r) => setHistory(r.data.transactions)).catch(() => {});
   }, []);
 
   const loadSubscription = async () => {
@@ -38,36 +45,50 @@ const AccountPage = () => {
     }
   };
 
-  const handleUpgrade = async (tier) => {
+  // Every button here runs one at a time and says plainly when it did not work.
+  const run = async (name, work, fallback) => {
+    setBusy(name);
     try {
-      const res = await api.post('/billing/create-checkout', null, { params: { tier } });
-      toast.success(`Opening checkout for ${tier} tier (mocked)`);
-      // In production: window.location.href = res.data.checkout_url;
+      await work();
     } catch (err) {
-      toast.error('Failed to create checkout session');
+      toast.error(errorText(err, fallback));
     }
+    setBusy('');
   };
 
-  const tiers = [
-    { 
-      id: 'basic', 
-      name: 'Basic', 
-      price: '$5.99', 
-      features: ['1080p quality', 'Ad-free', '2 devices', 'Access to private channels'] 
-    },
-    { 
-      id: 'plus', 
-      name: 'Plus', 
-      price: '$9.99', 
-      features: ['4K + Full HD', 'Ad-free', '4 devices', 'Offline downloads'] 
-    },
-    { 
-      id: 'premium', 
-      name: 'Premium', 
-      price: '$14.99', 
-      features: ['4K HDR quality', 'Ad-free', '8 devices', 'Early access', 'All channels'] 
-    },
-  ];
+  const handleUpgrade = (plan) => run(plan.id, async () => {
+    if (subscription?.can_manage) {
+      if (!window.confirm(`Switch to ${plan.name} at ${money(plan.amount)} a month? It starts on your next billing date. Nothing is charged today.`)) return;
+      await api.post('/payments/subscription/change', { plan_id: plan.id });
+      toast.success(`${plan.name} starts on your next billing date`);
+      await loadSubscription();
+    } else {
+      const res = await api.post('/billing/create-checkout', null, { params: { tier: plan.tier } });
+      window.location.href = res.data.checkout_url;
+    }
+  }, 'Checkout could not be started. You were not charged.');
+
+  const cancelPlan = (product) => {
+    if (!window.confirm('Cancel this subscription? You keep access until the end of the time you have paid for.')) return;
+    run('cancel', async () => { await api.post('/payments/subscription/cancel', { product }); await loadSubscription(); toast.success('Subscription cancelled'); }, 'The subscription could not be cancelled.');
+  };
+  const resumePlan = (product) => run('resume', async () => { await api.post('/payments/subscription/resume', { product }); await loadSubscription(); toast.success('Subscription will continue'); }, 'The subscription could not be continued.');
+  const openPortal = () => run('portal', async () => { window.location.href = (await api.post('/billing/manage-subscription')).data.portal_url; }, 'The billing page could not be opened.');
+
+  const PlanControls = ({ product, sub }) => (sub?.can_manage ? (
+    <div className="mt-6 flex flex-wrap items-center gap-3" data-testid={`controls-${product}`}>
+      <p className="text-gray-300 text-sm w-full">
+        {sub.status === 'grace_period' || sub.status === 'suspended' ? 'Your last payment failed. Update your card to keep your plan.'
+          : sub.cancel_at_period_end ? `Cancelled. You keep access until ${day(sub.current_period_end)}.`
+            : `Renews on ${day(sub.current_period_end)}.`}
+        {sub.pending_plan_id && ' Your new plan starts on that date.'}
+      </p>
+      <Button size="sm" variant="outline" disabled={!!busy} onClick={openPortal} data-testid={`portal-${product}`}>Card and receipts</Button>
+      {sub.cancel_at_period_end
+        ? <Button size="sm" disabled={!!busy} onClick={() => resumePlan(product)} data-testid={`resume-${product}`}>Keep my plan</Button>
+        : <Button size="sm" variant="ghost" className="text-red-300" disabled={!!busy} onClick={() => cancelPlan(product)} data-testid={`cancel-${product}`}>Cancel subscription</Button>}
+    </div>
+  ) : null);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950">
@@ -110,7 +131,7 @@ const AccountPage = () => {
               </div>
               <div>
                 <p className="text-gray-400 text-sm">Billing Status</p>
-                <p className="text-white font-semibold capitalize" data-testid="billing-status">{subscription.status}</p>
+                <p className="text-white font-semibold capitalize" data-testid="billing-status">{subscription.status.replace('_', ' ')}</p>
               </div>
               {subscription.grace_period_days_remaining > 0 && (
                 <div>
@@ -122,24 +143,26 @@ const AccountPage = () => {
               )}
             </div>
           )}
+          {PlanControls({ product: 'viewer', sub: subscription })}
         </Card>
 
         {/* Subscription Plans */}
+        <TestModeNote payments={payments} />
         <div className="mb-8">
           <h2 className="text-2xl font-bold text-white mb-6">Subscription Plans</h2>
-          <div className="grid md:grid-cols-4 gap-6">
+          <div className="grid md:grid-cols-3 gap-6">
             {tiers.map((tier) => (
               <Card 
                 key={tier.id} 
                 className={`p-6 border-2 ${
-                  subscription?.tier === tier.id
+                  subscription?.tier === tier.tier
                     ? 'bg-purple-900/20 border-purple-500'
                     : 'bg-slate-900/50 border-slate-700'
                 }`}
-                data-testid={`tier-card-${tier.id}`}
+                data-testid={`tier-card-${tier.tier}`}
               >
                 <h3 className="text-xl font-bold text-white mb-2">{tier.name}</h3>
-                <div className="text-3xl font-bold text-white mb-4">{tier.price}<span className="text-sm text-gray-400">/mo</span></div>
+                <div className="text-3xl font-bold text-white mb-4">{money(tier.amount)}<span className="text-sm text-gray-400">/mo</span></div>
                 <ul className="space-y-2 mb-6">
                   {tier.features.map((feature, idx) => (
                     <li key={idx} className="text-gray-300 text-sm flex items-start gap-2">
@@ -148,17 +171,18 @@ const AccountPage = () => {
                     </li>
                   ))}
                 </ul>
-                {subscription?.tier !== tier.id && (
+                {subscription?.tier !== tier.tier && (
                   <Button 
-                    onClick={() => handleUpgrade(tier.id)}
+                    onClick={() => handleUpgrade(tier)}
+                    disabled={!!busy || subscription?.pending_plan_id === tier.id}
                     className="w-full"
-                    data-testid={`upgrade-${tier.id}-btn`}
+                    data-testid={`upgrade-${tier.tier}-btn`}
                   >
-                    Upgrade
+                    {subscription?.pending_plan_id === tier.id ? 'Starts next billing date' : subscription?.can_manage ? 'Switch to this plan' : 'Choose this plan'}
                   </Button>
                 )}
-                {subscription?.tier === tier.id && (
-                  <div className="text-center text-purple-400 font-semibold" data-testid={`current-tier-${tier.id}`}>
+                {subscription?.tier === tier.tier && (
+                  <div className="text-center text-purple-400 font-semibold" data-testid={`current-tier-${tier.tier}`}>
                     Current Plan
                   </div>
                 )}
@@ -166,6 +190,26 @@ const AccountPage = () => {
             ))}
           </div>
         </div>
+
+        {/* Payments */}
+        <Card className="p-8 bg-slate-900/50 border-slate-700 mb-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className="text-2xl font-bold text-white">Payments</h2>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => navigate('/tip')} data-testid="tip-link">Tip a creator</Button>
+              {user?.role === 'creator' && <Button size="sm" variant="outline" onClick={() => navigate('/account/tips')} data-testid="tips-received-link">Tips you received</Button>}
+            </div>
+          </div>
+          {history.length === 0 && <p className="text-gray-400">No payments yet.</p>}
+          <div className="divide-y divide-slate-800">
+            {history.map((t) => (
+              <div key={t.id || t.session_id} className="py-3 flex justify-between gap-4" data-testid="payment-row">
+                <div><p className="text-white">{t.type === 'donation' ? `Tip for ${t.creator_name || 'a creator'}` : t.plan_name}{t.renewal ? ' (renewal)' : ''}</p><p className="text-gray-500 text-sm">{day(t.created_at)}</p></div>
+                <div className="text-right"><p className="text-white">{money(t.amount)}</p><p className="text-gray-400 text-sm capitalize">{(t.status === 'cancelled' || t.status === 'expired' ? t.status : t.payment_status || '').replace(/_/g, ' ')}</p></div>
+              </div>
+            ))}
+          </div>
+        </Card>
 
         {/* Account Compliance & Safety */}
         <Card className="p-8 bg-slate-900/50 border-slate-700">
@@ -280,6 +324,9 @@ const AccountPage = () => {
             <p className="text-gray-400 mb-4">
               Creator accounts have a 14-day grace period for payment failures. After 14 days, your account will be suspended until payment is received.
             </p>
+            <p className="text-white mb-4" data-testid="creator-tier">CreatorOneAiStudio plan: <span className="capitalize font-semibold">{subscription?.creator?.tier || 'basic'}</span></p>
+            {PlanControls({ product: 'creator', sub: subscription?.creator })}
+            <Button size="sm" variant="outline" className="my-4" onClick={() => navigate('/subscribe?plans=creator')} data-testid="creator-plans-link">See creator plans</Button>
             <p className="text-gray-300">
               <strong>Note:</strong> Partial payments are not available for creator accounts.
             </p>

@@ -16,6 +16,7 @@ export default function SiteBar({ active }) {
     <div className="flex items-center gap-2 px-6 py-2 bg-black text-xs border-b border-white/10">
       {PRODUCT !== 'studios' && item('/flixsync/browse', 'FlixSyncTV', 'flixsync')}
       {PRODUCT !== 'viewer' && item('/studios', 'CreatorOne Studios', 'studios')}
+      {PRODUCT !== 'studios' && <span className="ml-auto flex gap-1">{item('/tip', 'Tip a creator', 'tip')}{item('/account', 'Account', 'account')}</span>}
     </div>
   );
 }

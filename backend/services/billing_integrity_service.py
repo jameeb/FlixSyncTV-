@@ -108,12 +108,14 @@ def check_records(transactions: List[Dict], users: List[Dict], stripe_plans: Dic
 
 
 async def run_checks(db) -> Dict:
-    from routes.stripe_routes import SUBSCRIPTION_PLANS as STRIPE_PLANS
+    from services.plan_catalog import PAID_PLANS as STRIPE_PLANS
     from models.subscription_plans import SUBSCRIPTION_PLANS as TIER_PLANS
     tx = [t async for t in db.payment_transactions.find({}, {"_id": 0})]
     users = [u async for u in db.users.find({}, {"_id": 0, "password": 0, "hashed_password": 0})]
     tiers = {k.value: v.model_dump() for k, v in TIER_PLANS.items()}
     alerts = check_records(tx, users, STRIPE_PLANS, tiers)
+    async for a in db.billing_alerts.find({}):
+        alerts.append(_alert(a["type"], "High", a.get("amount"), a.get("stopped"), f"Kept {a.get('kept')}, stopped {a.get('stopped')}.", a.get("action")))
     return {"alerts": alerts, "open": len(alerts),
             "possible_exposure": round(sum(a["amount"] for a in alerts if a["severity"] != "Low"), 2),
             "note": "Possible problems from the records, not confirmed losses. Nothing was changed."}

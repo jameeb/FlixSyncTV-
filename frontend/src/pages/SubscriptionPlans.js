@@ -1,162 +1,108 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/App';
-import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
-  Crown, Check, Sparkles, Tv, Film, Zap, Shield, 
-  Download, Users, BarChart3, Star, ArrowLeft, 
-  CreditCard, CheckCircle, Loader2, Gift, Rocket
+  Crown, Check, Sparkles, Tv, Film, Shield, 
+  Download, Users, ArrowLeft, 
+  CreditCard, CheckCircle, Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
-
-const API = process.env.REACT_APP_BACKEND_URL;
+import { TestModeNote, errorText, useSubscriptions } from '@/components/billing/billing';
 
 const SubscriptionPlans = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, api } = useAuth();
   
   const [plans, setPlans] = useState([]);
+  const [payments, setPayments] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [problem, setProblem] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(null);
-  const [currentSubscription, setCurrentSubscription] = useState(null);
-  const [activeTab, setActiveTab] = useState('viewer');
-
-  // Check for success/cancel from Stripe redirect
-  const success = searchParams.get('success');
-  const canceled = searchParams.get('canceled');
+  const [subs, setSubs] = useSubscriptions(api, user);
+  const [activeTab, setActiveTab] = useState(searchParams.get('plans') === 'creator' ? 'creator' : 'viewer');
 
   useEffect(() => {
-    fetchPlans();
-    if (user) {
-      fetchCurrentSubscription();
-    }
-  }, [user]);
+    // Prices always come from the server. There is no built-in price list to fall back on, so a wrong price can never be shown.
+    api.get('/payments/plans')
+      .then((res) => { setPlans(res.data.plans || []); setPayments(res.data.payments); })
+      .catch(() => setProblem('The plans could not be loaded. Please try again.'))
+      .finally(() => setLoading(false));
+  }, [api]);
 
-  useEffect(() => {
-    if (success === 'true') {
-      toast.success('Subscription activated successfully!');
-      fetchCurrentSubscription();
-    } else if (canceled === 'true') {
-      toast.info('Checkout was canceled');
-    }
-  }, [success, canceled]);
-
-  const fetchPlans = async () => {
-    setLoading(true);
-    try {
-      const res = await axios.get(`${API}/api/payments/plans`);
-      setPlans(res.data.plans || []);
-    } catch (err) {
-      console.error('Failed to fetch plans:', err);
-      // Use fallback plans
-      setPlans([
-        {
-          id: 'viewer_basic',
-          name: 'Basic Viewer',
-          amount: 4.99,
-          currency: 'usd',
-          description: 'Ad-free viewing experience',
-          features: ['Ad-free streaming', 'HD quality', '1 device']
-        },
-        {
-          id: 'viewer_premium',
-          name: 'Premium Viewer',
-          amount: 9.99,
-          currency: 'usd',
-          description: 'Premium viewing with extras',
-          features: ['Ad-free streaming', '4K quality', '4 devices', 'Offline downloads']
-        },
-        {
-          id: 'creator_starter',
-          name: 'Creator Starter',
-          amount: 14.99,
-          currency: 'usd',
-          description: 'Start your creator journey',
-          features: ['Upload up to 10 episodes', 'Basic analytics', 'Community support']
-        },
-        {
-          id: 'creator_pro',
-          name: 'Creator Pro',
-          amount: 29.99,
-          currency: 'usd',
-          description: 'Professional creator tools',
-          features: ['Unlimited uploads', 'Advanced analytics', 'Priority support', 'Revenue sharing eligible']
-        }
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchCurrentSubscription = async () => {
-    try {
-      // In a real app, fetch from user's subscription data
-      const userData = JSON.parse(localStorage.getItem('user') || '{}');
-      setCurrentSubscription(userData.subscription || null);
-    } catch (err) {
-      console.error('Failed to fetch subscription:', err);
-    }
-  };
-
-  const handleSubscribe = async (planId) => {
+  const choose = async (plan) => {
     if (!user) {
       toast.error('Please log in to subscribe');
-      navigate('/login', { state: { redirectTo: '/subscribe' } });
+      navigate('/login', { state: { role: plan.product, redirectTo: `/subscribe?plans=${plan.product}` } });
       return;
     }
-
-    setCheckoutLoading(planId);
+    const switching = subs?.[plan.product]?.can_manage;
+    if (switching && !window.confirm(`Switch to ${plan.name} at $${plan.amount.toFixed(2)} a month? It starts on your next billing date. Nothing is charged today.`)) return;
+    setCheckoutLoading(plan.id);
     try {
-      const res = await axios.post(`${API}/api/payments/checkout/subscription`, {
-        plan_id: planId,
-        origin_url: window.location.origin,
-        user_email: user.email,
-        metadata: {
-          user_id: user.id
-        }
-      });
-
-      if (res.data.checkout_url) {
-        // Redirect to Stripe checkout
-        window.location.href = res.data.checkout_url;
+      if (switching) {
+        const res = await api.post('/payments/subscription/change', { plan_id: plan.id });
+        setSubs(res.data);
+        toast.success(`${plan.name} starts on your next billing date`);
       } else {
-        toast.error('Failed to create checkout session');
+        const res = await api.post('/payments/checkout/subscription', { plan_id: plan.id, origin_url: window.location.origin });
+        window.location.href = res.data.checkout_url;
+        return;
       }
     } catch (err) {
-      console.error('Checkout error:', err);
-      toast.error(err.response?.data?.detail || 'Failed to start checkout');
-    } finally {
-      setCheckoutLoading(null);
+      toast.error(errorText(err, 'Checkout could not be started. You were not charged.'));
     }
+    setCheckoutLoading(null);
   };
 
-  const viewerPlans = plans.filter(p => p.id.startsWith('viewer'));
-  const creatorPlans = plans.filter(p => p.id.startsWith('creator'));
+  const getPlanIcon = (plan) => (plan.tier === 'premium' || plan.tier === 'ultimate' ? Crown : plan.product === 'creator' ? Film : Tv);
+  const getPlanColor = (plan) => ({ plus: 'from-blue-500 to-cyan-600', pro: 'from-purple-500 to-pink-600', premium: 'from-yellow-500 to-amber-600', ultimate: 'from-pink-500 to-red-600' }[plan.tier] || 'from-slate-500 to-slate-600');
 
-  const getPlanIcon = (planId) => {
-    if (planId.includes('premium') || planId.includes('pro')) {
-      return Crown;
-    } else if (planId.includes('creator')) {
-      return Film;
-    }
-    return Tv;
+  const PlanCard = ({ plan }) => {
+    const mine = subs?.[plan.product];
+    const isCurrent = !!mine && (mine.plan_id === plan.id || (plan.amount === 0 && !mine.plan_id && user?.role === 'creator'));
+    const pending = mine?.pending_plan_id === plan.id;
+    const Icon = getPlanIcon(plan);
+    const highlight = plan.id === 'viewer_premium' || plan.id === 'creator_pro';
+    const label = isCurrent ? 'Current Plan' : pending ? 'Starts next billing date' : plan.amount === 0 ? 'Free' : mine?.can_manage ? 'Switch to this plan' : 'Subscribe Now';
+    return (
+      <Card data-testid={`plan-${plan.id}`} className={`relative overflow-hidden transition-all flex flex-col ${highlight ? 'bg-gradient-to-br from-slate-900 to-purple-950/50 border-purple-500/50' : 'bg-slate-900/80 border-slate-700/50'} ${isCurrent ? 'ring-2 ring-green-500' : ''}`}>
+        {plan.invite_only && <div className="absolute top-0 right-0 px-3 py-1 bg-slate-600 text-white text-xs font-bold">INVITE ONLY</div>}
+        <CardHeader className="pb-4">
+          <div className="flex items-center gap-3 mb-2">
+            <div className={`p-2 rounded-lg bg-gradient-to-br ${getPlanColor(plan)}`}><Icon className="w-6 h-6 text-white" /></div>
+            <CardTitle className="text-white">{plan.name}</CardTitle>
+          </div>
+          <CardDescription className="text-gray-400">{plan.description}</CardDescription>
+          <div className="mt-4">
+            <span className="text-4xl font-bold text-white" data-testid={`price-${plan.id}`}>{plan.amount === 0 ? 'Free' : `$${plan.amount.toFixed(2)}`}</span>
+            {plan.amount > 0 && <span className="text-gray-400">/month</span>}
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col flex-1">
+          <ul className="space-y-3 mb-6 flex-1">
+            {plan.features.map((feature) => (
+              <li key={feature} className="flex items-center gap-2 text-gray-300"><Check className="w-5 h-5 text-green-500 flex-shrink-0" />{feature}</li>
+            ))}
+          </ul>
+          <Button data-testid={`choose-${plan.id}`} className="w-full" onClick={() => choose(plan)} disabled={!!checkoutLoading || isCurrent || pending || plan.amount === 0}>
+            {checkoutLoading === plan.id ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : isCurrent ? <CheckCircle className="w-4 h-4 mr-2" /> : <CreditCard className="w-4 h-4 mr-2" />}
+            {label}
+          </Button>
+        </CardContent>
+      </Card>
+    );
   };
 
-  const getPlanColor = (planId) => {
-    if (planId.includes('pro')) return 'from-purple-500 to-pink-600';
-    if (planId.includes('premium')) return 'from-yellow-500 to-amber-600';
-    if (planId.includes('starter')) return 'from-blue-500 to-cyan-600';
-    return 'from-slate-500 to-slate-600';
-  };
-
-  const isCurrentPlan = (planId) => {
-    return currentSubscription?.plan_id === planId;
-  };
+  const PlanGrid = ({ product, columns }) => (loading ? (
+    <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-purple-500" /></div>
+  ) : (
+    <div className={`grid gap-6 mx-auto ${columns}`}>{plans.filter((p) => p.product === product).map((p) => PlanCard({ plan: p }))}</div>
+  ));
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950/30 to-slate-950">
@@ -205,6 +151,8 @@ const SubscriptionPlans = () => {
 
       {/* Plans Content */}
       <div className="max-w-6xl mx-auto px-6 py-12">
+        <TestModeNote payments={payments} />
+        {problem && <p role="alert" className="text-center text-red-400 mb-8">{problem}</p>}
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-12">
           <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 bg-slate-800/50 border border-purple-500/20">
@@ -231,87 +179,7 @@ const SubscriptionPlans = () => {
               <p className="text-gray-400">Enjoy ad-free streaming with premium quality</p>
             </div>
             
-            {loading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
-              </div>
-            ) : (
-              <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-                {viewerPlans.map((plan) => {
-                  const Icon = getPlanIcon(plan.id);
-                  const isPremium = plan.id.includes('premium');
-                  const isCurrent = isCurrentPlan(plan.id);
-                  
-                  return (
-                    <Card 
-                      key={plan.id}
-                      className={`relative overflow-hidden transition-all ${
-                        isPremium 
-                          ? 'bg-gradient-to-br from-slate-900 to-purple-950/50 border-purple-500/50 hover:border-purple-500' 
-                          : 'bg-slate-900/80 border-slate-700/50 hover:border-slate-600'
-                      } ${isCurrent ? 'ring-2 ring-green-500' : ''}`}
-                    >
-                      {isPremium && (
-                        <div className="absolute top-0 right-0 px-3 py-1 bg-gradient-to-r from-yellow-500 to-amber-600 text-black text-xs font-bold">
-                          POPULAR
-                        </div>
-                      )}
-                      {isCurrent && (
-                        <div className="absolute top-0 left-0 px-3 py-1 bg-green-500 text-white text-xs font-bold">
-                          CURRENT PLAN
-                        </div>
-                      )}
-                      
-                      <CardHeader className="pb-4">
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className={`p-2 rounded-lg bg-gradient-to-br ${getPlanColor(plan.id)}`}>
-                            <Icon className="w-6 h-6 text-white" />
-                          </div>
-                          <div>
-                            <CardTitle className="text-white">{plan.name}</CardTitle>
-                            <CardDescription className="text-gray-400">{plan.description}</CardDescription>
-                          </div>
-                        </div>
-                        <div className="mt-4">
-                          <span className="text-4xl font-bold text-white">${plan.amount}</span>
-                          <span className="text-gray-400">/month</span>
-                        </div>
-                      </CardHeader>
-                      
-                      <CardContent>
-                        <ul className="space-y-3 mb-6">
-                          {plan.features.map((feature, idx) => (
-                            <li key={idx} className="flex items-center gap-2 text-gray-300">
-                              <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
-                              {feature}
-                            </li>
-                          ))}
-                        </ul>
-                        
-                        <Button
-                          className={`w-full ${
-                            isPremium 
-                              ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500' 
-                              : 'bg-slate-700 hover:bg-slate-600'
-                          }`}
-                          onClick={() => handleSubscribe(plan.id)}
-                          disabled={checkoutLoading === plan.id || isCurrent}
-                        >
-                          {checkoutLoading === plan.id ? (
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          ) : isCurrent ? (
-                            <CheckCircle className="w-4 h-4 mr-2" />
-                          ) : (
-                            <CreditCard className="w-4 h-4 mr-2" />
-                          )}
-                          {isCurrent ? 'Current Plan' : 'Subscribe Now'}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
+            {PlanGrid({ product: 'viewer', columns: 'md:grid-cols-3' })}
           </TabsContent>
 
           {/* Creator Plans */}
@@ -321,99 +189,7 @@ const SubscriptionPlans = () => {
               <p className="text-gray-400">Everything you need to create and monetize your content</p>
             </div>
             
-            {loading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
-              </div>
-            ) : (
-              <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-                {creatorPlans.map((plan) => {
-                  const Icon = getPlanIcon(plan.id);
-                  const isPro = plan.id.includes('pro');
-                  const isCurrent = isCurrentPlan(plan.id);
-                  
-                  return (
-                    <Card 
-                      key={plan.id}
-                      className={`relative overflow-hidden transition-all ${
-                        isPro 
-                          ? 'bg-gradient-to-br from-slate-900 to-purple-950/50 border-purple-500/50 hover:border-purple-500' 
-                          : 'bg-slate-900/80 border-slate-700/50 hover:border-slate-600'
-                      } ${isCurrent ? 'ring-2 ring-green-500' : ''}`}
-                    >
-                      {isPro && (
-                        <div className="absolute top-0 right-0 px-3 py-1 bg-gradient-to-r from-purple-500 to-pink-600 text-white text-xs font-bold">
-                          BEST VALUE
-                        </div>
-                      )}
-                      {isCurrent && (
-                        <div className="absolute top-0 left-0 px-3 py-1 bg-green-500 text-white text-xs font-bold">
-                          CURRENT PLAN
-                        </div>
-                      )}
-                      
-                      <CardHeader className="pb-4">
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className={`p-2 rounded-lg bg-gradient-to-br ${getPlanColor(plan.id)}`}>
-                            <Icon className="w-6 h-6 text-white" />
-                          </div>
-                          <div>
-                            <CardTitle className="text-white">{plan.name}</CardTitle>
-                            <CardDescription className="text-gray-400">{plan.description}</CardDescription>
-                          </div>
-                        </div>
-                        <div className="mt-4">
-                          <span className="text-4xl font-bold text-white">${plan.amount}</span>
-                          <span className="text-gray-400">/month</span>
-                        </div>
-                      </CardHeader>
-                      
-                      <CardContent>
-                        <ul className="space-y-3 mb-6">
-                          {plan.features.map((feature, idx) => (
-                            <li key={idx} className="flex items-center gap-2 text-gray-300">
-                              <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
-                              {feature}
-                            </li>
-                          ))}
-                          {isPro && (
-                            <>
-                              <li className="flex items-center gap-2 text-purple-300">
-                                <Star className="w-5 h-5 text-yellow-500 flex-shrink-0" />
-                                Award eligibility
-                              </li>
-                              <li className="flex items-center gap-2 text-purple-300">
-                                <Rocket className="w-5 h-5 text-purple-500 flex-shrink-0" />
-                                Featured placement
-                              </li>
-                            </>
-                          )}
-                        </ul>
-                        
-                        <Button
-                          className={`w-full ${
-                            isPro 
-                              ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500' 
-                              : 'bg-slate-700 hover:bg-slate-600'
-                          }`}
-                          onClick={() => handleSubscribe(plan.id)}
-                          disabled={checkoutLoading === plan.id || isCurrent}
-                        >
-                          {checkoutLoading === plan.id ? (
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          ) : isCurrent ? (
-                            <CheckCircle className="w-4 h-4 mr-2" />
-                          ) : (
-                            <CreditCard className="w-4 h-4 mr-2" />
-                          )}
-                          {isCurrent ? 'Current Plan' : 'Subscribe Now'}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
+            {PlanGrid({ product: 'creator', columns: 'md:grid-cols-2 lg:grid-cols-4' })}
           </TabsContent>
         </Tabs>
 

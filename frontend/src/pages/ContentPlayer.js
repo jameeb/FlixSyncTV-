@@ -81,6 +81,7 @@ const ContentPlayer = () => {
           <h1 className="text-4xl font-bold text-white mb-4" data-testid="content-title">{content.title}</h1>
           <div className="flex items-center gap-4 text-gray-400 mb-6">
             <span>By {content.creator_email}</span>
+            <button type="button" className="text-pink-400 hover:underline" data-testid="tip-this-creator" onClick={() => navigate(`/tip?title=${encodeURIComponent(content.title)}`)}>Tip this creator</button>
             <span>•</span>
             <span>{new Date(content.published_at).toLocaleDateString()}</span>
             <span>•</span>

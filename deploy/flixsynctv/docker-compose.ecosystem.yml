@@ -28,6 +28,9 @@ services:
       STUDIO_WORKER_TOKEN: ${STUDIO_WORKER_TOKEN:?set STUDIO_WORKER_TOKEN}
       AFTER_DARK_REQUIRED_LEVEL: verified
       CORS_ORIGINS: ${SITE_ORIGIN:-*}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}           # payments, TEST keys only (sk_test_... or rk_test_...); a live key is refused
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}   # whsec_... of the test webhook to SITE_ORIGIN/api/payments/webhook/stripe
+      PUBLIC_SITE_URL: ${SITE_ORIGIN:-}
     volumes: [site-media:/mnt/encrypted_data]   # folder owned by the app user in the image
     depends_on: [mongo]
 

@@ -10,6 +10,9 @@ import ContentPlayer from '@/pages/ContentPlayer';
 import AccountPage from '@/pages/AccountPage';
 import AwardsHub from '@/pages/AwardsHub';
 import SubscriptionPlans from '@/pages/SubscriptionPlans';
+import PaymentResult from '@/pages/PaymentResult';
+import TipCreator from '@/pages/TipCreator';
+import CreatorTips from '@/pages/CreatorTips';
 import { PanelVerseLibrary, PanelVerseSeriesDetail, PanelVerseReader } from '@/pages/PanelVerseLibrary';
 import CineVersePlaza from '@/pages/CineVersePlaza';
 import CineVerseTheater from '@/pages/CineVerseTheater';
@@ -38,6 +41,7 @@ function FlixSyncRoutes() {
   );
 }
 
+const here = () => window.location.pathname + window.location.search;      // so a payment result survives signing in again
 const toLogin = (to) => <Navigate to="/login" state={{ role: 'viewer', redirectTo: to }} />;
 
 export default function viewerRoutes(user) {
@@ -56,5 +60,10 @@ export default function viewerRoutes(user) {
     <Route key="pub" path="/admin/publishing" element={user?.role === 'admin' ? <PublishingReview /> : <Navigate to="/login" state={{ role: 'admin', redirectTo: '/admin/publishing' }} />} />,
     <Route key="aw" path="/awards" element={<AwardsHub />} />,
     <Route key="sub" path="/subscribe" element={<SubscriptionPlans />} />,
+    <Route key="payok" path="/payment/success" element={user ? <PaymentResult outcome="success" /> : toLogin(here())} />,
+    <Route key="payno" path="/payment/cancel" element={user ? <PaymentResult outcome="cancel" /> : toLogin(here())} />,
+    <Route key="tip" path="/tip" element={user ? <TipCreator /> : toLogin(here())} />,
+    <Route key="tip2" path="/tip/:creatorId" element={user ? <TipCreator /> : toLogin(here())} />,
+    <Route key="tips" path="/account/tips" element={user?.role === 'creator' || user?.role === 'admin' ? <CreatorTips /> : toLogin('/account/tips')} />,
   ];
 }

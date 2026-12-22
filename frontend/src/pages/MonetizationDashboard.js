@@ -80,6 +80,10 @@ const MonetizationDashboard = () => {
               <Home className="w-4 h-4 mr-2" />
               Home
             </Button>
+            <Button variant="ghost" onClick={() => navigate('/account/tips')} data-testid="tips-link">
+              <DollarSign className="w-4 h-4 mr-2" />
+              Tips received
+            </Button>
             <Button variant="ghost" onClick={() => navigate('/creator')}>
               <Film className="w-4 h-4 mr-2" />
               Dashboard
