@@ -5,21 +5,37 @@ How: track 133 body, hand and face points -> cut the person and their working ha
 
 Actions: look, nod, shake, tap, write, reach, lean, face, blink; speech from a voice recording through CreatorOne's own mouth track.
 
-## Measured on three 10-12 s shots, 1280x720, 24 fps, 2 CPU cores
-| Shot | Hand travel (share of shoulder width) | Head travel | Frozen frames | Biggest frame change vs usual | Lowest face-tracking score |
-|---|---|---|---|---|---|
-| Standing man talks, taps tablet | 33% | 9% | 0 | 2.2x | 0.95 |
-| Man at desk writes, looks up | 27% | 8% | 0 | 3.2x | 0.96 |
-| Man in jacket writes, looks up | 7% | 7% | 0 | 4.1x | 0.96 |
-About 0.58 s a frame. The standing shot was re-rendered afterwards with a wider mouth; its numbers are from before that.
+## Did they do what the script asked? (Dec 22 2026)
+`acting_check.py` compares tracked points in the finished video with the action list and reports in MAGNUS's issue format. MAGNUS is unchanged. Its own quick checks passed the earlier video, which the owner had rejected as nearly static, so a MAGNUS pass alone does not show that people act.
+
+| Shot (1280x720, 24 fps, CPU) | Reviewed video | New video | Verdict with the action check | Hand travel, before -> after |
+|---|---|---|---|---|
+| Manager talks, tablet, gestures (12 s) | 10/19 | 19/19 | pass | 34% -> 49% |
+| Older man writes, looks up (10 s) | 5/9 | 9/9 | pass | 27% -> 34% |
+| Storyboard man draws, looks up (10 s) | 1/7 | 6/7 | FAIL: first small head turn not visible | 7% -> 45% |
+
+Read these with care: the reviewed video is judged against the new script, not the one it was made from. A still picture scores 0 on all three. Played backwards: 12/19, 4/9, 2/7. Wrong script: 7/9 and 5/7, so the check is weak at telling two similar desk scenes apart. Eyes, lean, expression and grip cannot be read from the points and are listed as not checked. The head-turn scale was set on one man at 8 degrees.
+Nods were slowed and scripted deeper (5-6 to 9-10 degrees), one head turn was scripted larger, and the tablet lift was halved because it exposed a damaged patch of table. Pass marks were not lowered; the nod target was redefined with the new down-and-back nod.
+
+## What was wrong
+1. Faces were nearly flat: the depth estimate put the nose no nearer than the jaw, so a turn slid the face. Heads now have a rounded shape. Tracked nose shift for a known 8-degree turn: about 0.03-0.07 with no direction before, 0.30-0.43 in the right direction after.
+2. The drawing hand was tied to the wrong arm. 3. Quick nods were smoothed away. 4. Lips were drawn slightly above the real lip line.
+
+## v5a, tested separately (5 held-out clips; v5a is not used in these shots)
+| | Real footage | Real footage through the v5a decoder | v5a generated |
+|---|---|---|---|
+| Fine detail kept, first frame | 100% | 13% | 13% |
+| Fine detail kept, 0.1 s / 4 s | 100% | 12% at 2 s | 7% / 4% |
+| Movement, pixels a frame at 256x128 | 1.58 | 1.41 | 0.75 |
+So there are two causes: the decoder loses most sharpness, and the motion model makes about half the movement and loses the start frame within a frame or two. Movement direction matches the real clip at 0.84 through the decoder and 0.01 when generated; a generated clip need not copy the real one, so that last number is only a hint.
 
 ## Outside parts (used locally, not in this repository)
 ViTPose (Apache 2.0), SAM 2 (Apache 2.0) and MoGe (MIT): licences from their projects; confirm the exact weight files before commercial release.
 
 ## Limits
 - No walking, standing up, turning around, or anything that shows a side the start frame does not have. Head turns are safe to about 8 degrees.
-- Eyes do not look around on their own yet; they move with the head.
-- Lip movement follows the sound by ear, not the words. Not claimed as realistic lip-sync.
-- Small smudges can show where a hand lifts off a page, and faint specks beside a turned head.
+- Lips now follow the words from a local transcript. Not claimed as realistic lip-sync until it has been approved by eye.
+- Visible flaws: a blank pale patch on the page when the storyboard man lifts his hand, a beige smudge beside the older man's hand, faint edges by moving heads against busy walls, and a repeated strip of chart at the tablet's edge.
+- No page turning, paper adjusting or picking things up yet. Three shots only, one seed each; no 30 or 60 s takes yet.
 - The cut-out points for the working hand were placed by hand for these three frames; making that automatic is next.
 - Not yet connected to OmniRender or the long-form runtime.

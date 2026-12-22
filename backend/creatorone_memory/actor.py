@@ -38,26 +38,37 @@ class Actor:
         base = SceneMemory(rgb, depth, focal); self.h, self.w, self.f = base.h, base.w, base.f
         self.size = float(np.linalg.norm(k[5, :2] - k[6, :2]))                         # shoulder width in pixels: the ruler
         body = self._cut(rgb, base.d, k, box) if mask is None else np.ascontiguousarray(mask.astype(np.uint8))
-        hand = np.zeros_like(body) if front is None else np.ascontiguousarray(front.astype(np.uint8))
         E = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
         smooth = lambda m: (cv2.GaussianBlur(m.astype(np.float32), (0, 0), max(1.0, .008 * self.size)) > .5).astype(np.uint8)
-        body = smooth(body); self.side, self.arm = None, False
-        if front is not None:
-            yy, xx = np.nonzero(hand); c = np.array([xx.mean(), yy.mean()])
-            self.side = 'l' if np.linalg.norm(k[91:112, :2].mean(0) - c) < np.linalg.norm(k[112:133, :2].mean(0) - c) else 'r'
-            e_, w_ = k[7 if self.side == 'l' else 8, :2], k[9 if self.side == 'l' else 10, :2]
-            inner = w_ * .45 + e_ * .55
-            if hand[int(np.clip(inner[1], 0, self.h - 1)), int(np.clip(inner[0], 0, self.w - 1))]:       # forearm is on this layer: so is a watch or cuff
-                self.arm = True; a_, b_ = w_ * 1.12 - e_ * .12, w_ * .72 + e_ * .28
-                cv2.line(hand, tuple(a_.astype(int).tolist()), tuple(b_.astype(int).tolist()), 1, int(.22 * self.size))
-            hand = cv2.morphologyEx(hand, cv2.MORPH_CLOSE, E(max(3, int(.10 * self.size) | 1)))
+        body = smooth(body); fronts = []
+        for fr in ([] if front is None else front if isinstance(front, (list, tuple)) else [front]):
+            m_ = np.ascontiguousarray(fr.astype(np.uint8)); has = lambda i: sum(bool(m_[int(np.clip(y, 0, self.h - 1)), int(np.clip(x, 0, self.w - 1))]) for x, y in k[i:i + 21, :2])
+            q = 'l' if has(91) > has(112) else 'r'                                      # by whose fingers are in it; two hands can be side by side
+            e_, w_ = k[7 if q == 'l' else 8, :2], k[9 if q == 'l' else 10, :2]; inner = w_ * .45 + e_ * .55
+            arm = bool(m_[int(np.clip(inner[1], 0, self.h - 1)), int(np.clip(inner[0], 0, self.w - 1))])
+            if arm:                                                                     # forearm is on this layer: so is a watch or cuff
+                a_, b_ = w_ * 1.12 - e_ * .12, w_ * .72 + e_ * .28; cv2.line(m_, tuple(a_.astype(int).tolist()), tuple(b_.astype(int).tolist()), 1, int(.22 * self.size))
+            fronts.append({'mask': cv2.morphologyEx(m_, cv2.MORPH_CLOSE, E(max(3, int(.10 * self.size) | 1))), 'side': q, 'arm': arm})
+        for i, F in enumerate(fronts):                                                  # later layers lie on top
+            for G in fronts[i + 1:]:
+                F['over'] = F.get('over', np.zeros_like(body)) | cv2.dilate(G['mask'], E(7))
+        hand = np.zeros_like(body)
+        for F in fronts: hand |= F['mask']
         self.mask = body | hand
         hole = cv2.dilate(self.mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19)))
         plate_d = SceneMemory._fill(base.d[..., None].astype(np.float32), hole)[..., 0]
         back = SceneMemory._texture(rgb, hole); calm = cv2.medianBlur(cv2.medianBlur(back, 9), 9); far = np.abs(back.astype(int) - calm).max(-1) > 34
         back = np.where((far & (hole > 0))[..., None], calm, back)
+        g_ = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32); out_ = (hole == 0).astype(np.float32); bl = lambda v: cv2.GaussianBlur(v, (0, 0), .12 * self.size)
+        busy = bl(np.abs(g_ - cv2.GaussianBlur(g_, (0, 0), 2)) * out_) / np.maximum(bl(out_), 1e-3); near = np.clip(bl(out_) * 6, 0, 1)
+        flat = (np.clip((2.6 - busy) / 1.2, 0, 1) * near * (hole > 0))[..., None]                         # beside a plain wall the hidden part is plain wall too
+        wall, src_ = SceneMemory._fill(rgb, hole).astype(np.float32), cv2.erode((hole == 0).astype(np.uint8), E(5)).astype(np.float32)
+        for sg in (.16, .08, .04, .02):                                                # nearest wall first: its own colour, not an average of the room
+            g2 = lambda v: cv2.GaussianBlur(v, (0, 0), sg * self.size); c_ = g2(src_); a_ = np.clip(c_ * 12, 0, 1)[..., None]; wall = wall * (1 - a_) + g2(rgb.astype(np.float32) * src_[..., None]) / np.maximum(c_, 1e-4)[..., None] * a_
+        back = (back * (1 - flat) + wall * flat).astype(np.uint8)
         if front is not None:                                                          # what a hand rests on is mostly plain: page, desk, screen
-            plain = SceneMemory._fill(rgb, hole).astype(np.float32); nr = cv2.dilate(hand, E(9)) & (1 - cv2.erode(body & (1 - hand), E(5)))
+            plain = SceneMemory._fill(rgb, hole).astype(np.float32); nr = cv2.dilate(fronts[-1]['mask'], E(9)) & (1 - cv2.erode(body & (1 - hand), E(5)))
+            hy = np.nonzero(fronts[-1]['mask'])[0]; nr[:int(np.percentile(hy, 45))] = 0           # only where it rests, not what stands behind it
             a_ = cv2.GaussianBlur(nr.astype(np.float32), (0, 0), 3)[..., None]; back = np.where(hole[..., None] > 0, back * (1 - a_) + plain * a_, back).astype(np.uint8)
         self.plate = SceneMemory(np.ascontiguousarray(back), plate_d, focal)
         self.plate.unit = base.unit; self.unit = base.unit
@@ -66,27 +77,50 @@ class Actor:
         n = max(3, int(.62 * self.size) | 1); pad = n
         big = cv2.copyMakeBorder(rest, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
         under = rest | (cv2.morphologyEx(big, cv2.MORPH_CLOSE, E(n))[pad:-pad, pad:-pad] & away)       # the body carries on behind the hand
-        self.layers = [self._layer(rgb, base.d, under, away & under if front is not None else None)]
-        if front is not None:
-            self.layers.append(self._layer(rgb, base.d, hand, None))
+        self.layers = [self._layer(rgb, base.d, under, away & under if fronts else None)]
+        for F in fronts:
+            hid = F['over'] & F['mask'] if 'over' in F else None
+            self.layers.append(dict(self._layer(rgb, base.d, F['mask'], hid if hid is not None and hid.any() else None), side=F['side'], arm=F['arm']))
         self.rgb = self.layers[0]['rgb']; self.seen = rgb
         self._bones(); self._face()
         self.layers[0]['wt'] = self.wt
-        if self.side:                                                                  # hand layer: only its own arm's bones, and stiff past the wrist
-            q = self.side; e_, w_ = self.at[q + '_fore'], self.at[q + '_hand']; ax = (w_ - e_) / max(np.linalg.norm(w_ - e_), 1)
+        for H_ in self.layers[1:]:                                                     # hand layers: only their own arm's bones, and stiff past the wrist
+            q = H_['side']; e_, w_ = self.at[q + '_fore'], self.at[q + '_hand']; ax = (w_ - e_) / max(np.linalg.norm(w_ - e_), 1)
             yy, xx = np.mgrid[0:self.h, 0:self.w].astype(np.float32); u = (xx - w_[0]) * ax[0] + (yy - w_[1]) * ax[1]; b = .10 * self.size
-            sm = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))
-            hnd = sm((u + b) / (2 * b)) if self.arm else np.ones_like(u); up_ = np.zeros_like(u) if not self.arm else sm((-(u + np.linalg.norm(w_ - e_)) + b) / (2 * b)); W = np.zeros_like(self.wt)
-            W[..., BONES.index(q + '_hand')] = hnd; W[..., BONES.index(q + '_upper')] = up_; W[..., BONES.index(q + '_fore')] = np.clip(1 - hnd - up_, 0, 1)
-            self.layers[1]['wt'] = W; H_ = self.layers[1]; on = (hnd > .5) & (H_['mask'] > 0)
+            sm = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)); W = np.zeros_like(self.wt)
+            hnd = sm((u + b) / (2 * b)) if H_['arm'] else np.ones_like(u); up_ = sm((-(u + np.linalg.norm(w_ - e_)) + b) / (2 * b)) if H_['arm'] else np.zeros_like(u)
+            W[..., BONES.index(q + '_hand')] = hnd; W[..., BONES.index(q + '_upper')] = up_; W[..., BONES.index(q + '_fore')] = np.clip(1 - hnd - up_, 0, 1); H_['wt'] = W
+            on = (hnd > .5) & (H_['mask'] > 0)
             if on.any():                                                               # a pen is as near as the fingers holding it, not as far as the desk
                 z0 = float(np.median(H_['d'][on])); deep = .10 * self.size * z0 / self.f
+                if not H_['arm']:                                                        # a held object is stiff: one flat sheet, not a bent one
+                    Y, X = np.nonzero(on); z_ = H_['d'][Y, X]; ok = np.abs(z_ - z0) < .12 * z0; Q = np.c_[X, Y, np.ones(len(X))]
+                    co = np.linalg.lstsq(Q[ok][::7], 1 / z_[ok][::7], rcond=None)[0]; H_['d'] = (1 / np.clip(co[0] * xx + co[1] * yy + co[2], .5 / z0, 2 / z0)).astype(np.float32); continue
                 H_['d'] = (H_['d'] * (1 - hnd) + (z0 + deep * np.tanh((H_['d'] - z0) / deep)) * hnd).astype(np.float32)
         # a head is about as deep as it is wide: depth that says otherwise at the outline is background leaking in
         hw = self.wt[..., BONES.index('head')]; L = self.layers[0]; on = (hw > .5) & (L['mask'] > 0)
         if on.any():
             z0 = float(np.percentile(L['d'][on], 4)); deep = .34 * self.size * z0 / self.f; dz = np.clip(L['d'] - z0, 0, None)
             soft = z0 + deep * np.tanh(dz / deep); L['d'] = (L['d'] * (1 - hw) + soft * hw).astype(np.float32)
+            self._round_head(L, on, hw)
+
+    def _round_head(self, L, on, hw):
+        """Depth from one picture often makes a face a flat card, so a turn only slides it. Give the head its shape: as deep as it is wide, with a nose."""
+        f = self.k[23:91, :2]; chin = f[8, 1]; rows = np.nonzero(on.any(1))[0]; rows = rows[rows <= chin]
+        if len(rows) < 12: return
+        half, mid = np.zeros(self.h, np.float32), np.zeros(self.h, np.float32)
+        for y in rows:
+            x = np.nonzero(on[y])[0]; half[y], mid[y] = (x[-1] - x[0]) / 2, (x[-1] + x[0]) / 2
+        wide = float(half[rows].max()); half[rows[-1] + 1:], mid[rows[-1] + 1:] = half[rows[-1]], mid[rows[-1]]; half[:rows[0]], mid[:rows[0]] = half[rows[0]], mid[rows[0]]
+        sm = lambda v: cv2.GaussianBlur(v[:, None], (0, 0), .12 * wide)[:, 0]; half, mid = np.maximum(sm(half), 2), sm(mid)
+        yy, xx = np.mgrid[0:self.h, 0:self.w].astype(np.float32); r = np.clip(np.abs(xx - mid[:, None]) / half[:, None], 0, .94)
+        up = wide * np.sqrt(1 - r * r) * np.minimum(half[:, None] / wide, 1) ** .5                        # pixels nearer than the middle of the head
+        b, tip = f[27], f[30]; ax = tip - b; u = np.clip(((xx - b[0]) * ax[0] + (yy - b[1]) * ax[1]) / max(ax @ ax, 1), 0, 1.0)
+        off = np.hypot(xx - b[0] - u * ax[0], yy - b[1] - u * ax[1]); up += .26 * wide * (.15 + .85 * u) * np.exp(-(off / (.17 * wide)) ** 2)
+        face = cv2.fillConvexPoly(np.zeros_like(L['mask']), cv2.convexHull(f[17:].astype(np.int32)), 1) > 0
+        z0 = float(np.median(L['d'][face])); zc = z0 + float(np.median(up[face])) * z0 / self.f; z = zc - up * z0 / self.f
+        a = hw * np.clip((chin + .10 * wide - yy) / (.30 * wide), 0, 1); L['d'] = cv2.GaussianBlur((L['d'] * (1 - a) + z * a).astype(np.float32), (0, 0), 1.5)
+        self.head_z = zc                                                               # a head turns about its middle, not about its face
 
     @staticmethod
     def _own_depth(d, mask):
@@ -99,7 +133,7 @@ class Actor:
         if hidden is not None and hidden.any():                                        # rebuild cloth behind the hand from this person only
             c = rgb.copy(); off = (1 - (mask & (1 - hidden))).astype(np.uint8); c = SceneMemory._texture(c, off); rgb = np.where(mask[..., None] > 0, c, rgb)
         inside = cv2.erode(mask, np.ones((5, 5), np.uint8)); edge = cv2.dilate(mask, np.ones((9, 9), np.uint8)) & (1 - inside)
-        ext = cv2.inpaint(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), edge, 4, cv2.INPAINT_TELEA)[:, :, ::-1]; m = mask[..., None]
+        ext = cv2.inpaint(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), edge, 4, cv2.INPAINT_TELEA)[:, :, ::-1]; m = cv2.GaussianBlur(inside.astype(np.float32), (0, 0), .8)[..., None]
         vis = mask if hidden is None else mask & (1 - hidden)
         return {'mask': mask, 'd': self._own_depth(d, vis), 'rgb': np.ascontiguousarray((rgb * m + ext * (1 - m)).astype(np.uint8)),
                 'matte': cv2.GaussianBlur(cv2.erode(mask, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 0.9)}
@@ -207,54 +241,74 @@ class Actor:
         self.fl = np.c_[f, np.ones(68)] @ self.fm.T
         self.inv = cv2.invertAffineTransform(self.fm)
 
-    def face(self, blink=0.0, open_=0.0, wide=0.0, brow=0.0, smile=0.0):
-        """-> the person's picture with the eyelids, mouth and brows moved. Amounts 0..1 (wide, brow, smile -1..1)."""
-        if max(abs(blink), abs(open_), abs(wide), abs(brow), abs(smile)) < 1e-3:
+    def _refine(self):
+        """Trackers land a few pixels off. Put the lip line on the dark crease between the lips and the eyes on the irises."""
+        N = 320; L = self.fl; g = cv2.cvtColor(cv2.warpAffine(self.rgb, self.fm, (N, N), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), cv2.COLOR_RGB2GRAY).astype(np.float32)
+        g = cv2.GaussianBlur(g, (0, 0), 1.0); xs = np.arange(N)
+        px = np.sort(L[[60, 61, 62, 63, 64], 0]); py = [(L[a, 1] + L[b, 1]) / 2 for a, b in ((60, 60), (61, 67), (62, 66), (63, 65), (64, 64))]
+        guess = np.interp(xs, px, py); x0, x1 = int(L[48, 0]) + 3, int(L[54, 0]) - 2; off = np.arange(-9, 10)
+        C = np.stack([[g[int(np.clip(round(guess[x] + o), 0, N - 1)), x] for o in off] for x in range(x0, x1)]); C = C - cv2.GaussianBlur(C, (0, 0), 6) + .25 * np.abs(off)
+        D = C.copy(); B = np.zeros(C.shape, int)                                       # smoothest darkest path from corner to corner
+        for i in range(1, len(C)):
+            for j in range(len(off)):
+                lo, hi = max(0, j - 1), min(len(off), j + 2); q = lo + int(np.argmin(D[i - 1, lo:hi] + 2.0 * np.abs(np.arange(lo, hi) - j))); D[i, j] += D[i - 1, q] + 2.0 * abs(q - j); B[i, j] = q
+        j = int(np.argmin(D[-1])); path = np.zeros(len(C))
+        for i in range(len(C) - 1, -1, -1): path[i] = off[j]; j = B[i, j]
+        path = cv2.GaussianBlur(path[None].astype(np.float32), (0, 0), 4)[0]; line = guess.astype(np.float32); line[x0:x1] += path
+        line[:x0], line[x1:] = line[x0], line[x1 - 1]; self.lip = line; dy = float(np.median(path)); self.eyes = []
+        for e in (36, 42):
+            E = L[e:e + 6] + [0, dy]; c = E.mean(0); w = np.ptp(E[:, 0]); y, x = np.mgrid[0:N, 0:N]
+            t = cv2.GaussianBlur(g, (0, 0), 2.2) + 1.2 * np.abs(y - c[1]) + .6 * np.abs(x - c[0]); box = (np.abs(x - c[0]) < .36 * w) & (np.abs(y - c[1]) < .30 * w); t[~box] = 1e9
+            iy, ix = np.unravel_index(int(np.argmin(t)), t.shape); E[:, 1] += np.clip(iy - c[1], -4, 4); self.eyes.append({'at': E, 'iris': np.array([ix, iy], float), 'w': w * 1.12})
+
+    def face(self, blink=0.0, open_=0.0, wide=0.0, brow=0.0, smile=0.0, round_=0.0, teeth=0.0, gaze=(0.0, 0.0)):
+        """-> the person's picture with eyelids, eyes, mouth and brows moved. Amounts 0..1 (wide, brow, smile, gaze -1..1)."""
+        if max(map(abs, (blink, open_, wide, brow, smile, round_, *gaze))) < 1e-3:
             return self.rgb
+        if not hasattr(self, 'lip'):
+            self._refine()
         L = self.fl; N = 320; src = cv2.warpAffine(self.rgb, self.fm, (N, N), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-        yy, xx = np.mgrid[0:N, 0:N].astype(np.float32); mx, my = xx.copy(), yy.copy()
+        yy, xx = np.mgrid[0:N, 0:N].astype(np.float32); mx, my = xx.copy(), yy.copy(); xs = np.arange(N, dtype=np.float32); line = self.lip
         bump = lambda cx, cy, rx, ry: np.exp(-((xx - cx) / rx) ** 2 - ((yy - cy) / ry) ** 2)
         for e in (slice(17, 22), slice(22, 27)):
-            c = L[e].mean(0); my += bump(c[0], c[1] - 6, 34, 20) * brow * 7
-        # mouth: the jaw side slides down from the lip line, fading out below the chin and towards the cheeks
-        cx, cy = L[60:68].mean(0); hw = abs(L[54, 0] - L[48, 0]) / 2 + 2; chin = L[8, 1]; gap = 26.0 * open_
-        for i, sg in ((48, -1), (54, 1)):
-            b = bump(L[i, 0], L[i, 1], 22, 18); mx -= b * sg * (wide * 5 + smile * 5); my += b * smile * 6
-        xs = np.arange(N, dtype=np.float32)
-        order = np.argsort(L[[60, 61, 62, 63, 64], 0]); px = L[[60, 61, 62, 63, 64], 0][order]
-        up_, lo_ = L[[60, 61, 62, 63, 64], 1][order], L[[60, 67, 66, 65, 64], 1][order]
-        line = np.interp(xs, px, (up_ + lo_) / 2).astype(np.float32)
-        arch = np.sqrt(np.clip(1 - ((xs - cx) / (hw * (0.92 + .12 * wide))) ** 2, 0, 1)); g = gap * arch
-        side = np.exp(-(np.maximum(np.abs(xs - cx) - hw * .6, 0) / 30) ** 2)
-        lip = line + g * .82; below = yy - line[None]                                   # upper lip lifts a little, jaw does the rest
-        fade = np.clip(1 - np.clip((yy - (chin - 6)) / 46, 0, 1), 0, 1); fade = fade * fade * (3 - 2 * fade)
-        drop = gap * .82 * side[None] * fade * np.clip(below / np.maximum(.82 * g[None], 3), 0, 1)
-        my = np.where(below > 0, my - drop, my + g[None] * .18 * np.exp(-(below / 16) ** 2))
+            c = L[e].mean(0); my += bump(c[0], c[1] - 3, 34, 18) * brow * 6
+        xl, xr = L[48, 0] + 1, L[54, 0] - 1; cx = (xl + xr) / 2; hw = (xr - xl) / 2; cy = float(line[int(cx)]); chin = L[8, 1]
+        # corners: rounding draws the whole mouth in, a wide sound or a smile pulls it out
+        mx += (xx - cx) * (.30 * round_ - .10 * wide - .10 * smile) * np.exp(-((xx - cx) / (hw * 1.55)) ** 4 - ((yy - cy) / 24) ** 2)
+        for x_, sg in ((xl, -1), (xr, 1)):
+            my += bump(x_, float(line[int(np.clip(x_, 0, N - 1))]), 20, 16) * smile * 5
+        half = hw * .93 * (1 + .06 * wide + .06 * smile - .22 * round_); gap = 19.0 * float(np.clip(open_, 0, 1.15))
+        u = np.clip((xs - cx) / half, -1, 1); arch = (1 - np.abs(u) ** 2.2) ** 1.0; g = (gap * arch).astype(np.float32)
+        rise, fall = g * .16, g * .84; below = yy - line[None]                          # the jaw does nearly all of it
+        side = np.exp(-(np.maximum(np.abs(xs - cx) - half * .7, 0) / 26) ** 2)
+        d = np.clip((yy - (chin - 10)) / 44, 0, 1); fade = 1 - d * d * (3 - 2 * d); depth = np.maximum(fall, gap * .84 * side * .55)
+        jaw = np.where(below > 0, depth[None] * np.clip(1 - .45 * np.clip(below / 60, 0, 1), 0, 1) * fade * np.clip((below + 1e-3) / np.maximum(fall[None], 1.5), 0, 1), 0)
+        my = np.where(below > 0, my - jaw, my + rise[None] * np.exp(-(below / 12) ** 2))
         out = cv2.remap(src, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
-        if gap > .8:
-            top, bot = line - g * .18, lip
-            t = (yy - top[None]) / np.maximum((bot - top)[None], 1e-3)
-            a = np.clip((yy - top[None]) / 1.6, 0, 1) * np.clip((bot[None] - yy) / 1.6, 0, 1) * np.clip(arch[None] * 4, 0, 1)
-            skin = src[int(cy) + 14:int(cy) + 30, int(cx) - 12:int(cx) + 12].reshape(-1, 3).mean(0); lum = skin.mean()
-            dark = np.array([46, 18, 18]) * np.clip(lum / 120, .45, 1.25); tongue = np.array([120, 58, 56]) * np.clip(lum / 130, .4, 1.2)
-            teeth = np.array([214, 206, 194]) * np.clip(lum / 135, .4, 1.0)
-            col = dark + (tongue - dark) * (np.clip((t - .55) / .4, 0, 1) * .6 * np.exp(-((xx - cx) / (hw * .55)) ** 2))[..., None]
-            tw = np.clip((g[None] * .34 + 1.5 - (yy - top[None] - 1.0)) / 1.5, 0, 1) * np.clip(1 - np.abs(xx - cx) / (hw * .72), 0, .25) * 4 * np.clip(gap / 9, 0, 1)
-            col = col + (teeth * (1 - .35 * (np.abs(xx - cx) / hw) ** 2)[..., None] - col) * (tw * .85)[..., None]
-            out = out * (1 - a[..., None]) + col * a[..., None]
-        if blink > 1e-3:
-            base = out.copy()
-            for e in (36, 42):
-                E = L[e:e + 6]; o = np.argsort(E[:4, 0]); U = np.interp(xs, E[:4, 0][o], E[:4, 1][o]); lowx = E[[0, 5, 4, 3]]
-                o = np.argsort(lowx[:, 0]); Lw = np.interp(xs, lowx[o, 0], lowx[o, 1]); x0, x1 = E[:, 0].min() - 3, E[:, 0].max() + 3
-                on = np.clip((xs - x0) / 5, 0, 1) * np.clip((x1 - xs) / 5, 0, 1); hh = max(float((Lw - U).max()), 4)
-                Yt = U - 1.5 * hh - 5; Yc = U + (Lw + 1 - U) * blink * on
-                sy = np.where(yy < Yc[None], Yt[None] + (yy - Yt[None]) * ((U - Yt) / np.maximum(Yc - Yt, 1e-3))[None], yy)
-                sy = np.where((yy < Yt[None]) | (on[None] <= 0), yy, sy).astype(np.float32)
-                c = cv2.remap(base.astype(np.float32), xx, sy, cv2.INTER_LINEAR)
-                reg = ((yy >= Yt[None]) & (yy <= Yc[None] + 1)).astype(np.float32) * on[None]
-                shade = 1 - .16 * blink * np.exp(-((yy - Yc[None]) / 3.0) ** 2)
-                reg = cv2.GaussianBlur(reg, (0, 0), .8)[..., None]; out = out * (1 - reg) + c * shade[..., None] * reg
+        if gap > 1.0:
+            top, bot = line - rise, line + fall; H = np.maximum((bot - top)[None], 1e-3); t = (yy - top[None]) / H
+            a = np.clip((yy - top[None] + .2) / 1.4, 0, 1) * np.clip((bot[None] - yy + .2) / 1.4, 0, 1) * np.clip(arch[None] * 3, 0, 1) * np.clip((gap - 1) / 2.5, 0, 1)
+            cheek = src[int(cy) - 60:int(cy) - 40, int(cx) + 30:int(cx) + 50].reshape(-1, 3).mean(0); lum = float(np.clip(cheek.mean() / 150, .35, 1.1)); v = np.abs(xx - cx) / half
+            col = np.array([38, 15, 14], np.float32) * lum * (1 - .35 * v ** 2)[..., None]
+            tongue = np.clip((t - .62) / .3, 0, 1) * np.exp(-(v / .55) ** 2) * np.clip((gap - 8) / 8, 0, 1); col = col + (np.array([128, 62, 58]) * lum - col) * (tongue * .55)[..., None]
+            edge = top[None] + np.minimum(7.0 * (1 - .35 * v ** 2), H * (.62 + .25 * teeth)); show = np.clip((gap - 4.5) / 5 + .8 * teeth, 0, 1)
+            tw = np.clip((edge - yy) / 1.6, 0, 1) * np.clip(1.25 - 1.5 * v, 0, 1) * show; k_ = (xx - cx) / (half * .30); crease = 1 - .10 * np.exp(-((k_ - np.round(k_ - .5) - .5) / .08) ** 2)
+            shade = (.45 + .55 * np.clip((yy - top[None]) / 4.0, 0, 1)) * (1 - .45 * v ** 2) * crease               # upper lip throws a shadow on them
+            col = col + (np.array([196, 184, 168]) * lum * shade[..., None] - col) * (tw * .9)[..., None]; out = out * (1 - a[..., None]) + col * a[..., None]
+        gx, gy = float(np.clip(gaze[0], -1, 1)), float(np.clip(gaze[1], -1, 1)); lid = float(np.clip(blink + .22 * max(gy, 0), 0, 1))
+        for e in self.eyes:
+            E = e['at']; w = e['w']; c = E.mean(0); o = np.argsort(E[:4, 0]); lowx = E[[0, 5, 4, 3]]; q = np.argsort(lowx[:, 0])
+            U = np.interp(xs, E[:4, 0][o], E[:4, 1][o]) - 1.0; Lw = np.interp(xs, lowx[q, 0], lowx[q, 1]) + 1.0; x0, x1 = E[:, 0].min() - 2, E[:, 0].max() + 2
+            on = np.clip((xs - x0) / 5, 0, 1) * np.clip((x1 - xs) / 5, 0, 1)
+            if abs(gx) + abs(gy) > 1e-2:                                                # the iris slides under still eyelids
+                ins = np.clip((yy - U[None] - .4) / 1.6, 0, 1) * np.clip((Lw[None] - .2 - yy) / 1.6, 0, 1) * on[None]
+                win = np.exp(-(np.abs(xx - e['iris'][0] - gx * .06 * w) / (.30 * w)) ** 4); sx = xx - gx * .13 * w * win; sy = yy - gy * .05 * w * win
+                it = cv2.remap(out, sx.astype(np.float32), sy.astype(np.float32), cv2.INTER_LINEAR); out = out * (1 - ins[..., None]) + it * ins[..., None]
+            if lid > 1e-2:
+                hh = max(float((Lw - U).max()), 5); Yt = U - 1.35 * hh - 4; Yc = U + (Lw + .8 - U) * lid * on
+                sy = np.where((yy < Yc[None]) & (yy >= Yt[None]) & (on[None] > 0), Yt[None] + (yy - Yt[None]) * ((U - Yt) / np.maximum(Yc - Yt, 1e-3))[None], yy).astype(np.float32)
+                lidpic = cv2.remap(out, xx, sy, cv2.INTER_LINEAR); reg = cv2.GaussianBlur(((yy >= Yt[None]) & (yy <= Yc[None] + .8)).astype(np.float32) * on[None], (0, 0), .7)[..., None]
+                out = out * (1 - reg) + lidpic * (1 - .14 * lid * np.exp(-((yy - Yc[None]) / 2.5) ** 2))[..., None] * reg
         back = cv2.warpAffine(np.clip(out, 0, 255).astype(np.uint8), self.inv, (self.w, self.h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         ed = np.zeros((N, N), np.float32); cv2.ellipse(ed, (160, 175), (128, 138), 0, 0, 360, 1, -1); ed = cv2.GaussianBlur(ed, (0, 0), 8)
         a = cv2.warpAffine(ed, self.inv, (self.w, self.h))[..., None]
@@ -266,6 +320,7 @@ class Actor:
         reach}; elbow and shoulder are solved for it (two-bone reach, arm lengths kept). -> {bone: 3x4 matrix}"""
         turns, M = dict(turns or {}), {}
         J = {b: self.p3(self.at[b]) for b in BONES}
+        if getattr(self, 'head_z', None): J['head'] = J['head'] * (self.head_z / J['head'][2])
         for b in BONES:
             up = M.get(PARENT[b], np.eye(3, 4)); q = b[0]
             if b.endswith('_upper') and hands and q in hands:
@@ -287,8 +342,14 @@ class Actor:
             A = up[:, :3] @ Rr; pos = up[:, :3] @ J[b] + up[:, 3]; M[b] = np.c_[A, pos - A @ J[b]]
         return M
 
-    def draw(self, M, tex, R=np.eye(3), t=np.zeros(3), zoom=1.0, step=2):
-        pl = self.plate; bg, info = pl.frame(R, t, zoom)
+    def tip(self, M, side, xy):
+        """Where a point held in the hand (a pen's nib) is now, in start-frame pixels."""
+        L = next(l for l in self.layers[1:] if l['side'] == side); z = float(L['d'][int(xy[1]), int(xy[0])]); p = np.array([(xy[0] - self.w / 2) * z / self.f, (xy[1] - self.h / 2) * z / self.f, z])
+        q = M[side + '_hand'][:, :3] @ p + M[side + '_hand'][:, 3]; return q[:2] / q[2] * self.f + [self.w / 2, self.h / 2]
+
+    def draw(self, M, tex, R=np.eye(3), t=np.zeros(3), zoom=1.0, step=2, page=None):
+        """page: the background with ink on it (see acting.ink)."""
+        pl = self.plate; keep = pl.rgb; pl.rgb = keep if page is None else page; bg, info = pl.frame(R, t, zoom); pl.rgb = keep
         out = bg.astype(np.float32); iy, ix = pl.grid(step); B = np.stack([M[b] for b in BONES]).astype(np.float32)
         for n, L in enumerate(self.layers):
             T = np.tensordot(L['wt'][iy, ix], B, 1)
