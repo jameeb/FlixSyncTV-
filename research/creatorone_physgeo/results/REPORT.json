@@ -1,0 +1,419 @@
+{
+ "gates_sha256": "9c9eeb92116345c4235fdd324e61a26267b29fccb5c9f2fc8a7e6c313d182814",
+ "arms": {
+  "F0_rgb_continue": {
+   "metrics": {
+    "traj_err_px": 6.133070434839065,
+    "vanish_rate": 0.3997179536178927,
+    "area_err": 0.6308427292150979,
+    "accel_err_px": 4.083968604884575,
+    "psnr": 18.58877428041564,
+    "flicker": 0.0029335595997205624,
+    "motion_ratio": 1.303827206293742
+   },
+   "train": {
+    "train_sec": 527.0649816989899,
+    "params_total": 1436496,
+    "params_inference": 1436496,
+    "rss_gb": 1.522756,
+    "sha256": "cfb65c5f27b65bfe63b88df997482fa69eb7db0d38e3d8eedfc4a140e1df9edc"
+   }
+  },
+  "F0x2_rgb_continue": {
+   "metrics": {
+    "traj_err_px": 6.05120906347866,
+    "vanish_rate": 0.3689122272994863,
+    "area_err": 0.6082755364034086,
+    "accel_err_px": 4.109158041116567,
+    "psnr": 18.696463366349537,
+    "flicker": 0.0018220829628666656,
+    "motion_ratio": 1.2294568639869492
+   },
+   "train": {
+    "train_sec": 751.7931070327759,
+    "params_total": 1436496,
+    "params_inference": 1436496,
+    "rss_gb": 1.527988,
+    "sha256": "9226758d722763e1525cd732ed7b45810c8e1ae12196d8f505baf6ac8890da45"
+   },
+   "traj_vs_champion": {
+    "mean_diff": -0.08186137136040515,
+    "ci95": [
+     -0.20011381272350953,
+     0.03722092974025474
+    ]
+   },
+   "gates": {
+    "traj_err_px": false,
+    "accel_err_px": true,
+    "psnr": true,
+    "flicker": true,
+    "motion_ratio": false,
+    "vanish_rate": true,
+    "area_err": true
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.5833333333333334
+  },
+  "F1_dual_seg": {
+   "metrics": {
+    "traj_err_px": 5.654421946009565,
+    "vanish_rate": 0.4415197811493484,
+    "area_err": 0.640991876269852,
+    "accel_err_px": 3.6402257115787577,
+    "psnr": 18.842299388514625,
+    "flicker": 3.56668541725311e-05,
+    "motion_ratio": 1.1741043949085805
+   },
+   "train": {
+    "train_sec": 758.2985565662384,
+    "params_total": 1511376,
+    "params_inference": 1436496,
+    "rss_gb": 2.400432,
+    "sha256": "e131ff70c925dc90fc55608f859035bc506df70e48e6aac0ec17975f7bb892d0"
+   },
+   "traj_vs_champion": {
+    "mean_diff": -0.47864848882950034,
+    "ci95": [
+     -0.8114978875274265,
+     -0.12837146461378923
+    ]
+   },
+   "gates": {
+    "traj_err_px": true,
+    "accel_err_px": true,
+    "psnr": true,
+    "flicker": true,
+    "motion_ratio": true,
+    "vanish_rate": false,
+    "area_err": true
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.5729166666666666
+  },
+  "F2_dual_pointmap": {
+   "metrics": {
+    "traj_err_px": 4.940617435541184,
+    "vanish_rate": 0.6448795850140089,
+    "area_err": 0.7535468445680102,
+    "accel_err_px": 2.5329575316940662,
+    "psnr": 18.81831317146619,
+    "flicker": -0.001102102128142077,
+    "motion_ratio": 1.120388571276433
+   },
+   "train": {
+    "train_sec": 825.0212354660034,
+    "params_total": 1511376,
+    "params_inference": 1436496,
+    "rss_gb": 2.412928,
+    "sha256": "214dc2fd60813ae749a0f248449f741364beb7b3cbbfcee3354626fa3bb31036"
+   },
+   "traj_vs_champion": {
+    "mean_diff": -1.1998769847108612,
+    "ci95": [
+     -1.548805748559845,
+     -0.8540495016120567
+    ]
+   },
+   "gates": {
+    "traj_err_px": true,
+    "accel_err_px": true,
+    "psnr": true,
+    "flicker": true,
+    "motion_ratio": true,
+    "vanish_rate": false,
+    "area_err": false
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.8020833333333334
+  },
+  "F3_dual_tracks": {
+   "metrics": {
+    "traj_err_px": 5.595256150905105,
+    "vanish_rate": 0.6075942141763773,
+    "area_err": 0.7412518040910798,
+    "accel_err_px": 3.074949313494776,
+    "psnr": 18.79275267322858,
+    "flicker": -0.0006419162544059671,
+    "motion_ratio": 1.1427368381991982
+   },
+   "train": {
+    "train_sec": 872.0841765403748,
+    "params_total": 1511376,
+    "params_inference": 1436496,
+    "rss_gb": 2.409692,
+    "sha256": "9519eec782e2bc95feb47f5398fb20566f406e7dcec6d6758b769be08ca2b158"
+   },
+   "traj_vs_champion": {
+    "mean_diff": -0.5385264497235563,
+    "ci95": [
+     -0.9228336501975031,
+     -0.16631480000675197
+    ]
+   },
+   "gates": {
+    "traj_err_px": true,
+    "accel_err_px": true,
+    "psnr": true,
+    "flicker": true,
+    "motion_ratio": true,
+    "vanish_rate": false,
+    "area_err": false
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.6145833333333334
+  },
+  "F4_dual_unified_ref": {
+   "metrics": {
+    "traj_err_px": 5.844175809630238,
+    "vanish_rate": 0.4606446831743066,
+    "area_err": 0.6534167542707915,
+    "accel_err_px": 3.6999685538255953,
+    "psnr": 18.68961410721143,
+    "flicker": 0.0006262800145325147,
+    "motion_ratio": 1.2099573080324464
+   },
+   "train": {
+    "train_sec": 794.5786643028259,
+    "params_total": 1511376,
+    "params_inference": 1436496,
+    "rss_gb": 2.415184,
+    "sha256": "527b8b41c50de0bed90d68090600c26a408d7296aac90461d5f339130af842be"
+   },
+   "traj_vs_champion": {
+    "mean_diff": -0.2901835117680289,
+    "ci95": [
+     -0.5970957352805288,
+     0.013481244128835017
+    ]
+   },
+   "gates": {
+    "traj_err_px": false,
+    "accel_err_px": true,
+    "psnr": true,
+    "flicker": true,
+    "motion_ratio": false,
+    "vanish_rate": false,
+    "area_err": true
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.5625
+  },
+  "F5_dual_unified_cpu": {
+   "metrics": {
+    "traj_err_px": 5.803287421811786,
+    "vanish_rate": 0.39094362816459377,
+    "area_err": 0.6213883089815629,
+    "accel_err_px": 4.001178236901756,
+    "psnr": 18.571847369273502,
+    "flicker": 0.001994439740277206,
+    "motion_ratio": 1.2744731413614419
+   },
+   "train": {
+    "train_sec": 965.4525830745697,
+    "params_total": 1511376,
+    "params_inference": 1436496,
+    "rss_gb": 2.40584,
+    "sha256": "1c293a8de7b7eb6e9db2535826b3b78cfcc66f95e9225da45fa27968b33a5535"
+   },
+   "traj_vs_champion": {
+    "mean_diff": -0.329783013027279,
+    "ci95": [
+     -0.5850493461874179,
+     -0.07524732415973392
+    ]
+   },
+   "gates": {
+    "traj_err_px": true,
+    "accel_err_px": true,
+    "psnr": true,
+    "flicker": true,
+    "motion_ratio": false,
+    "vanish_rate": true,
+    "area_err": true
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.5729166666666666
+  },
+  "F6_student_from_F4": {
+   "metrics": {
+    "traj_err_px": 6.0005899815282095,
+    "vanish_rate": 0.3674446906401508,
+    "area_err": 0.6160492025882289,
+    "accel_err_px": 4.418786511297714,
+    "psnr": 18.49039516846339,
+    "flicker": 0.00546393948348446,
+    "motion_ratio": 1.4648375320765707
+   },
+   "train": {
+    "train_sec": 203.47052240371704,
+    "params_total": 1436496,
+    "params_inference": 1436496,
+    "rss_gb": 1.920304,
+    "sha256": "1eb0fb1d6382084cabcdf40bc7cbe41fc312e78782a8c242a25453404abd243d"
+   },
+   "traj_vs_champion": {
+    "mean_diff": -0.1324804533108551,
+    "ci95": [
+     -0.3179178162967987,
+     0.06029364167354945
+    ]
+   },
+   "gates": {
+    "traj_err_px": false,
+    "accel_err_px": false,
+    "psnr": true,
+    "flicker": false,
+    "motion_ratio": false,
+    "vanish_rate": true,
+    "area_err": true
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.5625
+  },
+  "F6b_student_from_F5": {
+   "metrics": {
+    "traj_err_px": 5.936150216332765,
+    "vanish_rate": 0.3949150167587679,
+    "area_err": 0.6291192578445232,
+    "accel_err_px": 4.176844517230481,
+    "psnr": 18.445316079590057,
+    "flicker": 0.0048399794484592145,
+    "motion_ratio": 1.4161932231444452
+   },
+   "train": {
+    "train_sec": 197.4555172920227,
+    "params_total": 1436496,
+    "params_inference": 1436496,
+    "rss_gb": 1.908292,
+    "sha256": "f1cf54897ef6e71fcaf49bc4c7d49b7b19ed498e865f57b7b53d07ea8f43aa02"
+   },
+   "traj_vs_champion": {
+    "mean_diff": -0.19692021850629984,
+    "ci95": [
+     -0.3763404245248938,
+     -0.025633651656619356
+    ]
+   },
+   "gates": {
+    "traj_err_px": false,
+    "accel_err_px": false,
+    "psnr": false,
+    "flicker": true,
+    "motion_ratio": false,
+    "vanish_rate": true,
+    "area_err": true
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.5833333333333334
+  },
+  "F7_rgb_irbl": {
+   "metrics": {
+    "traj_err_px": 5.575356315501803,
+    "vanish_rate": 0.5065897952609335,
+    "area_err": 0.6827325698775437,
+    "accel_err_px": 3.3632057785234664,
+    "psnr": 19.016593562232124,
+    "flicker": -0.0012092361220210376,
+    "motion_ratio": 1.113365345220599
+   },
+   "train": {
+    "train_sec": 435.9331476688385,
+    "params_total": 1436496,
+    "params_inference": 1436496,
+    "rss_gb": 1.526684,
+    "sha256": "aa7b712cca50f13a236cb9cb1f863c0fb34f57b7fe6a15aa074bc45885b51e39"
+   },
+   "traj_vs_champion": {
+    "mean_diff": -0.5572939161413863,
+    "ci95": [
+     -0.7260512797409923,
+     -0.40455901943185785
+    ]
+   },
+   "gates": {
+    "traj_err_px": true,
+    "accel_err_px": true,
+    "psnr": true,
+    "flicker": true,
+    "motion_ratio": true,
+    "vanish_rate": false,
+    "area_err": false
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.7604166666666666
+  },
+  "champion": {
+   "metrics": {
+    "traj_err_px": 6.179703455469899,
+    "vanish_rate": 0.3778598036852766,
+    "area_err": 0.6151038013181065,
+    "accel_err_px": 4.5175159449413105,
+    "psnr": 18.52622116605441,
+    "flicker": 0.002258725493447855,
+    "motion_ratio": 1.324569562657012
+   },
+   "train": {
+    "train_sec": 2546.4954855442047,
+    "params_total": 1436496,
+    "params_inference": 1436496,
+    "rss_gb": 1.52634,
+    "sha256": "cd82f36389374bcf7bcef049810ffc30a9f31127a043809525ee48822e56f232"
+   },
+   "traj_vs_champion": {
+    "mean_diff": 0.04663302063083425,
+    "ci95": [
+     -0.10026635740264651,
+     0.20624324263215238
+    ]
+   },
+   "gates": {
+    "traj_err_px": false,
+    "accel_err_px": false,
+    "psnr": true,
+    "flicker": true,
+    "motion_ratio": false,
+    "vanish_rate": true,
+    "area_err": true
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.4791666666666667
+  },
+  "champion_3k": {
+   "metrics": {
+    "traj_err_px": NaN,
+    "vanish_rate": 0.6497492859254247,
+    "area_err": 0.7582056098064567,
+    "accel_err_px": 4.8928061363880815,
+    "psnr": 17.706937157445484,
+    "flicker": 0.019928584619063057,
+    "motion_ratio": 2.1666108779609203
+   },
+   "train": {
+    "train_sec": 1502.4686415195465,
+    "params_total": 1436496,
+    "params_inference": 1436496,
+    "rss_gb": 1.516704,
+    "sha256": "0da29de685c990e944383843613bea3a5a61608e1f4779636c2accb09ecea1d7"
+   },
+   "traj_vs_champion": {
+    "mean_diff": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "gates": {
+    "traj_err_px": false,
+    "accel_err_px": false,
+    "psnr": false,
+    "flicker": false,
+    "motion_ratio": false,
+    "vanish_rate": false,
+    "area_err": false
+   },
+   "all_pass": false,
+   "traj_clip_win_rate": 0.0
+  }
+ }
+}
