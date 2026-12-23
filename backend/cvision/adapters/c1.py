@@ -40,8 +40,8 @@ class C1Adapter(EngineAdapter):
         return Capabilities(text_to_image=True, image_to_image=True, inpaint=True, outpaint=True, variation=True,
                             reference_edit=True, multi_reference=False, negative_prompt=True, seed=True, batch=True,
                             model_select=True, sampler_select=False, max_side=1024, size_multiple=8, max_batch=8,
-                            notes="CreatorOne's own model, trained from scratch. Version 0 draws 128x128 "
-                                  "(larger sizes are resized). It only knows words and styles from its training "
+                            notes="CreatorOne's own model, trained from scratch. v0.1-v0.2 draw 128x128, v0.3 "
+                                  "draws 256x256 (other sizes are resized). It only knows words and styles from its training "
                                   "data; the model card lists them.")
 
     def _client(self) -> httpx.Client:

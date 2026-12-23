@@ -46,14 +46,14 @@ def main():
     a = ap.parse_args()
     models = [C1Model.load(m, device="cpu") for m in a.models]
     names = [os.path.basename(os.path.normpath(m)) for m in a.models]
-    cell, pad, lab = 128, 6, 220
+    cell, pad, lab = max(m.res for m in models), 6, 220
     W = lab + len(models) * (a.per * cell + pad)
     H = 28 + len(PROMPTS) * (cell + pad)
     sheet = Image.new("RGB", (W, H), (18, 18, 22))
     d = ImageDraw.Draw(sheet)
     for j, n in enumerate(names):
-        d.text((lab + j * (a.per * cell + pad) + 4, 8), n, fill=(240, 240, 240))
-    timing = []
+        d.text((lab + j * (a.per * cell + pad) + 4, 8), f"{n} ({models[j].res}px)", fill=(240, 240, 240))
+    timing = {n: [] for n in names}
     for i, (style, prompt) in enumerate(PROMPTS):
         y = 28 + i * (cell + pad)
         d.text((6, y + 4), f"[{style}]", fill=(255, 200, 90))
@@ -67,12 +67,13 @@ def main():
             st = style if style in m.styles else "any"
             t = time.time()
             ims = m.generate(prompt, n=a.per, steps=a.steps, guidance=a.guidance, seed=0, style=st)
-            timing.append((time.time() - t) / a.per)
+            timing[names[j]].append((time.time() - t) / a.per)
             for k, im in enumerate(ims):
                 sheet.paste(im.resize((cell, cell)), (lab + j * (a.per * cell + pad) + k * cell, y))
     sheet.save(a.out, quality=92)
     info = {"models": names, "prompts": PROMPTS, "per": a.per, "steps": a.steps, "guidance": a.guidance,
-            "seconds_per_image_cpu": round(sum(timing) / len(timing), 2)}
+            "native_px": {n: m.res for n, m in zip(names, models)},
+            "seconds_per_image_cpu": {n: round(sum(v) / len(v), 2) for n, v in timing.items()}}
     json.dump(info, open(os.path.splitext(a.out)[0] + ".json", "w"), indent=2)
     print(json.dumps(info, indent=2))
 

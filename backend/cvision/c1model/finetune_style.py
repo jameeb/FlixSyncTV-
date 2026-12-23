@@ -29,7 +29,7 @@ import torch
 from PIL import Image, ImageEnhance
 
 from .autoencoder import C1AutoEncoder
-from .data import STORE, load_shards, manifest
+from .data import load_shards, manifest, res_for
 from .diffusion import ddim_sample, training_loss
 from .styles import STYLES
 from .text import TextEncoder, Tokenizer
@@ -46,11 +46,12 @@ def sha(path):
 
 def augment(u8: np.ndarray, rng: np.random.Generator, size: int = 128) -> np.ndarray:
     img = Image.fromarray(u8)
+    store = u8.shape[0]
     if rng.random() < 0.5:
         img = img.rotate(float(rng.uniform(-6, 6)), resample=Image.BICUBIC, expand=False)
         # rotation leaves corners: crop inward a little
-        m = int(STORE * 0.08)
-        img = img.crop((m, m, STORE - m, STORE - m))
+        m = int(store * 0.08)
+        img = img.crop((m, m, store - m, store - m))
     w = img.width
     s = int(w * rng.uniform(0.55, 1.0))
     x, y = rng.integers(0, w - s + 1, 2)
@@ -71,9 +72,9 @@ def to_t(u8: np.ndarray) -> torch.Tensor:
     return torch.from_numpy(np.ascontiguousarray(u8)).permute(0, 3, 1, 2).float() / 127.5 - 1.0
 
 
-def center128(u8: np.ndarray) -> np.ndarray:
-    o = (STORE - 128) // 2
-    return u8[:, o:o + 128, o:o + 128]
+def center_crop(u8: np.ndarray, size: int) -> np.ndarray:
+    o = (u8.shape[1] - size) // 2
+    return u8[:, o:o + size, o:o + size]
 
 
 def main():
@@ -95,6 +96,10 @@ def main():
     ap.add_argument("--samples", type=int, default=32)
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--val-every", type=int, default=1000)
+    ap.add_argument("--select", choices=["best", "last"], default="best",
+                    help="best = keep the step where the owner styles' held-out loss (each style weighted equally) "
+                         "was lowest, as long as base-data loss did not get worse; stops small sets over-fitting")
     a = ap.parse_args()
     if a.threads:
         torch.set_num_threads(a.threads)
@@ -114,8 +119,13 @@ def main():
     text.load_state_dict(sd["text"])
     unet.load_state_dict(sd["unet"])
     styles = list(cfg["styles"])
+    res = int(cfg.get("resolution", 128))
+    lat_shape = tuple(cfg.get("latent", [4, res // 8, res // 8]))
 
     imgs, metas = load_shards(a.data)
+    if res_for(imgs.shape[1]) != res:
+        raise SystemExit(f"owner shards are {imgs.shape[1]}px (for a {res_for(imgs.shape[1])}px model) but the base "
+                         f"model is {res}px: rebuild them with C1_STORE={res + res // 16}")
 
     # ---- new style labels (e.g. kaiju): grow the style table, new rows start from a related style ------------------
     from .styles import FALLBACK
@@ -164,11 +174,11 @@ def main():
         aug_lat, aug_src = [], []
         with torch.no_grad():
             for i in train_idx:
-                vs = np.stack([augment(imgs[i], rng) for _ in range(a.views)])
+                vs = np.stack([augment(imgs[i], rng, res) for _ in range(a.views)])
                 aug_lat.append(ae.encode(to_t(vs)).half())
                 aug_src += [i] * a.views
-            held_lat = ae.encode(to_t(center128(imgs[held_idx]))).half() if held_idx else None
-            train_center = ae.encode(to_t(center128(imgs[train_idx]))).half()
+            held_lat = ae.encode(to_t(center_crop(imgs[held_idx], res))).half() if held_idx else None
+            train_center = ae.encode(to_t(center_crop(imgs[train_idx], res))).half()
         ow = {"lat": torch.cat(aug_lat), "src": torch.tensor(aug_src), "held": held_lat, "train_center": train_center}
         torch.save(ow, lat_path)
         print(f"encoded {len(ow['lat'])} augmented owner views in {time.time() - t:.0f}s", flush=True)
@@ -234,6 +244,14 @@ def main():
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.01)
     ema_text, ema_unet = copy.deepcopy(text), copy.deepcopy(unet)
     n_own = max(1, int(round(a.batch * a.p_owner)))
+    best = None
+
+    def score(v):
+        """Mean held-out loss over the owner style labels; None if base-data loss got worse than before (+0.005)."""
+        ks = [k for k in v if k.startswith("heldout_loss_")]
+        if not ks or v["base_data_loss"] > before["base_data_loss"] + 0.005:
+            return None
+        return float(np.mean([v[k] for k in ks]))
     t0, step, hist = time.time(), 0, []
     t_end = t0 + a.minutes * 60
     while time.time() < t_end:
@@ -254,12 +272,24 @@ def main():
         step += 1
         if step % 100 == 0:
             print(f"step {step} loss {loss.item():.4f} {(time.time() - t0) / 60:.1f} min", flush=True)
-        if step % 1000 == 0:
+        if step % a.val_every == 0:
             v = val(ema_text, ema_unet)
             hist.append({"step": step, **v})
             print(f"  val {v}", flush=True)
+            sc = score(v)
+            if sc is not None and (best is None or sc < best[0]):
+                best = (sc, step, copy.deepcopy(ema_text.state_dict()), copy.deepcopy(ema_unet.state_dict()), v)
     after = val(ema_text, ema_unet)
     hist.append({"step": step, **after, "final": True})
+    chosen = {"select": a.select, "step": step}
+    sc = score(after)
+    if a.select == "best" and best is not None and (sc is None or best[0] < sc):
+        ema_text.load_state_dict(best[2]); ema_unet.load_state_dict(best[3])
+        after = best[4]
+        chosen = {"select": "best", "step": best[1], "score": best[0], "last_step": step, "last_score": sc}
+    elif sc is not None:
+        chosen["score"] = sc
+    print(f"exporting step {chosen['step']} ({chosen})", flush=True)
     print(f"after fine-tune ({step} steps): {after}", flush=True)
 
     # ---- copying check ------------------------------------------------------------------------------------------
@@ -271,7 +301,7 @@ def main():
         uctx, um = u_mod.build_context(torch.zeros_like(tt), torch.zeros_like(msk))
         sty = torch.full((len(prompts),), styles.index(style), dtype=torch.long)
         any_t = torch.full((len(prompts),), styles.index("any"), dtype=torch.long)
-        return ddim_sample(lambda z, t: u_mod(z, t, sty, ctx, cm), (len(prompts), 4, 16, 16), steps=25,
+        return ddim_sample(lambda z, t: u_mod(z, t, sty, ctx, cm), (len(prompts),) + lat_shape, steps=25,
                            guidance=4.0, uncond_fn=lambda z, t: u_mod(z, t, any_t, uctx, um),
                            generator=torch.Generator().manual_seed(seed))
 
@@ -303,9 +333,9 @@ def main():
                 x = ((ae.decode(z).clamp(-1, 1) + 1) * 127.5).byte().permute(0, 2, 3, 1).numpy()
                 cols = 8
                 rows = math.ceil(len(x) / cols)
-                sheet = Image.new("RGB", (cols * 128, rows * 128))
+                sheet = Image.new("RGB", (cols * res, rows * res))
                 for k, im in enumerate(x):
-                    sheet.paste(Image.fromarray(im), ((k % cols) * 128, (k // cols) * 128))
+                    sheet.paste(Image.fromarray(im), ((k % cols) * res, (k // cols) * res))
                 sheet.save(os.path.join(work, f"samples_{tag}.jpg"), quality=90)
     except Exception as e:  # the check must not lose the trained weights
         copy_report = {"error": repr(e)}
@@ -328,7 +358,8 @@ def main():
                       "owner_data": {**man, "shards": [os.path.basename(os.path.normpath(d)) for d in a.data]},
                       "heldout_source_images": [k[1] for k in held_keys],
                       "steps": step, "minutes": (time.time() - t0) / 60, "args": vars(a),
-                      "before": before, "after": after, "history": hist, "copying_check": copy_report},
+                      "before": before, "after": after, "chosen": chosen, "history": hist,
+                      "copying_check": copy_report},
     })
     st = dict(card.get("styles_trained", {}))
     for s, c in man["by_style"].items():

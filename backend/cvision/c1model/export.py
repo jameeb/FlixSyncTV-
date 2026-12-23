@@ -14,7 +14,7 @@ import subprocess
 import torch
 
 from .autoencoder import C1AutoEncoder
-from .data import load_shards, manifest
+from .data import load_shards, manifest, res_for
 from .styles import FALLBACK, STYLES
 
 
@@ -44,10 +44,13 @@ def main():
     torch.save(ae.state_dict(), os.path.join(vdir, "autoencoder.pt"))
     torch.save({"unet": un_st["ema_unet"], "text": un_st["ema_text"]}, os.path.join(vdir, "denoiser.pt"))
     json.dump(un_st["tokenizer"], open(os.path.join(vdir, "tokenizer.json"), "w"))
+    imgs, metas = load_shards(a.data)
+    res = res_for(imgs.shape[1])
+    del imgs
+    grid = res // 2 ** (len(ae.config["ch"]) - 1)
     cfg = {"autoencoder": {"ch": ae.config["ch"], "zc": ae.config["zc"]}, "text": un_st["text_config"],
-           "unet": un_st["unet_config"], "styles": STYLES, "resolution": 128, "latent": [4, 16, 16]}
+           "unet": un_st["unet_config"], "styles": STYLES, "resolution": res, "latent": [ae.config["zc"], grid, grid]}
     json.dump(cfg, open(os.path.join(vdir, "config.json"), "w"), indent=2)
-    _, metas = load_shards(a.data)
     man = manifest(metas)
     style_counts = {s: man["by_style"].get(s, 0) for s in STYLES}
     try:
@@ -68,7 +71,7 @@ def main():
         "metrics": {"autoencoder": {k: ae_m[k] for k in ("steps", "val_psnr_db", "val_ssim", "params_m", "minutes")},
                     "denoiser": {k: un_m[k] for k in ("steps", "val_loss", "val_loss_by_t", "unet_params_m",
                                                       "text_params_m", "vocab")}},
-        "limits": ["128x128 output", "trained on CPU", "vocabulary limited to training captions"],
+        "limits": [f"{res}x{res} output", "trained on CPU", "vocabulary limited to training captions"],
         "notes": a.notes,
         "files": {f: sha(os.path.join(vdir, f)) for f in ("autoencoder.pt", "denoiser.pt", "tokenizer.json",
                                                           "config.json")},

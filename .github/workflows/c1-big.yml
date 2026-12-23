@@ -1,0 +1,268 @@
+# CreatorOne C1, bigger version (v0.3): 256x256 output, more base images gathered in parallel, a 16x autoencoder
+# with a patch discriminator for sharper pictures, and a larger denoiser trained over three chained 6-hour stages.
+# Everything starts from random weights on GitHub's CPU runners (no GPU, no pretrained weights).
+# Start it by editing backend/cvision/c1model/big_request.json on the cvision branch.
+name: c1-big
+on:
+  push:
+    branches: [cvision]
+    paths: ["backend/cvision/c1model/big_request.json"]
+permissions:
+  contents: read
+  actions: read
+env:
+  TORCH: "torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu"
+  C1_STORE: "272"
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.r.outputs.version }}
+      ae_minutes: ${{ steps.r.outputs.ae_minutes }}
+      unet_minutes: ${{ steps.r.outputs.unet_minutes }}
+      data_minutes: ${{ steps.r.outputs.data_minutes }}
+      ae_ch: ${{ steps.r.outputs.ae_ch }}
+      unet_ch: ${{ steps.r.outputs.unet_ch }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          f=backend/cvision/c1model/big_request.json
+          for k in version ae_minutes unet_minutes data_minutes ae_ch unet_ch; do
+            v=$(jq -r ".$k" $f); echo "$k=$v" >> "$GITHUB_OUTPUT"; echo "$k=$v"
+          done
+
+  data:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        src: [cinematic, anime, kaiju, general, museums]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Build ${{ matrix.src }} shards (licence + provenance recorded per image)
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow requests
+          M=${{ needs.setup.outputs.data_minutes }}
+          mkdir -p /tmp/c1data
+          case "${{ matrix.src }}" in
+            cinematic) timeout $((M + 15))m python -m cvision.c1model.build_dataset_commons /tmp/c1data/cinematic --set cinematic --max 14000 --minutes $M || true ;;
+            anime)     timeout $((M + 15))m python -m cvision.c1model.build_dataset_commons /tmp/c1data/anime --set anime --max 8000 --minutes $M || true ;;
+            kaiju)     timeout $((M + 15))m python -m cvision.c1model.build_dataset_commons /tmp/c1data/kaiju --set kaiju --max 6000 --minutes $M || true ;;
+            general)   timeout $((M + 15))m python -m cvision.c1model.build_dataset_commons /tmp/c1data/general --set general --max 12000 --minutes $M || true ;;
+            museums)
+              timeout 30m python -m cvision.c1model.build_dataset_met /tmp/c1data/met --minutes 25 || true
+              timeout $((M - 15))m python -m cvision.c1model.build_dataset_cma /tmp/c1data/cma --minutes $((M - 30)) || true ;;
+          esac
+          for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] || rm -rf "$d"; done
+          ls -la /tmp/c1data/* || true
+          for d in /tmp/c1data/*/; do python -c "import json,sys;m=json.load(open('$d/manifest.json'));print('$d',m['images'],m['by_style'],m['by_licence'])"; done || true
+      - uses: actions/upload-artifact@v4
+        with: { name: "c1-data-${{ matrix.src }}", path: /tmp/c1data, retention-days: 90, compression-level: 1, include-hidden-files: false }
+
+  data-merge:
+    needs: data
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Use the large disk
+        run: sudo mkdir -p /mnt/c1/data && sudo chown -R $USER /mnt/c1 && ln -sfn /mnt/c1/data /tmp/c1data
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/data, merge-multiple: true }
+      - run: |
+          for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] || rm -rf "$d"; done
+          du -sh /tmp/c1data/*; for d in /tmp/c1data/*/; do jq -c '{images, by_style, by_licence}' $d/manifest.json; done
+          test -n "$(ls /tmp/c1data/*/images.npy)"
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, retention-days: 90, compression-level: 0 }
+
+  autoencoder-1:
+    needs: [setup, data-merge]
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/run && sudo chown -R $USER /mnt/c1 && ln -sfn /mnt/c1/data /tmp/c1data && ln -sfn /mnt/c1/run /tmp/c1run
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data }
+      - name: Train C1-AE from scratch (stage 1, pixel losses)
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          python -m cvision.c1model.train_ae --data $SHARDS --out /tmp/c1run --minutes ${{ needs.setup.outputs.ae_minutes }} \
+            --ch ${{ needs.setup.outputs.ae_ch }} --zc 16 --crop 96 --batch 16 --resume | grep -vE "^step [0-9]*[1-9]00 "
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-autoencoder, path: "/mnt/c1/run/ae_*", retention-days: 90, overwrite: true }
+
+  autoencoder-2:
+    needs: [setup, autoencoder-1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/run && sudo chown -R $USER /mnt/c1 && ln -sfn /mnt/c1/data /tmp/c1data && ln -sfn /mnt/c1/run /tmp/c1run
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run }
+      - name: Continue C1-AE (stage 2, patch discriminator on for sharper detail)
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          python -m cvision.c1model.train_ae --data $SHARDS --out /tmp/c1run --minutes ${{ needs.setup.outputs.ae_minutes }} \
+            --zc 16 --crop 96 --batch 16 --resume --gan-after-min 0 --gan-weight 0.05 | grep -vE "^step [0-9]*[1-9]00 "
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-autoencoder, path: "/mnt/c1/run/ae_*", retention-days: 90, overwrite: true }
+
+  latents:
+    needs: [setup, autoencoder-2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/run && sudo chown -R $USER /mnt/c1 && ln -sfn /mnt/c1/data /tmp/c1data && ln -sfn /mnt/c1/run /tmp/c1run
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run }
+      - name: Encode every image once (three views) with the finished autoencoder; build the vocabulary
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /tmp/c1run/ae_state.pt --out /tmp/c1run \
+            --minutes 0 --ch ${{ needs.setup.outputs.unet_ch }} | grep -vE "encoded"
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-denoiser, path: "/mnt/c1/run/unet_*\n/mnt/c1/run/latents.pt", retention-days: 90, overwrite: true }
+
+  denoiser-1:
+    needs: [setup, latents]
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/run && sudo chown -R $USER /mnt/c1 && ln -sfn /mnt/c1/data /tmp/c1data && ln -sfn /mnt/c1/run /tmp/c1run
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-denoiser, path: /mnt/c1/run }
+      - name: Train C1-Text + C1-UNet from scratch (stage 1 of 3)
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /tmp/c1run/ae_state.pt --out /tmp/c1run \
+            --minutes ${{ needs.setup.outputs.unet_minutes }} --ch ${{ needs.setup.outputs.unet_ch }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-denoiser, path: "/mnt/c1/run/unet_*\n/mnt/c1/run/latents.pt", retention-days: 90, overwrite: true }
+
+  denoiser-2:
+    needs: [setup, denoiser-1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/run && sudo chown -R $USER /mnt/c1 && ln -sfn /mnt/c1/data /tmp/c1data && ln -sfn /mnt/c1/run /tmp/c1run
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-denoiser, path: /mnt/c1/run }
+      - name: Continue C1-UNet (stage 2 of 3)
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /tmp/c1run/ae_state.pt --out /tmp/c1run \
+            --minutes ${{ needs.setup.outputs.unet_minutes }} --ch ${{ needs.setup.outputs.unet_ch }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-denoiser, path: "/mnt/c1/run/unet_*\n/mnt/c1/run/latents.pt", retention-days: 90, overwrite: true }
+
+  denoiser-3:
+    needs: [setup, denoiser-2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/run && sudo chown -R $USER /mnt/c1 && ln -sfn /mnt/c1/data /tmp/c1data && ln -sfn /mnt/c1/run /tmp/c1run
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-denoiser, path: /mnt/c1/run }
+      - name: Continue C1-UNet (stage 3 of 3)
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /tmp/c1run/ae_state.pt --out /tmp/c1run \
+            --minutes ${{ needs.setup.outputs.unet_minutes }} --ch ${{ needs.setup.outputs.unet_ch }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-denoiser, path: "/mnt/c1/run/unet_*\n/mnt/c1/run/latents.pt", retention-days: 90, overwrite: true }
+
+  release:
+    needs: [setup, denoiser-3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/run && sudo chown -R $USER /mnt/c1 && ln -sfn /mnt/c1/data /tmp/c1data && ln -sfn /mnt/c1/run /tmp/c1run
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-denoiser, path: /mnt/c1/run }
+      - name: Export the version, evaluate it
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow fastapi uvicorn
+          SHARDS=$(for d in /tmp/c1data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          python -m cvision.c1model.export --run /tmp/c1run --data $SHARDS --version "${{ needs.setup.outputs.version }}" --out /tmp/c1models | tail -60
+          python -m cvision.c1model.evaluate --model "/tmp/c1models/${{ needs.setup.outputs.version }}" --data $SHARDS --out /tmp/c1eval
+          for f in /tmp/c1eval/*.jpg; do echo "CVIMG $(basename $f) $(base64 -w0 $f)"; done
+      - name: CVision on C1 (real generations through CVision's own job manager and library)
+        working-directory: backend
+        run: |
+          nohup python -m cvision.c1model.server --models /tmp/c1models --port 8010 > /tmp/c1server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8010/c1/health && break; sleep 2; done
+          python -m pip install -q -r ../deploy/flixsynctv/requirements-api.txt
+          C1_URL=http://127.0.0.1:8010 MONGO_URL=mongodb://localhost:27017 python -I tests/cvision_suite/real_c1_test.py /tmp/c1cvision
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1-model-${{ needs.setup.outputs.version }}
+          path: |
+            /tmp/c1models
+            /tmp/c1eval
+            /tmp/c1cvision
+          retention-days: 90

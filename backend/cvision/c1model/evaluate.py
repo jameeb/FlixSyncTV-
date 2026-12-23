@@ -35,13 +35,14 @@ def frechet(a, b):
 def feats(model, imgs):
     """Pooled C1-AE latent features: 4 channels x (mean, std) + 4x4 average-pooled map = 72 dims."""
     with torch.no_grad():
-        z = model.ae.encode(torch.stack([to_tensor(i) for i in imgs]))
+        z = model.ae.encode(torch.stack([to_tensor(i, model.res) for i in imgs]))
         pooled = torch.nn.functional.adaptive_avg_pool2d(z, 4).flatten(1)
         return torch.cat([z.mean((2, 3)), z.std((2, 3)), pooled], 1).numpy()
 
 
-def sheet(rows, labels, path, cell=128):
+def sheet(rows, labels, path, cell=0):
     w = max(len(r) for r in rows)
+    cell = cell or max(rows[0][0].size[0], 128)
     im = Image.new("RGB", (w * cell, len(rows) * (cell + 14)), "black")
     d = ImageDraw.Draw(im)
     for y, (r, lab) in enumerate(zip(rows, labels)):
@@ -87,7 +88,8 @@ def main():
         x = center(imgs[val_idx[:128]])
         y = m.ae.decode(m.ae.encode(x))
     res["ae_val_psnr_db"], res["ae_val_ssim"] = psnr(y, x), float(ssim(y, x))
-    real = [Image.fromarray(np.ascontiguousarray(imgs[i][8:136, 8:136])) for i in val_idx]
+    o = (imgs.shape[1] - m.res) // 2
+    real = [Image.fromarray(np.ascontiguousarray(imgs[i][o:o + m.res, o:o + m.res])) for i in val_idx]
     # 2. speed
     t = time.perf_counter()
     m.generate("painting, a landscape", n=1, steps=a.steps, guidance=a.guidance, seed=0)
@@ -131,8 +133,8 @@ def main():
     g1 = np.asarray(src.convert("L"), dtype=np.float32).ravel()
     g2 = np.asarray(i2i.convert("L"), dtype=np.float32).ravel()
     res["img2img_layout_correlation_s0.5"] = float(np.corrcoef(g1, g2)[0, 1])
-    mask = Image.new("L", (128, 128), 0)
-    ImageDraw.Draw(mask).rectangle([32, 32, 96, 96], fill=255)
+    mask = Image.new("L", (m.res, m.res), 0)
+    ImageDraw.Draw(mask).rectangle([m.res // 4, m.res // 4, 3 * m.res // 4, 3 * m.res // 4], fill=255)
     inp = m.generate("painting", n=1, steps=a.steps, seed=4, init=src, strength=1.0, mask=mask)[0]
     a_src, a_inp = np.asarray(src, dtype=np.int16), np.asarray(inp, dtype=np.int16)
     keep = np.asarray(mask) == 0

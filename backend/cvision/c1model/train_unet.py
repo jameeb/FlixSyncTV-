@@ -16,16 +16,18 @@ import numpy as np
 import torch
 
 from .autoencoder import C1AutoEncoder
-from .data import STORE, center, load_shards
+from .data import center, load_shards, res_for
 from .diffusion import training_loss
 from .styles import STYLES
 from .text import TextEncoder, Tokenizer
 from .unet import C1UNet
 
 
-def zoom_center(u8, size=128, frac=0.75):
-    s = int(STORE * frac)
-    o = (STORE - s) // 2
+def zoom_center(u8, size=0, frac=0.75):
+    store = u8.shape[1]
+    size = size or res_for(store)
+    s = int(store * frac)
+    o = (store - s) // 2
     c = u8[:, o:o + s, o:o + s]
     idx = (np.arange(size) * s / size).astype(int)
     c = c[:, idx][:, :, idx]
@@ -93,7 +95,8 @@ def main():
     ids_all, mask_all = tok.batch([m["caption"] for m in metas])
     style_all = torch.tensor([STYLES.index(m["style"]) if m["style"] in STYLES else 0 for m in metas])
     text = TextEncoder(tok.size, dim=a.text_dim, layers=a.text_layers, max_len=tok.max_len)
-    unet = C1UNet(ch=tuple(int(c) for c in a.ch.split(",")), ctx_dim=a.text_dim, n_styles=len(STYLES))
+    unet = C1UNet(zc=ae.config["zc"], ch=tuple(int(c) for c in a.ch.split(",")), ctx_dim=a.text_dim,
+                  n_styles=len(STYLES))
     params = list(text.parameters()) + list(unet.parameters())
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.01)
     ema_text, ema_unet = copy.deepcopy(text), copy.deepcopy(unet)

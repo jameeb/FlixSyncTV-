@@ -1,0 +1,10 @@
+{
+  "version": "c1-v0.3",
+  "attempt": 1,
+  "data_minutes": 150,
+  "ae_minutes": 320,
+  "unet_minutes": 285,
+  "ae_ch": "32,64,128,256,256",
+  "unet_ch": "128,192,256",
+  "note": "Editing this file on the cvision branch starts a c1-big run: 256-px C1 with a 16x autoencoder (16 latent channels), two autoencoder stages (the second with the patch discriminator) and three denoiser stages."
+}

@@ -43,6 +43,13 @@ SETS = {
     "anime": [("Pepper&Carrot", "anime"), ("Anime-style artworks", "anime"), ("Manga-style drawings", "manga"),
               ("Anime and manga fan art", "anime"), ("Cyberpunk art", "scifi"), ("Digital fantasy art", "fantasy"),
               ("Fantasy art", "fantasy"), ("Concept art", "illustration"), ("Digital paintings", "illustration")],
+    # broad everyday subjects so the base model knows more things (animals, buildings, vehicles, food, objects...)
+    "general": [("Featured pictures of animals", "photograph"), ("Featured pictures of birds", "photograph"),
+                ("Featured pictures of architecture", "photograph"), ("Featured pictures of vehicles", "photograph"),
+                ("Featured pictures of food and drink", "photograph"), ("Featured pictures of plants", "photograph"),
+                ("Featured pictures of objects", "photograph"), ("Featured pictures of astronomy", "scifi"),
+                ("Featured pictures of sports", "photograph"), ("Featured pictures of cities", "cinematic"),
+                ("Valued images of animals", "photograph"), ("Valued images of architecture", "photograph")],
     # kaiju / giant-monster look: public-domain monster films and openly licensed creature art and destruction photos
     "kaiju": [("The Lost World (1925 film)", "kaiju"), ("Gertie the Dinosaur", "kaiju"), ("Kaiju", "kaiju"),
               ("Giant monsters", "kaiju"), ("Dinosaurs in art", "kaiju"), ("Paleoart", "kaiju"),
@@ -86,7 +93,7 @@ def members(category, limit, depth=1):
             while len(files) < limit:
                 params = {"action": "query", "format": "json", "generator": "categorymembers",
                           "gcmtitle": f"Category:{cat}", "gcmlimit": 50, "gcmtype": "file|subcat",
-                          "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 256, **cont}
+                          "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 256 if STORE <= 200 else 500, **cont}
                 r = requests.get(API, params=params, headers=UA, timeout=60)
                 if r.status_code == 429:
                     time.sleep(20)

@@ -1,6 +1,8 @@
 """C1-AE: CreatorOne's own image autoencoder, trained from scratch.
 
-128x128x3 image <-> 16x16x4 latent (8x downsampling). A small KL-regularised convolutional autoencoder.
+v0.1: 128x128x3 image <-> 16x16x4 latent (8x downsampling, ch has 4 entries).
+v0.3: 256x256x3 image <-> 16x16x16 latent (16x downsampling, ch has 5 entries): same latent grid for the denoiser,
+twice the picture size. Each extra entry in ch adds one halving. A KL-regularised convolutional autoencoder.
 Losses (train_ae.py): L1 + SSIM + a tiny KL term, plus an optional patch discriminator trained from scratch.
 No pretrained perceptual network (no VGG / LPIPS), so nothing in it comes from anyone else's weights.
 """

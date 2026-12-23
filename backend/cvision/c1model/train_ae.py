@@ -13,7 +13,7 @@ import torch
 import torch.nn.functional as F
 
 from .autoencoder import C1AutoEncoder, PatchDiscriminator, psnr, ssim
-from .data import center, load_shards, views
+from .data import center, load_shards, res_for, views
 
 
 def main():
@@ -27,6 +27,9 @@ def main():
     ap.add_argument("--kl", type=float, default=1e-6)
     ap.add_argument("--gan-start", type=int, default=-1, help="step to switch on the patch discriminator (-1 = off)")
     ap.add_argument("--ch", default="32,64,128,256")
+    ap.add_argument("--zc", type=int, default=4, help="latent channels")
+    ap.add_argument("--gan-after-min", type=float, default=-1, help="switch on the discriminator after this many minutes")
+    ap.add_argument("--gan-weight", type=float, default=0.05)
     ap.add_argument("--crop", type=int, default=64, help="training crop size (the autoencoder is fully convolutional)")
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--resume", action="store_true")
@@ -41,10 +44,10 @@ def main():
     n = len(imgs)
     val_idx = np.arange(n)[::50][:256]                # fixed held-out set (every 50th image)
     train_idx = np.setdiff1d(np.arange(n), val_idx)
-    ae = C1AutoEncoder(ch=tuple(int(c) for c in a.ch.split(",")))
+    ae = C1AutoEncoder(ch=tuple(int(c) for c in a.ch.split(",")), zc=a.zc)
     if a.resume and os.path.exists(os.path.join(a.out, "ae_state.pt")):
-        ae = C1AutoEncoder(ch=tuple(torch.load(os.path.join(a.out, "ae_state.pt"), map_location="cpu",
-                                               weights_only=False)["config"]["ch"]))
+        ae = C1AutoEncoder(**torch.load(os.path.join(a.out, "ae_state.pt"), map_location="cpu",
+                                        weights_only=False)["config"])
     disc = PatchDiscriminator()
     opt = torch.optim.AdamW(ae.parameters(), lr=a.lr, betas=(0.5, 0.9), weight_decay=0.0)
     dopt = torch.optim.AdamW(disc.parameters(), lr=a.lr, betas=(0.5, 0.9))
@@ -56,6 +59,7 @@ def main():
         disc.load_state_dict(st["disc"]); dopt.load_state_dict(st["dopt"])
         step, hist = st["step"], st["hist"]
         rng = np.random.default_rng(a.seed + step)
+    print(f"images {imgs.shape[1]}px store, model {res_for(imgs.shape[1])}px, latent {ae.config}", flush=True)
     print(f"C1-AE params {sum(p.numel() for p in ae.parameters()) / 1e6:.2f}M, {len(train_idx)} train / "
           f"{len(val_idx)} val images, start step {step}", flush=True)
     t_end = time.time() + a.minutes * 60
@@ -79,10 +83,11 @@ def main():
         s = 1 - ssim(rec, x)
         kl = 0.5 * torch.mean(mean ** 2 + logvar.exp() - 1 - logvar)
         loss = l1 + 0.2 * s + a.kl * kl
-        gan_on = a.gan_start >= 0 and step >= a.gan_start
+        gan_on = (a.gan_start >= 0 and step >= a.gan_start) or (
+            a.gan_after_min >= 0 and time.time() - t0 >= a.gan_after_min * 60)
         if gan_on:
             g = -disc(rec).mean()
-            loss = loss + 0.05 * g
+            loss = loss + a.gan_weight * g
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(ae.parameters(), 1.0)

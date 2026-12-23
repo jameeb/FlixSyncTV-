@@ -76,7 +76,7 @@ def health():
 def info(version: Optional[str] = None):
     m = get_model(version)
     c = m.card
-    return {"version": c.get("version"), "parent": c.get("parent"), "resolution": 128,
+    return {"version": c.get("version"), "parent": c.get("parent"), "resolution": m.res,
             "styles": m.styles, "styles_trained": c.get("styles_trained", {}),
             "styles_untrained": c.get("styles_untrained", []), "metrics": c.get("metrics"),
             "data": {k: c.get("data", {}).get(k) for k in ("images", "by_licence", "by_source", "meta_sha256")},
@@ -108,11 +108,11 @@ def generate(req: GenIn):
                       style=req.style, init=b64_img(req.init_b64), strength=req.strength,
                       mask=b64_img(req.mask_b64), reference=b64_img(req.reference_b64), negative=req.negative)
     native = time.perf_counter() - t0
-    if req.width and req.height and (req.width, req.height) != (128, 128):
-        # the v0 model draws 128x128; other sizes are resized (Lanczos) and the reply says so
+    if req.width and req.height and (req.width, req.height) != (m.res, m.res):
+        # the model draws its own native size (128 or 256); other sizes are resized (Lanczos) and the reply says so
         imgs = [i.resize((req.width, req.height), Image.LANCZOS) for i in imgs]
     return {"images": [img_b64(i) for i in imgs], "seeds": [req.seed] * len(imgs), "version": m.card.get("version"),
-            "latency": round(native, 3), "native_size": [128, 128],
+            "latency": round(native, 3), "native_size": [m.res, m.res],
             "known_words": round(m.tok.known_fraction(req.prompt), 2)}
 
 
