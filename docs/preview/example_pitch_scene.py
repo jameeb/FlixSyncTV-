@@ -19,11 +19,17 @@ SHOTS=[Shot('marcus',0,m+1.14,'wide',why='a man at work, talking to his page'),
 LINES=[dict(who=x,start=T[x],words=[(T[x]+q['start'],T[x]+q['end'],q['word']) for q in W[x]]) for x in T]
 bad=story.check(SHOTS,LINES,END); print('edit:',bad or 'holds',[(s.who,round(s.start,2),round(s.end-s.start,2),s.size) for s in SHOTS])
 NAME=dict(marcus='boards',victor='critic',daniel='producer')
-def actor(who):
+SET=json.load(open(D+'learned_pitch.json')) if os.path.exists(D+'learned_pitch.json') else {}
+def actor(who,**kw):
+    st={**{k.split('.')[1]:v for k,v in SET.items() if k.startswith(who+'.')},**kw}; mk={'melt':st['melt']} if 'melt' in st else {}
     q=NAME[who]; z=np.load(D+f'd_{q}.npz'); k=np.load(D+f'kh_{q}.npy'); M=np.load(D+f'm_{q}.npz')
-    if who=='daniel': return Actor(z['im'],z['d'],float(z['f']),np.load(D+'k_producer.npy'),mask=M['body'],front=[big(M['tab']),M['hand']])
-    A=Actor(z['im'],z['d'],float(z['f']),k,mask=M['body'],front=tipped(q,M['hand']),behind='level' if q=='critic' else 'soft',close=.10 if q=='critic' else .015); A.rest('r',NIB[q])
+    if who=='daniel': A=Actor(z['im'],z['d'],float(z['f']),np.load(D+'k_producer.npy'),mask=M['body'],front=[big(M['tab']),M['hand']],**mk); return dress(A,st)
+    A=Actor(z['im'],z['d'],float(z['f']),k,mask=M['body'],front=tipped(q,M['hand']),behind='level' if q=='critic' else 'soft',close=.10 if q=='critic' else .015,**mk); A.rest('r',NIB[q])
     if who=='victor': A.mouth_size,A.mouth_inset,A.mouth_taper,A.mouth_lean=.66,.86,1.5,.95
+    return dress(A,st)
+def dress(A,st):
+    for a in ('size','inset','taper','lean'):
+        if a in st: setattr(A,'mouth_'+a,st[a])
     return A
 R='r'; say=lambda who,**k:delivery.act(W[who],T[who],**k)
 ACTS=dict(

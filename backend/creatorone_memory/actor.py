@@ -32,10 +32,11 @@ def aim(a, b):
 
 
 class Actor:
-    def __init__(self, rgb, depth, focal, joints, box=None, mask=None, front=None, behind='soft', close=.10):
+    def __init__(self, rgb, depth, focal, joints, box=None, mask=None, front=None, behind='soft', close=.10, melt=.115):
         """mask: the person. front: a hand, with what it holds, that moves in front of them (its own layer).
         behind: what a moving head uncovers: 'soft' (a busy or plain wall) or 'level' (shelves, window bars: lines that run straight on).
-        close: gaps in a hand's cut-out up to this many shoulder widths are filled; use little when another hand shows through the gap."""
+        close: gaps in a hand's cut-out up to this many shoulder widths are filled; use little when another hand shows through the gap.
+        melt: how much real background around the head may be repainted, in shoulder widths. Light or loose hair needs a wide band to hide its rim; a clean outline keeps more of the real room with a narrow one."""
         self.k = k = joints
         base = SceneMemory(rgb, depth, focal); self.h, self.w, self.f = base.h, base.w, base.f
         self.size = float(np.linalg.norm(k[5, :2] - k[6, :2]))                         # shoulder width in pixels: the ruler
@@ -57,9 +58,12 @@ class Actor:
         hand = np.zeros_like(body)
         for F in fronts: hand |= F['mask']
         self.mask = body | hand
-        hole = cv2.dilate(self.mask, E(max(5, int(.035 * self.size) | 1)))
+        safe = cv2.dilate(self.mask, E(max(5, int(.035 * self.size) | 1))); tight = cv2.dilate(self.mask, E(max(5, int(min(.035, .6 * melt) * self.size) | 1)))
+        f_ = k[23:91, :2]; c_ = f_.mean(0); r_ = 1.5 * np.ptp(f_[:, 1]); yy, xx = np.mgrid[0:self.h, 0:self.w]; by_head = np.clip((1.45 - np.hypot(xx - c_[0], yy - c_[1] + .25 * r_) / r_) / .3, 0, 1)
+        hole = np.where(by_head > .5, tight, safe).astype(np.uint8)                      # a coat's edge is easily missed by the cut-out: only around the head, where the wall shows most, does the repair stay narrow
         plate_d = SceneMemory._fill(base.d[..., None].astype(np.float32), hole)[..., 0]
-        back = SceneMemory._texture(rgb, hole); calm = cv2.medianBlur(cv2.medianBlur(back, 9), 9); far = np.abs(back.astype(int) - calm).max(-1) > 34
+        back = np.where((hole > 0)[..., None], SceneMemory._texture(rgb, safe), rgb)      # copied from clear of the person, so no scrap of coat ends up on the wall
+        calm = cv2.medianBlur(cv2.medianBlur(back, 9), 9); far = np.abs(back.astype(int) - calm).max(-1) > 34
         back = np.where((far & (hole > 0))[..., None], calm, back)
         g_ = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32); out_ = (hole == 0).astype(np.float32); bl = lambda v: cv2.GaussianBlur(v, (0, 0), .12 * self.size)
         busy = bl(np.abs(g_ - cv2.GaussianBlur(g_, (0, 0), 2)) * out_) / np.maximum(bl(out_), 1e-3); near = np.clip(bl(out_) * 6, 0, 1)
@@ -68,9 +72,8 @@ class Actor:
         back = (back * (1 - flat) + wall * flat).astype(np.float32)
         # Around a head the join has to be invisible, because the head keeps uncovering it: colours come from level with it (a shelf stays a shelf, a wall a wall),
         # and the fill melts into the real picture over a wide band instead of stopping at the outline, where light hair always leaves a rim.
-        f_ = k[23:91, :2]; c_ = f_.mean(0); r_ = 1.5 * np.ptp(f_[:, 1]); yy, xx = np.mgrid[0:self.h, 0:self.w]; by_head = np.clip((1.45 - np.hypot(xx - c_[0], yy - c_[1] + .25 * r_) / r_) / .3, 0, 1)
-        far_ = cv2.distanceTransform((1 - self.mask).astype(np.uint8), cv2.DIST_L2, 5) / self.size; melt = np.clip((.115 - far_) / .06, 0, 1); melt = melt * melt * (3 - 2 * melt)
-        side_ = self._near(rgb, (far_ < .055).astype(np.uint8), level=True).astype(np.float32); deep_ = np.clip((.055 - far_) / .09, 0, 1); inside = cv2.distanceTransform(self.mask.astype(np.uint8), cv2.DIST_L2, 5) / self.size; deep_ = np.clip(deep_ * .5 + inside / .10, 0, 1)[..., None]
+        far_ = cv2.distanceTransform((1 - self.mask).astype(np.uint8), cv2.DIST_L2, 5) / self.size; rim_ = .478 * melt; melt = np.clip((melt - far_) / (.522 * melt), 0, 1); melt = melt * melt * (3 - 2 * melt)
+        side_ = self._near(rgb, (far_ < rim_).astype(np.uint8), level=True).astype(np.float32); deep_ = np.clip((rim_ - far_) / .09, 0, 1); inside = cv2.distanceTransform(self.mask.astype(np.uint8), cv2.DIST_L2, 5) / self.size; deep_ = np.clip(deep_ * .5 + inside / .10, 0, 1)[..., None]
         # sideways colour is only believable near the edge; further in it turns to streaks, so it goes soft like the rest of the room
         if behind == 'level': g3 = cv2.GaussianBlur(side_, (0, 0), 1.2)
         else:
