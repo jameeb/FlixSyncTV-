@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/App';
 import StudiosNav from '@/pages/ecosystem/StudiosNav';
+import SelfImproveTab from './SelfImprove';
 import { BACKEND_URL, Field, Section, apiError, btn2Cls, btnCls, inputCls } from '@/pages/ecosystem/ui';
 
-const TABS = [['generate', 'Generate'], ['edit', 'Edit'], ['compose', 'Layers'], ['library', 'Library'], ['characters', 'Characters']];
+const TABS = [['generate', 'Generate'], ['improve', 'Improve'], ['edit', 'Edit'], ['compose', 'Layers'], ['library', 'Library'], ['characters', 'Characters']];
 const src = (u) => (u ? `${BACKEND_URL}${u}` : '');
 
 function useJobPoll(api, onDone) {
@@ -378,6 +379,7 @@ export default function CVision() {
       <div className="p-6">
         {!info ? <p className="text-slate-400">Loading…</p> : <>
           {tab === 'generate' && <GenerateTab api={api} info={info} onOpen={open} />}
+          {tab === 'improve' && <SelfImproveTab api={api} info={info} />}
           {tab === 'edit' && <EditTab api={api} image={image} setImage={setImage} />}
           {tab === 'compose' && <ComposeTab api={api} info={info} onOpen={open} />}
           {tab === 'library' && <LibraryTab api={api} onOpen={open} />}

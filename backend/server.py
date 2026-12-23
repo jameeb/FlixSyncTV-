@@ -853,6 +853,7 @@ _include_router_module("routes.motion_engine_routes")
 _include_router_module("ecosystem.routes_studios")
 # CVision (Dec 22 2026): CreatorOne image generator and editor, part of CreatorOne Studios. See cvision/__init__.py.
 _include_router_module("cvision.routes")
+_include_router_module("cvision.self_routes")   # CVision self-evaluation and improvement (Dec 23 2026)
 _include_router_module("ecosystem.routes_viewer")
 
 # Product split: drop every route that belongs to the other product (covers routers included directly above

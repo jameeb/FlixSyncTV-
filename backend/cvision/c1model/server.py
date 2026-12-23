@@ -36,9 +36,21 @@ def registry() -> Dict:
     return json.load(open(p))
 
 
+def champion() -> Optional[str]:
+    """The version promoted by the self-evaluation gate (MODELS_DIR/champion.json), if any. It serves by default;
+    without it the registry's "latest" does, as before."""
+    p = os.path.join(MODELS_DIR, "champion.json")
+    if os.path.exists(p):
+        try:
+            return json.load(open(p)).get("champion")
+        except (OSError, ValueError):
+            return None
+    return None
+
+
 def get_model(version: Optional[str]) -> C1Model:
     reg = registry()
-    v = version or reg.get("latest")
+    v = version or champion() or reg.get("latest")
     if v not in {x["version"] for x in reg["versions"]}:
         raise HTTPException(404, f"C1 version '{v}' is not in the registry")
     with _lock:
@@ -68,7 +80,7 @@ def img_b64(im: Image.Image) -> str:
 @app.get("/c1/health")
 def health():
     reg = registry()
-    return {"ok": True, "latest": reg.get("latest"), "versions": [v["version"] for v in reg["versions"]],
+    return {"ok": True, "latest": reg.get("latest"), "champion": champion(), "versions": [v["version"] for v in reg["versions"]],
             "device": "cuda" if torch.cuda.is_available() else "cpu", "threads": torch.get_num_threads()}
 
 
@@ -114,6 +126,13 @@ def generate(req: GenIn):
     return {"images": [img_b64(i) for i in imgs], "seeds": [req.seed] * len(imgs), "version": m.card.get("version"),
             "latency": round(native, 3), "native_size": [m.res, m.res],
             "known_words": round(m.tok.known_fraction(req.prompt), 2)}
+
+
+try:    # self-evaluation API (/c1/self/*); the generator works without it
+    from ..selfeval.service import router as _self_router
+    app.include_router(_self_router)
+except ImportError as _e:   # pragma: no cover
+    print(f"C1 self-evaluation API not loaded: {_e}")
 
 
 def main():
