@@ -87,10 +87,12 @@ class Actor:
         self.plate = SceneMemory(np.ascontiguousarray(back), plate_d, focal)
         self.plate.unit = base.unit; self.unit = base.unit
         self.d = self._own_depth(base.d, self.mask)
-        away = cv2.dilate(hand, E(9)); rest = body & (1 - away)
+        away = cv2.dilate(hand, E(max(9, int(.05 * self.size) | 1))); rest = body & (1 - away)
         n = max(3, int(.62 * self.size) | 1); pad = n
         big = cv2.copyMakeBorder(rest, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
         under = rest | (cv2.morphologyEx(big, cv2.MORPH_CLOSE, E(n))[pad:-pad, pad:-pad] & away)       # the body carries on behind the hand
+        if fronts:                                                                     # and wherever the hand is nearer to the person than to the room, what it hides is the person: a sleeve, the other hand
+            dt = lambda m: cv2.distanceTransform((1 - m).astype(np.uint8), cv2.DIST_L2, 5); under |= (away & (dt(rest) < dt(((body | away) == 0).astype(np.uint8)))).astype(np.uint8)
         self.layers = [self._layer(rgb, base.d, under, away & under if fronts else None)]
         for F in fronts:
             hid = F['over'] & F['mask'] if 'over' in F else None
