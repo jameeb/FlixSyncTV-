@@ -30,4 +30,16 @@ with tempfile.TemporaryDirectory() as d:
     while c.get(f'{u}/{i}').json()['status'] in ('waiting', 'drawing') and time.time() - t < 400: time.sleep(1)
     j = c.get(f'{u}/{i}').json(); check("it finishes", j['status'] == 'done' and j['progress'] == 1, j); v = c.get(f'{u}/{i}/video'); open(d + '/w.mp4', 'wb').write(v.content); check("and can be downloaded and played", v.status_code == 200 and len(film(d + '/w.mp4')) == 3, v.status_code)
     who['id'] = 'b'; check("but not by anybody else", c.get(f'{u}/{i}/video').status_code == 404)
+# picture -> 3D world: a made-up picture of flat ground and one box, with exact depth, taken from 1.6 m up
+from studio3d import world as Wd
+with tempfile.TemporaryDirectory() as d:
+    Hh, Ww, f, h = 180, 320, 250., 1.6; v, u = np.mgrid[:Hh, :Ww].astype(float); ry = (v + .5 - Hh / 2) / f; dep = np.where(ry > .02, h / np.maximum(ry, 1e-6), 0.)       # level camera: ground at depth h / ray slope, sky above
+    box = (np.abs(u - 200) < 30) & (v > 70) & (v < 120); dep[box] = 9.; dep = np.minimum(np.where(dep > 0, dep, 0), 80).astype(np.float32)
+    pic = np.zeros((Hh, Ww, 3), np.uint8); pic[..., 1] = 90; pic[dep == 0] = (140, 170, 220); pic[box] = (200, 60, 40); pic = cv2.resize(pic, (1280, 720), interpolation=cv2.INTER_NEAREST)
+    w = Wd.build(pic, dep, f); check("a picture becomes a 3D world with its ground found", abs(w['cam_loc'][2] - h) < .05 and w['ground_share'] > .5, (w['cam_loc'], w['ground_share']))
+    check("what hides behind near things is filled in", len(w['back_faces']) > 0); Wd.save(w, d + '/w.npz'); os.environ['STUDIO3D_KEEP'] = d + '/k'; out = d + '/w.mp4'
+    for mv in ('drift', 'look', 'crane'): check(f"VISTA accepts a world shot ({mv})", e.can({'scene3d': dict(world=d + '/w.npz', move=mv, frames=2, width=192, samples=2)}) is None)
+    check("a world it cannot find is refused", e.can({'scene3d': dict(world=d + '/none.npz', move='drift')})); r = e.generate({'scene3d': dict(world=d + '/w.npz', move='drift', frames=4, total=48, width=320, samples=2)}, out); F = film(out)
+    K = [cv2.imread(p, -1) for p in sorted(__import__('glob').glob(d + '/k/*.png'))]; os.environ.pop('STUDIO3D_KEEP')
+    check("VISTA gets the world film back, every frame, with no empty places", len(F) == 4 and len(K) == 4 and max((k[..., 3] < 128).mean() for k in K) < .005, (len(F), len(K)))
 print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

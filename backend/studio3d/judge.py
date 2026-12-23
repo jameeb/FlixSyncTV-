@@ -89,12 +89,40 @@ def film(path, frames_dir=None, act=None, start=0):
     return o
 
 
+def world_film(path, frames_dir, world_npz, move):
+    """A film made inside a 3D world from one picture. FILM measures, all read from the finished pictures:
+    no_holes: share of frames where under 0.5 % of the picture is empty;  same_picture: the first frame against the picture it came from (structural similarity);
+    steady_light: no flicker;  moves_smoothly: no jerks in how the whole picture moves;  depth_shows: near things move more than far things (real 3D, not a flat photo slide)."""
+    import cv2; from skimage.metrics import structural_similarity as ssim
+    import world as Wd
+    o = film(path); P = sorted(glob.glob(os.path.join(frames_dir, '*.png'))); w = Wd.load(world_npz)
+    holes = [float((cv2.imread(p, -1)[..., 3] < 128).mean()) for p in P[::3]]; o['no_holes'] = float(np.mean(np.array(holes) < .005)); o['_worst_holes'] = round(max(holes), 4)
+    c = cv2.VideoCapture(path); G = []
+    while True:
+        ok, im = c.read()
+        if not ok: break
+        G.append(cv2.cvtColor(cv2.resize(im, (480, 270), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY))
+    pic = cv2.imdecode(np.frombuffer(w['picture'], np.uint8), cv2.IMREAD_GRAYSCALE); z = Wd.path(w, move, 0)[2]
+    H, Wp = pic.shape; t = 1 / z * min(1, (16 / 9) / (Wp / H)); cw, ch = Wp * t, Wp * t * 9 / 16; x0, y0 = (Wp - cw) / 2, (H - ch) / 2
+    ref = cv2.resize(pic[int(y0):int(y0 + ch), int(x0):int(x0 + cw)], (480, 270), interpolation=cv2.INTER_AREA); o['same_picture'] = float(ssim(ref, G[0], data_range=255))
+    lum = np.array([g.mean() for g in G]); o['steady_light'] = float(np.clip(1 - np.percentile(np.abs(np.diff(lum)), 95) / 25, 0, 1))
+    sh = np.array([cv2.phaseCorrelate(np.float32(a), np.float32(b))[0] for a, b in zip(G, G[1:])]); j = np.linalg.norm(np.diff(sh, axis=0), axis=1); o['moves_smoothly'] = float((j < .5).mean())
+    f0 = cv2.goodFeaturesToTrack(G[0], 400, .01, 8); f1, st, _ = cv2.calcOpticalFlowPyrLK(G[0], G[-1], f0, None); m = st.ravel() == 1; d = np.linalg.norm((f1 - f0).reshape(-1, 2)[m], axis=1)
+    o['_parallax_ratio'] = round(float(np.percentile(d, 90) / max(np.percentile(d, 10), .3)), 2) if m.sum() > 20 else None
+    if move != 'look': o['depth_shows'] = float(np.clip((o['_parallax_ratio'] - 1) / 1.0, 0, 1)) if o['_parallax_ratio'] else 0.
+    return o
+
+
 def score(m):
     k = {a: b for a, b in m.items() if not a.startswith('_') and isinstance(b, (int, float))}; w = min(k, key=k.get); return round(100 * k[w]), w
 
 
 if __name__ == '__main__':
-    a = sys.argv[1:]; path, act, start = a[0], a[1], int(a[2]); fd = a[3] if len(a) > 3 else None
+    a = sys.argv[1:]
+    if a[0] == 'world':                                                                  # judge.py world <film> <frames folder> <world.npz> <move>
+        m = world_film(a[1], a[2], a[3], a[4]); s, w = score(m); m = {k: round(v, 3) if isinstance(v, float) else v for k, v in m.items()}
+        print(json.dumps(dict(score=s, weakest=w, passed=s >= 80 and m['_seconds'] >= 30 and m['_size'] == '1920x1080', measures=m), indent=1)); sys.exit()
+    path, act, start = a[0], a[1], int(a[2]); fd = a[3] if len(a) > 3 else None
     m = film(path, fd, act, start); m.update(body(act, start, m['_frames'])); s, w = score(m)
     m = {k: round(v, 3) if isinstance(v, float) else v for k, v in m.items()}
     print(json.dumps(dict(score=s, weakest=w, passed=s >= 80 and m['_seconds'] >= 30, measures=m, marks={k: Cr.MARKS.get(k) for k in m if k in Cr.MARKS},

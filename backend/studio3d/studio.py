@@ -1,9 +1,9 @@
 """3D Studio's working part: a job goes in, Blender draws it on plain processors, a film comes out. VISTA and the website both use this, so there is one engine and not two.
 
-scene = {"actor": "tiger" | None, "act": one of SHOTS or "scene" (all of them in a row, 30 s), "start": first frame of a slice (default 0), "model": path of a .glb/.obj/.stl/.ply file | None, "move": "orbit" | "push_in" | "still", "frames": n, "width": 640, "samples": 12, "hairs": 200000, "ground": [r, g, b]}"""
+scene = {"actor": "tiger" | None, "act": one of SHOTS or "scene" (all of them in a row, 30 s), "start": first frame of a slice (default 0), "model": path of a .glb/.obj/.stl/.ply file | None, "move": "orbit" | "push_in" | "still" (a model) or "look" | "drift" | "crane" (a world), "world": a picture made into a 3D world by world.py (.npz) | None, "total": frames in the whole film when this is a slice, "frames": n, "width": 640, "samples": 12, "hairs": 200000, "ground": [r, g, b]}"""
 import glob, json, os, subprocess, sys, tempfile, threading, time, uuid
 
-HERE = os.path.dirname(os.path.abspath(__file__)); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
+HERE = os.path.dirname(os.path.abspath(__file__)); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); WORLD_MOVES = ("look", "drift", "crane"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
 _env = lambda: dict(os.environ, PYTHONPATH=os.pathsep.join(x for x in (os.environ.get("BPY_DIR"), os.environ.get("PYTHONPATH")) if x)); _ok = None
 
 
@@ -21,8 +21,16 @@ def problem(scene):
     """-> None or what is wrong with this scene, before anything is spent on it"""
     from .shots import SHOTS, SCENE
     if not isinstance(scene, dict): return "no scene for 3D Studio in this shot"
-    a, m = scene.get("actor"), scene.get("model")
-    if bool(a) == bool(m): return "a scene needs either an actor or a 3D model file"
+    a, m, w = scene.get("actor"), scene.get("model"), scene.get("world")
+    if w and not a and not m:                                                           # a picture made into a 3D world, filmed on its own
+        if not (str(w).lower().endswith(".npz") and os.path.isfile(w)): return "the 3D world file is missing (make one from a picture with world.py)"
+        if scene.get("move", "drift") not in WORLD_MOVES: return "in a world the camera can: " + ", ".join(WORLD_MOVES)
+        for k, lo, hi in (("frames", 1, MAX_FRAMES), ("start", 0, MAX_FRAMES), ("total", 1, MAX_FRAMES), ("width", 160, MAX_WIDTH), ("samples", 1, MAX_SAMPLES)):
+            if k in scene and not (isinstance(scene[k], int) and not isinstance(scene[k], bool) and lo <= scene[k] <= hi): return f"{k} must be a whole number from {lo} to {hi}"
+        if scene.get("start", 0) + scene.get("frames", 48) > scene.get("total", scene.get("start", 0) + scene.get("frames", 48)): return "the slice runs past the end of the film"
+        return None
+    if w: return "a world is filmed on its own for now; the tiger is not put into worlds"
+    if bool(a) == bool(m): return "a scene needs either an actor, a 3D model file or a 3D world"
     if a and a != "tiger": return f"3D Studio has no actor called {a}"
     if a and scene.get("act") not in SHOTS and scene.get("act") != "scene": return f"the {a} cannot do that yet; it can: " + ", ".join(SHOTS) + ", scene"
     if m and (not str(m).lower().endswith(KINDS) or not os.path.isfile(m)): return "the 3D model file is missing or not one of " + " ".join(KINDS)
@@ -47,12 +55,14 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
             for k, f in L:
                 if runs and runs[-1][0] == k and runs[-1][2] == f: runs[-1][2] = f + 1
                 else: runs.append([k, f, f + 1])
-            cmds = [[os.path.join(HERE, "render3d.py"), k, str(a), str(b), "1", d, str(W), str(scene.get("samples", 12)), str(scene.get("hairs", 200000))] + ([os.path.abspath(scene["world"])] if scene.get("world") else []) for k, a, b in runs]; F = [d + f"/{k}_{f:04d}.png" for k, f in L]
+            cmds = [[os.path.join(HERE, "render3d.py"), k, str(a), str(b), "1", d, str(W), str(scene.get("samples", 12)), str(scene.get("hairs", 200000))] for k, a, b in runs]; F = [d + f"/{k}_{f:04d}.png" for k, f in L]
+        elif scene.get("world"):
+            s0 = scene.get("start", 0); cmds = [[os.path.join(HERE, "world3d.py"), os.path.abspath(scene["world"]), scene.get("move", "drift"), str(n), d, str(W), str(scene.get("samples", 16)), str(s0)]]; F = [d + f"/world_{s0 + i:04d}.png" for i in range(n)]
         else: cmds = [[os.path.join(HERE, "model3d.py"), os.path.abspath(scene["model"]), scene.get("move", "orbit"), str(n), d, str(W), str(scene.get("samples", 12))]]; F = [d + f"/model_{i:04d}.png" for i in range(n)]
         rc = 0
         with open(os.path.join(d, "log"), "w+") as log:
             for cmd in cmds:
-                p = subprocess.Popen([sys.executable] + cmd, env=_env(), cwd=d, stdout=log, stderr=log)
+                p = subprocess.Popen([sys.executable] + cmd, env=dict(_env(), STUDIO3D_TOTAL=str(scene.get("total", scene.get("start", 0) + n))), cwd=d, stdout=log, stderr=log)
                 while p.poll() is None:
                     if stop(): p.kill(); p.wait(); raise RuntimeError("stopped")
                     progress(sum(os.path.exists(f) for f in F), n); time.sleep(.5)

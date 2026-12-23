@@ -1,0 +1,48 @@
+# Jamee's 3D Studio test (Dec 23 2026): 10 AI pictures made fresh by an open model -> 3D worlds -> 30-second 1920x1080 films through VISTA's link -> VISTA's judges.
+# None of his pictures. GitHub's free CPU machines only. Deploys nothing; main untouched.
+name: studio3d-worlds
+on:
+  push:
+    branches: [claude/project-thread-69pfya]
+    paths: ['.github/workflows/studio3d-worlds.yml', 'docs/vista/studio3d_test/WORLDS.json']
+permissions:
+  contents: write
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env: { CUDA_VISIBLE_DEVICES: "" }
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        test: [0,1,2,3,4,5,6,7,8,9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+      - run: |
+          pip install -q -r deploy/flixsynctv/requirements-api.txt && pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q bpy==5.2.6 numpy scipy scikit-image opencv-python-headless httpx diffusers transformers accelerate huggingface_hub einops pillow safetensors
+          git clone -q --depth 1 https://github.com/microsoft/MoGe.git /tmp/MoGe
+      - run: CREATORONE_MOGE_SRC=/tmp/MoGe CREATORONE_MOGE_WEIGHTS=Ruicheng/moge-vitl python docs/vista/studio3d_test/world_film.py ${{ matrix.test }} out
+      - run: rm -rf out/png out/full.mp4 out/world.npz
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'world-${{ matrix.test }}', path: out, retention-days: 3}
+  save:
+    needs: film
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: got}
+      - run: |
+          R=$(python3 -c "import json;print(json.load(open('docs/vista/studio3d_test/WORLDS.json'))['run'])"); mkdir -p docs/vista/studio3d_test/$R
+          for d in got/world-*; do n=${d##*-}; mkdir -p docs/vista/studio3d_test/$R/$n; cp -r $d/* docs/vista/studio3d_test/$R/$n/ || true; done
+          git config user.name "studio3d-test"; git config user.email "studio3d-test@users.noreply.github.com"
+          git add docs/vista/studio3d_test
+          git commit -qm "3D Studio world test $R: films and VISTA scores" && git pull -q --rebase origin claude/project-thread-69pfya && git push -q origin HEAD:claude/project-thread-69pfya
