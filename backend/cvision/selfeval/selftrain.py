@@ -280,6 +280,34 @@ def train(a):
     print(json.dumps({k: v for k, v in card["self_improvement"].items() if k != "log"}, indent=1))
 
 
+def agree(a):
+    """How well the training ranking (inspector) agrees with the held-out judges on the collected samples.
+    Measurement only: the judges' numbers are never written into the training data."""
+    from PIL import Image
+    from .diagnose import spearman
+    from .judges import Judges
+    data = torch.load(os.path.join(a.data, "samples.pt"), weights_only=False)
+    S = data["scores"].numpy()
+    j = Judges(a.detectors)
+    R, H = np.zeros_like(S), np.full_like(S, np.nan)
+    for p in range(S.shape[0]):
+        for k in range(S.shape[1]):
+            jd = j.judge(Image.open(os.path.join(a.data, "img", f"{p:03d}_{k}.png")), data["meta"][p]["prompt"])
+            R[p, k] = jd["recognisability"]
+            if jd["prompt_hit"] is not None:
+                H[p, k] = jd["prompt_hit"]
+    rho = [spearman(S[p], R[p]) for p in range(len(S)) if np.std(R[p]) > 0 and np.std(S[p]) > 0]
+    bw = [R[p, S[p].argmax()] >= R[p, S[p].argmin()] for p in range(len(S))]
+    hits = [(H[p, S[p].argmax()], H[p, S[p].argmin()]) for p in range(len(S)) if not np.isnan(H[p]).any()]
+    out = {"prompts": int(len(S)), "within_prompt_spearman_mean": float(np.mean(rho)),
+           "best_vs_worst_recognisability_agrees": float(np.mean(bw)),
+           "best_hit_rate": float(np.mean([h[0] for h in hits])) if hits else None,
+           "worst_hit_rate": float(np.mean([h[1] for h in hits])) if hits else None,
+           "mean_hit_rate": float(np.nanmean(H)) if not np.isnan(H).all() else None}
+    json.dump(out, open(os.path.join(a.data, "agreement.json"), "w"), indent=1)
+    print(json.dumps(out, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -311,8 +339,11 @@ def main():
     t.add_argument("--train-styles", action="store_true")
     t.add_argument("--threads", type=int, default=4)
     t.add_argument("--seed", type=int, default=0)
+    g = sub.add_parser("agree")
+    g.add_argument("--data", required=True)
+    g.add_argument("--detectors", required=True)
     a = ap.parse_args()
-    collect(a) if a.cmd == "collect" else train(a)
+    {"collect": collect, "train": train, "agree": agree}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -350,3 +350,33 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def compare_sheet(a_json: str, b_json: str, a_dir: str, b_dir: str, out: str, seed: int = 0, cell: int = 112):
+    """Before / after sheet: for each test, picture A | picture B (same seed) and both scores, grouped by category."""
+    from PIL import ImageDraw
+    A, B = json.load(open(a_json)), json.load(open(b_json))
+    ia = {i["key"]: i for i in A["items"]}
+    ib = {i["key"]: i for i in B["items"]}
+    tests = A["tests_list"]
+    cols = 6
+    w = cols * (2 * cell + 8)
+    rows = (len(tests) + cols - 1) // cols
+    im = Image.new("RGB", (w, 30 + rows * (cell + 26)), "black")
+    d = ImageDraw.Draw(im)
+    d.text((6, 8), f"left: {A['model']}   right: {B['model']}   (seed {seed}, inspector score under each)", fill="white")
+    for k, t in enumerate(tests):
+        key = f"{t['category']}|{t['prompt']}|{seed}"
+        x, y = (k % cols) * (2 * cell + 8), 30 + (k // cols) * (cell + 26)
+        for j, (dr, it) in enumerate(((a_dir, ia.get(key)), (b_dir, ib.get(key)))):
+            p = os.path.join(dr, f"{k:03d}_s{seed}.png")
+            if os.path.exists(p):
+                im.paste(Image.open(p).resize((cell, cell)), (x + j * cell, y))
+            if it and it.get("overall") is not None:
+                col = "white"
+                if j == 1 and ia.get(key) and ia[key].get("overall") is not None:
+                    col = "lime" if it["overall"] > ia[key]["overall"] + 0.01 else (
+                        "red" if it["overall"] < ia[key]["overall"] - 0.01 else "gray")
+                d.text((x + j * cell + 2, y + cell + 1), f"{it['overall']:.2f}", fill=col)
+        d.text((x + 40, y + cell + 12), t["category"][:14], fill="yellow")
+    im.save(out, quality=88)
