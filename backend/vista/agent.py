@@ -9,6 +9,7 @@ import numpy as np
 
 from creatorone_runtime import continuity, pipeline, project as P, qc
 from .judges import Judges
+from .lessons import Lessons
 from .memory import SAME_PERSON, ProductionMemory
 from .reasoning import guard, scatter
 from .understanding.configuration.config import Config
@@ -25,8 +26,10 @@ def _rgb(p, side=0):
 
 class Vista:
     def __init__(self, root, engines=(), mode="fast", magnus_dir=None, config=None, tries=3, say=lambda *_: None):
-        self.root = os.path.abspath(root); self.film = os.path.join(self.root, "film"); self.memory = ProductionMemory(self.root); self.tries, self.say = tries, say
+        self.root = os.path.abspath(root); self.film = os.path.join(self.root, "film"); self.memory = ProductionMemory(self.root); self.lessons = Lessons(self.memory); self.tries, self.say = tries, say
         self.cfg = config or Config.for_mode(mode, data_dir=os.path.join(self.root, "understanding"), llm_backend="none"); self.judges = Judges(self.cfg, magnus_dir)
+        learned = os.path.join(os.path.dirname(os.path.abspath(__file__)), "learned.json")
+        if os.path.exists(learned): self.lessons.load(learned)                              # every production starts from the best approved video
         from .engines import Router
         self.router = Router(engines, self.memory)
 

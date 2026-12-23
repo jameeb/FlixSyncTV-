@@ -1,0 +1,191 @@
+{
+ "videos": [
+  {
+   "name": "acting_v8",
+   "kind": "acting",
+   "settings": {
+    "head_deg": 8,
+    "sway": 0.004,
+    "jaw_px": 20,
+    "lip_lead_s": 0.045,
+    "speech_reach_s": [
+     0.038,
+     0.038,
+     0.06,
+     0.08
+    ],
+    "gesture_px_s": 135,
+    "push": 0.2
+   },
+   "marks": {
+    "actions_done": 1.0,
+    "lips_as_drawn": 0.91
+   },
+   "verdict": "approved",
+   "said": "this is a pass it get better with every video",
+   "at": 1798022767.982976
+  },
+  {
+   "name": "scene_the_pitch",
+   "kind": "acting",
+   "settings": {
+    "head_deg": 8,
+    "sway": 0.004,
+    "jaw_px": 20,
+    "lip_lead_s": 0.045,
+    "speech_reach_s": [
+     0.038,
+     0.038,
+     0.06,
+     0.08
+    ],
+    "gesture_px_s": 135,
+    "push": 0.2,
+    "shots": 10,
+    "seconds": 24,
+    "cut_kinds": [
+     "wide",
+     "medium",
+     "close"
+    ],
+    "weights": {
+     "marcus": 0.9,
+     "victor": 0.65,
+     "daniel": 1.0
+    },
+    "victor_mouth": {
+     "size": 0.66,
+     "inset": 0.86,
+     "taper": 1.5,
+     "lean": 0.95
+    }
+   },
+   "marks": {
+    "lips_as_drawn": 0.56,
+    "edit_problems": 0
+   },
+   "verdict": "waiting",
+   "said": "",
+   "at": 1798023355.1204796
+  }
+ ],
+ "lessons": [
+  {
+   "kind": "acting",
+   "rule": "Every scripted action must really happen; a still picture must score 0",
+   "measure": "actions_done",
+   "least": 1.0,
+   "most": null,
+   "video": "review of the first acting video",
+   "at": 1798022767.9925508
+  },
+  {
+   "kind": "acting",
+   "rule": "Breathing and swaying are not a performance; no motion added just to raise a score",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "review of the first acting video",
+   "at": 1798022767.9964983
+  },
+  {
+   "kind": "acting",
+   "rule": "The face and jaw never morph; the whole head moves as one",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "acting_v4",
+   "at": 1798022768.0004778
+  },
+  {
+   "kind": "acting",
+   "rule": "Heads turn about the ears and never swell toward the camera",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "acting_v5",
+   "at": 1798022768.0045173
+  },
+  {
+   "kind": "acting",
+   "rule": "Seated people stay planted; the shoulders do not slide",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "acting_v6",
+   "at": 1798022768.0085113
+  },
+  {
+   "kind": "acting",
+   "rule": "Handwriting comes from the fingers and wrist; the pen stays on the page",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "acting_v5",
+   "at": 1798022768.012508
+  },
+  {
+   "kind": "acting",
+   "rule": "One clear gesture with a purpose; arms never rush, and a hand that moves is doing something",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "acting_v6",
+   "at": 1798022768.0165803
+  },
+  {
+   "kind": "acting",
+   "rule": "Eyes blink like eyes, glance away and come back; no stare",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "acting_v6",
+   "at": 1798022768.0205219
+  },
+  {
+   "kind": "acting",
+   "rule": "Every sound has its own mouth, timed on the recording; only m, b and p shut it",
+   "measure": "lips_as_drawn",
+   "least": 0.8,
+   "most": null,
+   "video": "acting_v7",
+   "at": 1798022768.0245094
+  },
+  {
+   "kind": "acting",
+   "rule": "Each face gets its own mouth: check every speaker close up before rendering",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "scene_the_pitch",
+   "at": 1798022768.025849
+  },
+  {
+   "kind": "acting",
+   "rule": "Tell the scene in shots: who speaks, who it lands on, what it costs; no cut inside a word",
+   "measure": "edit_problems",
+   "least": null,
+   "most": 0.0,
+   "video": "director, Dec 23 2026: HappyWan visual storytelling",
+   "at": 1798022768.029415
+  },
+  {
+   "kind": "acting",
+   "rule": "Acting follows how the line is said: the nod and the brow belong to the stressed word",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "director, Dec 23 2026: Seedance voice and delivery",
+   "at": 1798022768.0303547
+  },
+  {
+   "kind": "acting",
+   "rule": "Start from the best approved video; nothing that already passed may slip",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "director, Dec 23 2026: get better with each video",
+   "at": 1798022768.0316362
+  }
+ ]
+}
