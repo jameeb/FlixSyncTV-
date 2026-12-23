@@ -5,7 +5,7 @@ Branch: `vista-agi`. Do not merge, deploy, or change the protected v5a weights o
 ## Run it (Python 3.13, ffmpeg, no graphics card)
 ```
 git clone --depth 1 -b vista-agi https://github.com/jameeb/FlixSyncTV-.git && cd FlixSyncTV-/backend
-pip install -r requirements.txt
+pip install -r ../deploy/flixsynctv/requirements-api.txt
 pip install bpy==5.2.6 numpy scipy scikit-image opencv-python-headless httpx
 python tests/test_studio3d.py        # expect 17/17, about a minute
 python tests/test_vista_bridges.py   # expect 8/8
