@@ -6,8 +6,10 @@ H = os.path.dirname(os.path.abspath(__file__)); B = os.path.join(H, '../../../ba
 for k, v in dict(MONGO_URL='mongodb://localhost:1', DB_NAME='t', JWT_SECRET='x' * 40, SECRET_KEY='x' * 40).items(): os.environ.setdefault(k, v)
 import cv2, numpy as np, torch
 J = json.load(open(os.path.join(H, 'WORLDS.json'))); i, out = int(sys.argv[1]), sys.argv[2]; T = J['tests'][i]; os.makedirs(out, exist_ok=True); log = dict(test=T, run=J['run'])
-t = time.time(); from diffusers import AutoPipelineForText2Image
-p = AutoPipelineForText2Image.from_pretrained('stabilityai/sdxl-turbo', torch_dtype=torch.float32); g = torch.Generator().manual_seed(J['seed'] + i)
+t = time.time()
+if not hasattr(torch.jit, 'script'): torch.jit.script = lambda f=None, *a, **k: f      # this torch dropped torch.jit.script; the picture maker still names it
+from diffusers import StableDiffusionXLPipeline
+p = StableDiffusionXLPipeline.from_pretrained('stabilityai/sdxl-turbo', torch_dtype=torch.float32); g = torch.Generator().manual_seed(J['seed'] + i)
 im = np.array(p(prompt=T['prompt'], num_inference_steps=4, guidance_scale=0.0, width=1344, height=768, generator=g).images[0]); del p; log['picture_seconds'] = round(time.time() - t)
 cv2.imwrite(os.path.join(out, 'picture.jpg'), cv2.cvtColor(im, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 92])
 from creatorone_memory import depth as Dm
