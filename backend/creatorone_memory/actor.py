@@ -366,7 +366,7 @@ class Actor:
         gx, gy = float(np.clip(gaze[0], -1, 1)), float(np.clip(gaze[1], -1, 1)); lid = float(np.clip(blink + .22 * max(gy, 0), 0, 1))
         for e in self.eyes:
             E = e['at']; w = e['w']; c = E.mean(0); o = np.argsort(E[:4, 0]); lowx = E[[0, 5, 4, 3]]; q = np.argsort(lowx[:, 0])
-            U = np.interp(xs, E[:4, 0][o], E[:4, 1][o]) - 1.0; Lw = np.interp(xs, lowx[q, 0], lowx[q, 1]) + 1.0; x0, x1 = E[:, 0].min() - 2, E[:, 0].max() + 2
+            U = np.interp(xs, E[:4, 0][o], E[:4, 1][o]) - 1.0; Lw = np.interp(xs, lowx[q, 0], lowx[q, 1]) + 1.0; x0, x1 = E[:, 0].min() - 2 - getattr(self, 'lid_pad', (0, 0))[0], E[:, 0].max() + 2 + getattr(self, 'lid_pad', (0, 0))[1]
             on = np.clip((xs - x0) / 5, 0, 1) * np.clip((x1 - xs) / 5, 0, 1)
             if abs(gx) + abs(gy) > 1e-2:                                                # the iris slides under still eyelids
                 ins = np.clip((yy - U[None] - .4) / 1.6, 0, 1) * np.clip((Lw[None] - .2 - yy) / 1.6, 0, 1) * on[None]
