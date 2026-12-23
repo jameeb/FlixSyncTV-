@@ -86,6 +86,8 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.3):
             lean += np.outer(_window(t, t0, t1, a.get('fade', .8)), [a.get('deg', 3), a.get('turn', 0), a.get('side', 0)])
         elif do == 'reach':
             hands[q] += np.outer(_window(t, t0, t1, a.get('fade', .55)), np.array(a['by']) * S); used.add(q)
+        elif do == 'rest':                                                               # this hand stays where it is on the table, whatever the body does
+            used.add(q)
         elif do == 'hold':
             twist[q] += np.outer(_window(t, t0, t1, a.get('fade', .6)), a['turn']); used.add(q)
         elif do == 'tap':
@@ -106,15 +108,17 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.3):
             blinks.append(t0)
         else:
             raise ValueError('unknown action: %s' % do)
+    seated = any(a['do'] == 'rest' for a in actions)                              # arms on a table hold the shoulders: only a small slow lean is left
+    if seated: lean[:, 1:] *= .25; lean[:, 0] *= .5
     # life under everything: slow drift of the head and shoulders, breathing, and small stresses on loud words
     nz = lambda hz: sum(np.sin(2 * np.pi * hz * m * t + r.uniform(0, 6.28)) / m for m in (.61, 1., 1.73)) / 2.2
     want = head + quick; head = _spring(head, fps, 1.7) + _spring(quick, fps, 6.0, .9); lead = np.stack([(want[:, 1] - head[:, 1]) / 9, (want[:, 0] - head[:, 0]) / 9], 1)      # eyes get there first
     head = head + np.stack([nz(.21) * .35, nz(.17) * .5, nz(.13) * .3], 1)          # a held head is nearly still; more than this looks like floating
-    lean[:, 1] += head[:, 1] * .22; lean[:, 2] += head[:, 2] * .15; lean[:, 0] += head[:, 0] * .12          # shoulders go along a little, later (lean is slower)
+    follow = 0. if seated else 1.; lean[:, 1] += head[:, 1] * .10 * follow; lean[:, 2] += head[:, 2] * .08 * follow; lean[:, 0] += head[:, 0] * .06 * follow          # shoulders go along a little, later (lean is slower)
     if loud is not None:
         e = np.interp(t, np.linspace(0, n / fps, len(loud)), loud); e = _spring(e[:, None], fps, 2.6)[:, 0]; slow = _spring(e[:, None], fps, .45)[:, 0]
         head[:, 0] += (e - slow) * 4.0; head[:, 1] += slow * nz(.55) * 3.2; head[:, 2] += slow * nz(.4) * 2.2; brow = brow + np.clip(e - slow, 0, 1) * .6; lean[:, 0] += slow * 1.0
-    lean = _spring(lean, fps, .9); lean[:, 0] += .35 * np.sin(2 * np.pi * t / 3.9); lean[:, 2] += nz(.12) * .5
+    lean = _spring(lean, fps, .45 if seated else .7, 1.); lean[:, 0] += (.18 if seated else .3) * np.sin(2 * np.pi * t / 3.9); lean[:, 2] += nz(.12) * (.08 if seated else .3)      # weight moves slowly
     for q in used:
         hands[q] = _spring(hands[q], fps, 6.0, .9); twist[q] = _spring(twist[q], fps, 2.2, .85) + fine[q]
     x = r.uniform(1.0, 2.6)
