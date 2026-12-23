@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -25,7 +25,7 @@ t0 = time.time()
 HER = Actor(im, d, f, K['her'], mask=MK['her'], behind=S['behind_her'], melt=S['melt_her'])
 HIM = Actor(im, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him'])
 EMPTY = Actor(HER.plate.rgb, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him']).plate.rgb                 # the room with both of them taken out
-HER.brow_lift = HIM.brow_lift = S['brow_lift']
+HER.brow_lift = HIM.brow_lift = S['brow_lift']; HER.brow_keep_lid = HIM.brow_keep_lid = S['keep_lid']
 print('rig built', round(time.time() - t0, 1), 's', flush=True)
 ACT = dict(
  him=[dict(do='rest', hand='l'), dict(do='rest', hand='r'), dict(do='eyes', at=0, x=.3, y=0),
@@ -38,6 +38,29 @@ ACT = dict(
 if S['brows_apart']:            # raise brows between blinks, not over them: in takes 4 and 6 a blink inside a raised brow was not seen at all
     ACT['him'] = [a for a in ACT['him'] if a['do'] != 'face'] + [dict(do='face', at=2.2, to=4.4, brow=.6)]
     ACT['her'] = [a for a in ACT['her'] if a['do'] != 'face'] + [dict(do='face', at=0, to=2.1, brow=.5), dict(do='face', at=6.95, to=8.6, brow=.5)]
+if SEC >= 20:                   # a long take: gestures drawn from a seeded list, so each take acts differently; nobody speaks
+    def script(who, sd):
+        r = np.random.default_rng(sd); a = [dict(do='rest', hand='l'), dict(do='rest', hand='r')]; x0 = .3 if who == 'him' else -.3; a.append(dict(do='eyes', at=0, x=x0, y=0)); t = r.uniform(1.0, 2.0)
+        while t < SEC - 2.5:
+            g = r.choice(['away', 'nod', 'shake', 'eyes', 'lean'], p=[.34, .22 if who == 'him' else .12, .08 if who == 'him' else .2, .2, .16]); hold_ = r.uniform(1.4, 2.6)
+            if g == 'away':
+                a += [dict(do='look', at=t, yaw=float(r.uniform(-4, -1) if who == 'him' else r.uniform(1, 4)), pitch=float(r.uniform(5, 10))), dict(do='eyes', at=t - .05, x=0, y=float(r.uniform(.4, .7))),
+                      dict(do='look', at=t + hold_, yaw=0, pitch=0), dict(do='eyes', at=t + hold_ - .05, x=x0, y=0)]; t += hold_ + 1
+            elif g == 'nod': a.append(dict(do='nod', at=t, times=int(r.integers(1, 3)), deg=float(r.uniform(3, 5)))); t += 2
+            elif g == 'shake': a.append(dict(do='shake', at=t, times=1, deg=float(r.uniform(2, 3.5)))); t += 1.6
+            elif g == 'eyes': a += [dict(do='eyes', at=t, x=float(-x0 * .8), y=float(r.uniform(-.1, .3))), dict(do='eyes', at=t + hold_ * .6, x=x0, y=0)]; t += hold_ * .6
+            else: a.append(dict(do='lean', at=t, to=t + hold_ + 1, deg=float(r.uniform(-2.5, 2.5)))); t += .6
+            t += r.uniform(1.2, 3.0)
+        return a
+    ACT = {'him': script('him', 100 + S['seed']), 'her': script('her', 200 + S['seed'])}
+    if S['brow'] > 0:          # brow raises go between that person's blinks: a blink inside a raised brow is not seen (takes 4 and 6)
+        for who, A_, sd in (('him', HIM, 3), ('her', HER, 5)):
+            lid = np.array([q[1]['blink'] for q in perform(A_, ACT[who], N, FPS, seed=sd + S['seed'], hold=S['hold'])]); bt = [i / FPS for i in range(1, N) if lid[i] > .7 and lid[i - 1] <= .7]
+            r = np.random.default_rng(300 + S['seed'] + (who == 'her')); t = 1.0
+            while t < SEC - 2.5:
+                w_ = r.uniform(1.6, 2.4)
+                if all(b < t - .4 or b > t + w_ + .4 for b in bt): ACT[who].append(dict(do='face', at=t, to=t + w_, brow=.6 if who == 'him' else .5)); t += w_ + r.uniform(2.5, 4.5)
+                else: t += .25
 t_, b_ = S['turn'], S['brow']
 for a in ACT['him'] + ACT['her']:
     for q in ('yaw', 'pitch', 'deg'):
@@ -45,13 +68,13 @@ for a in ACT['him'] + ACT['her']:
     if a['do'] == 'face': a['brow'] = a.get('brow', 0) * b_
 MOVES = {w: [('head', int(a['at'] * FPS), int((a['at'] + (BEAT * a.get('times', 1) if a['do'] in ('nod', 'shake') else 1.0)) * FPS)) for a in ACT[w] if a['do'] in ('look', 'nod', 'shake') and a['at'] > 0] for w in ACT}
 json.dump(MOVES, open(OUT[:-4] + '.moves.json', 'w')); json.dump(S, open(OUT[:-4] + '.settings.json', 'w'))
-F = {'him': perform(HIM, ACT['him'], N, FPS, seed=3, hold=S['hold']), 'her': perform(HER, ACT['her'], N, FPS, seed=5, hold=S['hold'])}
+F = {'him': perform(HIM, ACT['him'], N, FPS, seed=3 + (S['seed'] if SEC >= 20 else 0), hold=S['hold']), 'her': perform(HER, ACT['her'], N, FPS, seed=5 + (S['seed'] if SEC >= 20 else 0), hold=S['hold'])}
 shot = Shot('both', 0, SEC, 'wide', at=(640, 330), grow=S['grow'])
 def project(A, M, pts):
     """Where the plan puts face points on the drawn picture: through the head bone, as draw() does."""
     X = np.array([A.p3(p) for p in pts]); q = X @ M['head'][:, :3].T + M['head'][:, 3]; return q[:, :2] / q[:, 2:] * A.f + [A.w / 2, A.h / 2]
 plan = {w: dict(face=[], lid=[], brow=[], room=[]) for w in ('him', 'her')}
-ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1280x720', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
+ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1280x720', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', '15' if SEC < 20 else '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
 t0 = time.time()
 for i in range(N):
     Mw, fw = F['her'][i]; Mm, fm = F['him'][i]
