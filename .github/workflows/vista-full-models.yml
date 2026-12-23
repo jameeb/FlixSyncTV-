@@ -1,0 +1,25 @@
+# VISTA with its full-size free models (about 2 GB) on GitHub's temporary CPU machine. Approved by Jamee Dec 23 2026. Runs only when this file or its test changes, or by hand. Deploys nothing.
+name: vista-full-models
+on:
+  push:
+    branches: [vista-agi]
+    paths: [.github/workflows/vista-full-models.yml, backend/tests/full_models.py]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { CUDA_VISIBLE_DEVICES: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg gcc
+          python3 -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install -q transformers accelerate sentence-transformers opencv-python-headless scipy pydantic fastapi pymongo motor numpy requests httpx python-multipart scikit-image pooch
+      - run: python3 backend/tests/full_models.py full_models.json
+      - if: always()
+        run: cat full_models.json; du -sh ~/.cache/huggingface ~/.cache/torch || true
