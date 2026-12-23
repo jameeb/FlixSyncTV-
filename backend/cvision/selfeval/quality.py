@@ -232,9 +232,16 @@ PHOTO_SETS = ("cinematic_dec22", "view360_dec22", "billboards_dec22", "kaiju_upl
 CINE_SETS = ("cinematic_dec22",)
 
 
+def shard_dirname(res: int) -> str:
+    """Owner pictures come in 144 px crops ("shard") and 272 px crops ("shard272", same crops). Use the one at least
+    as large as the model, so real pictures are never upscaled for calibration."""
+    return "shard" if res <= 144 else "shard272"
+
+
 def _load_set(owner_dir: str, names, res: int, limit: int, seed: int = 0):
     from ..c1model.data import load_shards
-    paths = [os.path.join(owner_dir, n, "shard") for n in names if os.path.isdir(os.path.join(owner_dir, n, "shard"))]
+    sd = shard_dirname(res)
+    paths = [os.path.join(owner_dir, n, sd) for n in names if os.path.isdir(os.path.join(owner_dir, n, sd))]
     if not paths:
         return [], []
     imgs, metas = load_shards(paths)

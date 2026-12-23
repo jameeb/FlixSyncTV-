@@ -123,8 +123,10 @@ def refresh_real_overall(model_dir: str, inspector_dir: str, owner_dir: str, n: 
     from .inspector import INSPECTOR_VERSION, Inspector
     model = C1Model.load(model_dir, "cpu")
     ins = Inspector.from_dir(inspector_dir, model=model)
-    shards = [os.path.join(owner_dir, d, "shard") for d in sorted(os.listdir(owner_dir))
-              if os.path.isdir(os.path.join(owner_dir, d, "shard"))]
+    from .quality import shard_dirname
+    sd = shard_dirname(model.res)
+    shards = [os.path.join(owner_dir, d, sd) for d in sorted(os.listdir(owner_dir))
+              if os.path.isdir(os.path.join(owner_dir, d, sd))]
     imgs, metas = load_shards(shards)
     idx = np.random.default_rng(5).permutation(len(imgs))[:n]
     ro = []

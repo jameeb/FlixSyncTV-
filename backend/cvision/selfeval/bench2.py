@@ -163,7 +163,8 @@ def ref_edit_tests(owner_dir: str, res: int, det=None) -> List[Dict]:
     plan = [("cinematic_dec22", C, 4, True), ("anime_ghibli_dec22", A, 2, False), ("anime_naruto_dec22", A, 2, False),
             ("view360_dec22", P, 2, False), ("kaiju_uploads_dec22", "kaiju", 2, False)]
     for name, style, k, need_face in plan:
-        sp = os.path.join(owner_dir, name, "shard")
+        from .quality import shard_dirname
+        sp = os.path.join(owner_dir, name, shard_dirname(res))
         if not os.path.isdir(sp):
             continue
         imgs, metas = load_shards([sp])
