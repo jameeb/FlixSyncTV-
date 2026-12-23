@@ -18,11 +18,14 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg gcc
           python3 -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          python3 -m pip install -q opencv-python-headless scipy numpy huggingface_hub rtmlib onnxruntime pillow einops
+          python3 -m pip install -q opencv-python-headless scipy numpy huggingface_hub rtmlib onnxruntime pillow einops transformers accelerate
           git clone -q --depth 1 https://github.com/microsoft/MoGe.git /tmp/MoGe
       - name: depth and body points
         if: hashFiles('docs/vista/couple_test/prep.npz') == ''
         run: CREATORONE_MOGE_SRC=/tmp/MoGe CREATORONE_MOGE_WEIGHTS=Ruicheng/moge-vitl python3 docs/vista/couple_test/prep.py
+      - name: person cut-outs
+        if: hashFiles('docs/vista/couple_test/masks.npz') == ''
+        run: python3 docs/vista/couple_test/masks.py
       - name: tracker on finished videos
         run: python3 docs/vista/couple_test/track.py
       - name: save results to this branch
