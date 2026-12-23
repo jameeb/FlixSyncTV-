@@ -32,9 +32,10 @@ def aim(a, b):
 
 
 class Actor:
-    def __init__(self, rgb, depth, focal, joints, box=None, mask=None, front=None, behind='soft'):
+    def __init__(self, rgb, depth, focal, joints, box=None, mask=None, front=None, behind='soft', close=.10):
         """mask: the person. front: a hand, with what it holds, that moves in front of them (its own layer).
-        behind: what a moving head uncovers: 'soft' (a busy or plain wall) or 'level' (shelves, window bars: lines that run straight on)."""
+        behind: what a moving head uncovers: 'soft' (a busy or plain wall) or 'level' (shelves, window bars: lines that run straight on).
+        close: gaps in a hand's cut-out up to this many shoulder widths are filled; use little when another hand shows through the gap."""
         self.k = k = joints
         base = SceneMemory(rgb, depth, focal); self.h, self.w, self.f = base.h, base.w, base.f
         self.size = float(np.linalg.norm(k[5, :2] - k[6, :2]))                         # shoulder width in pixels: the ruler
@@ -49,7 +50,7 @@ class Actor:
             arm = bool(m_[int(np.clip(inner[1], 0, self.h - 1)), int(np.clip(inner[0], 0, self.w - 1))])
             if arm:                                                                     # forearm is on this layer: so is a watch or cuff
                 a_, b_ = w_ * 1.12 - e_ * .12, w_ * .72 + e_ * .28; cv2.line(m_, tuple(a_.astype(int).tolist()), tuple(b_.astype(int).tolist()), 1, int(.22 * self.size))
-            fronts.append({'mask': cv2.morphologyEx(m_, cv2.MORPH_CLOSE, E(max(3, int(.10 * self.size) | 1))), 'side': q, 'arm': arm})
+            fronts.append({'mask': cv2.morphologyEx(m_, cv2.MORPH_CLOSE, E(max(3, int(close * self.size) | 1))), 'side': q, 'arm': arm})
         for i, F in enumerate(fronts):                                                  # later layers lie on top
             for G in fronts[i + 1:]:
                 F['over'] = F.get('over', np.zeros_like(body)) | cv2.dilate(G['mask'], E(7))
@@ -330,10 +331,10 @@ class Actor:
             cheek = src[int(cy) - 60:int(cy) - 40, int(cx) + 30:int(cx) + 50].reshape(-1, 3).mean(0); lum = float(np.clip(cheek.mean() / 150, .35, 1.1)); v = np.abs(xx - cx) / half
             col = np.array([38, 15, 14], np.float32) * lum * (1 - .35 * v ** 2)[..., None]
             tongue = np.clip((t - .62) / .3, 0, 1) * np.exp(-(v / .55) ** 2) * np.clip((gap - 8) / 8, 0, 1); col = col + (np.array([128, 62, 58]) * lum - col) * (tongue * .55)[..., None]
-            edge = top[None] + np.minimum(7.0 * (1 - .35 * v ** 2), H * (.62 + .25 * teeth)); show = np.clip((gap - 4.5) / 5 + .8 * teeth, 0, 1)
+            edge = top[None] + np.minimum(7.0 * (1 - .35 * v ** 2), H * (.62 + .25 * teeth)); show = np.clip((gap - 4.5) / 6 + .5 * teeth, 0, 1)
             tw = np.clip((edge - yy) / 1.6, 0, 1) * np.clip(1.25 - 1.5 * v, 0, 1) * show; k_ = (xx - cx) / (half * .30); crease = 1 - .10 * np.exp(-((k_ - np.round(k_ - .5) - .5) / .08) ** 2)
             shade = (.45 + .55 * np.clip((yy - top[None]) / 4.0, 0, 1)) * (1 - .45 * v ** 2) * crease               # upper lip throws a shadow on them
-            col = col + (np.array([196, 184, 168]) * lum * shade[..., None] - col) * (tw * .9)[..., None]; out = out * (1 - a[..., None]) + col * a[..., None]
+            col = col + (np.array([176, 160, 142]) * lum * shade[..., None] - col) * (tw * .78)[..., None]; out = out * (1 - a[..., None]) + col * a[..., None]
         gx, gy = float(np.clip(gaze[0], -1, 1)), float(np.clip(gaze[1], -1, 1)); lid = float(np.clip(blink + .22 * max(gy, 0), 0, 1))
         for e in self.eyes:
             E = e['at']; w = e['w']; c = E.mean(0); o = np.argsort(E[:4, 0]); lowx = E[[0, 5, 4, 3]]; q = np.argsort(lowx[:, 0])
@@ -347,7 +348,14 @@ class Actor:
                 hh = max(float((Lw - U).max()), 5); Yt = U - 1.35 * hh - 4; Yc = U + (Lw + .8 - U) * lid * on
                 sy = np.where((yy < Yc[None]) & (yy >= Yt[None]) & (on[None] > 0), Yt[None] + (yy - Yt[None]) * ((U - Yt) / np.maximum(Yc - Yt, 1e-3))[None], yy).astype(np.float32)
                 lidpic = cv2.remap(out, xx, sy, cv2.INTER_LINEAR); reg = cv2.GaussianBlur(((yy >= Yt[None]) & (yy <= Yc[None] + .8)).astype(np.float32) * on[None], (0, 0), .7)[..., None]
-                out = out * (1 - reg) + lidpic * (1 - .14 * lid * np.exp(-((yy - Yc[None]) / 2.5) ** 2))[..., None] * reg
+                small = out * (1 - reg) + lidpic * (1 - .14 * lid * np.exp(-((yy - Yc[None]) / 2.5) ** 2))[..., None] * reg
+                k_ = np.clip((lid - .22) / .25, 0, 1); k_ = k_ * k_ * (3 - 2 * k_)
+                if k_ > 0:                                                              # a closing lid is skin with a lash line at its edge, not the brow pulled down
+                    cols = np.arange(N); row = lambda b_, r_: np.stack([src[np.clip((b_ + d_).astype(int), 0, N - 1), cols] for d_ in r_]).astype(np.float32).mean(0); skin = .27 * row(U, range(-13, -8)) + .73 * row(Lw, range(6, 13)); skin = cv2.GaussianBlur(skin[None], (0, 0), .22 * w)[0]
+                    vv = np.clip((yy - U[None] + 8) / np.maximum(Yc - U + 8, 2)[None], 0, 1); shade = .90 + .14 * np.sin(np.pi * np.clip(vv * .8 + .12, 0, 1)); pic = skin[None] * shade[..., None]
+                    m_ = np.clip((yy - U[None] + 9) / 5, 0, 1) * np.clip((Yc[None] + 1 - yy) / 1.5, 0, 1); taper = np.clip((xs - x0 + 1) / 8, 0, 1) * np.clip((x1 + 1 - xs) / 8, 0, 1); m_ = cv2.GaussianBlur((m_ * taper[None]).astype(np.float32), (0, 0), 1.3)[..., None]
+                    full = out * (1 - m_) + pic * m_; lash = np.exp(-((yy - Yc[None] - .3) / 1.5) ** 2) * taper[None] * .55; full = full * (1 - lash[..., None]) + np.array([34, 22, 18], np.float32) * lash[..., None]; small = small * (1 - k_) + full * k_
+                out = small
         back = cv2.warpAffine(np.clip(out, 0, 255).astype(np.uint8), self.inv, (self.w, self.h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         ed = np.zeros((N, N), np.float32); cv2.ellipse(ed, (160, 175), (128, 138), 0, 0, 360, 1, -1); ed = cv2.GaussianBlur(ed, (0, 0), 8)
         a = cv2.warpAffine(ed, self.inv, (self.w, self.h))[..., None]
