@@ -1,0 +1,10 @@
+{"note": "Test lines written for the VISTA couple test (Dec 23 2026), not Jamee's script. Replace with his lines and voices when he sends them.",
+ "lines": [
+  {"who": "him", "at": 1.2, "text": "I'm not asking you to forgive me tonight. I'm asking you to hear me out."},
+  {"who": "her", "at": 0, "text": "I did hear you. That's the problem."},
+  {"who": "him", "at": 0, "text": "Then tell me what you need. Anything."},
+  {"who": "her", "at": 0, "text": "I needed you to be honest. Three months ago."},
+  {"who": "him", "at": 0, "text": "I know. I was scared I would lose you."},
+  {"who": "her", "at": 0, "text": "So you lied until you did?"},
+  {"who": "him", "at": 0, "text": "Please. Just stay a little longer. Five minutes."},
+  {"who": "her", "at": 0, "text": "Five minutes."}]}

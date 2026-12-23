@@ -38,7 +38,7 @@ ACT = dict(
 if S['brows_apart']:            # raise brows between blinks, not over them: in takes 4 and 6 a blink inside a raised brow was not seen at all
     ACT['him'] = [a for a in ACT['him'] if a['do'] != 'face'] + [dict(do='face', at=2.2, to=4.4, brow=.6)]
     ACT['her'] = [a for a in ACT['her'] if a['do'] != 'face'] + [dict(do='face', at=0, to=2.1, brow=.5), dict(do='face', at=6.95, to=8.6, brow=.5)]
-if SEC >= 20:                   # a long take: gestures drawn from a seeded list, so each take acts differently; nobody speaks
+if SEC >= 20 or os.environ.get("LONG"):                   # a long take: gestures drawn from a seeded list, so each take acts differently; nobody speaks
     def script(who, sd):
         r = np.random.default_rng(sd); a = [dict(do='rest', hand='l'), dict(do='rest', hand='r')]; x0 = .3 if who == 'him' else -.3; a.append(dict(do='eyes', at=0, x=x0, y=0)); t = r.uniform(1.0, 2.0)
         while t < SEC - 2.5:
@@ -59,7 +59,7 @@ if SEC >= 20:                   # a long take: gestures drawn from a seeded list
             r = np.random.default_rng(300 + S['seed'] + (who == 'her')); t = 1.0
             while t < SEC - 2.5:
                 w_ = r.uniform(1.6, 2.4)
-                if all(b < t - .4 or b > t + w_ + .4 for b in bt): ACT[who].append(dict(do='face', at=t, to=t + w_, brow=.6 if who == 'him' else .5)); t += w_ + r.uniform(2.5, 4.5)
+                if all(b < t - .4 or b > t + w_ + .4 for b in bt): ACT[who].append(dict(do='face', at=t, to=t + w_, brow=.6)); t += w_ + r.uniform(2.5, 4.5)
                 else: t += .25
 t_, b_ = S['turn'], S['brow']
 for a in ACT['him'] + ACT['her']:
@@ -68,7 +68,7 @@ for a in ACT['him'] + ACT['her']:
     if a['do'] == 'face': a['brow'] = a.get('brow', 0) * b_
 MOVES = {w: [('head', int(a['at'] * FPS), int((a['at'] + (BEAT * a.get('times', 1) if a['do'] in ('nod', 'shake') else 1.0)) * FPS)) for a in ACT[w] if a['do'] in ('look', 'nod', 'shake') and a['at'] > 0] for w in ACT}
 json.dump(MOVES, open(OUT[:-4] + '.moves.json', 'w')); json.dump(S, open(OUT[:-4] + '.settings.json', 'w'))
-F = {'him': perform(HIM, ACT['him'], N, FPS, seed=3 + (S['seed'] if SEC >= 20 else 0), hold=S['hold']), 'her': perform(HER, ACT['her'], N, FPS, seed=5 + (S['seed'] if SEC >= 20 else 0), hold=S['hold'])}
+F = {'him': perform(HIM, ACT['him'], N, FPS, seed=3 + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold']), 'her': perform(HER, ACT['her'], N, FPS, seed=5 + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold'])}
 shot = Shot('both', 0, SEC, 'wide', at=(640, 330), grow=S['grow'])
 def project(A, M, pts):
     """Where the plan puts face points on the drawn picture: through the head bone, as draw() does."""
