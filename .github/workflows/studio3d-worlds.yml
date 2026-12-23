@@ -27,7 +27,9 @@ jobs:
           pip install -q bpy==5.2.6 numpy scipy scikit-image opencv-python-headless httpx diffusers transformers accelerate huggingface_hub einops pillow safetensors
           git clone -q --depth 1 https://github.com/microsoft/MoGe.git /tmp/MoGe
       - run: sudo fallocate -l 10G /swapspace && sudo chmod 600 /swapspace && sudo mkswap -q /swapspace && sudo swapon /swapspace && free -g    # room to breathe: the picture maker nearly fills the 16 GB
-      - run: CREATORONE_MOGE_SRC=/tmp/MoGe CREATORONE_MOGE_WEIGHTS=Ruicheng/moge-vitl python docs/vista/studio3d_test/world_film.py ${{ matrix.test }} out
+      - run: |
+          (while true; do free -m | awk 'NR==2{print "memory used MB", $3}'; sleep 30; done) &
+          CREATORONE_MOGE_SRC=/tmp/MoGe CREATORONE_MOGE_WEIGHTS=Ruicheng/moge-vitl python docs/vista/studio3d_test/world_film.py ${{ matrix.test }} out
       - run: rm -rf out/png out/full.mp4 out/world.npz
         if: always()
       - uses: actions/upload-artifact@v4

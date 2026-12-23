@@ -20,9 +20,9 @@ cv2.imwrite(sys.argv[3], cv2.cvtColor(im, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_
 subprocess.run([sys.executable, '-c', MAKE, T['prompt'], str(J['seed'] + i), os.path.join(out, 'picture.jpg')], check=True); log['picture_seconds'] = round(time.time() - t)
 im = cv2.cvtColor(cv2.imread(os.path.join(out, 'picture.jpg')), cv2.COLOR_BGR2RGB)
 from creatorone_memory import depth as Dm
-h, w = im.shape[:2]; t = time.time(); d, f = Dm.estimate(cv2.resize(im, (w * 7 // 10 // 14 * 14, h * 7 // 10 // 14 * 14), interpolation=cv2.INTER_AREA)); log['depth_seconds'] = round(time.time() - t)
+h, w = im.shape[:2]; t = time.time(); k = J.get('depth_scale', 7) ; print('depth', k, flush=True); d, f = Dm.estimate(cv2.resize(im, (w * k // 10 // 14 * 14, h * k // 10 // 14 * 14), interpolation=cv2.INTER_AREA), level=J.get('depth_level', 9)); print('depth done', flush=True); log['depth_scale'] = k / 10; log['depth_seconds'] = round(time.time() - t)
 from studio3d import world as Wd
-t = time.time(); wd = Wd.build(im, d, f); Wd.save(wd, os.path.join(out, 'world.npz')); log['world'] = dict(seconds=round(time.time() - t), camera_height_m=round(float(wd['cam_loc'][2]), 2), ground_share=round(wd['ground_share'], 2), fov_deg=round(float(np.degrees(wd['hfov'])), 1), surfaces=int(len(wd['faces'])), behind=int(len(wd['back_faces'])))
+print('world', flush=True); t = time.time(); wd = Wd.build(im, d, f); Wd.save(wd, os.path.join(out, 'world.npz')); log['world'] = dict(seconds=round(time.time() - t), camera_height_m=round(float(wd['cam_loc'][2]), 2), ground_share=round(wd['ground_share'], 2), fov_deg=round(float(np.degrees(wd['hfov'])), 1), surfaces=int(len(wd['faces'])), behind=int(len(wd['back_faces'])))
 from vista.bridges import Studio3D
 os.environ['STUDIO3D_KEEP'] = os.path.join(out, 'png'); sc = dict(world=os.path.join(out, 'world.npz'), move=T['move'], frames=J['frames'], width=J['width'], samples=J['samples']); e = Studio3D(); why = e.can({'scene3d': sc})
 if why: sys.exit(f"VISTA refused the shot: {why}")

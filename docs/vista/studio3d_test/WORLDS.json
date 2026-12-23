@@ -1,4 +1,4 @@
-{"run": "w06", "only": [0, 1, 8], "frames": 720, "width": 1920, "samples": 16, "seed": 7,
+{"run": "w07", "only": [0, 1, 8], "depth_scale": 5, "depth_level": 7, "frames": 720, "width": 1920, "samples": 16, "seed": 7,
  "tests": [
   {"name": "forest_stream", "move": "drift", "prompt": "wide photograph of a misty pine forest clearing with a small stream and mossy rocks, soft morning light, realistic, high detail"},
   {"name": "old_street", "move": "crane", "prompt": "wide photograph of a narrow cobblestone street in an old european town at dusk, warm lanterns, stone houses, realistic, high detail"},
