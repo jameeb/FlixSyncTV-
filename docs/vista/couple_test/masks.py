@@ -4,7 +4,7 @@ import os, json, numpy as np, torch
 from transformers import SamModel, SamProcessor
 H = os.path.dirname(os.path.abspath(__file__)); P = np.load(os.path.join(H, 'prep.npz')); im = P['im']
 sc = P['sc'] / np.percentile(P['sc'], 95); order = sorted(range(len(P['kp'])), key=lambda i: P['kp'][i][23:91, 0].mean())
-two = [i for i in order if sc[i][23:91].mean() > .3 and np.ptp(P['kp'][i][23:91, 1]) > 40][:2]
+big = lambda i: (P['boxes'][i][2] - P['boxes'][i][0]) * (P['boxes'][i][3] - P['boxes'][i][1]); two = sorted(sorted(range(len(P['kp'])), key=big)[-2:], key=lambda i: P['kp'][i][23:91, 0].mean())      # the two at the table are the two biggest; people behind her overlap her face
 proc = SamProcessor.from_pretrained('facebook/sam-vit-large'); model = SamModel.from_pretrained('facebook/sam-vit-large').eval(); out = {}
 for who, i in zip(('him', 'her'), two):
     k, s = P['kp'][i], sc[i]; pos = [k[23:91].mean(0)] + [k[j] for j in (5, 6, 7, 8, 9, 10) if s[j] > .3]
