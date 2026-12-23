@@ -108,9 +108,9 @@ LENGTH = 1.6        # weight of the length prior against the fit to the sound
 LIMIT, LOOSE = 0.54, 0.80   # mean misfit per frame: at or below LIMIT the words match; up to LOOSE only if they fit clearly better than the same words backwards
 
 
-def align(text, feats, hop):
-    """[(start, end, sound)] in frames, and the mean misfit; None when there is nothing to align."""
-    seq = sounds(text)
+def align(text, feats, hop, seq=None):
+    """[(start, end, sound)] in frames, and the mean misfit; None when there is nothing to align. `seq` replaces the spelling rules."""
+    seq = seq or sounds(text)
     n = len(feats['db'])
     if not seq or n < 3:
         return None
