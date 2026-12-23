@@ -317,7 +317,7 @@ class Actor:
         yy, xx = np.mgrid[0:N, 0:N].astype(np.float32); mx, my = xx.copy(), yy.copy(); xs = np.arange(N, dtype=np.float32); line = self.lip
         bump = lambda cx, cy, rx, ry: np.exp(-((xx - cx) / rx) ** 2 - ((yy - cy) / ry) ** 2)
         for e in (slice(17, 22), slice(22, 27)):
-            c = L[e].mean(0); keep = np.clip((c[1] + 11 - yy) / 8, 0, 1) if getattr(self, 'brow_keep_lid', False) else 1.0      # keep_lid: the brow goes up, the lid's edge stays where it was
+            c = L[e].mean(0); sp = max(20., 1.8 * getattr(self, 'brow_lift', 6.0) * abs(brow)); keep = np.clip((c[1] + 4 + sp - yy) / sp, 0, 1) if getattr(self, 'brow_keep_lid', False) else 1.0      # keep_lid: the brow goes up, the lid's edge mostly stays; spread wide enough that the skin never folds
             my += bump(c[0], c[1] - 3, 34, 18) * brow * getattr(self, 'brow_lift', 6.0) * keep      # face units (brow to chin = 160) a full brow raise lifts
         sz, ins_ = getattr(self, 'mouth_size', 1.0), getattr(self, 'mouth_inset', .97); open_, part = open_ * sz, part * sz      # thin lips and a small mouth open less than a big one
         xl, xr = L[48, 0] + 1, L[54, 0] - 1; cx = (xl + xr) / 2; hw = (xr - xl) / 2; cy = float(line[int(cx)]); chin = L[8, 1]
