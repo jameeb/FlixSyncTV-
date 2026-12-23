@@ -36,15 +36,13 @@ def describe(): return dict(captions=[models.caption([mid(s)], cfg)[0] for s in 
 def ask():
     Q = [(0, 'what is the person wearing?', ('suit', 'uniform', 'space', 'orange', 'jumpsuit')), (0, 'is the person smiling?', ('yes',)), (0, 'is this a man or a woman?', ('woman',)), (1, 'what is the man holding?', ('camera', 'tripod')), (1, 'is the man indoors or outdoors?', ('outdoor', 'outside')), (2, 'what is in the cup?', ('coffee', 'espresso', 'tea')), (2, 'is there a person in the picture?', ('no',)), (4, 'what animal is this?', ('cat', 'kitten')), (6, 'what is in the picture?', ('rocket', 'tower', 'light', 'launch', 'shuttle'))]
     a = [(q, models.vqa([mid(SHOTS[i])], q, cfg)[0], want) for i, q, want in Q]; return dict(right=sum(any(w in x.lower() for w in want) for _, x, want in a), of=len(Q), answers=a)
-def people(): n = [len(b[0]) for b in models.detect([mid(s) for s in SHOTS], cfg)]; return dict(found_per_shot=n, wrong=sum((x == 0) == (s[0] in ('astronaut', 'camera')) for x, s in zip(n, SHOTS)), of=len(n))
+def people(): n = [sum(x == 'person' for x in b[2]) for b in models.detect([mid(s) for s in SHOTS], cfg)]; return dict(found_per_shot=n, wrong=sum((x == 0) == (s[0] in ('astronaut', 'camera')) for x, s in zip(n, SHOTS)), of=len(n))
 def judge():
-    from vista.reasoning import LanguageModel
-    J = LanguageModel(cfg); good = dict(asked='a man writes at a desk, then looks up', measured={'writing seen': True, 'head turn seen': True, 'lips match': .90, 'lips needed': .80, 'frozen': False}); bad = dict(asked='a man writes at a desk, then looks up', measured={'writing seen': False, 'head turn seen': False, 'lips match': .20, 'lips needed': .80, 'frozen': True}); out = []
-    for q, want in ((good, 'pass'), (bad, 'fail')):
-        for _ in range(3):
-            try: out.append((want, J(q)['choice']))
-            except Exception as e: out.append((want, type(e).__name__))
-    return dict(right=sum(a == b for a, b in out), of=len(out), answers=out)
+    from vista.reasoning import LanguageModel, Unavailable
+    J = LanguageModel(cfg); t = J._can_tell()
+    try: J(dict(asked='a man writes', measured={'frozen': True})); voted = True
+    except Unavailable: voted = False
+    return dict(can_tell_good_from_broken=t, allowed_to_vote=voted, safe=voted == t)
 def memory(): v.watch(FILM, 'test film'); n = v.memory.rows("SELECT start, end, words FROM Moments"); return dict(moments=len(n), cuts_found=sum(any(abs(x['start'] - s[1]) < .1 for x in n) for s in SHOTS[1:]), of=len(SHOTS) - 1, words=[x['words'] for x in n][:12])
 R['machine'] = dict(cores=os.cpu_count(), torch=torch.__version__); R['parts'] = models.status(cfg)
 for n, f in (('people', people), ('who_is_who', who), ('describe', describe), ('ask', ask), ('watch_whole_film', memory), ('language_model_judge', judge)): part(n, f)

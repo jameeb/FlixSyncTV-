@@ -105,6 +105,11 @@ def _detector(cfg):
 _LOADERS = {"clip": _clip, "dino": _dino, "text": _text, "captioner": _captioner, "vqa": _vqa, "detector": _detector}
 
 
+def _arr(x) -> np.ndarray:
+    """Newer transformers wrap the vector in an output object; older ones return it bare."""
+    return (x if isinstance(x, torch.Tensor) else x.pooler_output).numpy()
+
+
 def _norm(x: np.ndarray) -> np.ndarray:
     return x / np.clip(np.linalg.norm(x, axis=-1, keepdims=True), 1e-9, None)
 
@@ -115,7 +120,7 @@ def clip_images(images: List[np.ndarray], cfg: Config) -> np.ndarray:
     out = []
     for i in range(0, len(images), cfg.batch_size):
         inp = c["proc"](images=list(images[i:i + cfg.batch_size]), return_tensors="pt")
-        out.append(c["model"].get_image_features(**inp).numpy())
+        out.append(_arr(c["model"].get_image_features(**inp)))
     return _norm(np.concatenate(out)) if out else np.zeros((0, 512), np.float32)
 
 
@@ -123,7 +128,7 @@ def clip_images(images: List[np.ndarray], cfg: Config) -> np.ndarray:
 def clip_texts(texts: List[str], cfg: Config) -> np.ndarray:
     c = get("clip", cfg)
     inp = c["proc"](text=list(texts), return_tensors="pt", padding=True, truncation=True)
-    return _norm(c["model"].get_text_features(**inp).numpy())
+    return _norm(_arr(c["model"].get_text_features(**inp)))
 
 
 @torch.no_grad()

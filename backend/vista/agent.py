@@ -45,7 +45,7 @@ class Vista:
 
     # ------------------------------------------------------------ references
     def _person_in(self, im):
-        b, s, _ = builtin.detect([im], self.cfg)[0]
+        b, s, l = (models if models.on_disk("detector", self.cfg) else builtin).detect([im], self.cfg)[0]; k = [i for i, x in enumerate(l) if x == "person"]; b, s = b[k], s[k]
         if not len(b): return None
         x0, y0, x1, y1 = b[int(np.argmax(s))].astype(int); crop = im[y0:y1, x0:x1]; v = models.dino_images([crop], self.cfg)[0]; return v / max(np.linalg.norm(v), 1e-9)
 

@@ -66,4 +66,10 @@ v.decide("z", False); check("the director's word changes how much a judge is tru
 w = Vista(T + "/empty"); check("with nothing watched it says so instead of guessing", w.ask("where is Ana?")["answer"] is None)
 with w.memory.db() as c: c.execute("INSERT INTO Footage VALUES('v','p','film',NULL,NULL,1,0)")
 w.memory.person("ANA", np.array([1, 0], np.float32)); x = w.ask("Where is Marcus?"); check("a name nobody knows is not answered with somebody else", x["answer"] is None and "Marcus" in x["why"], x)
+from vista.reasoning import LanguageModel
+class Yes(LanguageModel):
+    def _judge(self, q): return dict(choice="pass", confidence=1., reason="looks great")
+class Fair(LanguageModel):
+    def _judge(self, q): return dict(choice="fail" if q.get("measured", {}).get("frozen") else "pass", confidence=.9, reason="")
+check("a language model that passes everything may not judge", not Yes(None)._can_tell()); check("one that can say no may", Fair(None)._can_tell())
 print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

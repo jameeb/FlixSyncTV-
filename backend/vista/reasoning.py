@@ -63,6 +63,18 @@ class LanguageModel:
         if self.cfg.llm_backend == "none": raise Unavailable("no language model is set up")
         from .understanding.embeddings import models
         if self.cfg.llm_backend == "local" and not models.on_disk("llm", self.cfg): raise Unavailable("the language model is not on this machine")
+        if not getattr(self, "ok", False) and not self._can_tell(): raise Unavailable("the language model cannot tell a good shot from a broken one, so it does not vote")
+        self.ok = True; return self._judge(question)
+
+    def _can_tell(self):
+        """A judge must first show it can say no. A small model that passes everything looks agreeable and is worthless."""
+        good = dict(asked="a man writes at a desk, then looks up", measured={"writing seen": True, "head turn seen": True, "lips match": .90, "lips needed": .80, "frozen": False}); bad = dict(asked=good["asked"], measured={"writing seen": False, "head turn seen": False, "lips match": .20, "lips needed": .80, "frozen": True}); said = []
+        for q in (good, bad):
+            try: said.append(self._judge(q)["choice"])
+            except Exception: said.append(None)                                          # no usable answer is not an answer
+        return said == ["pass", "fail"]
+
+    def _judge(self, question):
         from .understanding.reasoning.llm import get_llm
         text = get_llm(self.cfg).chat([{"role": "system", "content": 'You review film shots from measurements. Reply only with JSON: {"choice": "pass" or "fail", "confidence": 0 to 1, "reason": "one sentence"}.'},
                                        {"role": "user", "content": json.dumps(question, default=str)[:6000]}], max_new_tokens=120)

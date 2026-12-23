@@ -17,6 +17,7 @@ _cv = {}
 
 
 def _cascades():
+    if not hasattr(cv2, "CascadeClassifier"): raise RuntimeError("this OpenCV has no face finder: use opencv-python-headless below 5, or the full person detector")
     if "front" not in _cv:
         _cv["front"] = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_alt2.xml")
         _cv["side"] = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_profileface.xml")

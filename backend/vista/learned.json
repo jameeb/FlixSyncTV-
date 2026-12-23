@@ -116,6 +116,57 @@
    "verdict": "waiting",
    "said": "",
    "at": 1798031580.122791
+  },
+  {
+   "name": "scene_the_pitch_take3",
+   "kind": "acting",
+   "settings": {
+    "head_deg": 8,
+    "sway": 0.004,
+    "jaw_px": 20,
+    "lip_lead_s": 0.045,
+    "speech_reach_s": [
+     0.038,
+     0.038,
+     0.06,
+     0.08
+    ],
+    "gesture_px_s": 135,
+    "push": 0.2,
+    "shots": 10,
+    "seconds": 24,
+    "cut_kinds": [
+     "wide",
+     "medium",
+     "close"
+    ],
+    "weights": {
+     "marcus": 0.9,
+     "victor": 0.65,
+     "daniel": 1.0
+    },
+    "victor_mouth": {
+     "size": 0.66,
+     "inset": 0.86,
+     "taper": 1.5,
+     "lean": 0.95
+    },
+    "learned": {
+     "daniel.melt": 0.035,
+     "marcus.melt": 0.025,
+     "marcus.size": 1.5,
+     "marcus.travel": 0.45,
+     "victor.melt": 0.025,
+     "victor.travel": 0.2
+    }
+   },
+   "marks": {
+    "lips_as_drawn": 0.79,
+    "background_kept": 0.937
+   },
+   "verdict": "waiting",
+   "said": "",
+   "at": 1798037178.4056294
   }
  ],
  "lessons": [
@@ -262,6 +313,24 @@
    "most": null,
    "video": "scene_the_pitch_take2",
    "at": 1798031580.125508
+  },
+  {
+   "kind": "acting",
+   "rule": "A writing hand stays near where the picture shows it, and still writes",
+   "measure": "hand_area",
+   "least": 0.75,
+   "most": null,
+   "video": "scene_the_pitch_take3",
+   "at": 1798037178.4088032
+  },
+  {
+   "kind": "acting",
+   "rule": "A fix that worked on one person is tested on the next before it is used there",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "scene_the_pitch_take3",
+   "at": 1798037178.4109876
   }
  ]
 }
