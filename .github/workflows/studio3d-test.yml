@@ -1,0 +1,16 @@
+name: studio3d-test
+on:
+  push:
+    branches: [vista-agi]
+    paths: ['backend/studio3d/**', 'backend/vista/bridges.py', 'backend/routes/blender_routes.py', 'backend/tests/test_studio3d.py', '.github/workflows/studio3d-test.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+      - run: cd backend && pip install -q -r requirements.txt && pip install -q bpy==5.2.6 numpy scipy scikit-image opencv-python-headless httpx
+      - run: cd backend && python tests/test_studio3d.py && python tests/test_vista_bridges.py
