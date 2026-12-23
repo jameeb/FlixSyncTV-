@@ -49,6 +49,25 @@ def _line(deg):
     r = np.radians(deg); return np.array([np.cos(r), -np.sin(r), 0]), np.array([-np.sin(r), -np.cos(r), 0]), np.array([0, -1., 0])
 
 
+def _strokes(actor, nib, strokes, x, speed):
+    """A drawing made at a person's pace. strokes: lists of points in start-frame pixels. x: seconds since it began.
+    -> pen offset from the nib in pixels, pen on paper, seconds it takes. Each line starts and ends gently; between lines the pen lifts and travels."""
+    off, down, t, here = np.zeros((len(x), 2)), np.zeros(len(x), bool), 0., np.zeros(2)
+    for st in strokes:
+        P = np.array(st, float) - nib; d = np.linalg.norm(P[0] - here); T = max(.28, d / (speed * 1.8)); m = (x >= t) & (x < t + T); off[m] = here + (P[0] - here) * _ease((x[m] - t) / T)[:, None]; t += T
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; T = max(.30, L[-1] / speed); m = (x >= t) & (x < t + T); f = _ease((x[m] - t) / T) * .7 + (x[m] - t) / T * .3
+        off[m] = np.c_[np.interp(f * L[-1], L, P[:, 0]), np.interp(f * L[-1], L, P[:, 1])]; down[m] = True; t += T; here = P[-1]; m = (x >= t) & (x < t + .12); off[m] = here; t += .12
+    off[x >= t] = here; return off, down, t
+
+
+def _speech(mouth, loud):
+    """The mouth is a jaw and muscles, not a switch: sounds run into each other, louder is wider, and only m, b and p shut it for a moment."""
+    m = np.array(mouth, float); g = lambda v, s_: np.convolve(np.pad(v, 8, mode='edge'), np.exp(-.5 * (np.arange(-8, 9) / s_) ** 2) / np.exp(-.5 * (np.arange(-8, 9) / s_) ** 2).sum(), 'valid')
+    raw = m[:, 0].copy(); o = g(raw, 1.4) * (1 if loud is None else .30 + 1.15 * g(loud, 1.1)); shut = g((raw < .02).astype(float), .7); o = g(o * (1 - .8 * np.clip(shut * 1.5 - .5, 0, 1)), .6); m[:, 0] = o
+    for i in range(1, m.shape[1]): m[:, i] = g(m[:, i], 2.0)
+    return m
+
+
 def _hand(x, size, span, ink, seed, begin=0.):
     """Handwriting over time x (seconds). -> along the line, (arm's share of the height, wrist angle in degrees), pen lifted 0..1; in shoulder widths.
     Words of three to seven letters; letters differ in height and speed; between words the pen lifts and the hand steps on."""
@@ -65,7 +84,7 @@ def _hand(x, size, span, ink, seed, begin=0.):
     along[x >= t] = pos; return along, (np.zeros_like(x), wrist * size / .35 * 57.3 * .5), lift
 
 
-def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.3):
+def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15):
     """-> list of (bone matrices, face amounts), one per frame. speak: how wide the mouth opens on speech."""
     t = np.arange(n) / fps; r = np.random.default_rng(seed); S = np.linalg.norm(actor.p3(actor.k[5, :2]) - actor.p3(actor.k[6, :2]))
     head, lean, hands = np.zeros((n, 3)), np.zeros((n, 3)), {'l': np.zeros((n, 3)), 'r': np.zeros((n, 3))}
@@ -86,15 +105,22 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.3):
             lean += np.outer(_window(t, t0, t1, a.get('fade', .8)), [a.get('deg', 3), a.get('turn', 0), a.get('side', 0)])
         elif do == 'reach':
             hands[q] += np.outer(_window(t, t0, t1, a.get('fade', .55)), np.array(a['by']) * S); used.add(q)
+        elif do == 'draw':
+            off, down, end = _strokes(actor, a['nib'], a['strokes'], t - t0, a.get('speed', 34.)); w = np.where(t < t1, 1., 0.) * (t >= t0); written.append((q, t0 - .3, min(t1, t0 + end) + .3, np.where(down, 0., 1.)))
+            z = float(next(l for l in actor.layers[1:] if l['side'] == q)['d'][int(a['nib'][1]), int(a['nib'][0])]) / actor.f; back = 1 - _ease((t - t1) / .8); last_ = off[max(int(t1 * fps) - 1, 0)]
+            path = np.where((t < t1)[:, None], off, last_ * back[:, None]) * z; hands[q][:, :2] += path; hands[q][:, 1] -= np.where(down | (t < t0) | (t >= t0 + end), 0, .008) * S; used.add(q)
+        elif do == 'beat':                                                              # small stresses of a raised hand, on words
+            for b_ in a['times']: hands[q] += np.outer(np.exp(-((t - b_) / .13) ** 2), np.array(a.get('by', (0, .028, 0))) * S)
+            used.add(q)
         elif do == 'rest':                                                               # this hand stays where it is on the table, whatever the body does
             used.add(q)
         elif do == 'hold':
             twist[q] += np.outer(_window(t, t0, t1, a.get('fade', .6)), a['turn']); used.add(q)
         elif do == 'tap':
             m = a.get('times', 3); u, v, nn = _page(actor, q) if a.get('page') else (np.array([1., 0, 0]), np.array([0, -1., 0]), np.array([0, 0, -1.]))
-            per = .38; w = _window(t, t0 - .35, t0 + per * m + .35, .35); ph = np.clip((t - t0) / per, 0, m)
+            per = a.get('beat', .6); w = _window(t, t0 - .35, t0 + per * m + .5, .5); ph = np.clip((t - t0) / per, 0, m)
             lift = np.where((ph > 0) & (ph < m), np.sin(np.pi * (ph % 1)) ** 2, 0); step = np.floor(ph) + _ease((ph % 1) * 1.6)
-            hands[q] += np.outer(w * lift, .075 * S * v + .05 * S * nn) + np.outer(w * (step - m / 2) / m, -.22 * S * u + .06 * S * v); used.add(q)
+            hands[q] += np.outer(w * lift, .045 * S * v + .03 * S * nn) + np.outer(w * (step - m / 2) / m, -.09 * S * u + .02 * S * v); used.add(q)
         elif do == 'write':
             u, v, nn = _line(a.get('line', 0)); w = _window(t, t0, t1, .35); size = a.get('size', .016); x = np.clip(t - t0, 0, t1 - t0)
             along, up, off = _hand(x, size, a.get('span', .22), a.get('ink', True), seed + int(t0 * 10), a.get('begin', 0.)); written.append((q, t0, t1, off))
@@ -121,6 +147,8 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.3):
     lean = _spring(lean, fps, .45 if seated else .7, 1.); lean[:, 0] += (.18 if seated else .3) * np.sin(2 * np.pi * t / 3.9); lean[:, 2] += nz(.12) * (.08 if seated else .3)      # weight moves slowly
     for q in used:
         hands[q] = _spring(hands[q], fps, 6.0, .9); twist[q] = _spring(twist[q], fps, 2.2, .85) + fine[q]
+    if mouth is not None: mouth = _speech(mouth, None if loud is None else np.interp(np.arange(n) / fps, np.linspace(0, n / fps, len(loud)), loud))
+    asked = [a['at'] for a in actions if a['do'] == 'blink']; blinks = asked + [b for b in blinks if b not in asked and all(abs(b - c) > .8 for c in asked)]      # never twice in a row
     x = r.uniform(1.0, 2.6)
     while x < n / fps:
         if all(abs(x - b) > 1.1 for b in blinks): blinks.append(x)
@@ -128,9 +156,9 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.3):
     x, dart = .5, np.zeros((n, 2))
     while x < n / fps:                                                           # eyes are never perfectly still
         dart[t >= x] = r.normal(0, [.10, .05]); x += r.uniform(.5, 1.9)
-    look = np.clip(_spring(eyes + dart, fps, 9.0, 1.0) + lead, -1, 1); lid = np.zeros(n)
+    look = np.clip(_spring(eyes + dart, fps, 9.0, 1.0) + lead, -1, 1); lid = np.full(n, .10)                              # an easy lid; wide open for seconds is a stare
     for b in blinks:
-        lid = np.maximum(lid, np.where(t < b + .07, np.clip((t - b) / .07, 0, 1), np.clip(1 - (t - b - .10) / .15, 0, 1)))
+        lid = np.maximum(lid, np.where(t < b + .09, _ease((t - b) / .09), 1 - _ease((t - b - .11) / .22)))
     actor.pen = {q: np.max([(t >= a0 + .3) * (t <= a1 - .3) * (off < .02) for q2, a0, a1, off in written if q2 == q], 0) for q in {w_[0] for w_ in written}}
     out = []
     for i in range(n):

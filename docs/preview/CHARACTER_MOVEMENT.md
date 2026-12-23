@@ -50,6 +50,16 @@ Owner's note: the body shifts in two shots. The two seated men slid sideways whi
 Changed in the directing: the older man no longer slides his resting hand (so 8 actions are checked, not 9), and the storyboard man's first turn goes toward his drawing hand, because the old one could not be seen once his body stopped carrying it.
 Action check, same pass marks: 19/19, 8/8, 7/7. Rig tests 17/17.
 
+## Eyes, lips, arms, drawing (Dec 22 2026, sixth round)
+Owner's notes: the first man's eyes, lips and arm look unnatural; the last man's arm is too fast and does nothing.
+- Lips jumped from shut to nearly open in one frame and then froze half open. Sounds now run together, loud words open wider, only m, b and p shut the mouth.
+- A blink pulled the brow down over the eye. It is now an eyelid with a lash line; eyes rest a little lower, glance away and come back, and never blink twice in a row.
+- The arm peaked near 300 px a second with five moves. Now one raised-hand gesture with small stresses on words, about 135 at most.
+- New action `draw`: he draws a small storyboard frame and a figure on a blank part of the page, line by line at about 34 px a second, and the ink stays. His resting wrist was glued to the drawing hand; separated.
+Measuring: the mouth is now tracked on the head alone, because in a whole-body track it is a few pixels (0.31 against the drawn mouth; 0.92 close up). Pass mark unchanged at 0.30: reads 0.74 with his voice, 0.40 or less with the voice shifted a second or more.
+Action check: 14/14, 8/8, 6/6. The scripts have fewer actions than before because the busy ones were taken out. Eyes, blinks and expression are still judged by eye only.
+Left: eyelids look slightly flat up close; white paper shows beside the drawing hand.
+
 ## What was wrong
 1. Faces were nearly flat: the depth estimate put the nose no nearer than the jaw, so a turn slid the face. Heads now have a rounded shape. Tracked nose shift for a known 8-degree turn: about 0.03-0.07 with no direction before, 0.30-0.43 in the right direction after.
 2. The drawing hand was tied to the wrong arm. 3. Quick nods were smoothed away. 4. Lips were drawn slightly above the real lip line.

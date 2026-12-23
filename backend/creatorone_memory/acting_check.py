@@ -29,8 +29,8 @@ def check(points, fps, actions, loud=None):
     nf = _noise(face); at = lambda x, a, b: x[(t >= a) & (t <= b)]
     for a in sorted(actions, key=lambda a: a.get('at', 0)):
         do, t0 = a['do'], float(a.get('at', 0)); t1 = min(float(a.get('to', t0 + 1)), t[-1]); h = hands[a.get('hand', 'r')]
-        if do == 'write': got, need = float(np.ptp(at(h, t0 + .3, t1 - .3), 0).max()), WRITE
-        elif do == 'tap': got, need = float(np.ptp(at(h, t0 - .2, t0 + .38 * a.get('times', 3) + .2), 0).max()), TAP
+        if do in ('write', 'draw'): got, need = float(np.ptp(at(h, t0 + .3, t1 - .3), 0).max()), WRITE
+        elif do == 'tap': got, need = float(np.ptp(at(h, t0 - .2, t0 + a.get('beat', .6) * a.get('times', 3) + .2), 0).max()), TAP
         elif do == 'reach':
             by = np.array(a['by'][:2], float); size = np.linalg.norm(by)
             if size < .05: skipped.append(do); continue                                                     # too small, or straight at the camera
