@@ -67,6 +67,55 @@
    "verdict": "waiting",
    "said": "",
    "at": 1798023355.1204796
+  },
+  {
+   "name": "scene_the_pitch_take2",
+   "kind": "acting",
+   "settings": {
+    "head_deg": 8,
+    "sway": 0.004,
+    "jaw_px": 20,
+    "lip_lead_s": 0.045,
+    "speech_reach_s": [
+     0.038,
+     0.038,
+     0.06,
+     0.08
+    ],
+    "gesture_px_s": 135,
+    "push": 0.2,
+    "shots": 10,
+    "seconds": 24,
+    "cut_kinds": [
+     "wide",
+     "medium",
+     "close"
+    ],
+    "weights": {
+     "marcus": 0.9,
+     "victor": 0.65,
+     "daniel": 1.0
+    },
+    "victor_mouth": {
+     "size": 0.66,
+     "inset": 0.86,
+     "taper": 1.5,
+     "lean": 0.95
+    },
+    "learned": {
+     "daniel.melt": 0.035,
+     "marcus.melt": 0.025,
+     "marcus.size": 1.5,
+     "victor.melt": 0.025
+    }
+   },
+   "marks": {
+    "lips_as_drawn": 0.805,
+    "background_kept": 0.937
+   },
+   "verdict": "waiting",
+   "said": "",
+   "at": 1798031580.122791
   }
  ],
  "lessons": [
@@ -186,6 +235,33 @@
    "most": null,
    "video": "director, Dec 23 2026: get better with each video",
    "at": 1798022768.0316362
+  },
+  {
+   "kind": "acting",
+   "rule": "VISTA watches every finished video against its plan before the next one is made, and starts the next from fixes a test has proven",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "director, Dec 23 2026: get better with each video, video self-awareness",
+   "at": 1798031580.1236699
+  },
+  {
+   "kind": "acting",
+   "rule": "Test the meter on a still picture and a wrong face before believing its score",
+   "measure": null,
+   "least": null,
+   "most": null,
+   "video": "scene_the_pitch",
+   "at": 1798031580.124616
+  },
+  {
+   "kind": "acting",
+   "rule": "Repaint only as much wall as each person needs",
+   "measure": "background_kept",
+   "least": 0.9,
+   "most": null,
+   "video": "scene_the_pitch_take2",
+   "at": 1798031580.125508
   }
  ]
 }

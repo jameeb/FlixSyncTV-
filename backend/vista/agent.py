@@ -9,6 +9,7 @@ import numpy as np
 
 from creatorone_runtime import continuity, pipeline, project as P, qc
 from .judges import Judges
+from .experience import Experience
 from .lessons import Lessons
 from .memory import SAME_PERSON, ProductionMemory
 from .reasoning import guard, scatter
@@ -26,7 +27,7 @@ def _rgb(p, side=0):
 
 class Vista:
     def __init__(self, root, engines=(), mode="fast", magnus_dir=None, config=None, tries=3, say=lambda *_: None):
-        self.root = os.path.abspath(root); self.film = os.path.join(self.root, "film"); self.memory = ProductionMemory(self.root); self.lessons = Lessons(self.memory); self.tries, self.say = tries, say
+        self.root = os.path.abspath(root); self.film = os.path.join(self.root, "film"); self.memory = ProductionMemory(self.root); self.lessons = Lessons(self.memory); self.experience = Experience(self.memory); self.tries, self.say = tries, say
         self.cfg = config or Config.for_mode(mode, data_dir=os.path.join(self.root, "understanding"), llm_backend="none"); self.judges = Judges(self.cfg, magnus_dir)
         learned = os.path.join(os.path.dirname(os.path.abspath(__file__)), "learned.json")
         if os.path.exists(learned): self.lessons.load(learned)                              # every production starts from the best approved video
@@ -53,6 +54,15 @@ class Vista:
         im = _rgb(picture, 384); v = next((x for x in (self._person_in(_rgb(picture, z)) for z in (384, 540, 720, 300)) if x is not None), None)      # a lowered face is found at one size and missed at another
         if v is not None: self.memory.person(name.upper(), v)
         return {"shows": models.caption([im], self.cfg)[0], "face_found": v is not None}
+
+    # ------------------------------------------------------------ self-review
+    def self_review(self, project, video, film, intent, track, take=1, page=None, **about):
+        """Watch a finished film against what was planned, put it on record, and write the progress page. about: script, hear, edit_problems, fps for watch(); scene, settings, models, refs, intended for the record.
+        Approves nothing: that needs the director."""
+        from . import dashboard, watch
+        rec = {k: about.pop(k) for k in ("scene", "settings", "models", "refs", "intended") if k in about}; rec.setdefault("settings", self.experience.settings(project)); seen = watch.watch(film, intent, track, **about); self.experience.record(project, video, seen, take=take, **rec)
+        with open(page or os.path.join(self.root, "progress.html"), "w", encoding="utf-8") as f: f.write(dashboard.page(self.experience, project, video))
+        return seen
 
     # ------------------------------------------------------------ footage
     def watch(self, path, label=None, shot=None, take=None):

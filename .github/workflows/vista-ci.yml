@@ -22,4 +22,4 @@ jobs:
       - run: python3 -c "import torch; assert not torch.cuda.is_available(); print('no graphics card, torch', torch.__version__)"
       - run: python3 backend/tests/test_vista_core.py
       - run: python3 backend/tests/test_vista_footage.py
-      - run: python3 backend/tests/test_actor_rig.py && python3 backend/tests/test_lips.py && python3 backend/tests/test_story.py && python3 backend/tests/test_acting_check.py
+      - run: python3 backend/tests/test_actor_rig.py && python3 backend/tests/test_lips.py && python3 backend/tests/test_story.py && python3 backend/tests/test_experience.py && python3 backend/tests/test_acting_check.py
