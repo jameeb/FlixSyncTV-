@@ -122,6 +122,12 @@ def train(a):
     if os.path.exists(vdir):
         raise SystemExit(f"{vdir} already exists: versions are never overwritten")
     data = torch.load(os.path.join(a.data, "samples.pt"), weights_only=False)
+    if a.scores:
+        # another ranking of the same samples (e.g. only the inspector areas that agree with outside judges);
+        # the samples, latents and held-out split stay the same
+        alt = torch.load(a.scores, weights_only=False)
+        data = dict(data, scores=alt["scores"])
+        print(f"ranking samples by {alt.get('name', a.scores)}", flush=True)
     pairs, val, sft, val_prompts = build(data, a.min_margin, a.val_share, a.seed)
     L, meta = data["latents"], data["meta"]
     print(f"train pairs {len(pairs)}, held-out pairs {len(val)} ({len(val_prompts)} prompts), "
@@ -208,7 +214,7 @@ def train(a):
         inside = dpo_terms(unet, sel)
         dpo = -F.logsigmoid(a.beta * inside).mean()
         loss = dpo
-        info = {"dpo": float(dpo), "pref_acc": float((inside > 0).float().mean())}
+        info = {"dpo": float(dpo.detach()), "pref_acc": float((inside.detach() > 0).float().mean())}
         if sft and a.sft_weight > 0:
             ss = [sft[i] for i in np.random.default_rng(10_000 + step).choice(len(sft), min(4, len(sft)), replace=False)]
             z0 = torch.stack([L[p, w] for p, w in ss])
@@ -266,7 +272,8 @@ def train(a):
                 "method": f"self-training round v2: LoRA rank {a.rank} + Diffusion-DPO (beta {a.beta}) on the model's own "
                           f"native samples ranked by cvision-inspector-2 + supervised steps on each prompt's best "
                           f"sample + base replay; held-out-preference early stop; merged into the weights",
-                "data": os.path.basename(os.path.normpath(a.data)), "train_pairs": len(pairs),
+                "data": os.path.basename(os.path.normpath(a.data)), "ranking": a.scores or "inspector overall",
+                "train_pairs": len(pairs),
                 "heldout_pairs": len(val), "supervised_examples": len(sft), "min_margin": a.min_margin,
                 "user_validated_only": False,
                 "note": "learned from the system's own automatic judgement (inspector), not user-checked; "
@@ -308,6 +315,41 @@ def agree(a):
     print(json.dumps(out, indent=1))
 
 
+def rescore(a):
+    """Rank the same collected samples by only those of CVision's OWN inspector measures that agree with the
+    outside judges on TRAINING-pool prompts (area_agreement.json, made by scoring the collected samples once with
+    both). The judges choose which own measures to trust; their numbers never enter the ranking or the training.
+    Each chosen measure is turned into within-prompt ranks, weighted by its agreement."""
+    rows = json.load(open(os.path.join(a.data, "area_rows.json")))
+    ag = json.load(open(os.path.join(a.data, "area_agreement.json")))
+    use = {k: v["recog_rho"] for k, v in ag.items()
+           if k != "overall" and v.get("recog_rho") is not None and v["recog_rho"] >= a.min_rho and v["n"] >= 30}
+    if not use:
+        raise SystemExit("no own measure agrees with the outside judges: nothing to rank by")
+    data = torch.load(os.path.join(a.data, "samples.pt"), weights_only=False)
+    P, N = data["scores"].shape
+    out = np.zeros((P, N))
+    for p in range(P):
+        sub = sorted([r for r in rows if r["p"] == p], key=lambda r: r["k"])
+        tot = np.zeros(N)
+        for k, w in use.items():
+            def val(r):
+                if k == "defects_neg":
+                    return -r["defects"]
+                if k == "critic_realism":
+                    return r["feats"].get("critic_realism", 0.0)
+                return r["areas"].get(k, np.nan)
+            v = np.array([val(r) for r in sub], float)
+            if np.isnan(v).any() or v.std() == 0:
+                continue
+            tot += w * (np.argsort(np.argsort(v)) / (N - 1))
+        out[p] = tot / sum(use.values())
+    path = os.path.join(a.data, "scores_aligned.pt")
+    torch.save({"scores": torch.tensor(out, dtype=torch.float32), "name": "own measures that agree with outside judges",
+                "weights": use}, path)
+    print(json.dumps({"measures": use, "file": path}, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -337,13 +379,17 @@ def main():
     t.add_argument("--eval-every", type=int, default=100)
     t.add_argument("--patience", type=int, default=4)
     t.add_argument("--train-styles", action="store_true")
+    t.add_argument("--scores", default=None, help="file with another ranking of the same samples")
     t.add_argument("--threads", type=int, default=4)
     t.add_argument("--seed", type=int, default=0)
+    r = sub.add_parser("rescore")
+    r.add_argument("--data", required=True)
+    r.add_argument("--min-rho", type=float, default=0.05)
     g = sub.add_parser("agree")
     g.add_argument("--data", required=True)
     g.add_argument("--detectors", required=True)
     a = ap.parse_args()
-    {"collect": collect, "train": train, "agree": agree}[a.cmd](a)
+    {"collect": collect, "train": train, "agree": agree, "rescore": rescore}[a.cmd](a)
 
 
 if __name__ == "__main__":
