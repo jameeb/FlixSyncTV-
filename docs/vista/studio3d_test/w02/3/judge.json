@@ -1,0 +1,38 @@
+{
+ "test": {
+  "name": "mountain_lake",
+  "move": "look",
+  "prompt": "wide landscape photograph of a rocky mountain valley with a calm lake and pine trees, dramatic clouds, realistic, high detail"
+ },
+ "run": "w02",
+ "picture_seconds": 240,
+ "depth_seconds": 147,
+ "world": {
+  "seconds": 7,
+  "camera_height_m": 0.22,
+  "ground_share": 0.45,
+  "fov_deg": 86.9,
+  "surfaces": 250670,
+  "behind": 88203
+ },
+ "vista": {
+  "engine": "studio3d",
+  "frames": 720
+ },
+ "film_seconds": 4496,
+ "score": 91,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "same_picture": 0.906,
+  "steady_light": 0.994,
+  "moves_smoothly": 1.0,
+  "_parallax_ratio": 5.0
+ }
+}

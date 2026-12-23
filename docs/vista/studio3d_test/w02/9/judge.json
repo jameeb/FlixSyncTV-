@@ -1,0 +1,38 @@
+{
+ "test": {
+  "name": "ship_corridor",
+  "move": "look",
+  "prompt": "wide photograph of a long sci-fi spaceship corridor with metal panels, pipes and glowing lights, cinematic, high detail"
+ },
+ "run": "w02",
+ "picture_seconds": 291,
+ "depth_seconds": 384,
+ "world": {
+  "seconds": 11,
+  "camera_height_m": 0.41,
+  "ground_share": 0.48,
+  "fov_deg": 75.4,
+  "surfaces": 256724,
+  "behind": 71379
+ },
+ "vista": {
+  "engine": "studio3d",
+  "frames": 720
+ },
+ "film_seconds": 6324,
+ "score": 90,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "same_picture": 0.904,
+  "steady_light": 0.992,
+  "moves_smoothly": 1.0,
+  "_parallax_ratio": 3.35
+ }
+}

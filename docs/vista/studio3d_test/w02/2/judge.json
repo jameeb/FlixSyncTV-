@@ -1,0 +1,39 @@
+{
+ "test": {
+  "name": "living_room",
+  "move": "drift",
+  "prompt": "wide photograph of a cozy living room with a fireplace, bookshelves, armchair and rug, warm evening light, realistic interior, high detail"
+ },
+ "run": "w02",
+ "picture_seconds": 302,
+ "depth_seconds": 385,
+ "world": {
+  "seconds": 6,
+  "camera_height_m": 0.4,
+  "ground_share": 0.37,
+  "fov_deg": 58.6,
+  "surfaces": 257705,
+  "behind": 15791
+ },
+ "vista": {
+  "engine": "studio3d",
+  "frames": 720
+ },
+ "film_seconds": 5600,
+ "score": 90,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "same_picture": 0.903,
+  "steady_light": 1.0,
+  "moves_smoothly": 1.0,
+  "_parallax_ratio": 2.21,
+  "depth_shows": 1.0
+ }
+}
