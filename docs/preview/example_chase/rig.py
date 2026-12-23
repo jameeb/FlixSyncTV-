@@ -36,7 +36,7 @@ def ik(b,l1,l2,d,side):
 hash_=lambda k:sum((i+1)*ord(c) for i,c in enumerate(k))
 class Beast:
     def __init__(s,k,who='',st=None):
-        import copy; s.__dict__.update(copy.deepcopy(k)); st=SET if st is None else st; s.vary=st.get('vary',0); s.sit=st.get(who+'.sit',0.); Mesh.power=st.get(who+'.grip_of_bones',5); Mesh.solid=bool(st.get('solid_joints',0))
+        import copy; s.__dict__.update(copy.deepcopy(k)); st=SET if st is None else st; s.vary=st.get('vary',0); s.sit=st.get(who+'.sit',0.); s.settle=st.get('settle',.07); s.snarl=st.get(who+'.snarl',0.); s.nod=st.get(who+'.nod',0.); Mesh.power=st.get(who+'.grip_of_bones',5); Mesh.solid=bool(st.get('solid_joints',0))
         for q in ('X','lift','bob','hz','stance','flex','pitch','tamp'): setattr(s,q,st.get(f'{who}.{q}',getattr(s,q)))
         for L in s.legs: L['amp']*=st.get(who+'.amp',1.); L['peel']*=st.get(who+'.peel',1.); L['cx']+=st.get(who+'.as_drawn',0.)*((L['j'][3][0]-L['j'][0][0])-L['cx'])
         s.M={n:Mesh(n,b) for n,b in s.layers.items()}
@@ -51,7 +51,7 @@ class Beast:
         if s.swipe and L['n']=='NF': tgt=tgt*(1-s.swipe)+(A+R@V(178,150)+V(26*s.swipe,0))*s.swipe
         th=pit+L['amp']*np.sin(2*np.pi*(u-st/2+.25))*(-1)+L['bias']; r1=rot(th); B=A+r1@(b-a)
         l1,l2=np.linalg.norm(c-b),np.linalg.norm(d-c); v0=d-b; side=np.sign(v0[0]*(c-b)[1]-v0[1]*(c-b)[0]); Cc,D=ik(B,l1,l2,tgt,side)
-        toe=ang(e-d); flat=toe+L['flat']; hang=toe+L['hang']; k=ss(u/.05)*(1-ss((u-st*.75)/(st*.6))) if u<st*1.35 else ss((u-.93)/.07); peel=L['peel']*np.exp(-((u-st*1.1)/.07)**2)
+        toe=ang(e-d); flat=toe+L['flat']; hang=toe+L['hang']; k=ss(u/.05)*(1-ss((u-st*.75)/(st*.6))) if u<st*1.35 else ss((u-1+s.settle)/s.settle); peel=L['peel']*np.exp(-((u-st*1.1)/.07)**2)
         r4=rot(flat*k+hang*(1-k)+peel-toe); n=L['n']; X[n+'1']=(r1,a,A); X[n+'2']=(rot(ang(Cc-B)-ang(c-b)),b,B); X[n+'3']=(rot(ang(D-Cc)-ang(d-c)),c,Cc); X[n+'4']=(r4,d,D); L['down']=(u<st,u,D+r4@(e-d))
     def pose(s,t,dx=0,dy=0,head=0,jaw=0,neck=0,stretch=1.,swipe=0.):
         s.swipe=swipe
@@ -60,8 +60,8 @@ class Beast:
         X['pel']=(rot(pit+fl),m,Mn); X['chest']=(rot(pit-fl),m,Mn)
         par='chest'; acc=ang(X['chest'][0][:,0])
         for i,(n,a,b,g) in enumerate(s.neck):
-            a=V(*a); R,o,q=X[par]; A=R@(a-o)+q; acc=acc*(1-g)+(neck if i<len(s.neck)-1 else head)+.035*(1+.8*s.vary*s.mood)*np.sin(w-s.bphase-1.-.5*i); X[n]=(rot(acc),a,A); par=n
-        if s.jaw: a=V(*s.jaw[0]); R,o,q=X['head']; X['jaw']=(R@rot(jaw),a,R@(a-o)+q)
+            a=V(*a); R,o,q=X[par]; A=R@(a-o)+q; acc=acc*(1-g)+(neck if i<len(s.neck)-1 else head)+s.nod*np.sin(w-s.bphase-1.2-.6*i)*(1+.5*s.mood)+.035*(1+.8*s.vary*s.mood)*np.sin(w-s.bphase-1.-.5*i); X[n]=(rot(acc),a,A); par=n
+        if s.jaw: jaw=jaw+s.snarl*(.5*np.sin(w*.5+1.)-.75); a=V(*s.jaw[0]); R,o,q=X['head']; X['jaw']=(R@rot(jaw),a,R@(a-o)+q)
         par='pel'; acc=ang(X['pel'][0][:,0])
         for i,(a,b) in enumerate(zip(s.tail,s.tail[1:])):
             a=V(*a); R,o,q=X[par]; A=R@(a-o)+q; acc+=s.tamp*np.sin(w-s.bphase-.9-.75*i)*(.5+.25*i)+.03*np.sin(t*2.1-i); X[f't{i}']=(rot(acc),a,A); par=f't{i}'

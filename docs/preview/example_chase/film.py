@@ -40,8 +40,8 @@ class World:
             if dn and not s.was.get(k): 
                 for _ in range(3): s.p.append([e[0]+s.rs.randn()*14,e[1]+4,s.rs.uniform(-3,1),s.rs.uniform(-2.2,-.6),scale*s.rs.uniform(.3,.5),0,e[1],s.rs.uniform(.2,.36)])
             if not dn and s.was.get(k):
-                for _ in range(int(14*scale*(1+2*G('soil',0)))): s.chips.append([e[0],e[1],s.rs.uniform(-16,4),s.rs.uniform(-15,-4),s.rs.uniform(2.5,9)*scale,s.rs.uniform(0,6),e[1]])
-                for _ in range(2): s.p.append([e[0],e[1],s.rs.uniform(-7,-2),s.rs.uniform(-3,-1),scale*s.rs.uniform(.3,.55),0,e[1],s.rs.uniform(.25,.42)])
+                for _ in range(int(14*scale*(1+4*G('soil',0)))): s.chips.append([e[0]+s.rs.randn()*10*G('soil',0),e[1],s.rs.uniform(-16,4)+G('soil',0)*s.rs.normal(6,14),s.rs.uniform(-15,-4)-G('soil',0)*abs(s.rs.normal(0,6)),s.rs.uniform(2.5,9)*scale,s.rs.uniform(0,6),e[1]])
+                for _ in range(2): s.p.append([e[0],e[1],s.rs.uniform(-7,-2),s.rs.uniform(-3,-1),scale*s.rs.uniform(.3,.55),0,e[1],s.rs.uniform(.25,.42)*(1+.8*G('soil',0))])
             s.was[k]=dn
     def step(s):
         for q in s.p: v=speed(q[6]); q[0]+=q[2]-v*.93; q[1]+=q[3]; q[3]*=.92; q[4]*=1.09; q[5]+=1
@@ -91,14 +91,19 @@ def frame(D,T,Wd,f,dist,cam,pose,front=True,dof=0,sub=7):
 def crumb(g,px,py,q,z):
     if not G('soil',0):
         r_=q[4]*z; c_=np.array([px,py]); dd=np.array([np.cos(q[5]),np.sin(q[5])]); e_=np.array([-dd[1],dd[0]]); cv2.fillConvexPoly(g,np.int32([(c_+dd*r_+np.array([speed(q[6])*.2*z,0]))*8,(c_+e_*r_*.6)*8,(c_-dd*r_*.8)*8,(c_-e_*r_*.5)*8]),(24,32,42),cv2.LINE_AA,3); return
-    h=q[5]*7.3%1; r_=max(.7,q[4]*z*(.25+.5*h)); vx=(q[2]-speed(q[6]))*.42*z; vy=q[3]*.42*z; L=np.hypot(vx,vy); R=int(L/2+r_*2)+3; x0,y0=int(px)-R,int(py)-R
+    # loose soil: a few clods, many grains, each fading as it flies; the streak follows its own path, not the camera's
+    h=(q[4]*37.7)%1; r_=max(.55,q[4]*z*(.12+.42*h**3)); vx=(q[2]-speed(q[6])*.55)*.16*z; vy=q[3]*.30*z; L=np.hypot(vx,vy); R=int(L/2+r_*2)+4; x0,y0=int(px)-R,int(py)-R
     if x0<0 or y0<0 or x0+2*R>=W or y0+2*R>=H: return
-    m=np.zeros((2*R,2*R),np.uint8); cv2.line(m,(int((px-x0-vx/2)*8),int((py-y0-vy/2)*8)),(int((px-x0+vx/2)*8),int((py-y0+vy/2)*8)),255,max(1,int(r_*1.6)),cv2.LINE_AA,3); m=cv2.GaussianBlur(m,(0,0),.5+r_*.25).astype(np.float32)[...,None]/255*min(1,.45+r_*3/(L+1)); s_=g[y0:y0+2*R,x0:x0+2*R]; s_[:]=s_*(1-m)+np.float32([26,38,52])*(.8+.6*h)*m
+    m=np.zeros((2*R,2*R),np.float32); n=max(2,int(L/max(r_,.8))+1); Y_,X_=np.mgrid[:2*R,:2*R]
+    for i_ in range(n): t_=(i_/(n-1)-.5); m=np.maximum(m,np.exp(-((X_-(px-x0+vx*t_))**2+(Y_-(py-y0+vy*t_))**2)/(r_*r_))*(1-abs(t_)*.9))
+    m=(m*min(1,.35+r_*2.2/(L+1)))[...,None]; s_=g[y0:y0+2*R,x0:x0+2*R]; s_[:]=s_*(1-m)+np.float32([20,30,42])*(.7+.8*h)*m
 def glow(g,x,y,r,col,a):
     R=int(r*2.5)+2; x0,y0,x1,y1=max(0,int(x)-R),max(0,int(y)-R),min(W,int(x)+R),min(H,int(y)+R)
     if x1<=x0 or y1<=y0: return
     Y,X=np.mgrid[y0:y1,x0:x1]; m=a*np.exp(-((X-x)**2+(Y-y)**2)/(r*r)); g[y0:y1,x0:x1]+=m[...,None]*np.float32(col)
+THUD=G('weight',0.)
 def camera(cx,cy,z,f,shake=1.):
+    if THUD: p_=((f+20)/24*2.35)%1; cy+=THUD*(9*np.exp(-((p_-.60)%1)*9)+5*np.exp(-((p_-.10)%1)*9))*np.sin(f*1.9)
     n=lambda s,a:np.sin(f*.53+s)*.5+np.sin(f*1.31+2*s)*.3+np.sin(f*.21+3*s)*.6; cx+=n(1.,0)*5*shake; cy+=n(4.,0)*6*shake
     z*=Q; return np.array([[z,0,W/2-cx*z],[0,z,H/2-cy*z]],float)
 E=lambda x:float(ss(x)); lerp=lambda a,b,x:a+(b-a)*E(x)
