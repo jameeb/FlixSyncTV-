@@ -60,6 +60,15 @@ Measuring: the mouth is now tracked on the head alone, because in a whole-body t
 Action check: 14/14, 8/8, 6/6. The scripts have fewer actions than before because the busy ones were taken out. Eyes, blinks and expression are still judged by eye only.
 Left: eyelids look slightly flat up close; white paper shows beside the drawing hand.
 
+## Eighth round: one scene, three people (scene_the_pitch, 24 s, 10 shots)
+The three-shot acting test is passed: Jamee approved acting_v8 on Dec 23, 2026 ("this is a pass it get better with every video"). New bar from him: HappyWan's visual storytelling, Seedance's voice and delivery. Neither is used or copied; everything runs on the CPU with no paid service.
+- `story.py`: shots on one clock, so action and voice run across a cut. It refuses cuts inside a word, hidden speakers, jump cuts, dropped lines. Voices levelled, light room sound, one bed under all cuts, pen heard while it touches the paper.
+- `delivery.py`: measures how hard each word is stressed (louder, higher, longer) and puts the nod and brow there, a breath before a phrase, a blink in the pause. A flat reading gives a flat performance.
+- `lips.py`: full stops and commas are tied to real silences; before this Marcus's words drifted up to 0.4 s and Victor's line was refused. `sure=True` skips the does-it-match test only when a transcript already confirmed the words (needed for Victor).
+- Every face gets its own mouth setting and close-up tracking; the old tracking opened Marcus's mouth above his lips.
+Measured on the finished video, lips against the sounds: Victor 0.90, Daniel 0.80, Marcus 0.56 (chance about 0.1 to 0.15). Marcus is BELOW the 0.80 mark. The scripted-action check has NOT been run on this scene.
+Known: dark smudge at Marcus's left shoulder where a background person is half hidden; nobody turns far enough to share a look; each person is in his own room, so there is no shot with two people; voices are the existing recordings, no new speech is made. `example_pitch_scene.py` shows the setup; it needs the portraits, cut-outs and voices, which are not in the repository.
+
 ## Seventh round: the mouth (clip acting_v8)
 Review of v7: only the mouth movements were left to fix. Nothing but Daniel's mouth changed.
 - Cause: T, S, SH, K, N, Y and EE all shared one mouth shape, so most of the line looked the same; EE, F and S were nearly identical pictures; opening followed loudness more than words.
