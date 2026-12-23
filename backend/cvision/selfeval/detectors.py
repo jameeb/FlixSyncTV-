@@ -38,19 +38,27 @@ class MediaPipeAnatomy:
         self.mp = mp
         self.V = V
         self.face = self.hand = self.pose = None
+        self.errors = []
+
+        def make(label, fn):
+            try:
+                return fn()
+            except Exception as e:      # one detector failing doesn't stop the others; the reason is kept
+                self.errors.append(f"{label}: {type(e).__name__}: {str(e)[:160]}")
+                return None
         f = os.path.join(folder, "face_landmarker.task")
         if os.path.exists(f):
-            self.face = V.FaceLandmarker.create_from_options(V.FaceLandmarkerOptions(
-                base_options=BaseOptions(model_asset_path=f), num_faces=4, output_face_blendshapes=False))
+            self.face = make("face", lambda: V.FaceLandmarker.create_from_options(V.FaceLandmarkerOptions(
+                base_options=BaseOptions(model_asset_path=f), num_faces=4, output_face_blendshapes=False)))
         h = os.path.join(folder, "hand_landmarker.task")
         if os.path.exists(h):
-            self.hand = V.HandLandmarker.create_from_options(V.HandLandmarkerOptions(
-                base_options=BaseOptions(model_asset_path=h), num_hands=6, min_hand_detection_confidence=0.3))
+            self.hand = make("hands", lambda: V.HandLandmarker.create_from_options(V.HandLandmarkerOptions(
+                base_options=BaseOptions(model_asset_path=h), num_hands=6, min_hand_detection_confidence=0.3)))
         for name in ("pose_landmarker_full.task", "pose_landmarker_lite.task"):
             p = os.path.join(folder, name)
             if os.path.exists(p):
-                self.pose = V.PoseLandmarker.create_from_options(V.PoseLandmarkerOptions(
-                    base_options=BaseOptions(model_asset_path=p), num_poses=4))
+                self.pose = make("body", lambda: V.PoseLandmarker.create_from_options(V.PoseLandmarkerOptions(
+                    base_options=BaseOptions(model_asset_path=p), num_poses=4)))
                 break
 
     def available(self) -> List[str]:
@@ -201,7 +209,10 @@ def load_detectors():
     try:
         det = MediaPipeAnatomy(d)
         if not det.available():
-            return NoDetectors(f"no landmarker model files in {d}; not measured")
+            return NoDetectors(f"no usable landmarker in {d} ({'; '.join(det.errors) or 'no model files'}); "
+                               "not measured")
+        if det.errors:
+            det.reason = "; ".join(det.errors)
         return det
     except Exception as e:      # package missing or model unreadable: say so, don't guess
-        return NoDetectors(f"anatomy detectors couldn't start ({type(e).__name__}); not measured")
+        return NoDetectors(f"anatomy detectors couldn't start ({type(e).__name__}: {str(e)[:200]}); not measured")

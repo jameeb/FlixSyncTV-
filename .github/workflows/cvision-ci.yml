@@ -41,6 +41,7 @@ jobs:
       - name: Anatomy detectors load and run (MediaPipe landmarker files, evaluator only)
         working-directory: backend
         run: |
+          sudo apt-get install -y -qq libegl1 libgles2 libgl1 >/dev/null
           python -m pip install -q mediapipe
           mkdir -p /tmp/det && cd /tmp/det
           curl -sSfLo face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
@@ -49,7 +50,7 @@ jobs:
           cd -
           CVISION_DETECTOR_DIR=/tmp/det python -c "
           from PIL import Image; from cvision.selfeval.detectors import load_detectors
-          d = load_detectors(); print('available:', d.available()); assert set(d.available()) == {'face', 'hands', 'body'}
+          d = load_detectors(); print('available:', d.available(), getattr(d, 'reason', ''), getattr(d, 'errors', '')); assert set(d.available()) == {'face', 'hands', 'body'}
           r = d.inspect(Image.new('RGB', (256, 256), (120, 120, 120))); print(r)
           assert all(r[k]['measured'] is False for k in r)"
       - name: Existing ecosystem unit checks
