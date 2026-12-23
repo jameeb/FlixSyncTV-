@@ -1,7 +1,8 @@
 """One 30 second scene for the tiger, alone: it waits and breathes, it looks, it stalks, it coils, it runs. Everything is a function of time, so any frame can be drawn anywhere."""
 import numpy as np
 from move import *
-FPS=24; SHOTS=dict(wait=168,face=84,stalk=180,coil=54,run=132,front=102)
+from shots import SHOTS
+FPS=24
 def nz(t,f,s): return (np.sin(t*f*6.283+s*1.7)+.6*np.sin(t*f*2.17*6.283+s*3.1)+.35*np.sin(t*f*4.3*6.283+s*5.3))/1.95
 def key(t,*k): a=[p[0] for p in k]; i=int(np.clip(np.searchsorted(a,t)-1,0,len(a)-2)); return k[i][1]+(k[i+1][1]-k[i][1])*ss(a[i],a[i+1],t)
 def breath(t,rate): p=(t*rate)%1; return (ss(0,.42,p)*(1-ss(.48,1.,p)))                 # in quicker than out, a pause at the bottom

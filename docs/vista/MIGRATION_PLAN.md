@@ -42,3 +42,8 @@ Branch `vista-agi`, made from `preview-jan7`. Experimental. Nothing in the site 
 3. OmniRender as the place long jobs run; then Cinema Studios and 3D Studio.
 4. A supervised 15-minute film with real shots.
 5. Only then: a request to Jamee to merge. Each step keeps the old path working until the new one passes the same tests.
+
+## 3D Studio (Dec 23)
+Connected on this branch: `vista/bridges.py: Studio3D` hands a shot to `studio3d/studio.py`, Blender draws it on the processor and the film comes back; `/api/blender/render` does the same for a signed-in person. `tests/test_studio3d.py` 17/17 with real renders (tiny ones: 3 frames, 192 wide).
+Off by default (`STUDIO3D_ENABLED=1` switches it on). Not merged, not deployed. The server needs `pip install bpy==5.2.6`.
+**Unfinished:** the built-in tiger does not look like the director's tiger and was rejected by him on Dec 23; making a 3D animal from a picture is not built; no page on the site uses the new addresses yet; jobs are kept in memory and are lost if the server restarts.

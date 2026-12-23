@@ -2,6 +2,7 @@
 
   for_sacarr()      S.A.C.A.R.R. coordinates: VISTA registers as one of its agents, answers its tasks and gives work back as needs_correction
   OmniRender        a video model for VISTA's router that draws through any engine installed for OmniRender on this machine
+  Studio3D          a video model for VISTA's router that draws in real 3D with 3D Studio (Blender, no graphics card)
   for_cinema()      Cinema Studios is where people edit: the cut as an EDL plus a note per shot saying what is wrong and what to try
   readiness()       what stands between VISTA and the 15-minute film, from tests and records, not from opinion
 """
@@ -53,6 +54,19 @@ class OmniRender:
         p.stdin.close()
         if p.wait(): raise RuntimeError("the frames could not be written as a film")
         return {"engine": self.name, "frames": n}
+
+
+class Studio3D:
+    """VISTA hands a shot to 3D Studio and gets the film back. packet["scene3d"] is the scene as studio3d/studio.py describes it."""
+    name = "studio3d"
+
+    def can(self, packet):
+        from studio3d import studio
+        return studio.problem(packet.get("scene3d")) or studio.check()
+
+    def generate(self, packet, output):
+        from studio3d import studio
+        return studio.draw(packet["scene3d"], output)
 
 
 def for_cinema(ex, project, clips, folder, fps=24):

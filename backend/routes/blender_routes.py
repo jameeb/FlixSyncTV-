@@ -3,11 +3,15 @@ Blender Integration Routes for CreatorOne
 Deterministic 3D Execution & Render Authority
 """
 
-from fastapi import APIRouter, HTTPException
+import os
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 import logging
 
+from ecosystem.common import current_user
 from services.blender_service import (
     get_blender_service,
     BlenderTriggerFlags,
@@ -362,3 +366,58 @@ async def get_special_cases():
             }
         ]
     }
+
+
+# ---- 3D Studio's real renderer (studio3d/studio.py). Off until STUDIO3D_ENABLED=1 is set on the server.
+_queue = None
+
+
+def studio_queue():
+    global _queue
+    if os.environ.get("STUDIO3D_ENABLED") != "1":
+        raise HTTPException(status_code=503, detail="3D Studio rendering is not switched on yet")
+    if _queue is None:
+        from studio3d.studio import Queue
+        _queue = Queue(os.environ.get("STUDIO3D_DIR", "/tmp/studio3d"))
+    return _queue
+
+
+class Render3DRequest(BaseModel):
+    """People on the site choose from the ready actors; file paths are never accepted from the web."""
+    actor: str = Field(default="tiger", max_length=40)
+    act: str = Field(max_length=40)
+    frames: int = Field(default=48, ge=1, le=240)
+    width: int = Field(default=640, ge=160, le=1280)
+    samples: int = Field(default=12, ge=1, le=32)
+
+
+@router.post("/render")
+def render_3d(b: Render3DRequest, user: Dict = Depends(current_user)):
+    try:
+        return studio_queue().add(str(user["id"]), b.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/render/{job_id}")
+def render_3d_status(job_id: str, user: Dict = Depends(current_user)):
+    j = studio_queue().seen(str(user["id"]), job_id)
+    if not j:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return j
+
+
+@router.post("/render/{job_id}/cancel")
+def render_3d_cancel(job_id: str, user: Dict = Depends(current_user)):
+    j = studio_queue().cancel(str(user["id"]), job_id)
+    if not j:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return j
+
+
+@router.get("/render/{job_id}/video")
+def render_3d_video(job_id: str, user: Dict = Depends(current_user)):
+    f = studio_queue().film(str(user["id"]), job_id)
+    if not f:
+        raise HTTPException(status_code=404, detail="Film not ready")
+    return FileResponse(f, media_type="video/mp4")
