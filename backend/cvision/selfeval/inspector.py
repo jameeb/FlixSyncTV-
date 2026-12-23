@@ -48,6 +48,10 @@ DEFAULT_WEIGHTS = {c: 1.0 for c in ALL_CATEGORIES}
 DEFAULT_WEIGHTS.update({"prompt_accuracy": 1.5, "artifacts": 1.5, "cinematic_realism": 1.3,
                         "character_consistency": 1.5, "facial_anatomy_identity": 1.3, "hands_limbs": 1.3})
 
+DEFECT_FEATURE = {"overexposed": "clip_highlights", "crushed_shadows": "clip_shadows",
+                  "oversaturated": "sat_extreme_share", "subject_cut_off": "subject_at_border",
+                  "grid_pattern": "grid_peak_ratio", "artifact_blotch": "blotch_max"}
+
 PLAIN = {
     "sharpness_lapvar": "sharpness", "hf_energy": "fine detail", "flat_tile_share": "waxy / plastic smooth areas",
     "local_detail_median": "surface texture", "noise_sigma": "grain / noise", "clip_highlights": "blown highlights",
@@ -128,6 +132,19 @@ class Inspector:
 
         # percentile scores per feature and per category
         fscores = {k: self._score(k, v) for k, v in feats.items() if k in DIRECTION}
+        # fixed-threshold defects from the analyzers are kept only when the picture is also unusual against real
+        # pictures on the matching measure (real photos have blown skies and dark corners too)
+        if self.cal.get("features"):
+            kept = []
+            for d in defects:
+                f = DEFECT_FEATURE.get(d.kind)
+                sc = fscores.get(f) if f else None
+                if f and sc is not None and not math.isnan(sc):
+                    if sc >= 0.10:
+                        continue
+                    d.severity = float(min(1.0, d.severity * (1 - 0.5 * sc / 0.10)))
+                kept.append(d)
+            defects = kept
         for cat, fl in CATEGORY_FEATURES.items():
             got = {f: fscores[f] for f in fl if fscores.get(f) is not None and not math.isnan(fscores[f])}
             if not got:
@@ -216,8 +233,19 @@ class Inspector:
         overall = sum(v * self.weights.get(c, 1) for c, v in measured.items()) / wsum if measured else None
         defects = sorted(defects, key=lambda d: -d.severity)
         severe = [d for d in defects if d.severity >= 0.75]
+        # verdict against real pictures: pass = scores like a typical real picture (calibration.json "real_overall",
+        # the inspector run on real pictures); fail = below almost every real picture
+        real_overall = self.cal.get("real_overall")
+        pct = score_feature(overall, real_overall, "higher") if (real_overall and overall is not None) else None
         if overall is None or len(measured) < 4:
             verdict = "uncertain"
+        elif pct is not None:
+            if pct >= 0.25 and len(severe) <= 1:
+                verdict = "pass"
+            elif pct < 0.03 or len(severe) >= 4:
+                verdict = "fail"
+            else:
+                verdict = "needs_fix"
         elif overall >= 0.5 and not severe:
             verdict = "pass"
         elif overall < 0.25 or len(severe) >= 3:
@@ -225,6 +253,7 @@ class Inspector:
         else:
             verdict = "needs_fix"
         return {"inspector": INSPECTOR_VERSION, "overall": None if overall is None else round(float(overall), 4),
+                "real_percentile": None if pct is None else round(float(pct), 3),
                 "verdict": verdict, "categories": cats, "defects": [d.to_dict() for d in defects[:24]],
                 "features": {k: round(float(v), 5) for k, v in feats.items()},
                 "measured_categories": len(measured), "unmeasured": [c for c in cats if not cats[c].get("measured")]}

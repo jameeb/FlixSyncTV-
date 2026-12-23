@@ -72,6 +72,9 @@ def main():
     ap.add_argument("--critic", default=None)
     ap.add_argument("--out", required=True)
     ap.add_argument("--max", type=int, default=1200)
+    ap.add_argument("--real-overall", type=int, default=150, help="real pictures run through the whole inspector")
+    ap.add_argument("--prompt-samples", type=int, default=120,
+                    help="real captioned pictures used to calibrate prompt accuracy (C1 reading them)")
     a = ap.parse_args()
     from ..c1model.data import load_shards
     from ..c1model.model import C1Model
@@ -85,6 +88,25 @@ def main():
         from .critic import C1Critic
         critic = C1Critic.load(a.critic)
     cal = build(pics, critic, model)
+    if a.prompt_samples:
+        from .understanding import C1Eye, calibrate
+        eye = C1Eye(model)
+        sub = idx[:a.prompt_samples]
+        pc = calibrate(eye, [{"image": pics[k], "caption": metas[i]["caption"], "style": metas[i]["style"]}
+                             for k, i in enumerate(sub)])
+        cal["prompt"] = {"gains": sorted(pc["gains"]), "mean_rank": pc["mean_prompt_rank"], "n": pc["n"],
+                         "note": "real pictures with their own captions; chance rank = 0.5"}
+    if a.real_overall:
+        # the whole inspector on real pictures: sets what "typical real" means for the verdict
+        from .inspector import Inspector
+        from .understanding import C1Eye
+        ins = Inspector(cal, critic, C1Eye(model))
+        ro = []
+        for k, i in enumerate(idx[-a.real_overall:]):
+            r = ins.inspect(pics[len(idx) - a.real_overall + k], metas[i]["caption"], metas[i]["style"], model=model,
+                            words=False)
+            ro.append(r["overall"])
+        cal["real_overall"] = sorted(float(x) for x in ro if x is not None)
     cal["source"] = {"shards": [os.path.basename(os.path.dirname(os.path.normpath(s))) for s in a.owner],
                      "resolution": model.res, "model": model.card.get("version"),
                      "styles": {s: sum(1 for i in idx if metas[i]["style"] == s) for s in
