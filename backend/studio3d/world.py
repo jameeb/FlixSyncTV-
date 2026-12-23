@@ -6,7 +6,7 @@ The set is exact from the picture's own viewpoint, so the camera in a world film
 import io, json, sys
 import numpy as np
 
-GRID = 480                      # columns of the 3D surface; rows follow the picture's shape
+GRID = 960                      # columns of the 3D surface; rows follow the picture's shape
 
 
 def _plane(P, it=400, tol=.04, rng=np.random.default_rng(0)):
