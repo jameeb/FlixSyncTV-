@@ -27,7 +27,7 @@ Branch `vista-agi`, made from `preview-jan7`. Experimental. Nothing in the site 
 | S.A.C.A.R.R. | VISTA asks it through `vista/bridges.py`; it is not a second planner | Link in, tested with its own code; its folder is not on GitHub |
 | ViMax planner, assembly, providers | Overlap with the above; keep for ViMax until VISTA covers the same tests, then retire | NOT STARTED |
 | OmniRender, Cinema Studios | `vista/bridges.py`: jobs to OmniRender, cut list to Cinema Studios | Link in, tested; no full film sent through yet |
-| 3D Studio | Called as a picture and motion source | NOT STARTED |
+| 3D Studio | Called as a picture and motion source | CONNECTED on this branch, off by default (see below) |
 | Old `videoagent_cpu` web address, training-set tools, benchmark | Not moved: not needed by the agent; the web address needs a security review | LEFT OUT |
 | Language models (planning help, judging) | A 0.5B model was tried and passes everything | FAILED as a judge; barred from voting until one can say no |
 
