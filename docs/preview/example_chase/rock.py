@@ -1,0 +1,5 @@
+import cv2,numpy as np
+im=cv2.imread('src.png'); m=np.zeros(im.shape[:2],np.uint8); P=lambda p,v:cv2.fillPoly(m,[np.int32(p)],v)
+P([(1470,800),(1490,745),(1560,680),(1640,655),(1740,680),(1800,720),(1830,790),(1760,830),(1650,848),(1520,835)],3); P([(1530,790),(1560,730),(1630,690),(1700,705),(1740,760),(1690,800),(1600,815)],1)
+b=np.zeros((1,65)); f=np.zeros((1,65)); x0,y0,x1,y1=1400,600,1900,900; s=m[y0:y1,x0:x1].copy(); cv2.grabCut(im[y0:y1,x0:x1],s,None,b,f,6,cv2.GC_INIT_WITH_MASK); a=np.where((s==1)|(s==3),255,0).astype(np.uint8)
+a=cv2.morphologyEx(cv2.morphologyEx(a,cv2.MORPH_CLOSE,np.ones((9,9))),cv2.MORPH_OPEN,np.ones((7,7))); n,l,st,_=cv2.connectedComponentsWithStats(a); a=np.where(l==1+st[1:,4].argmax(),255,0).astype(np.uint8); c,_=cv2.findContours(a,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); cv2.drawContours(a,c,-1,255,-1); a=cv2.GaussianBlur(a,(0,0),1.6); ys,xs=np.nonzero(a>20); r=np.dstack([im[y0:y1,x0:x1],a])[ys.min():ys.max()+1,xs.min():xs.max()+1]; np.save('rock.npy',r); al=r[...,3:]/255.; cv2.imwrite('v.jpg',(r[...,:3]*al+np.array([200,60,200])*(1-al)).astype(np.uint8)); print(r.shape)
