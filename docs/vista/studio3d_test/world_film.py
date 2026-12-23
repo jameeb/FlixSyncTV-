@@ -8,13 +8,17 @@ import cv2, numpy as np, torch
 J = json.load(open(os.path.join(H, 'WORLDS.json'))); i, out = int(sys.argv[1]), sys.argv[2]; T = J['tests'][i]
 if i not in J.get('only', range(len(J['tests']))): sys.exit(0)                    # this run repeats only some tests
 os.makedirs(out, exist_ok=True); log = dict(test=T, run=J['run'])
-t = time.time()
+t = time.time()                                                                       # the picture is made in its own process, so all its memory is handed back before depth and drawing
+MAKE = """
+import sys, torch, numpy as np, cv2
 if not hasattr(torch.jit, 'script'): torch.jit.script = lambda f=None, *a, **k: f      # this torch dropped torch.jit.script; the picture maker still names it
 from diffusers import StableDiffusionXLPipeline
-p = StableDiffusionXLPipeline.from_pretrained('stabilityai/sdxl-turbo', torch_dtype=torch.bfloat16, low_cpu_mem_usage=True); p.enable_attention_slicing();       # half the memory: the free machine has 16 GB
-g = torch.Generator().manual_seed(J['seed'] + i)
-im = np.array(p(prompt=T['prompt'], num_inference_steps=4, guidance_scale=0.0, width=1344, height=768, generator=g).images[0]); del p; log['picture_seconds'] = round(time.time() - t)
-cv2.imwrite(os.path.join(out, 'picture.jpg'), cv2.cvtColor(im, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 92])
+p = StableDiffusionXLPipeline.from_pretrained('stabilityai/sdxl-turbo', variant='fp16', torch_dtype=torch.bfloat16, low_cpu_mem_usage=True); p.enable_attention_slicing(); p.enable_vae_tiling()
+im = np.array(p(prompt=sys.argv[1], num_inference_steps=4, guidance_scale=0.0, width=1344, height=768, generator=torch.Generator().manual_seed(int(sys.argv[2]))).images[0])
+cv2.imwrite(sys.argv[3], cv2.cvtColor(im, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 92])
+"""
+subprocess.run([sys.executable, '-c', MAKE, T['prompt'], str(J['seed'] + i), os.path.join(out, 'picture.jpg')], check=True); log['picture_seconds'] = round(time.time() - t)
+im = cv2.cvtColor(cv2.imread(os.path.join(out, 'picture.jpg')), cv2.COLOR_BGR2RGB)
 from creatorone_memory import depth as Dm
 h, w = im.shape[:2]; t = time.time(); d, f = Dm.estimate(cv2.resize(im, (w * 7 // 10 // 14 * 14, h * 7 // 10 // 14 * 14), interpolation=cv2.INTER_AREA)); log['depth_seconds'] = round(time.time() - t)
 from studio3d import world as Wd
