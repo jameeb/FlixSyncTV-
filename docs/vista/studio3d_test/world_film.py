@@ -13,7 +13,7 @@ MAKE = """
 import sys, torch, numpy as np, cv2
 if not hasattr(torch.jit, 'script'): torch.jit.script = lambda f=None, *a, **k: f      # this torch dropped torch.jit.script; the picture maker still names it
 from diffusers import StableDiffusionXLPipeline
-p = StableDiffusionXLPipeline.from_pretrained('stabilityai/sdxl-turbo', variant='fp16', torch_dtype=torch.bfloat16, low_cpu_mem_usage=True); p.enable_attention_slicing(); p.enable_vae_tiling()
+p = StableDiffusionXLPipeline.from_pretrained('stabilityai/sdxl-turbo', variant='fp16', torch_dtype=torch.bfloat16, low_cpu_mem_usage=True); p.enable_attention_slicing(); p.vae.enable_tiling()
 im = np.array(p(prompt=sys.argv[1], num_inference_steps=4, guidance_scale=0.0, width=1344, height=768, generator=torch.Generator().manual_seed(int(sys.argv[2]))).images[0])
 cv2.imwrite(sys.argv[3], cv2.cvtColor(im, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 92])
 """
