@@ -1,6 +1,6 @@
 """3D Studio's working part: a job goes in, Blender draws it on plain processors, a film comes out. VISTA and the website both use this, so there is one engine and not two.
 
-scene = {"actor": "tiger" | None, "act": one of SHOTS, "model": path of a .glb/.obj/.stl/.ply file | None, "move": "orbit" | "push_in" | "still", "frames": n, "width": 640, "samples": 12, "hairs": 200000, "ground": [r, g, b]}"""
+scene = {"actor": "tiger" | None, "act": one of SHOTS or "scene" (all of them in a row, 30 s), "start": first frame of a slice (default 0), "model": path of a .glb/.obj/.stl/.ply file | None, "move": "orbit" | "push_in" | "still", "frames": n, "width": 640, "samples": 12, "hairs": 200000, "ground": [r, g, b]}"""
 import glob, json, os, subprocess, sys, tempfile, threading, time, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__)); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
@@ -19,17 +19,18 @@ def check():
 
 def problem(scene):
     """-> None or what is wrong with this scene, before anything is spent on it"""
-    from .shots import SHOTS
+    from .shots import SHOTS, SCENE
     if not isinstance(scene, dict): return "no scene for 3D Studio in this shot"
     a, m = scene.get("actor"), scene.get("model")
     if bool(a) == bool(m): return "a scene needs either an actor or a 3D model file"
     if a and a != "tiger": return f"3D Studio has no actor called {a}"
-    if a and scene.get("act") not in SHOTS: return f"the {a} cannot do that yet; it can: " + ", ".join(SHOTS)
+    if a and scene.get("act") not in SHOTS and scene.get("act") != "scene": return f"the {a} cannot do that yet; it can: " + ", ".join(SHOTS) + ", scene"
     if m and (not str(m).lower().endswith(KINDS) or not os.path.isfile(m)): return "the 3D model file is missing or not one of " + " ".join(KINDS)
     if m and scene.get("move", "orbit") not in MOVES: return "the camera can: " + ", ".join(MOVES)
-    for k, lo, hi in (("frames", 1, MAX_FRAMES), ("width", 160, MAX_WIDTH), ("samples", 1, MAX_SAMPLES), ("hairs", 1000, MAX_HAIRS)):
+    for k, lo, hi in (("frames", 1, MAX_FRAMES), ("start", 0, MAX_FRAMES), ("width", 160, MAX_WIDTH), ("samples", 1, MAX_SAMPLES), ("hairs", 1000, MAX_HAIRS)):
         if k in scene and not (isinstance(scene[k], int) and not isinstance(scene[k], bool) and lo <= scene[k] <= hi): return f"{k} must be a whole number from {lo} to {hi}"
-    if a and scene.get("frames", 1) > SHOTS[scene["act"]]: return f"'{scene['act']}' lasts {SHOTS[scene['act']]} frames at most"
+    last = SCENE if scene.get("act") == "scene" else SHOTS.get(scene.get("act"), 0)
+    if a and scene.get("start", 0) + scene.get("frames", 1) > last: return f"'{scene['act']}' lasts {last} frames at most"
     return None
 
 
@@ -40,20 +41,30 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
     if w: raise RuntimeError(w)
     n, W = scene.get("frames", 48), scene.get("width", 640) // 2 * 2; H = W * 9 // 16 // 2 * 2
     with tempfile.TemporaryDirectory() as d:
-        if scene.get("actor"): cmd = [os.path.join(HERE, "render3d.py"), scene["act"], "0", str(n), "1", d, str(W), str(scene.get("samples", 12)), str(scene.get("hairs", 200000))]; name = scene["act"]
-        else: cmd = [os.path.join(HERE, "model3d.py"), os.path.abspath(scene["model"]), scene.get("move", "orbit"), str(n), d, str(W), str(scene.get("samples", 12))]; name = "model"
+        if scene.get("actor"):
+            from .shots import frames_of
+            L = frames_of(scene["act"], scene.get("start", 0), n); runs = []                    # one Blender run per act; neighbouring frames stay together so loose skin carries on
+            for k, f in L:
+                if runs and runs[-1][0] == k and runs[-1][2] == f: runs[-1][2] = f + 1
+                else: runs.append([k, f, f + 1])
+            cmds = [[os.path.join(HERE, "render3d.py"), k, str(a), str(b), "1", d, str(W), str(scene.get("samples", 12)), str(scene.get("hairs", 200000))] + ([os.path.abspath(scene["world"])] if scene.get("world") else []) for k, a, b in runs]; F = [d + f"/{k}_{f:04d}.png" for k, f in L]
+        else: cmds = [[os.path.join(HERE, "model3d.py"), os.path.abspath(scene["model"]), scene.get("move", "orbit"), str(n), d, str(W), str(scene.get("samples", 12))]]; F = [d + f"/model_{i:04d}.png" for i in range(n)]
+        rc = 0
         with open(os.path.join(d, "log"), "w+") as log:
-            p = subprocess.Popen([sys.executable] + cmd, env=_env(), cwd=d, stdout=log, stderr=log)
-            while p.poll() is None:
-                if stop(): p.kill(); p.wait(); raise RuntimeError("stopped")
-                progress(len(glob.glob(d + f"/{name}_*.png")), n); time.sleep(.5)
+            for cmd in cmds:
+                p = subprocess.Popen([sys.executable] + cmd, env=_env(), cwd=d, stdout=log, stderr=log)
+                while p.poll() is None:
+                    if stop(): p.kill(); p.wait(); raise RuntimeError("stopped")
+                    progress(sum(os.path.exists(f) for f in F), n); time.sleep(.5)
+                rc = rc or p.returncode
             log.seek(0); tail = log.read()[-600:]
-        F = [d + f"/{name}_{i:04d}.png" for i in range(n)]
-        if p.returncode or not all(os.path.exists(f) for f in F): raise RuntimeError(f"3D Studio drew {sum(os.path.exists(f) for f in F)} of {n} frames: {tail}")
+        if rc or not all(os.path.exists(f) for f in F): raise RuntimeError(f"3D Studio drew {sum(os.path.exists(f) for f in F)} of {n} frames: {tail}")
         g = np.array(scene.get("ground", [66, 80, 70])[::-1], np.float32); q = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "24", "-i", "-", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", output], stdin=subprocess.PIPE)
         for f in F: im = cv2.imread(f, -1).astype(np.float32); im = cv2.resize(im, (W, H)) if im.shape[:2] != (H, W) else im; a = im[..., 3:] / 255; q.stdin.write((im[..., :3] * a + g * (1 - a)).clip(0, 255).astype(np.uint8).tobytes())
         q.stdin.close()
         if q.wait(): raise RuntimeError("the frames could not be written as a film")
+        if os.environ.get("STUDIO3D_KEEP"):                                             # the drawn frames, with their see-through edges, for VISTA's light check
+            import shutil; k = os.environ["STUDIO3D_KEEP"]; os.makedirs(k, exist_ok=True); [shutil.copy(f, os.path.join(k, f"{scene.get('start', 0) + i:04d}.png")) for i, f in enumerate(F)]
     progress(n, n); return {"engine": "studio3d", "frames": n}
 
 
