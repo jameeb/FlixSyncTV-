@@ -1,0 +1,50 @@
+[
+ {
+  "who": "him",
+  "start": 1.2,
+  "seconds": 3.146,
+  "text": "I'm not asking you to forgive me tonight. I'm asking you to hear me out."
+ },
+ {
+  "who": "her",
+  "start": 5.096,
+  "seconds": 2.043,
+  "text": "I did hear you. That's the problem."
+ },
+ {
+  "who": "him",
+  "start": 7.689,
+  "seconds": 1.811,
+  "text": "Then tell me what you need. Anything."
+ },
+ {
+  "who": "her",
+  "start": 10.25,
+  "seconds": 2.519,
+  "text": "I needed you to be honest. Three months ago."
+ },
+ {
+  "who": "him",
+  "start": 13.318999999999999,
+  "seconds": 1.927,
+  "text": "I know. I was scared I would lose you."
+ },
+ {
+  "who": "her",
+  "start": 15.995999999999999,
+  "seconds": 1.811,
+  "text": "So you lied until you did?"
+ },
+ {
+  "who": "him",
+  "start": 18.357,
+  "seconds": 2.635,
+  "text": "Please. Just stay a little longer. Five minutes."
+ },
+ {
+  "who": "her",
+  "start": 21.741999999999997,
+  "seconds": 0.94,
+  "text": "Five minutes."
+ }
+]
