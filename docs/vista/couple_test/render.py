@@ -42,7 +42,7 @@ if SEC >= 20:                   # a long take: gestures drawn from a seeded list
     def script(who, sd):
         r = np.random.default_rng(sd); a = [dict(do='rest', hand='l'), dict(do='rest', hand='r')]; x0 = .3 if who == 'him' else -.3; a.append(dict(do='eyes', at=0, x=x0, y=0)); t = r.uniform(1.0, 2.0)
         while t < SEC - 2.5:
-            g = r.choice(['away', 'nod', 'shake', 'eyes', 'lean'], p=[.34, .22 if who == 'him' else .12, .08 if who == 'him' else .2, .2, .16]); hold_ = r.uniform(1.4, 2.6)
+            g = r.choice(['away', 'nod', 'shake', 'eyes', 'lean'], p=[.34, .22 if who == 'him' else .12, .08 if who == 'him' else .2, .2, .16 if who == 'him' else .14]); hold_ = r.uniform(1.4, 2.6)
             if g == 'away':
                 a += [dict(do='look', at=t, yaw=float(r.uniform(-4, -1) if who == 'him' else r.uniform(1, 4)), pitch=float(r.uniform(5, 10))), dict(do='eyes', at=t - .05, x=0, y=float(r.uniform(.4, .7))),
                       dict(do='look', at=t + hold_, yaw=0, pitch=0), dict(do='eyes', at=t + hold_ - .05, x=x0, y=0)]; t += hold_ + 1

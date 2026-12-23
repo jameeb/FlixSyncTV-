@@ -1,0 +1,142 @@
+{
+ "him": {
+  "measures": {
+   "head_path": 0.997,
+   "face_steady": 0.988,
+   "identity": 0.921,
+   "sharp_faces": 0.915,
+   "clean_edges": 1.0,
+   "brows": 0.838,
+   "hands_planted": 0.99,
+   "camera_path": 1.0,
+   "light_same": 0.983,
+   "wardrobe_same": 0.947,
+   "smooth_moves": 1.0,
+   "background_kept:him": 0.919,
+   "blinks": 0.0,
+   "framing": 1.0,
+   "no_jumps": 1.0,
+   "not_frozen": 1.0,
+   "cuts_as_planned": 1.0,
+   "edit_holds": 1.0,
+   "loudness_ok": 0.0
+  },
+  "findings": [
+   {
+    "measure": "blinks",
+    "area": "acting",
+    "value": 0.0,
+    "mark": 0.75,
+    "shots": [],
+    "where": "rig",
+    "cause": "the lids do not close far enough on this face",
+    "status": "hypothesis"
+   }
+  ],
+  "by_shot": {
+   "shot": 0,
+   "who": "him",
+   "size": "wide",
+   "start": 0.0,
+   "end": 8.0,
+   "head_path": 0.996911423751808,
+   "head_size": 1.0003857669156602,
+   "hands_each": [],
+   "hand_path": null,
+   "hand_size": null,
+   "face_steady": 0.987834223128981,
+   "blinks_planned": 2,
+   "blinks_seen": 0,
+   "blinks_false": 0.23076923076923078,
+   "framing": true,
+   "brows": 0.8384733004338449,
+   "moves_shape": [
+    1.97,
+    2.96
+   ],
+   "smooth_moves": 1.0,
+   "hand_area": null,
+   "hands_planted": 0.9903203130970923,
+   "camera_path": 0.9999951720237732,
+   "ink": null,
+   "light_same": 0.9831583753228188,
+   "wardrobe_same": 0.9470830202102661,
+   "identity": 0.9206759929656982,
+   "background_kept": 0.9188587586791178,
+   "clean_edges": 1.0,
+   "sharp_faces": 0.9152477532625198,
+   "jump": 1.1946782450998477,
+   "frozen": false
+  }
+ },
+ "her": {
+  "measures": {
+   "head_path": 0.999,
+   "face_steady": 0.985,
+   "identity": 0.968,
+   "sharp_faces": 0.907,
+   "clean_edges": 0.988,
+   "brows": 0.739,
+   "hands_planted": 1.0,
+   "camera_path": 1.0,
+   "light_same": 0.956,
+   "wardrobe_same": 0.959,
+   "smooth_moves": 1.0,
+   "background_kept:her": 0.974,
+   "blinks": 0.522,
+   "framing": 1.0,
+   "no_jumps": 1.0,
+   "not_frozen": 1.0,
+   "cuts_as_planned": 1.0,
+   "edit_holds": 1.0,
+   "loudness_ok": 0.0
+  },
+  "findings": [
+   {
+    "measure": "blinks",
+    "area": "acting",
+    "value": 0.522,
+    "mark": 0.75,
+    "shots": [],
+    "where": "rig",
+    "cause": "the lids do not close far enough on this face",
+    "status": "hypothesis"
+   }
+  ],
+  "by_shot": {
+   "shot": 0,
+   "who": "her",
+   "size": "wide",
+   "start": 0.0,
+   "end": 8.0,
+   "head_path": 0.998550224956938,
+   "head_size": 1.0072680240034706,
+   "hands_each": [],
+   "hand_path": null,
+   "hand_size": null,
+   "face_steady": 0.9849309623197537,
+   "blinks_planned": 3,
+   "blinks_seen": 2,
+   "blinks_false": 0.21739130434782608,
+   "framing": true,
+   "brows": 0.7392841238566001,
+   "moves_shape": [
+    2.28,
+    2.55
+   ],
+   "smooth_moves": 1.0,
+   "hand_area": null,
+   "hands_planted": 1.0,
+   "camera_path": 0.999996542930603,
+   "ink": null,
+   "light_same": 0.9561507135629654,
+   "wardrobe_same": 0.9586832702159882,
+   "identity": 0.9675100793441137,
+   "background_kept": 0.9744775448315365,
+   "clean_edges": 0.9879209767223465,
+   "sharp_faces": 0.9071645711859068,
+   "jump": 1.1946782450998477,
+   "frozen": false
+  }
+ }
+}

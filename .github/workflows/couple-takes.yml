@@ -1,0 +1,37 @@
+# Jamee's couple test (Dec 23 2026): the 30-second scored takes, rendered side by side on GitHub's free CPU machines, then read by the tracker.
+# Same rig, settings and code as the takes rendered elsewhere; only the seed differs. Deploys nothing; main untouched.
+name: couple-takes
+on:
+  push:
+    branches: [claude/project-thread-ipzlto]
+    paths: [.github/workflows/couple-takes.yml]
+permissions:
+  contents: write
+jobs:
+  take:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: { seed: [4, 5, 6, 7, 8, 9, 10] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with: { path: "~/.cache/pip\n~/.cache/rtmlib", key: couple-takes-v1 }
+      - run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          python3 -m pip install -q opencv-python-headless numpy scipy rtmlib onnxruntime
+      - name: render the take
+        run: |
+          n=$(printf %02d ${{ matrix.seed }})
+          echo "{\"hold\": 0.10, \"brow\": 1.8, \"brow_lift\": 12, \"keep_lid\": true, \"seed\": ${{ matrix.seed }}}" > /tmp/s.json
+          SEC=30 python3 docs/vista/couple_test/render.py $PWD/docs/vista/couple_test/scored$n.mp4 /tmp/s.json
+      - name: tracker
+        run: python3 docs/vista/couple_test/track.py
+      - name: save to this branch
+        run: |
+          git config user.name "couple-takes"; git config user.email "couple-takes@users.noreply.github.com"
+          n=$(printf %02d ${{ matrix.seed }}); git add docs/vista/couple_test/scored$n.*; git commit -qm "couple test: scored take $n"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
