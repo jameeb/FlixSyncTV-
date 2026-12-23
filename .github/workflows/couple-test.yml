@@ -15,10 +15,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with: { path: "~/.cache/pip\n~/.cache/rtmlib\n~/.cache/huggingface", key: couple-test-v1 }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg gcc
+          python3 -m pip install -q opencv-python-headless numpy rtmlib onnxruntime
+      - if: hashFiles('docs/vista/couple_test/masks.npz') == '' || hashFiles('docs/vista/couple_test/prep.npz') == ''
+        run: |
           python3 -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          python3 -m pip install -q opencv-python-headless scipy numpy huggingface_hub rtmlib onnxruntime pillow einops transformers accelerate
+          python3 -m pip install -q scipy huggingface_hub pillow einops transformers accelerate
           git clone -q --depth 1 https://github.com/microsoft/MoGe.git /tmp/MoGe
       - name: depth and body points
         if: hashFiles('docs/vista/couple_test/prep.npz') == ''
