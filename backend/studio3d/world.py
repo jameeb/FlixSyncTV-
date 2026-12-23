@@ -20,7 +20,7 @@ def _plane(P, it=400, tol=.04, rng=np.random.default_rng(0)):
         if n[1] > -.5: continue                                                          # a wall or a tree trunk, not ground
         k = (np.abs(P @ n - n @ a) < tol * np.maximum(np.linalg.norm(P, axis=1) / 10, 1)).sum()
         if k > best: best, bn, bc = k, n, n @ a
-    m = np.abs(P @ bn - bc) < tol * np.maximum(np.linalg.norm(P, axis=1) / 10, 1); Q = P[m]; c0 = Q.mean(0); _, _, V = np.linalg.svd(Q - c0); n = V[2] * (1 if V[2][1] < 0 else -1)   # refit on the inliers
+    m = np.abs(P @ bn - bc) < tol * np.maximum(np.linalg.norm(P, axis=1) / 10, 1); Q = P[m]; c0 = Q.mean(0); _, _, V = np.linalg.svd(Q - c0, full_matrices=False); n = V[2] * (1 if V[2][1] < 0 else -1)   # refit on the inliers
     return n, float(n @ c0), float(m.mean())
 
 
