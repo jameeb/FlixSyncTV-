@@ -317,7 +317,7 @@ class Actor:
         yy, xx = np.mgrid[0:N, 0:N].astype(np.float32); mx, my = xx.copy(), yy.copy(); xs = np.arange(N, dtype=np.float32); line = self.lip
         bump = lambda cx, cy, rx, ry: np.exp(-((xx - cx) / rx) ** 2 - ((yy - cy) / ry) ** 2)
         for e in (slice(17, 22), slice(22, 27)):
-            c = L[e].mean(0); my += bump(c[0], c[1] - 3, 34, 18) * brow * 6
+            c = L[e].mean(0); my += bump(c[0], c[1] - 3, 34, 18) * brow * getattr(self, 'brow_lift', 6.0)      # face units (brow to chin = 160) a full brow raise lifts
         sz, ins_ = getattr(self, 'mouth_size', 1.0), getattr(self, 'mouth_inset', .97); open_, part = open_ * sz, part * sz      # thin lips and a small mouth open less than a big one
         xl, xr = L[48, 0] + 1, L[54, 0] - 1; cx = (xl + xr) / 2; hw = (xr - xl) / 2; cy = float(line[int(cx)]); chin = L[8, 1]
         jaw = 20.0 * float(np.clip(open_, 0, 1.15)); part = float(np.clip(max(part, .5 * teeth), 0, 1)); Tu = max(cy - float(L[50:53, 1].mean()), 4) + 1; Tl = max(float(L[56:59, 1].mean()) - cy, 6)

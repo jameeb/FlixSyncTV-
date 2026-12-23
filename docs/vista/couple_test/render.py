@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, speak=0.0)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -25,6 +25,7 @@ t0 = time.time()
 HER = Actor(im, d, f, K['her'], mask=MK['her'], behind=S['behind_her'], melt=S['melt_her'])
 HIM = Actor(im, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him'])
 EMPTY = Actor(HER.plate.rgb, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him']).plate.rgb                 # the room with both of them taken out
+HER.brow_lift = HIM.brow_lift = S['brow_lift']
 print('rig built', round(time.time() - t0, 1), 's', flush=True)
 ACT = dict(
  him=[dict(do='rest', hand='l'), dict(do='rest', hand='r'), dict(do='eyes', at=0, x=.3, y=0),
@@ -41,7 +42,7 @@ for a in ACT['him'] + ACT['her']:
     if a['do'] == 'face': a['brow'] = a.get('brow', 0) * b_
 MOVES = {w: [('head', int(a['at'] * FPS), int((a['at'] + (BEAT * a.get('times', 1) if a['do'] in ('nod', 'shake') else 1.0)) * FPS)) for a in ACT[w] if a['do'] in ('look', 'nod', 'shake') and a['at'] > 0] for w in ACT}
 json.dump(MOVES, open(OUT[:-4] + '.moves.json', 'w')); json.dump(S, open(OUT[:-4] + '.settings.json', 'w'))
-F = {'him': perform(HIM, ACT['him'], N, FPS, seed=3), 'her': perform(HER, ACT['her'], N, FPS, seed=5)}
+F = {'him': perform(HIM, ACT['him'], N, FPS, seed=3, hold=S['hold']), 'her': perform(HER, ACT['her'], N, FPS, seed=5, hold=S['hold'])}
 shot = Shot('both', 0, SEC, 'wide', at=(640, 330), grow=S['grow'])
 def project(A, M, pts):
     """Where the plan puts face points on the drawn picture: through the head bone, as draw() does."""

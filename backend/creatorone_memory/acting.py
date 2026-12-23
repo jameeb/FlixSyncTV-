@@ -85,7 +85,7 @@ def _hand(x, size, span, ink, seed, begin=0.):
     along[x >= t] = pos; return along, (np.zeros_like(x), wrist * size / .35 * 57.3 * .5), lift
 
 
-def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None):
+def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02):
     """-> list of (bone matrices, face amounts), one per frame. speak: how wide the mouth opens on speech.
     lips: lips.track(), sound by sound from the words themselves; it replaces mouth, the coarser shapes heard from the recording."""
     t = np.arange(n) / fps; r = np.random.default_rng(seed); S = np.linalg.norm(actor.p3(actor.k[5, :2]) - actor.p3(actor.k[6, :2]))
@@ -160,7 +160,7 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, l
         dart[t >= x] = r.normal(0, [.10, .05]); x += r.uniform(.5, 1.9)
     look = np.clip(_spring(eyes + dart, fps, 9.0, 1.0) + lead, -1, 1); lid = np.full(n, .10)                              # an easy lid; wide open for seconds is a stare
     for b in blinks:
-        lid = np.maximum(lid, np.where(t < b + .09, _ease((t - b) / .09), 1 - _ease((t - b - .11) / .22)))
+        lid = np.maximum(lid, np.where(t < b + .09, _ease((t - b) / .09), 1 - _ease((t - b - .09 - hold) / .22)))      # hold: seconds the lids stay shut; people's blinks run about .1 to .4 s in all
     actor.pen = {q: np.max([(t >= a0 + .3) * (t <= a1 - .3) * (off < .02) for q2, a0, a1, off in written if q2 == q], 0) for q in {w_[0] for w_ in written}}
     out = []
     for i in range(n):
