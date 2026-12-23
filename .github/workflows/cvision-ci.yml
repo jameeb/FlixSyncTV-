@@ -6,7 +6,7 @@
 name: cvision-ci
 on:
   push:
-    branches: [cvision]
+    branches: [cvision, claude/project-thread-mf93o9]
   workflow_dispatch:
     inputs:
       skip_lora:
@@ -33,6 +33,25 @@ jobs:
       - name: CVision API tests (stand-in engines)
         working-directory: backend
         run: MONGO_URL=mongodb://localhost:27017 python -m pytest -q -p no:cacheprovider tests/cvision_suite/test_cvision.py
+      - name: CVision self-evaluation engine tests (tiny random C1, CPU torch)
+        working-directory: backend
+        run: |
+          python -m pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pytest -q -p no:cacheprovider tests/cvision_suite/test_selfeval.py
+      - name: Anatomy detectors load and run (MediaPipe landmarker files, evaluator only)
+        working-directory: backend
+        run: |
+          python -m pip install -q mediapipe
+          mkdir -p /tmp/det && cd /tmp/det
+          curl -sSfLo face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+          curl -sSfLo hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+          curl -sSfLo pose_landmarker_lite.task https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+          cd -
+          CVISION_DETECTOR_DIR=/tmp/det python -c "
+          from PIL import Image; from cvision.selfeval.detectors import load_detectors
+          d = load_detectors(); print('available:', d.available()); assert set(d.available()) == {'face', 'hands', 'body'}
+          r = d.inspect(Image.new('RGB', (256, 256), (120, 120, 120))); print(r)
+          assert all(r[k]['measured'] is False for k in r)"
       - name: Existing ecosystem unit checks
         working-directory: backend
         run: MONGO_URL=mongodb://localhost:27017 DB_NAME=unit python tests/ecosystem/test_units.py
