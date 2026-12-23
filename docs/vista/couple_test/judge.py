@@ -22,7 +22,7 @@ out = {}
 for who in ('him', 'her'):
     k = PL[who + '_k']; rests = [tuple(k[j, :2]) for j in (9, 10) if k[j, 2] > .3]
     sh = Intent(who=who, start=0, end=N, size='wide', face=PL[who + '_face'], lid=PL[who + '_lid'], brow=PL[who + '_brow'], room=PL[who + '_room'],
-                picture=PIC, person=PL[who + '_mask'].astype(bool), face0=k[23:91, :2], rests=rests, moves=[tuple(m) for m in MOVES[who]])
+                picture=PIC, person=PL[who + '_mask'].astype(bool), face0=k[23:91, :2], rests=rests, moves=[tuple(m) for m in MOVES[who]], mouth=PL[who + '_mouth'] if who + '_mouth' in PL.files else None)
     r = watch(V, [sh], tracker(who, PIC))
-    out[who] = dict(measures=r['measures'], findings=[f for f in r['findings'] if f['measure'] not in ('loudness_ok', 'words_heard')], by_shot={kk: v for kk, v in r['by_shot'][0].items() if not isinstance(v, np.ndarray)})
+    out[who] = dict(measures=r['measures'], findings=[f for f in r['findings'] if f['measure'] not in (() if who + '_mouth' in PL.files else ('loudness_ok',))], by_shot={kk: v for kk, v in r['by_shot'][0].items() if not isinstance(v, np.ndarray)})
 json.dump(out, open(V[:-4] + '.judge.json', 'w'), indent=1, default=float); print(json.dumps({w: out[w]['measures'] for w in out}))

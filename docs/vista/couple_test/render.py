@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -38,6 +38,13 @@ ACT = dict(
 if S['brows_apart']:            # raise brows between blinks, not over them: in takes 4 and 6 a blink inside a raised brow was not seen at all
     ACT['him'] = [a for a in ACT['him'] if a['do'] != 'face'] + [dict(do='face', at=2.2, to=4.4, brow=.6)]
     ACT['her'] = [a for a in ACT['her'] if a['do'] != 'face'] + [dict(do='face', at=0, to=2.1, brow=.5), dict(do='face', at=6.95, to=8.6, brow=.5)]
+TALK = None
+if S['talk']:                   # they speak the test lines (voices/lines_timed.json): VISTA's own lip sync and delivery, one line after another on the scene's clock
+    from creatorone_memory import lips, delivery
+    LT = json.load(open(os.path.join(H, 'voices/lines_timed.json'))); t = 1.2; TALK = []
+    for l in LT:
+        TALK.append(dict(l, start=t, path=os.path.join(H, l['file']))); t += l['seconds'] + (.75 if len(TALK) % 2 else .55)
+    SEC = max(SEC, t + 1.5); N = int(FPS * SEC)
 if SEC >= 20 or os.environ.get("LONG"):                   # a long take: gestures drawn from a seeded list, so each take acts differently; nobody speaks
     def script(who, sd):
         r = np.random.default_rng(sd); a = [dict(do='rest', hand='l'), dict(do='rest', hand='r')]; x0 = .3 if who == 'him' else -.3; a.append(dict(do='eyes', at=0, x=x0, y=0)); t = r.uniform(1.0, 2.0)
@@ -61,6 +68,19 @@ if SEC >= 20 or os.environ.get("LONG"):                   # a long take: gesture
                 w_ = r.uniform(1.6, 2.4)
                 if all(b < t - .4 or b > t + w_ + .4 for b in bt): ACT[who].append(dict(do='face', at=t, to=t + w_, brow=.6)); t += w_ + r.uniform(2.5, 4.5)
                 else: t += .25
+MOUTH = {}
+if TALK:
+    for who in ('him', 'her'):
+        mine = [l for l in TALK if l['who'] == who]; busy = [(l['start'] - .5, l['start'] + l['seconds'] + .3) for l in mine]
+        ACT[who] = [a for a in ACT[who] if a['do'] in ('rest', 'face') or not any(p <= a.get('at', -9) <= q for p, q in busy)]      # no scripted glance away in the middle of a line
+        tr = np.zeros((N, 7)); op = np.full(N, np.nan)
+        for l in mine:
+            sp = lips.said(l['path'], l['text'], sure=True)
+            if not sp: raise RuntimeError('the aligner could not place: ' + l['text'])
+            tr += lips.track(sp, N, FPS, start=l['start']); W_ = delivery.listen(l['path'], l['text'], sure=True)
+            ACT[who] += delivery.act(W_, l['start'], weight=.9 if who == 'him' else .75, to=(.3, 0) if who == 'him' else (-.3, 0), away=(.1, .5) if who == 'him' else (-.1, .6))
+            i0, i1 = int(l['start'] * FPS), min(int((l['start'] + l['seconds']) * FPS) + 1, N); op[i0:i1] = tr[i0:i1, 0]
+        MOUTH[who] = (tr, op)
 t_, b_ = S['turn'], S['brow']
 for a in ACT['him'] + ACT['her']:
     for q in ('yaw', 'pitch', 'deg'):
@@ -68,7 +88,7 @@ for a in ACT['him'] + ACT['her']:
     if a['do'] == 'face': a['brow'] = a.get('brow', 0) * b_
 MOVES = {w: [('head', int(a['at'] * FPS), int((a['at'] + (BEAT * a.get('times', 1) if a['do'] in ('nod', 'shake') else 1.0)) * FPS)) for a in ACT[w] if a['do'] in ('look', 'nod', 'shake') and a['at'] > 0] for w in ACT}
 json.dump(MOVES, open(OUT[:-4] + '.moves.json', 'w')); json.dump(S, open(OUT[:-4] + '.settings.json', 'w'))
-F = {'him': perform(HIM, ACT['him'], N, FPS, seed=3 + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold']), 'her': perform(HER, ACT['her'], N, FPS, seed=5 + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold'])}
+F = {w: perform(A_, ACT[w], N, FPS, seed=sd + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold'], lips=MOUTH[w][0] if w in MOUTH else None) for w, A_, sd in (('him', HIM, 3), ('her', HER, 5))}
 shot = Shot('both', 0, SEC, 'wide', at=(640, 330), grow=S['grow'])
 def project(A, M, pts):
     """Where the plan puts face points on the drawn picture: through the head bone, as draw() does."""
@@ -86,5 +106,12 @@ for i in range(N):
         p = project(A, M, A.k[23:91, :2]); plan[w]['face'].append(cv2.transform(p[None], A2)[0]); plan[w]['lid'].append(fc['blink']); plan[w]['brow'].append(fc['brow']); plan[w]['room'].append(A2)
     if i % 24 == 0: print('frame', i, round(time.time() - t0, 1), 's', flush=True)
 ff.stdin.close(); ff.wait()
-np.savez_compressed(OUT[:-4] + '.plan.npz', **{f'{w}_{k}': np.array(v) for w in plan for k, v in plan[w].items()}, her_mask=MK['her'], him_mask=MK['him'], her_k=HER.k, him_k=HIM.k)
+if TALK:                        # one room tone under both voices; the voices sit where they were spoken on the scene's clock
+    import wave
+    pcm = lambda f: np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32)
+    y = story.mix([dict(who=l['who'], start=l['start'], pcm=pcm(l['path'])) for l in TALK], [shot], SEC); wv = OUT[:-4] + '.wav'
+    h = wave.open(wv, 'wb'); h.setnchannels(1); h.setsampwidth(2); h.setframerate(48000); h.writeframes((np.clip(y, -1, 1) * 32000).astype(np.int16).tobytes()); h.close()
+    tmp = OUT[:-4] + '.av.mp4'; subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', OUT, '-i', wv, '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', tmp], check=True); os.replace(tmp, OUT); os.remove(wv)
+    json.dump([dict(who=l['who'], start=l['start'], seconds=l['seconds'], text=l['text']) for l in TALK], open(OUT[:-4] + '.lines.json', 'w'), indent=1)
+np.savez_compressed(OUT[:-4] + '.plan.npz', **{f'{w}_{k}': np.array(v) for w in plan for k, v in plan[w].items()}, her_mask=MK['her'], him_mask=MK['him'], **{w + '_mouth': MOUTH[w][1] for w in MOUTH}, her_k=HER.k, him_k=HIM.k)
 print(json.dumps(dict(out=OUT, frames=N, seconds_per_frame=round((time.time() - t0) / N, 2))))

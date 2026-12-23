@@ -15,9 +15,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
-          sudo apt-get install -y -qq espeak-ng > /dev/null
-          python3 -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          python3 -m pip install -q "kokoro>=0.9.4" soundfile numpy
+          true
+          true
+          python3 -m pip install -q piper-tts huggingface_hub onnxruntime numpy
       - run: python3 docs/vista/couple_test/voices.py
       - run: |
           git config user.name "couple-voices"; git config user.email "couple-voices@users.noreply.github.com"
