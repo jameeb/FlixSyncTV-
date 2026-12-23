@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -25,7 +25,7 @@ t0 = time.time()
 HER = Actor(im, d, f, K['her'], mask=MK['her'], behind=S['behind_her'], melt=S['melt_her'])
 HIM = Actor(im, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him'])
 EMPTY = Actor(HER.plate.rgb, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him']).plate.rgb                 # the room with both of them taken out
-HER.brow_lift = HIM.brow_lift = S['brow_lift']; HER.brow_keep_lid = HIM.brow_keep_lid = S['keep_lid']
+HER.brow_lift = HIM.brow_lift = S['brow_lift']; HER.lash = HIM.lash = S['lash']; HER.brow_keep_lid = HIM.brow_keep_lid = S['keep_lid']
 print('rig built', round(time.time() - t0, 1), 's', flush=True)
 ACT = dict(
  him=[dict(do='rest', hand='l'), dict(do='rest', hand='r'), dict(do='eyes', at=0, x=.3, y=0),
@@ -90,6 +90,20 @@ MOVES = {w: [('head', int(a['at'] * FPS), int((a['at'] + (BEAT * a.get('times', 
 json.dump(MOVES, open(OUT[:-4] + '.moves.json', 'w')); json.dump(S, open(OUT[:-4] + '.settings.json', 'w'))
 F = {w: perform(A_, ACT[w], N, FPS, seed=sd + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold'], lips=MOUTH[w][0] if w in MOUTH else None) for w, A_, sd in (('him', HIM, 3), ('her', HER, 5))}
 shot = Shot('both', 0, SEC, 'wide', at=(640, 330), grow=S['grow'])
+CEN = {w: (float(A_.k[23:91, 0].mean()), float(A_.k[23:91, 1].mean()) + 40) for w, A_ in (('him', HIM), ('her', HER))}
+ev = lambda x: round(x * FPS / 2) * 2 / FPS                                     # cuts on even frames, where the tracker reads
+if S['edit'] and TALK:          # cut like a film: open wide on the first line, then each speaker in a closer shot for their line, and a reaction to finish
+    T_ = TALK; SH = [Shot(T_[0]['who'], 0, ev(T_[1]['start'] - .2), 'wide', at=(640, 330), grow=1.03, why='both of them, his first line')]
+    for i, l in enumerate(T_[1:], 1):
+        end = ev(T_[i + 1]['start'] - .2) if i + 1 < len(T_) else ev(l['start'] + l['seconds'] + .6)
+        SH.append(Shot(l['who'], SH[-1].end, end, S['size'] if i % 4 else 'wide', at=None if i % 4 else (640, 330), grow=1.04, why='the speaker'))
+    left = SEC - SH[-1].end; other = 'him' if T_[-1]['who'] == 'her' else 'her'
+    if left > 6.4: SH.append(Shot(other, SH[-1].end, ev(SH[-1].end + left / 2), S['size'], grow=1.03, why='his reaction')); SH.append(Shot(T_[-1]['who'], SH[-1].end, SEC, 'wide', at=(640, 330), grow=1.02, why='the table'))
+    else: SH.append(Shot(other, SH[-1].end, SEC, S['size'], grow=1.03, why='his reaction'))
+    bad = story.check(SH, [dict(who=l['who'], start=l['start'], words=[(l['start'], l['start'] + l['seconds'], 'line')]) for l in T_], SEC); print('edit:', bad or 'holds', flush=True)
+else: SH = [shot]
+def framing(i):
+    t = i / FPS; s_ = next((q for q in SH if q.start <= t < q.end), SH[-1]); return SH.index(s_), story.frame(s_, (t - s_.start) / max(s_.end - s_.start, 1e-6), CEN.get(s_.who, (640, 330)))
 def project(A, M, pts):
     """Where the plan puts face points on the drawn picture: through the head bone, as draw() does."""
     X = np.array([A.p3(p) for p in pts]); q = X @ M['head'][:, :3].T + M['head'][:, 3]; return q[:, :2] / q[:, 2:] * A.f + [A.w / 2, A.h / 2]
@@ -100,7 +114,7 @@ for i in range(N):
     Mw, fw = F['her'][i]; Mm, fm = F['him'][i]
     bg = HER.draw(Mw, HER.face(**fw), page=EMPTY)[0]
     pic = HIM.draw(Mm, HIM.face(**fm), page=bg)[0]
-    A2 = story.frame(shot, i / (N - 1), (640, 330)); out = story.grade(cv2.warpAffine(pic, A2, (1280, 720), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), i)
+    si, A2 = framing(i) if S['edit'] else (0, story.frame(shot, i / (N - 1), (640, 330))); out = story.grade(cv2.warpAffine(pic, A2, (1280, 720), flags=cv2.INTER_LANCZOS4 if SH[si].size != 'wide' else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), i, S['grain'])
     ff.stdin.write(out.tobytes())
     for w, A, M, fc in (('her', HER, Mw, fw), ('him', HIM, Mm, fm)):
         p = project(A, M, A.k[23:91, :2]); plan[w]['face'].append(cv2.transform(p[None], A2)[0]); plan[w]['lid'].append(fc['blink']); plan[w]['brow'].append(fc['brow']); plan[w]['room'].append(A2)
@@ -109,9 +123,9 @@ ff.stdin.close(); ff.wait()
 if TALK:                        # one room tone under both voices; the voices sit where they were spoken on the scene's clock
     import wave
     pcm = lambda f: np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32)
-    y = story.mix([dict(who=l['who'], start=l['start'], pcm=pcm(l['path'])) for l in TALK], [shot], SEC); wv = OUT[:-4] + '.wav'
+    y = story.mix([dict(who=l['who'], start=l['start'], pcm=pcm(l['path'])) for l in TALK], SH, SEC); wv = OUT[:-4] + '.wav'
     h = wave.open(wv, 'wb'); h.setnchannels(1); h.setsampwidth(2); h.setframerate(48000); h.writeframes((np.clip(y, -1, 1) * 32000).astype(np.int16).tobytes()); h.close()
     tmp = OUT[:-4] + '.av.mp4'; subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', OUT, '-i', wv, '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', tmp], check=True); os.replace(tmp, OUT); os.remove(wv)
     json.dump([dict(who=l['who'], start=l['start'], seconds=l['seconds'], text=l['text']) for l in TALK], open(OUT[:-4] + '.lines.json', 'w'), indent=1)
-np.savez_compressed(OUT[:-4] + '.plan.npz', **{f'{w}_{k}': np.array(v) for w in plan for k, v in plan[w].items()}, her_mask=MK['her'], him_mask=MK['him'], **{w + '_mouth': MOUTH[w][1] for w in MOUTH}, her_k=HER.k, him_k=HIM.k)
+np.savez_compressed(OUT[:-4] + '.plan.npz', **{f'{w}_{k}': np.array(v) for w in plan for k, v in plan[w].items()}, her_mask=MK['her'], him_mask=MK['him'], **{w + '_mouth': MOUTH[w][1] for w in MOUTH}, her_k=HER.k, him_k=HIM.k, shots=np.array([[s_.start, s_.end] for s_ in SH]), shot_who=np.array([s_.who for s_ in SH]), shot_size=np.array([s_.size for s_ in SH]))
 print(json.dumps(dict(out=OUT, frames=N, seconds_per_frame=round((time.time() - t0) / N, 2))))
