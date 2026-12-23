@@ -60,6 +60,15 @@ Measuring: the mouth is now tracked on the head alone, because in a whole-body t
 Action check: 14/14, 8/8, 6/6. The scripts have fewer actions than before because the busy ones were taken out. Eyes, blinks and expression are still judged by eye only.
 Left: eyelids look slightly flat up close; white paper shows beside the drawing hand.
 
+## Seventh round: the mouth (clip acting_v8)
+Review of v7: only the mouth movements were left to fix. Nothing but Daniel's mouth changed.
+- Cause: T, S, SH, K, N, Y and EE all shared one mouth shape, so most of the line looked the same; EE, F and S were nearly identical pictures; opening followed loudness more than words.
+- `creatorone_memory/lips.py`: words become real sounds (CMU pronouncing dictionary, BSD licence, notice in `data/`), timed against the recording. 39 dictionary sounds drive 7 separate movements: jaw, lips parting, stretch, rounding, lower lip to teeth, lips pressed, tongue. Neighbouring sounds share the mouth; rounding starts before it is heard; only M, B and P shut it.
+- `actor.face()`: jaw and lips move separately, upper teeth stay with the skull and lower teeth with the jaw, rounded lips push out, the light rim at the mouth corner is gone.
+Measured: tracked lip opening against the drawn mouth 0.91; best match with the voice at zero offset. Match with plain loudness is 0.34 (v7: 0.74) because the mouth now follows the sounds, not the volume; pass mark unchanged at 0.30. Action check 14/14, 8/8, 6/6, still-picture controls 0. `tests/test_lips.py` 12/12.
+Known gap in the checker: the storyboard artist's script also passes on the critic's video (6/6), so it proves the asked movements happened, not that a clip belongs to a script.
+English only; other languages fall back to spelling rules. Not claimed as realistic lip-sync until approved by eye.
+
 ## What was wrong
 1. Faces were nearly flat: the depth estimate put the nose no nearer than the jaw, so a turn slid the face. Heads now have a rounded shape. Tracked nose shift for a known 8-degree turn: about 0.03-0.07 with no direction before, 0.30-0.43 in the right direction after.
 2. The drawing hand was tied to the wrong arm. 3. Quick nods were smoothed away. 4. Lips were drawn slightly above the real lip line.
