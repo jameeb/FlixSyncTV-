@@ -6,6 +6,7 @@ Branch: `vista-agi`. Do not merge, deploy, or change the protected v5a weights o
 ```
 git clone --depth 1 -b vista-agi https://github.com/jameeb/FlixSyncTV-.git && cd FlixSyncTV-/backend
 pip install -r ../deploy/flixsynctv/requirements-api.txt
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install bpy==5.2.6 numpy scipy scikit-image opencv-python-headless httpx
 python tests/test_studio3d.py        # expect 17/17, about a minute
 python tests/test_vista_bridges.py   # expect 8/8
