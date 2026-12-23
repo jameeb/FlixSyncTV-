@@ -24,7 +24,7 @@ from . import analyzers
 from .analyzers import Defect
 from .calibration import DIRECTION, score_feature
 
-INSPECTOR_VERSION = "cvision-inspector-1"
+INSPECTOR_VERSION = "cvision-inspector-2"
 
 # inspection areas -> features that feed them (scored by percentile vs real pictures)
 CATEGORY_FEATURES = {
@@ -43,7 +43,8 @@ CATEGORY_FEATURES = {
 ALL_CATEGORIES = ["facial_anatomy_identity", "body_proportions", "hands_limbs", "object_geometry",
                   "environment_detail", "lighting_shadows", "reflections_materials", "texture_detail",
                   "camera_composition", "depth_perspective", "cinematic_realism", "color_accuracy",
-                  "prompt_accuracy", "character_consistency", "artifacts", "style_match"]
+                  "prompt_accuracy", "character_consistency", "artifacts", "style_match",
+                  "photorealism", "cinematic_lighting", "anime_quality"]
 DEFAULT_WEIGHTS = {c: 1.0 for c in ALL_CATEGORIES}
 DEFAULT_WEIGHTS.update({"prompt_accuracy": 1.5, "artifacts": 1.5, "cinematic_realism": 1.3,
                         "character_consistency": 1.5, "facial_anatomy_identity": 1.3, "hands_limbs": 1.3})
@@ -70,8 +71,9 @@ PLAIN = {
 
 class Inspector:
     def __init__(self, calibration: Optional[Dict] = None, critic=None, eye=None, detectors=None,
-                 weights: Optional[Dict[str, float]] = None):
+                 weights: Optional[Dict[str, float]] = None, quality_cal: Optional[Dict] = None):
         self.cal = calibration or {"features": {}}
+        self.qcal = quality_cal
         self.critic = critic
         self.eye = eye
         self.detectors = detectors
@@ -90,8 +92,10 @@ class Inspector:
         if model is not None:
             from .understanding import C1Eye
             eye = C1Eye(model)
+        qp = os.path.join(folder, "quality_calibration.json")
+        qcal = json.load(open(qp)) if os.path.exists(qp) else None
         from .detectors import load_detectors
-        return cls(cal, critic, eye, load_detectors(), weights)
+        return cls(cal, critic, eye, load_detectors(qcal), weights, qcal)
 
     # ---------------------------------------------------------------------------------------------------------
     def _score(self, name: str, value: float) -> Optional[float]:
@@ -101,7 +105,8 @@ class Inspector:
         return score_feature(value, real, DIRECTION.get(name, "two"))
 
     def inspect(self, img: Image.Image, prompt: str = "", style: Optional[str] = None,
-                reference: Optional[Image.Image] = None, words: bool = True, model=None) -> Dict:
+                reference: Optional[Image.Image] = None, words: bool = True, model=None,
+                styles: bool = True) -> Dict:
         m = analyzers.measure_all(img, prompt)
         feats = dict(m.features)
         kinds = dict(m.kinds)
@@ -172,6 +177,36 @@ class Inspector:
             c["score"] = round(0.5 * c["score"] + 0.5 * pc, 3)
             c["features"]["prompt_colours"] = round(pc, 3)
 
+        # phase-2 areas (quality.py): photorealism, cinematic lighting, anime quality, plus pixel geometry and
+        # fine texture folded into object_geometry / texture_detail. Scored against real pictures of that kind.
+        if self.qcal:
+            from . import quality as Q
+            qf = Q.measure(img)
+            feats.update({"q_" + k: v for k, v in qf.items()})
+            wanted = applicable_areas(prompt, style)
+            qa = Q.area_scores(qf, self.qcal)
+            for area in ("photorealism", "cinematic_lighting", "anime_quality"):
+                if area in wanted and qa[area].get("measured"):
+                    sc = qa[area]
+                    if area == "photorealism" and feats.get("critic_realism") is not None:
+                        cr = self._score("critic_realism", feats["critic_realism"])
+                        if cr is not None and not math.isnan(cr):
+                            sc = dict(sc, score=round(0.5 * sc["score"] + 0.5 * cr, 3), critic=round(cr, 3))
+                    cats[area] = sc
+                    if sc["score"] < 0.12:
+                        defects.append(Defect(f"weak_{area}", area, 0.55,
+                                              f"{area.replace('_', ' ')} is far from real pictures "
+                                              f"(weakest: {sc['weakest']})"))
+                elif area not in wanted:
+                    cats[area] = {"score": None, "measured": False, "reason": "not this kind of picture"}
+            for src, dst in (("object_geometry_px", "object_geometry"), ("fine_texture", "texture_detail")):
+                if qa[src].get("measured") and cats.get(dst, {}).get("measured"):
+                    d = cats[dst]
+                    d["score"] = round(0.5 * d["score"] + 0.5 * qa[src]["score"], 3)
+                    d["features"].update({"px_" + k: v for k, v in qa[src]["features"].items()})
+                elif qa[src].get("measured"):
+                    cats[dst] = dict(qa[src])
+
         # C1 reading the picture
         if self.eye is not None and prompt:
             pr = self.eye.prompt_report(img, prompt, style, words=words)
@@ -189,7 +224,7 @@ class Inspector:
             if pr["unknown_words"]:
                 defects.append(Defect("words_model_does_not_know", "prompt_accuracy", 0.3,
                                       "C1 has never seen these words in training: " + ", ".join(pr["unknown_words"])))
-            if style and style != "any":
+            if styles and style and style != "any":
                 st = self.eye.style_report(img, prompt, style)
                 if "wanted_rank" in st:
                     cats["style_match"] = {"score": round(st["wanted_rank"], 3), "measured": True, "kind": "learned",
@@ -217,11 +252,13 @@ class Inspector:
                                              "reason": "no reference or locked character for this picture"}
 
         # anatomy
-        an = self.detectors.inspect(img) if self.detectors else None
+        an = self.detectors.inspect(img, reference=reference, prompt=prompt) if self.detectors else None
+        anatomy_raw = (an or {}).pop("_raw", None)
         for cat in ("facial_anatomy_identity", "body_proportions", "hands_limbs"):
             if an and cat in an:
                 cats[cat] = an[cat]
-                defects += [Defect(**d) for d in an[cat].pop("defects", [])]
+                defects += [Defect(**{k: v for k, v in d.items() if k in ("kind", "category", "severity", "note", "box")})
+                            for d in an[cat].pop("defects", [])]
             else:
                 cats[cat] = {"score": None, "measured": False,
                              "reason": (an or {}).get("_reason", "no face / hand / pose detector installed "
@@ -256,7 +293,8 @@ class Inspector:
                 "real_percentile": None if pct is None else round(float(pct), 3),
                 "verdict": verdict, "categories": cats, "defects": [d.to_dict() for d in defects[:24]],
                 "features": {k: round(float(v), 5) for k, v in feats.items()},
-                "measured_categories": len(measured), "unmeasured": [c for c in cats if not cats[c].get("measured")]}
+                "measured_categories": len(measured), "unmeasured": [c for c in cats if not cats[c].get("measured")],
+                "anatomy": anatomy_raw}
 
     def critic_mask(self, size, threshold: Optional[float] = None) -> Optional[Image.Image]:
         """Mask (white = repaint) of the regions C1-Critic flagged in the last inspect() call."""
@@ -269,6 +307,24 @@ class Inspector:
         if not m.any():
             return None
         return Image.fromarray(m).resize(size, Image.NEAREST)
+
+
+PHOTO_STYLES = {"photograph", "cinematic", "360_view", "billboard", "kaiju"}
+ANIME_STYLES = {"anime", "manga"}
+
+
+def applicable_areas(prompt: str, style: Optional[str]) -> set:
+    """Which of the style-specific areas apply to this request."""
+    p = (prompt or "").lower()
+    s = (style or "").lower()
+    out = set()
+    if s in ANIME_STYLES or "anime" in p or "manga" in p:
+        out.add("anime_quality")
+    elif s in PHOTO_STYLES or any(w in p for w in ("photo", "photograph", "film still", "cinematic", "realistic")):
+        out.add("photorealism")
+    if s == "cinematic" or any(w in p for w in ("cinematic", "film still", "movie still")):
+        out.add("cinematic_lighting")
+    return out
 
 
 def feature_vector(report: Dict) -> np.ndarray:

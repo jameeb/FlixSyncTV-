@@ -115,5 +115,39 @@ def main():
     print(f"calibration from {len(pics)} real pictures -> {a.out}")
 
 
+def refresh_real_overall(model_dir: str, inspector_dir: str, owner_dir: str, n: int = 150) -> Dict:
+    """Re-run the CURRENT inspector (incl. phase-2 areas and anatomy) on real owner pictures and store what a
+    typical real picture scores, so the verdict thresholds match the inspector version. Writes calibration.json."""
+    from ..c1model.data import load_shards
+    from ..c1model.model import C1Model
+    from .inspector import INSPECTOR_VERSION, Inspector
+    model = C1Model.load(model_dir, "cpu")
+    ins = Inspector.from_dir(inspector_dir, model=model)
+    shards = [os.path.join(owner_dir, d, "shard") for d in sorted(os.listdir(owner_dir))
+              if os.path.isdir(os.path.join(owner_dir, d, "shard"))]
+    imgs, metas = load_shards(shards)
+    idx = np.random.default_rng(5).permutation(len(imgs))[:n]
+    ro = []
+    for i in idx:
+        pic = Image.fromarray(np.asarray(imgs[i])).resize((model.res, model.res), Image.BICUBIC)
+        r = ins.inspect(pic, metas[i]["caption"], metas[i]["style"], model=model, words=False, styles=False)
+        if r["overall"] is not None:
+            ro.append(r["overall"])
+    path = os.path.join(inspector_dir, "calibration.json")
+    cal = json.load(open(path))
+    cal.setdefault("real_overall_history", {})[cal.get("real_overall_version", "cvision-inspector-1")] = cal.get("real_overall")
+    cal["real_overall"] = sorted(float(x) for x in ro)
+    cal["real_overall_version"] = INSPECTOR_VERSION
+    cal["real_overall_note"] = "inspect(words=False, styles=False), as bench2 and selftrain call it"
+    json.dump(cal, open(path, "w"))
+    return {"n": len(ro), "median": float(np.median(ro)), "p25": float(np.percentile(ro, 25)),
+            "p3": float(np.percentile(ro, 3))}
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "refresh":
+        # python -m cvision.selfeval.calibration refresh MODEL_DIR INSPECTOR_DIR OWNER_DIR
+        print(json.dumps(refresh_real_overall(sys.argv[2], sys.argv[3], sys.argv[4]), indent=1))
+    else:
+        main()

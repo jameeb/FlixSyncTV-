@@ -24,7 +24,7 @@ import argparse
 import datetime
 import json
 import os
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 import numpy as np
 
@@ -152,5 +152,128 @@ def main():
         print(f"promoted {cand['model']}")
 
 
+
+# ---------------------------------------------------------------------------------------------------- phase-2 gates
+def _by_test(cand: Dict, cur: Dict, key="overall"):
+    a = {i["key"]: i for i in cand["items"]}
+    b = {i["key"]: i for i in cur["items"]}
+    ks = sorted(set(a) & set(b))
+    return [(a[k], b[k]) for k in ks]
+
+
+def cluster_bootstrap(pairs, n: int = 4000, seed: int = 0, value=lambda x, y: x["overall"] - y["overall"]):
+    """Bootstrap over TESTS (a test's seeds stay together), so repeated seeds don't count as independent."""
+    by_test: Dict[str, List[float]] = {}
+    for x, y in pairs:
+        if x.get("overall") is None or y.get("overall") is None:
+            continue
+        by_test.setdefault(x["test"], []).append(value(x, y))
+    tm = np.array([np.mean(v) for v in by_test.values()])
+    if not len(tm):
+        return 0.0, 0.0, 0.0
+    rng = np.random.default_rng(seed)
+    means = tm[rng.integers(0, len(tm), (n, len(tm)))].mean(1)
+    return float(tm.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+
+
+def check_v2(cand: Dict, cur: Dict, cat_floor: float = -0.01) -> Dict:
+    """Promotion gate for bench2 results. Every gate must pass. A newer checkpoint is never promoted for being newer."""
+    pairs = _by_test(cand, cur)
+    gates = []
+
+    def gate(name, ok, detail):
+        gates.append({"gate": name, "pass": bool(ok), "detail": detail})
+
+    m, lo, hi = cluster_bootstrap(pairs)
+    gate("overall quality better", m > 0 and lo > 0,
+         f"mean change {m:+.4f} over {len({x['test'] for x, _ in pairs})} tests x {len(cand['seeds'])} seeds, "
+         f"95% interval [{lo:+.4f}, {hi:+.4f}]")
+    seed_gain = {}
+    for s in cand["seeds"]:
+        d = [x["overall"] - y["overall"] for x, y in pairs if x["seed"] == s and x["overall"] is not None
+             and y["overall"] is not None]
+        seed_gain[s] = float(np.mean(d)) if d else 0.0
+    gate("better on every seed (repeatable)", all(v > 0 for v in seed_gain.values()),
+         ", ".join(f"seed {s}: {v:+.4f}" for s, v in seed_gain.items()))
+    cat_res, improved = {}, 0
+    for c in cand["by_category"]:
+        cp = [(x, y) for x, y in pairs if x["category"] == c]
+        cm, clo, chi = cluster_bootstrap(cp)
+        cat_res[c] = {"change": round(cm, 4), "low": round(clo, 4), "high": round(chi, 4)}
+        improved += cm > 0
+    worst = min(cat_res, key=lambda c: cat_res[c]["low"])
+    gate("no category gets measurably worse", all(v["low"] >= cat_floor for v in cat_res.values()),
+         f"worst lower bound {worst} {cat_res[worst]['low']:+.4f} (floor {cat_floor:+.2f})")
+    gate("most categories improve", improved >= (len(cat_res) + 1) // 2, f"{improved} of {len(cat_res)} improve")
+    co, ko = cand["overall"], cur["overall"]
+    gate("defects not up", co["mean_defects"] <= ko["mean_defects"] + 0.1,
+         f"{ko['mean_defects']:.2f} -> {co['mean_defects']:.2f} per picture")
+    was_pass = [(x, y) for x, y in pairs if y["verdict"] == "pass"]
+    kept = sum(x["verdict"] == "pass" for x, _ in was_pass)
+    gate("earlier successes kept", not was_pass or kept >= 0.9 * len(was_pass),
+         f"{kept} of {len(was_pass)} pictures that passed before still pass")
+    lost = {c: cur["by_category"][c]["pass"] - cand["by_category"][c]["pass"] for c in cand["by_category"]}
+    gate("no category loses passes", all(v <= 1 for v in lost.values()),
+         ", ".join(f"{c} {-v:+d}" for c, v in lost.items() if v))
+    for k, lab in (("judge_prompt_hit", "held-out judge: prompt recognised"),
+                   ("judge_recognisability", "held-out judge: recognisable picture")):
+        if co.get(k) is not None and ko.get(k) is not None:
+            gate(lab + " not worse", co[k] >= ko[k] - 0.02, f"{ko[k]:.3f} -> {co[k]:.3f}")
+    for k, lab, worse in (("face_found_rate", "faces drawn when asked", "down"),
+                          ("hand_found_rate", "hands drawn when asked", "down"),
+                          ("body_found_rate", "people drawn when asked", "down"),
+                          ("hands_with_extra_fingers", "hands with extra fingers", "up")):
+        if co.get(k) is not None and ko.get(k) is not None:
+            ok = co[k] >= ko[k] - 0.02 if worse == "down" else co[k] <= ko[k] + 0.02
+            gate(lab + (" not down" if worse == "down" else " not up"), ok, f"{ko[k]:.3f} -> {co[k]:.3f}")
+    re_c, re_o = cand["by_category"].get("reference_editing", {}), cur["by_category"].get("reference_editing", {})
+    for k, lab in (("judge_reference_similarity", "edits keep the reference (held-out embedding)"),
+                   ("face_identity", "edits keep the face identity")):
+        if re_c.get(k) is not None and re_o.get(k) is not None:
+            gate(lab, re_c[k] >= re_o[k] - 0.02, f"{re_o[k]:.3f} -> {re_c[k]:.3f}")
+    gate("nothing forgotten", cand["base_data_loss"] <= cur["base_data_loss"] * 1.01,
+         f"base-data loss {cur['base_data_loss']:.4f} -> {cand['base_data_loss']:.4f}")
+    if cand.get("diversity") and cur.get("diversity"):
+        gate("variety kept", cand["diversity"] >= cur["diversity"] * 0.9,
+             f"diversity {cur['diversity']:.3f} -> {cand['diversity']:.3f}")
+    return {"candidate": cand["model"], "current": cur["model"], "bench": "cvision-bench-2",
+            "promote": all(g["pass"] for g in gates), "gates": gates, "by_category": cat_res,
+            "seed_gain": seed_gain, "mean_overall": {"current": ko["mean_overall"], "candidate": co["mean_overall"]}}
+
+
+def dev_promote(path: str, version: str, result: Dict, production: str = "c1-v0.2-owner") -> Dict:
+    """Development champion pointer (not serving, not deployed). The production-safe checkpoint stays as named."""
+    c = json.load(open(path)) if os.path.exists(path) else {"production_safe": production, "dev_champion": production,
+                                                             "history": []}
+    c["history"].append({"at": datetime.datetime.utcnow().isoformat() + "Z", "candidate": version,
+                         "promoted": bool(result["promote"]), "from": c["dev_champion"],
+                         "failed_gates": [g["gate"] for g in result["gates"] if not g["pass"]]})
+    if result["promote"]:
+        c["dev_champion"] = version
+    json.dump(c, open(path, "w"), indent=2)
+    return c
+
+
+def main2():
+    """python -m cvision.selfeval.promote check2 --candidate b2_new.json --current b2_cur.json [--dev-pointer F]"""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd")
+    ap.add_argument("--candidate", required=True)
+    ap.add_argument("--current", required=True)
+    ap.add_argument("--dev-pointer", default=None)
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+    res = check_v2(json.load(open(a.candidate)), json.load(open(a.current)))
+    if a.out:
+        json.dump(res, open(a.out, "w"), indent=2)
+    if a.dev_pointer:
+        res["pointer"] = dev_promote(a.dev_pointer, res["candidate"], res)
+    print(json.dumps(res, indent=2))
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "check2":
+        main2()
+    else:
+        main()
