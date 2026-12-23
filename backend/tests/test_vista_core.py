@@ -72,4 +72,6 @@ class Yes(LanguageModel):
 class Fair(LanguageModel):
     def _judge(self, q): return dict(choice="fail" if q.get("measured", {}).get("frozen") else "pass", confidence=.9, reason="")
 check("a language model that passes everything may not judge", not Yes(None)._can_tell()); check("one that can say no may", Fair(None)._can_tell())
+from vista.understanding.segmentation.segments import fixed_segments, split_at
+g = split_at(fixed_segments(7.), [3., 4., 6.5]); check("no described moment crosses a cut, and none is lost", [(x.start, x.end) for x in g] == [(0, 2), (2, 3), (3, 4), (4, 6), (6, 6.5), (6.5, 7)] and [x.segment_id for x in g] == list(range(6)), g)
 print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

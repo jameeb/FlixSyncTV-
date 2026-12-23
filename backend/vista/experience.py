@@ -42,8 +42,9 @@ class Experience:
             g = c.execute("INSERT INTO Generations(project, video, scene, take, settings, models, refs, intended, observed, measures, not_measured, outcome, at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                           (project, video, scene, take, J(settings or {}), J(models or {}), J(refs or []), J(intended or []), J(seen['by_shot']), J(seen['measures']), J(seen['not_measured']), outcome, time.time())).lastrowid
             for f in seen['findings']:
-                known = c.execute("SELECT kept, id FROM Trials WHERE project=? AND measure=? ORDER BY kept DESC, id DESC LIMIT 1", (project, f['measure'])).fetchone()
-                c.execute("INSERT INTO Findings(gen, project, measure, area, value, mark, shots, source, cause, status, evidence) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (g, project, f['measure'], f['area'], f['value'], f['mark'], J(f['shots']), f['where'], f['cause'], 'confirmed' if known and known[0] else 'hypothesis', f'trial {known[1]}' if known else ''))
+                known = c.execute("SELECT kept, id, setting, new FROM Trials WHERE project=? AND measure=? ORDER BY kept DESC, id DESC LIMIT 1", (project, f['measure'])).fetchone()
+                fixed = bool(known and known[0] and (settings or {}).get(known[2]) is not None and str((settings or {})[known[2]]) == str(json.loads(known[3]) if isinstance(known[3], str) else known[3]))    # the fix is already in this take
+                c.execute("INSERT INTO Findings(gen, project, measure, area, value, mark, shots, source, cause, status, evidence) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (g, project, f['measure'], f['area'], f['value'], f['mark'], J(f['shots']), f['where'], f['cause'], 'confirmed' if known and known[0] and not fixed else 'hypothesis', (f'trial {known[1]} fixed one cause; what is left is not explained' if fixed else f'trial {known[1]}') if known else ''))
         return g
 
     def outcome(self, project, video, take, words):

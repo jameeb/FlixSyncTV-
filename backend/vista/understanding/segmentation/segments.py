@@ -27,6 +27,16 @@ def fixed_segments(duration: float, seconds: float = 2.0) -> List[Segment]:
     return segs
 
 
+def split_at(segs: List[Segment], cuts: Sequence[float]) -> List[Segment]:
+    """No segment crosses a hard cut: a description that mixes two shots is wrong about both."""
+    out = []
+    for s in segs:
+        e = [s.start] + [c for c in cuts if s.start < c < s.end] + [s.end]
+        out += [Segment(0, a, b) for a, b in zip(e, e[1:])]
+    for i, s in enumerate(out): s.segment_id = i
+    return out
+
+
 def hsv_hist(frame: np.ndarray) -> np.ndarray:
     hsv = cv2.cvtColor(frame, cv2.COLOR_RGB2HSV)
     h = cv2.calcHist([hsv], [0, 1, 2], None, [16, 8, 8], [0, 180, 0, 256, 0, 256]).flatten()

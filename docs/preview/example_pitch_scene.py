@@ -19,7 +19,7 @@ SHOTS=[Shot('marcus',0,m+1.14,'wide',why='a man at work, talking to his page'),
 LINES=[dict(who=x,start=T[x],words=[(T[x]+q['start'],T[x]+q['end'],q['word']) for q in W[x]]) for x in T]
 bad=story.check(SHOTS,LINES,END); print('edit:',bad or 'holds',[(s.who,round(s.start,2),round(s.end-s.start,2),s.size) for s in SHOTS])
 NAME=dict(marcus='boards',victor='critic',daniel='producer')
-SET=json.load(open(D+'learned_pitch.json')) if os.path.exists(D+'learned_pitch.json') else {}
+SETF=os.environ.get('PITCH_SETTINGS',D+'learned_pitch.json'); SET=json.load(open(SETF)) if os.path.exists(SETF) else {}
 def actor(who,**kw):
     st={**{k.split('.')[1]:v for k,v in SET.items() if k.startswith(who+'.')},**kw}; mk={'melt':st['melt']} if 'melt' in st else {}
     q=NAME[who]; z=np.load(D+f'd_{q}.npz'); k=np.load(D+f'kh_{q}.npy'); M=np.load(D+f'm_{q}.npz')
@@ -40,6 +40,18 @@ ACTS=dict(
  daniel=[dict(do='eyes',at=0,x=0,y=0),dict(do='look',at=0,yaw=1,pitch=0)]+say('daniel',weight=1.0,to=(0,0),away=(-.45,.45))+
   [dict(do='reach',at=d+3.0,to=d+6.4,hand='l',by=(.07,-.15,-.12),fade=.95),dict(do='hold',at=d+3.0,to=d+6.4,hand='l',turn=(0,-5,-9),fade=1.1),dict(do='beat',hand='l',times=[w('daniel','three')+.1,w('daniel','days')+.2]),
    dict(do='look',at=w('daniel','sequence'),yaw=7,pitch=-1),dict(do='eyes',at=w('daniel','sequence')-.05,x=.6,y=-.1),dict(do='look',at=w('daniel','days')+.1,yaw=0,pitch=0),dict(do='eyes',at=w('daniel','days')+.1,x=0,y=0),dict(do='lean',at=d+3.6,to=d+6.6,deg=2.5)])
+def travel(who,t):
+    """The writing hand stays near where the picture shows it: t is the share of the first plan's distance it may cover."""
+    out=[]
+    for a in ACTS0[who]:
+        a=dict(a)
+        if a['do']=='draw': nb=np.array(a['nib'],float); a['strokes']=[[tuple(nb+t*(np.array(q_)-nb)) for q_ in st] for st in a['strokes']]; a['speed']=max(a.get('speed',34)*t,5)
+        if a['do']=='write': a['span']=a.get('span',.22)*t; a['size']=a.get('size',.016)*max(t,.6)
+        out.append(a)
+    return out
+ACTS0=dict(ACTS)
+for w_ in T:
+    if w_+'.travel' in SET: ACTS[w_]=travel(w_,SET[w_+'.travel'])
 def play(who):
     A=actor(who); F=perform(A,ACTS[who],n,fps,seed=11,lips=lips.track(lips.said(D+who+'.wav',TXT[who],sure=True),n,fps,start=T[who])); q=NAME[who]
     PG=list(ink(A,F,ACTS[who],fps,R,NIB[q])) if who!='daniel' else [None]*n; P=[(R_,t*A.unit) for R_,t in poses('locked',n,fps,5,1.0,sway=.0016)]; c=A.k[23:91,:2].mean(0); c=(c[0],c[1]+(28 if who!='daniel' else 70))

@@ -24,11 +24,12 @@ Branch `vista-agi`, made from `preview-jan7`. Experimental. Nothing in the site 
 | Judges, choice of video model, corrections | New: `vista/judges.py`, `engines.py`, `agent.py` | In, tested |
 | MAGNUS B.O.C.E. | Unchanged. Asked as one judge through its own code and its own verdict rule | Works when its folder is present; it is not on GitHub |
 | Appearance memory, photo rig, action check | Stay in `creatorone_memory`; used as video models and a judge | In use. Storyboard shot still fails its own check, so it is not used |
-| S.A.C.A.R.R. | Should become a caller of VISTA, not a second planner | NOT STARTED |
+| S.A.C.A.R.R. | VISTA asks it through `vista/bridges.py`; it is not a second planner | Link in, tested with its own code; its folder is not on GitHub |
 | ViMax planner, assembly, providers | Overlap with the above; keep for ViMax until VISTA covers the same tests, then retire | NOT STARTED |
-| Cinema Studios, 3D Studio, OmniRender | Call VISTA / be called as a video model | NOT STARTED |
+| OmniRender, Cinema Studios | `vista/bridges.py`: jobs to OmniRender, cut list to Cinema Studios | Link in, tested; no full film sent through yet |
+| 3D Studio | Called as a picture and motion source | NOT STARTED |
 | Old `videoagent_cpu` web address, training-set tools, benchmark | Not moved: not needed by the agent; the web address needs a security review | LEFT OUT |
-| Language models (planning help, open questions about footage) | Place is ready; none is on this machine | NOT PROVEN |
+| Language models (planning help, judging) | A 0.5B model was tried and passes everything | FAILED as a judge; barred from voting until one can say no |
 
 ## Faults found in the old footage reader and fixed on the way in
 1. Cuts between rooms of similar colour were missed (0 of 4 in a real test film). Now every frame is compared: 4 of 4, and 5 of 5 in the 60-second film.
@@ -36,7 +37,7 @@ Branch `vista-agi`, made from `preview-jan7`. Experimental. Nothing in the site 
 3. Sampled frames were stamped up to half a step early (0.71 s of film called 0.50 s).
 
 ## Order from here
-1. Language model and full-size vision models tested on a CPU machine (needs a download OK).
+1. Done Dec 23: full-size vision models work on a CPU machine; the small language model does not judge (see SELF_REVIEW.md).
 2. S.A.C.A.R.R. sends its work to VISTA; same instructions, same results, tested side by side.
 3. OmniRender as the place long jobs run; then Cinema Studios and 3D Studio.
 4. A supervised 15-minute film with real shots.

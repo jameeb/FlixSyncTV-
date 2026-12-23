@@ -14,6 +14,7 @@ Stages (each is skipped if already done, so an interrupted run resumes):
 Original order (main.py preprocess): captioning -> segment features -> tracking -> reid. Same here.
 """
 
+import bisect
 import hashlib
 import os
 import random
@@ -28,7 +29,7 @@ from vista.understanding.decoding.decode import iter_frames, probe
 from vista.understanding.embeddings import models
 from vista.understanding.memory.store import Memory
 from vista.understanding.reidentification.reid import ReIDParams, reidentify
-from vista.understanding.segmentation.segments import assign_shots, detect_shots, exact_cuts, fixed_segments, hsv_hist
+from vista.understanding.segmentation.segments import assign_shots, detect_shots, exact_cuts, fixed_segments, hsv_hist, split_at
 from vista.understanding.tracking.bytetrack import ByteTracker
 
 REID_BUILTIN = (0.80, 0.86)      # for the built-in look (colours + CLIP); see tests/test_vista_understanding.py
@@ -94,7 +95,7 @@ def build_memory(path: str, cfg: Optional[Config] = None, progress: Progress = N
 
 def _temporal(path, info, cfg: Config, mem: Memory, progress: Progress):
     t0 = time.time()
-    segs = fixed_segments(info.duration, cfg.segment_seconds)
+    cuts = exact_cuts(path, info); segs = split_at(fixed_segments(info.duration, cfg.segment_seconds), cuts); starts = [s.start - 1e-3 for s in segs]
     fps = cfg.embed_frames / cfg.segment_seconds
     times, hists = [], []
     seg_frames: Dict[int, List[np.ndarray]] = defaultdict(list)
@@ -123,7 +124,7 @@ def _temporal(path, info, cfg: Config, mem: Memory, progress: Progress):
     cur = 0
     for t, frame in iter_frames(path, fps, cfg.frame_short_side, info=info):
         times.append(t); hists.append(hsv_hist(frame))
-        sid = min(int(t // cfg.segment_seconds), len(segs) - 1)
+        sid = max(0, bisect.bisect_right(starts, t) - 1)
         if sid != cur:
             for s in range(cur, sid):
                 close_segment(s)
@@ -135,7 +136,7 @@ def _temporal(path, info, cfg: Config, mem: Memory, progress: Progress):
     flush_captions(force=True)
 
     # hard cuts come from every frame; the slower colour comparison adds changes that are not one-frame jumps, such as dissolves
-    cuts = exact_cuts(path, info); soft = [x for x, _ in detect_shots(times, hists)[1:] if all(abs(x - c) > 2.0 / fps for c in cuts)]
+    soft = [x for x, _ in detect_shots(times, hists)[1:] if all(abs(x - c) > 2.0 / fps for c in cuts)]
     edges = [0.0] + sorted(cuts + soft) + [info.duration]; shots = list(zip(edges, edges[1:]))
     assign_shots(segs, shots)
     dim = next(iter(seg_clip.values())).shape[0] if seg_clip else 512

@@ -18,33 +18,48 @@ Self-monitoring of footage, a memory of every take, and fixes that are only kept
 - Numbers never approve a video. A new floor still needs the director's own words (`lessons.approve`).
 - Projects do not mix.
 
-## First real run: The Pitch
-Same 10 shots, same voices, both takes judged by the final meter (0 to 1, pass mark in brackets).
+## The Pitch: three takes, one meter
+Same 10 shots, same voices, 0 to 1. Each take is judged by the settings it was made with.
 
-| Skill | Take 1 | Take 2 |
-|---|---|---|
-| Marcus: lips follow his words (.80) | .645 | .805 |
-| Victor, Daniel: lips | .911, .886 | .906, .885 |
-| Real room kept: Marcus, Victor, Daniel (.90) | .662, .698, .837 | .972, .968, .937 |
-| No scraps around people (.95) | .29 | .725, still short |
-| Same face as the portrait, weakest shot (.90) | .846 | .856, still short |
-| Head path, hands, blinks, cuts, framing, sound, words | pass | pass |
+| Skill (pass mark) | Take 1 | Take 2 | Take 3 |
+|---|---|---|---|
+| Marcus: lips follow his words (.80) | .645 | .805 | .79, just short |
+| Victor: lips (.80) | .911 | .906 | .909 |
+| Daniel: lips (.80) | .886 | .885 | .907 |
+| Real room kept: Marcus, Victor, Daniel (.90) | .66, .70, .84 | .97, .97, .94 | .97, .97, .94 |
+| No scraps around people (.95) | .32 | .98 | .98 |
+| Same face as the portrait (.90) | .86 | .92 | .92 |
+| Little invented around moving hands (.75) | .03 | .03 | .76 |
+| Resting hands stay put (.90) | .835 | .835 | .859, short |
 
-Proven on shots or words the setting was not tuned on: repaint band .115 -> .025 (Marcus .659 -> .974, Victor .701 -> .979) and .035 (Daniel .860 -> .951); Marcus's mouth opens 1.5 times wider (.805 -> .882).
-Take 2 also has a code fix found by eye, not by VISTA: scraps of jacket were copied onto the rebuilt wall. VISTA now has a measure for it.
-Still short: Marcus's first two shots. His lowered head may itself be read as a scrap; not proven. The face likeness drops there because his head bends furthest from the portrait; also not proven.
-Marcus is close to the mark (.805 against .80), not comfortably past it.
+Marcus's lips in takes 2 and 3 use the same mouth setting; the .015 between them is within the meter's own wobble. It is a borderline, not a pass.
 
-## The meter was wrong three times first
-Tested on still pictures and wrong faces before any score was believed:
-- Identity read 0.64 for the man's own picture (now 0.99; another man reads 0.45 or less).
-- Blinks on lowered faces were not seen at all; the eye itself is now read, and false alarms are subtracted.
-- Resting hands were scored as if they had a job.
-Take 1 was measured again with the final meter, so both takes are judged the same way.
+Proven on shots or words the setting was not tuned on: repaint band .115 -> .025 (Marcus, Victor) and .035 (Daniel); Marcus's mouth 1.5 times wider; the drawing hand travels less (Victor .2, Marcus .45). Dropped: Marcus's hand at .2, because his writing disappeared.
+Code fixes found by eye, not by VISTA: jacket scraps on the rebuilt wall; the sleeve now carries on behind a moving hand.
+
+## The meter was wrong, and was corrected
+Tested on still pictures and wrong faces before a score was believed. Pass marks never changed.
+- Identity read .64 for a man's own picture (now .99; another man reads .45 or less).
+- "Scraps" counted Marcus's own lowered head (over 90% of what it flagged).
+- Blinks on lowered faces were missed; resting hands were scored as if they had a job; the light reading failed an unchanged picture.
+- Takes 1 and 2 were first judged by take 3's hand plan, which gave all three the same hand score. Now each take is judged by its own.
+
+## Full-size free models on a CPU machine (GitHub, 4 cores, public pictures)
+| Part | Result |
+|---|---|
+| Finds people | right on 7 of 7 pictures |
+| Tells who is who | 12 of 12; own face .93 or more, others .09 or less |
+| Answers simple questions about a picture | 9 of 9 |
+| Describes a picture | useful, not reliable: called a woman "a man", and missed a rocket |
+| Small language model as a judge | FAILED: it passes everything. It must now show it can say no before it gets a vote, and this one gets none |
+
+Seven pictures and nine questions are a check that the parts work, not a measure of how good they are on films. Highest memory 6.5 GB.
+The film reader's descriptions no longer cross a cut.
 
 ## Limits
 - The held-out shots are other shots and words of the same scene, not another film. The settings are proven for these three portraits only.
-- One film, two takes. This shows the loop works once; it does not show steady improvement over many productions.
+- One film, three takes. This shows the loop works once; it does not show steady improvement over many productions.
 - Works on the photo rig. It has not been run on v5a footage: root causes in the decoder or motion model are not covered yet.
 - The tracker (ViTPose) is a separate download and is not in the repository.
 - Not judged: emotion, touching and holding objects, whether acceleration looks natural, composition, depth, focus, lighting, wardrobe and props across scenes, character development.
+- Not connected or not proven: 3D Studio, the ViMax planner, a trusted language model, walking, two people in one shot, new speech in each voice, long scenes. `bridges.readiness()` answers NOT READY for the 15-minute film.

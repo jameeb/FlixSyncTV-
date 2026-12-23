@@ -43,7 +43,11 @@ def judge():
     try: J(dict(asked='a man writes', measured={'frozen': True})); voted = True
     except Unavailable: voted = False
     return dict(can_tell_good_from_broken=t, allowed_to_vote=voted, safe=voted == t)
-def memory(): v.watch(FILM, 'test film'); n = v.memory.rows("SELECT start, end, words FROM Moments"); return dict(moments=len(n), cuts_found=sum(any(abs(x['start'] - s[1]) < .1 for x in n) for s in SHOTS[1:]), of=len(SHOTS) - 1, words=[x['words'] for x in n][:12])
+def memory():
+    from vista.understanding.segmentation.segments import exact_cuts
+    v.watch(FILM, 'test film'); n = v.memory.rows("SELECT start, end, words FROM Moments"); real = [s[1] for s in SHOTS[1:]]; c = exact_cuts(FILM)
+    return dict(moments=len(n), cuts_found=sum(any(abs(x - r) < .1 for x in c) for r in real), of=len(real), false_cuts=sum(all(abs(x - r) >= .1 for r in real) for x in c), moments_across_a_cut=sum(any(x['start'] + .1 < r < x['end'] - .1 for r in real) for x in n),
+                shown=[(round(x['start'], 1), next(s[0] for s in reversed(SHOTS) if x['start'] + .1 >= s[1]), x['words']) for x in n])
 R['machine'] = dict(cores=os.cpu_count(), torch=torch.__version__); R['parts'] = models.status(cfg)
 for n, f in (('people', people), ('who_is_who', who), ('describe', describe), ('ask', ask), ('watch_whole_film', memory), ('language_model_judge', judge)): part(n, f)
 R['total_seconds'] = round(time.time() - T0); json.dump(R, open(sys.argv[1] if len(sys.argv) > 1 else 'full_models.json', 'w'), indent=1, default=str); print('done', R['total_seconds'])
