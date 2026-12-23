@@ -256,6 +256,10 @@ def run(model_dir: str, inspector_dir: str, replay: str, detector_dir: str, owne
     return res
 
 
+BAR_SCORE = 0.80          # Jamee: "Anything less than 80 is fail"
+BAR_SHARE = 0.80          # "I need 8 or 9 out of 10"
+
+
 def _m(xs):
     xs = [x for x in xs if x is not None]
     return float(np.mean(xs)) if xs else None
@@ -267,6 +271,8 @@ def summarise(items: List[Dict]) -> Dict:
                "pass": sum(i["verdict"] == "pass" for i in sub), "fail": sum(i["verdict"] == "fail" for i in sub),
                "mean_defects": _m([i["defects"] for i in sub]),
                "judge_prompt_hit": _m([i["judge"]["prompt_hit"] for i in sub]),
+               # Jamee's bar (Dec 23): a test under 80 (of 100) fails; a set passes with 8+ of 10
+               "bar80_pass_rate": _m([1.0 if (i["overall"] or 0) >= BAR_SCORE else 0.0 for i in sub]),
                "judge_recognisability": _m([i["judge"]["recognisability"] for i in sub])}
         fe = [i for i in sub if i["face"].get("expected")]
         if fe:

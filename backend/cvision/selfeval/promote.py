@@ -233,6 +233,11 @@ def check_v2(cand: Dict, cur: Dict, cat_floor: float = -0.01) -> Dict:
             gate(lab, re_c[k] >= re_o[k] - 0.02, f"{re_o[k]:.3f} -> {re_c[k]:.3f}")
     gate("nothing forgotten", cand["base_data_loss"] <= cur["base_data_loss"] * 1.01,
          f"base-data loss {cur['base_data_loss']:.4f} -> {cand['base_data_loss']:.4f}")
+    # Jamee's bar (Dec 23): a test under 80 fails; every category needs 8+ of 10 tests at 80 or more
+    rates = {c: float(np.mean([(i["overall"] or 0) >= 0.80 for i in cand["items"] if i["category"] == c]))
+             for c in cand["by_category"]}
+    gate("Jamee's bar: 8 of 10 tests score 80+ in every category", all(v >= 0.80 for v in rates.values()),
+         ", ".join(f"{c} {v * 100:.0f}%" for c, v in rates.items()))
     if cand.get("diversity") and cur.get("diversity"):
         gate("variety kept", cand["diversity"] >= cur["diversity"] * 0.9,
              f"diversity {cur['diversity']:.3f} -> {cand['diversity']:.3f}")

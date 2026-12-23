@@ -123,7 +123,7 @@ def bench(gain, seeds=(0, 1, 2), cats=("a", "b"), base=0.4, fail_cat=None):
                 g = gain if c != fail_cat else -0.1
                 v = base + 0.01 * t + 0.003 * s + g
                 items.append({"key": f"{c}|{t}|{s}", "test": f"{c}|{t}", "seed": s, "category": c,
-                              "overall": v, "verdict": "pass" if v > 0.45 else "fail", "defects": 1})
+                              "overall": v, "verdict": "pass" if v > base + 0.05 else "fail", "defects": 1})
     from cvision.selfeval.bench2 import summarise
     r = {"model": f"m{gain}", "seeds": list(seeds), "items": items, "base_data_loss": 0.35, "diversity": 3.0}
     for i in items:
@@ -134,8 +134,11 @@ def bench(gain, seeds=(0, 1, 2), cats=("a", "b"), base=0.4, fail_cat=None):
 
 
 def test_gates_v2():
+    cur = bench(0.0, base=0.85)
+    assert check_v2(bench(0.02, base=0.85), cur)["promote"]
+    low = check_v2(bench(0.02), bench(0.0))                           # better, but under Jamee's 80 bar
+    assert not low["promote"] and any(g["gate"].startswith("Jamee's bar") and not g["pass"] for g in low["gates"])
     cur = bench(0.0)
-    assert check_v2(bench(0.02), cur)["promote"]
     assert not check_v2(bench(0.0), cur)["promote"]                     # newer but not better
     r = check_v2(bench(0.03, fail_cat="b"), cur)
     assert not r["promote"] and any(g["gate"] == "no category gets measurably worse" and not g["pass"] for g in r["gates"])
