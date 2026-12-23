@@ -313,13 +313,16 @@ class Actor:
         bump = lambda cx, cy, rx, ry: np.exp(-((xx - cx) / rx) ** 2 - ((yy - cy) / ry) ** 2)
         for e in (slice(17, 22), slice(22, 27)):
             c = L[e].mean(0); my += bump(c[0], c[1] - 3, 34, 18) * brow * 6
+        sz, ins_ = getattr(self, 'mouth_size', 1.0), getattr(self, 'mouth_inset', .97); open_, part = open_ * sz, part * sz      # thin lips and a small mouth open less than a big one
         xl, xr = L[48, 0] + 1, L[54, 0] - 1; cx = (xl + xr) / 2; hw = (xr - xl) / 2; cy = float(line[int(cx)]); chin = L[8, 1]
         jaw = 20.0 * float(np.clip(open_, 0, 1.15)); part = float(np.clip(max(part, .5 * teeth), 0, 1)); Tu = max(cy - float(L[50:53, 1].mean()), 4) + 1; Tl = max(float(L[56:59, 1].mean()) - cy, 6)
         # corners: rounding draws the whole mouth in, a wide sound or a smile pulls it out, a dropping jaw narrows it a little
         pull = .40 * round_ - .13 * wide - .10 * smile + .06 * min(open_, 1); win = np.exp(-((xx - cx) / (hw * 1.6)) ** 4 - ((yy - cy - 4) / 30) ** 2); mx += (xx - cx) * pull * win
         lift = sum(bump(x_, float(line[int(np.clip(x_, 0, N - 1))]), 20, 16) for x_ in (xl, xr)) * (smile * 5 + wide * 1.2); my += lift
         at = np.clip(np.round(line).astype(int), 0, N - 1), np.arange(N); sx = mx[at]; seam = np.interp(sx, xs, line) - lift[at]      # the line between the lips, where this shape puts it
-        u = np.clip((sx - cx) / (hw * .97), -1, 1); arch = np.clip(1 - np.abs(u) ** (2.6 - .7 * round_), 0, 1) ** (.80 + .15 * round_)
+        u = np.clip((sx - cx) / (hw * ins_), -1, 1); arch = np.clip(1 - np.abs(u) ** (2.6 - .7 * round_), 0, 1) ** ((.80 + .15 * round_) * getattr(self, 'mouth_taper', 1.0))
+        lean_ = getattr(self, 'mouth_lean', 0.0)                                        # a mouth seen from the side opens towards the near half
+        if lean_: arch = arch * np.clip(1 + lean_ * u, 0, 1.15)
         up = (.17 * jaw + 3.2 * part + 2.6 * tuck + .8 * round_ * min(open_ * 4, 1)) * arch; down = (.86 * jaw + 3.4 * part) * arch * (1 - .75 * tuck) - 1.2 * tuck * arch
         fu = 1 + .32 * round_ - .10 * wide - .30 * press - .06 * part; fl = 1 + .24 * round_ - .14 * wide - .30 * press - .34 * tuck - .05 * min(open_, 1); flat = np.exp(-(np.maximum(np.abs(sx - cx) - hw * .75, 0) / 14) ** 2)
         side = np.exp(-(np.maximum(np.abs(xs - cx) - hw * .75, 0) / 30) ** 2); chin_ = jaw * .62 * side
@@ -335,7 +338,7 @@ class Actor:
         gap = float((up + down).max())
         if gap > .8:
             top, bot = seam - up, seam + down; H = bot - top; cheek = src[int(cy) - 60:int(cy) - 40, int(cx) + 30:int(cx) + 50].reshape(-1, 3).mean(0); lum = float(np.clip(cheek.mean() / 150, .35, 1.1)); v = np.abs(u)[None]
-            a = np.clip(yy - top[None] + .5, 0, 1) * np.clip(bot[None] - yy + .5, 0, 1) * np.clip(H / 1.6, 0, 1)[None]
+            a = np.clip(yy - top[None] + .5, 0, 1) * np.clip(bot[None] - yy + .5, 0, 1) * np.clip(H / 1.6, 0, 1)[None] * (np.clip(arch * 3 / (getattr(self, 'mouth_taper', 1.0) - .999), 0, 1)[None] if getattr(self, 'mouth_taper', 1.0) > 1 else 1)
             col = np.array([44, 17, 16], np.float32) * lum * (1 - .4 * v ** 2)[..., None] * np.ones((N, 1, 1), np.float32)
             t = (yy - top[None]) / np.maximum(H, 1e-3)[None]; ty = np.where(tongue > .3, .42, .62)
             tg = np.clip((t - ty) / .28, 0, 1) * np.exp(-(v / .6) ** 4) * np.clip((gap - 5) / 7, 0, 1) * (.55 + .3 * tongue); col += (np.array([150, 74, 70]) * lum * (.75 + .25 * np.clip(1 - v, 0, 1))[..., None] - col) * tg[..., None]

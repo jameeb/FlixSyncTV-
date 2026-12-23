@@ -70,26 +70,73 @@ def pronounce(text):
     return out
 
 
-def said(path, text):
-    """[(start s, end s, shape, stress)] for one recorded line, or None when the words and the recording do not belong together."""
+def _pauses(db, hop, least=.11):
+    """[(start, end)] in frames where the voice is really gone, between the first and the last sound."""
+    q = db < max(-30, np.percentile(db, 95) - 34); on = np.flatnonzero(~q); out = []; i = int(on[0]) if len(on) else 0; last = int(on[-1]) if len(on) else 0
+    while i < last:
+        if q[i]:
+            j = i
+            while q[j]: j += 1
+            if (j - i) * hop >= least: out.append((i, j))
+            i = j
+        else: i += 1
+    return out, (int(on[0]) if len(on) else 0), last + 1
+
+
+def _pieces(text, feats, hop):
+    """[(text of a phrase, first frame, last frame)]: each full stop or comma goes to the silence that suits the lengths best; a comma may be spoken through."""
+    parts = [p for p in re.findall(r"[^.,;:!?\u2014]+[.,;:!?\u2014]*", text) if re.search(r"\w", p)]; holes, a, b = _pauses(feats['db'], hop)
+    if len(parts) < 2 or not holes: return [(text, 0, len(feats['db']))]
+    size = [sum(speech.SOUNDS[x[1]][1] for x in pronounce(p)) or 60 for p in parts]; quiet = lambda i, j: sum(max(min(y, j) - max(x, i), 0) for x, y in holes)
+    total = (b - a) - quiet(a, b); pace = total / sum(size); best = {(0, a): (0., [])}                     # (phrases placed, where the next one starts) -> cost, cuts
+    for n in range(len(parts)):
+        new = {}
+        for (k, at), (c, cuts) in best.items():
+            for m in range(n + 1, len(parts) + 1):                                                        # phrases k..m-1 are said without a break
+                if k != n: break
+                want = sum(size[k:m]) * pace; skipped = sum(1.2 if parts[i].rstrip()[-1:] in '.!?' else .25 for i in range(k, m - 1))
+                for x, y in (holes if m < len(parts) else [(b, b)]):
+                    if x <= at: continue
+                    d = x - at - quiet(at, x); inner = sum(.5 for u, v in holes if at < u and v < x); v = c + (np.log(max(d, 1) / want) * 2.2) ** 2 + skipped + inner - min((y - x) * hop, .4) * 1.5
+                    if v < best.get((m, y), new.get((m, y), (1e9,)))[0]: new[(m, y)] = (v, cuts + [(k, m, at, x)])
+        for q, v in new.items():
+            if v[0] < best.get(q, (1e9,))[0]: best[q] = v
+    done = [v for (k, _), v in best.items() if k == len(parts)]
+    return [(' '.join(parts[k:m]), x, y) for k, m, x, y in min(done)[1]] if done else [(text, 0, len(feats['db']))]
+
+
+def said(path, text, words=False, sure=False):
+    """[(start s, end s, shape, stress)] for one recorded line, or None when the words and the recording do not belong together. words=True adds [(word number, start s, end s)]; sure=True: a transcript has already confirmed these are the words, so only the timing is measured.
+    The full stops and commas are tied to the silences first, so a long pause cannot pull the words around it out of place."""
     from creatorone_runtime import performance as p
-    seq = pronounce(text); hop = p.HOP / p.RATE; feats = p._features(path)
-    if not seq: return None
-    r = speech.align(text, feats, hop, seq=[(a, f) for _, a, f, _ in seq])
-    if not r or r[1] > speech.LOOSE: return None
-    if r[1] > speech.LIMIT:
-        words, w = [], []
-        for x in seq:
-            if x[2] and w: words.append(w); w = []
-            w.append(x)
-        words.append(w); back = speech.align(text, feats, hop, seq=[(a, f) for w in words[::-1] for _, a, f, _ in w])
-        if not back or r[1] > .9 * back[1]: return None
-    names = iter(seq); out = []
-    for a, b, s in r[0]:
-        if s == '_':
-            if (b - a) * hop >= .10 or not a: out.append((a * hop, b * hop, '_', 1.0))
-        else:
-            q = next(names); out.append((a * hop, b * hop, q[0], q[3]))
+    hop = p.HOP / p.RATE; feats = p._features(path); whole = pronounce(text)
+    if not whole: return None
+    flip = lambda seq: [(a, f) for w in _split(seq)[::-1] for _, a, f, _ in w]; fit = back = n = 0; out, W = [], []; end = 0.
+    for t, x, y in _pieces(text, feats, hop):
+        x0, y0 = max(x - 3, 0), min(y + 3, len(feats['db'])); f = {k: v[x0:y0] for k, v in feats.items()}; seq = pronounce(t)
+        r = speech.align(t, f, hop, seq=[(a, k) for _, a, k, _ in seq])
+        if not r: return None
+        fit += r[1] * (y0 - x0); n += y0 - x0; q = speech.align(t, f, hop, seq=flip(seq)); back += (q[1] if q else 9.) * (y0 - x0)
+        names = iter(seq)
+        for a, b, s in r[0]:
+            a, b = (a + x0) * hop, (b + x0) * hop
+            if s == '_': continue
+            q = next(names); a = max(a, end)
+            if a - end >= .10 or not out: out.append((end, a, '_', 1.0))
+            elif a > end: out[-1] = (out[-1][0], a) + out[-1][2:]
+            b = max(b, a + hop)
+            if q[2] or not W: W.append([len(W), a, b])
+            W[-1][2] = b; out.append((a, b, q[0], q[3])); end = b
+    fit, back = fit / n, back / n
+    if not sure and (fit > speech.LOOSE or (fit > speech.LIMIT and fit > .9 * back)): return None
+    out.append((end, max(end, len(feats['db']) * hop), '_', 1.0)); return (out, [tuple(w) for w in W]) if words else out
+
+
+def _split(seq):
+    out = []
+    for x in seq:
+        if x[2] or not out: out.append([])
+        out[-1].append(x)
     return out
 
 
