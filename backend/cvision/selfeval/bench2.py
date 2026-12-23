@@ -252,12 +252,75 @@ def run(model_dir: str, inspector_dir: str, replay: str, detector_dir: str, owne
            "diversity": float(np.mean(div)) if div else None, "base_data_loss": base_loss(m, replay),
            "tests_list": [{k: v for k, v in t.items() if k != "reference"} for t in tests], "items": items}
     res.update(summarise(items))
+    ro = insp.cal.get("real_overall")
+    add_bar(res, float(np.median(ro)) if ro else None, insp.cal.get("frame_floors"))
     res["seconds"] = round(time.time() - t0, 1)
     return res
 
 
-BAR_SCORE = 0.80          # Jamee: "Anything less than 80 is fail"
+BAR_SCORE = 80.0          # Jamee: "Anything less than 80 is fail" (on the 0-100 scale below)
 BAR_SHARE = 0.80          # "I need 8 or 9 out of 10"
+REAL_TYPICAL = 90.0       # Jamee (Dec 23): a typical real photo scores 90
+
+
+def score100(overall, real_median: float) -> Optional[float]:
+    """0-100 score where the median REAL picture (inspector calibration real_overall) scores 90. Linear, capped."""
+    if overall is None or not real_median:
+        return None
+    return float(min(100.0, REAL_TYPICAL * overall / real_median))
+
+
+# Jamee (Dec 23): "Photos make the video so they judge harsher" - a picture is a video's starting frame, so a flaw in
+# these areas fails the test whatever the average says. Each must be at least as good as a typical REAL picture
+# (area score >= 0.5 = the real-picture middle). A face / hands / person asked for but missing scores 0 -> fails.
+FRAME_KEY_AREAS = ("facial_anatomy_identity", "hands_limbs", "body_proportions", "texture_detail",
+                   "object_geometry", "character_consistency")
+FRAME_KEY_MIN = 0.5          # used only when no real-picture floors are known
+# Floors (Dec 23): each key area must be no worse than the weakest quarter (25th percentile) of REAL pictures
+# through the same inspector (calibration.json "frame_floors"). A missing face / hands / person that the prompt asks
+# for scores 0 and fails. Measured: real pictures pass this whole bar 25% of the time at 128 px (most fails are
+# faces the 128 px detectors can't find), so it is harsher than real photos - as asked.
+
+
+def bar_check(item: Dict, real_median: float, floors: Optional[Dict[str, float]] = None) -> Dict:
+    sc = score100(item.get("overall"), real_median)
+    blocked = []
+    if sc is None or sc < BAR_SCORE:
+        blocked.append("score under 80")
+    for a in FRAME_KEY_AREAS:
+        v = (item.get("areas") or {}).get(a)
+        if v is not None and v < (floors or {}).get(a, FRAME_KEY_MIN):
+            blocked.append(a)
+    idn = (item.get("face") or {}).get("identity")
+    if idn is not None and idn < FRAME_KEY_MIN:
+        blocked.append("face identity")
+    return {"score100": sc, "bar_pass": not blocked, "bar_blocked_by": blocked}
+
+
+def add_bar(res: Dict, real_median: float, floors: Optional[Dict[str, float]] = None) -> Dict:
+    """Put the 0-100 score and Jamee's bar into a bench2 result (also used on older result files)."""
+    res["bar"] = {"real_median_overall": real_median, "typical_real_scores": REAL_TYPICAL, "fail_under": BAR_SCORE,
+                  "needed_share": BAR_SHARE}
+    res["bar"].update(frame_key_areas=list(FRAME_KEY_AREAS), frame_floors=floors or {a: FRAME_KEY_MIN for a in FRAME_KEY_AREAS})
+    for i in res["items"]:
+        i.update(bar_check(i, real_median, floors))
+
+    def rate(sub):
+        return float(np.mean([i["bar_pass"] for i in sub])) if sub else None
+    res["overall"]["bar80_pass_rate"] = rate(res["items"])
+    for c, b in res["by_category"].items():
+        b["bar80_pass_rate"] = rate([i for i in res["items"] if i["category"] == c])
+    for sd, b in res["by_seed"].items():
+        b["bar80_pass_rate"] = rate([i for i in res["items"] if str(i["seed"]) == sd])
+    res["overall"]["score80_rate_before_key_checks"] = float(np.mean([(i["score100"] or 0) >= BAR_SCORE
+                                                                      for i in res["items"]]))
+    blocks = {}
+    for i in res["items"]:
+        for b in i["bar_blocked_by"]:
+            blocks[b] = blocks.get(b, 0) + 1
+    res["bar"]["blocked_by_counts"] = blocks
+    res["bar"]["categories_meeting_bar"] = [c for c, b in res["by_category"].items() if b["bar80_pass_rate"] >= BAR_SHARE]
+    return res
 
 
 def _m(xs):
@@ -271,8 +334,6 @@ def summarise(items: List[Dict]) -> Dict:
                "pass": sum(i["verdict"] == "pass" for i in sub), "fail": sum(i["verdict"] == "fail" for i in sub),
                "mean_defects": _m([i["defects"] for i in sub]),
                "judge_prompt_hit": _m([i["judge"]["prompt_hit"] for i in sub]),
-               # Jamee's bar (Dec 23): a test under 80 (of 100) fails; a set passes with 8+ of 10
-               "bar80_pass_rate": _m([1.0 if (i["overall"] or 0) >= BAR_SCORE else 0.0 for i in sub]),
                "judge_recognisability": _m([i["judge"]["recognisability"] for i in sub])}
         fe = [i for i in sub if i["face"].get("expected")]
         if fe:

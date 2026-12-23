@@ -130,19 +130,20 @@ def bench(gain, seeds=(0, 1, 2), cats=("a", "b"), base=0.4, fail_cat=None):
         i.update(judge={"prompt_hit": None, "recognisability": 0.5}, face={"expected": False},
                  hands={"expected": False}, body={"expected": False}, areas={})
     r.update(summarise(items))
-    return r
+    from cvision.selfeval.bench2 import add_bar
+    return add_bar(r, 0.45)          # a typical real picture at 0.45 scores 90; 0.40 -> 80
 
 
 def test_gates_v2():
-    cur = bench(0.0, base=0.85)
-    assert check_v2(bench(0.02, base=0.85), cur)["promote"]
-    low = check_v2(bench(0.02), bench(0.0))                           # better, but under Jamee's 80 bar
+    cur = bench(0.0, base=0.42)
+    assert check_v2(bench(0.02, base=0.42), cur)["promote"]
+    low = check_v2(bench(0.02, base=0.30), bench(0.0, base=0.30))     # better, but under Jamee's 80 bar
     assert not low["promote"] and any(g["gate"].startswith("Jamee's bar") and not g["pass"] for g in low["gates"])
-    cur = bench(0.0)
-    assert not check_v2(bench(0.0), cur)["promote"]                     # newer but not better
-    r = check_v2(bench(0.03, fail_cat="b"), cur)
+    cur = bench(0.0, base=0.42)
+    assert not check_v2(bench(0.0, base=0.42), cur)["promote"]          # newer but not better
+    r = check_v2(bench(0.03, base=0.42, fail_cat="b"), cur)
     assert not r["promote"] and any(g["gate"] == "no category gets measurably worse" and not g["pass"] for g in r["gates"])
-    m, lo, hi = cluster_bootstrap([(x, y) for x, y in zip(bench(0.02)["items"], cur["items"])])
+    m, lo, hi = cluster_bootstrap([(x, y) for x, y in zip(bench(0.02, base=0.42)["items"], cur["items"])])
     assert lo > 0 and abs(m - 0.02) < 1e-9
 
 
@@ -152,3 +153,13 @@ def test_selftrain_pairs_respect_margin_and_holdout():
     pairs, val, sft, vp = build(data, 0.05, 0.2, 0)
     assert pairs and val and all(m >= 0.05 for *_, m in pairs + val)
     assert not ({p for p, *_ in pairs} & set(vp)) and not ({p for p, _ in sft} & set(vp))
+
+
+def test_frame_bar_is_harsher_on_faces_and_hands():
+    from cvision.selfeval.bench2 import bar_check
+    good = {"overall": 0.45, "areas": {"texture_detail": 0.6, "facial_anatomy_identity": 0.7}, "face": {}}
+    assert bar_check(good, 0.45)["bar_pass"]                         # 90 and key areas real-typical
+    bad_face = dict(good, areas={"texture_detail": 0.6, "facial_anatomy_identity": 0.2})
+    r = bar_check(bad_face, 0.45)
+    assert not r["bar_pass"] and "facial_anatomy_identity" in r["bar_blocked_by"]   # high average can't hide a bad face
+    assert not bar_check(dict(good, overall=0.35), 0.45)["bar_pass"]                  # 70 < 80
