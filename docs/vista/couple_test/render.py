@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -35,6 +35,9 @@ ACT = dict(
  her=[dict(do='rest', hand='l'), dict(do='rest', hand='r'), dict(do='eyes', at=0, x=-.3, y=0), dict(do='face', at=0, to=8.5, brow=.5),
       dict(do='look', at=2.4, yaw=2, pitch=9), dict(do='eyes', at=2.35, x=0, y=.7),
       dict(do='look', at=4.6, yaw=0, pitch=0), dict(do='eyes', at=4.55, x=-.4, y=0), dict(do='shake', at=6.0, times=1, deg=3)])
+if S['brows_apart']:            # raise brows between blinks, not over them: in takes 4 and 6 a blink inside a raised brow was not seen at all
+    ACT['him'] = [a for a in ACT['him'] if a['do'] != 'face'] + [dict(do='face', at=2.2, to=4.4, brow=.6)]
+    ACT['her'] = [a for a in ACT['her'] if a['do'] != 'face'] + [dict(do='face', at=0, to=2.1, brow=.5), dict(do='face', at=6.95, to=8.6, brow=.5)]
 t_, b_ = S['turn'], S['brow']
 for a in ACT['him'] + ACT['her']:
     for q in ('yaw', 'pitch', 'deg'):

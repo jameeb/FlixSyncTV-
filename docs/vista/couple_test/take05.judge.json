@@ -1,0 +1,131 @@
+{
+ "him": {
+  "measures": {
+   "head_path": 0.998,
+   "face_steady": 0.989,
+   "identity": 0.937,
+   "sharp_faces": 0.895,
+   "clean_edges": 1.0,
+   "brows": 0.458,
+   "hands_planted": 0.99,
+   "camera_path": 1.0,
+   "light_same": 0.982,
+   "wardrobe_same": 0.949,
+   "smooth_moves": 1.0,
+   "background_kept:him": 0.919,
+   "blinks": 0.949,
+   "framing": 1.0,
+   "no_jumps": 1.0,
+   "not_frozen": 1.0,
+   "cuts_as_planned": 1.0,
+   "edit_holds": 1.0,
+   "loudness_ok": 0.0
+  },
+  "findings": [
+   {
+    "measure": "brows",
+    "area": "acting",
+    "value": 0.458,
+    "mark": 0.5,
+    "shots": [
+     0
+    ],
+    "where": "rig",
+    "cause": "the brow moves too little to be seen",
+    "status": "hypothesis"
+   }
+  ],
+  "by_shot": {
+   "shot": 0,
+   "who": "him",
+   "size": "wide",
+   "start": 0.0,
+   "end": 8.0,
+   "head_path": 0.9978923654127724,
+   "head_size": 1.0006522085145861,
+   "hands_each": [],
+   "hand_path": null,
+   "hand_size": null,
+   "face_steady": 0.9891712108958574,
+   "blinks_planned": 2,
+   "blinks_seen": 2,
+   "blinks_false": 0.05063291139240506,
+   "framing": true,
+   "brows": 0.4582892210753575,
+   "moves_shape": [
+    1.89,
+    1.49
+   ],
+   "smooth_moves": 1.0,
+   "hand_area": null,
+   "hands_planted": 0.9903203130970923,
+   "camera_path": 0.9999963045120239,
+   "ink": null,
+   "light_same": 0.9817097619175911,
+   "wardrobe_same": 0.948727834224701,
+   "identity": 0.9371538956960043,
+   "background_kept": 0.9189304985036374,
+   "clean_edges": 1.0,
+   "sharp_faces": 0.8950040514270464,
+   "jump": 1.1954469625382238,
+   "frozen": false
+  }
+ },
+ "her": {
+  "measures": {
+   "head_path": 0.999,
+   "face_steady": 0.984,
+   "identity": 0.976,
+   "sharp_faces": 0.928,
+   "clean_edges": 0.987,
+   "hands_planted": 1.0,
+   "camera_path": 1.0,
+   "light_same": 0.946,
+   "wardrobe_same": 0.947,
+   "smooth_moves": 1.0,
+   "background_kept:her": 0.975,
+   "blinks": 0.843,
+   "framing": 1.0,
+   "no_jumps": 1.0,
+   "not_frozen": 1.0,
+   "cuts_as_planned": 1.0,
+   "edit_holds": 1.0,
+   "loudness_ok": 0.0
+  },
+  "findings": [],
+  "by_shot": {
+   "shot": 0,
+   "who": "her",
+   "size": "wide",
+   "start": 0.0,
+   "end": 8.0,
+   "head_path": 0.9993180960547084,
+   "head_size": 0.9909221072697865,
+   "hands_each": [],
+   "hand_path": null,
+   "hand_size": null,
+   "face_steady": 0.983866755668545,
+   "blinks_planned": 3,
+   "blinks_seen": 3,
+   "blinks_false": 0.15714285714285714,
+   "framing": true,
+   "moves_shape": [
+    2.2,
+    2.66
+   ],
+   "smooth_moves": 1.0,
+   "hand_area": null,
+   "hands_planted": 1.0,
+   "camera_path": 0.9999952912330627,
+   "ink": null,
+   "light_same": 0.9456064283847809,
+   "wardrobe_same": 0.9473193705081939,
+   "identity": 0.9759987071156502,
+   "background_kept": 0.9746434721752805,
+   "clean_edges": 0.9874393593414409,
+   "sharp_faces": 0.9283543700973192,
+   "jump": 1.1954469625382238,
+   "frozen": false
+  }
+ }
+}
