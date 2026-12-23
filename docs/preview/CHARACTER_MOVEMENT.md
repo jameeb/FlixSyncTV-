@@ -45,6 +45,11 @@ Printed words on walls and boards bend at most 0.9 px and jitter about 0.02 px a
 Action check, same pass marks: 19/19, 9/9, 7/7. Rig tests 16/16.
 Left: white paper shows under the storyboard man's hand where the picture has nothing behind it; background beside heads is softer than the rest.
 
+## Seated bodies (Dec 22 2026, fifth round)
+Owner's note: the body shifts in two shots. The two seated men slid sideways while leaning. New action `rest`: a hand that lies on the table stays there, and arms on a table hold the shoulders. Shoulder movement across, in pixels at 1280 wide: older man 17 -> 10, storyboard man 33 -> 6 (camera movement included).
+Changed in the directing: the older man no longer slides his resting hand (so 8 actions are checked, not 9), and the storyboard man's first turn goes toward his drawing hand, because the old one could not be seen once his body stopped carrying it.
+Action check, same pass marks: 19/19, 8/8, 7/7. Rig tests 17/17.
+
 ## What was wrong
 1. Faces were nearly flat: the depth estimate put the nose no nearer than the jaw, so a turn slid the face. Heads now have a rounded shape. Tracked nose shift for a known 8-degree turn: about 0.03-0.07 with no direction before, 0.30-0.43 in the right direction after.
 2. The drawing hand was tied to the wrong arm. 3. Quick nods were smoothed away. 4. Lips were drawn slightly above the real lip line.
