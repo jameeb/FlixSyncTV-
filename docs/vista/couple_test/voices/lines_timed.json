@@ -1,0 +1,58 @@
+[
+ {
+  "who": "him",
+  "at": 1.2,
+  "text": "I'm not asking you to forgive me tonight. I'm asking you to hear me out.",
+  "file": "voices/line_0.wav",
+  "seconds": 3.146
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "I did hear you. That's the problem.",
+  "file": "voices/line_1.wav",
+  "seconds": 2.043
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Then tell me what you need. Anything.",
+  "file": "voices/line_2.wav",
+  "seconds": 1.811
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "I needed you to be honest. Three months ago.",
+  "file": "voices/line_3.wav",
+  "seconds": 2.519
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "I know. I was scared I would lose you.",
+  "file": "voices/line_4.wav",
+  "seconds": 1.927
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "So you lied until you did?",
+  "file": "voices/line_5.wav",
+  "seconds": 1.811
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Please. Just stay a little longer. Five minutes.",
+  "file": "voices/line_6.wav",
+  "seconds": 2.635
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Five minutes.",
+  "file": "voices/line_7.wav",
+  "seconds": 0.94
+ }
+]
