@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # CreatorOne/FlixSyncTV scheduled encrypted backup.
 # Repo password + this script's env come from OpenBao at runtime (not stored here).
-# RESTIC_REPOSITORY points at SEPARATE storage (different host/bucket), never the same disk.
+# RESTIC_REPOSITORY points at SEPARATE storage on his OWN hardware, never the same disk.
 set -euo pipefail
-: "${RESTIC_REPOSITORY:?set from OpenBao}"       # e.g. s3:https://backups.internal/creatorone  or  sftp:backup@nas:/restic
+: "${RESTIC_REPOSITORY:?set from OpenBao}"       # his own hardware: a second internal disk (/mnt/backup/restic), his NAS over SFTP (sftp:backup@nas:/restic), or an external/USB drive
 : "${RESTIC_PASSWORD:?set from OpenBao}"
 BACKUP_PATHS=(/srv/flixsynctv/data /srv/creatorone/state /var/lib/mongo-dumps /etc/creatorone)
 restic snapshots >/dev/null 2>&1 || restic init
