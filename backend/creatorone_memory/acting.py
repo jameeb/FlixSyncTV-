@@ -85,9 +85,10 @@ def _hand(x, size, span, ink, seed, begin=0.):
     along[x >= t] = pos; return along, (np.zeros_like(x), wrist * size / .35 * 57.3 * .5), lift
 
 
-def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02, look=1.7):
+def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02, look=1.7, nod_snap=1.0):
     """-> list of (bone matrices, face amounts), one per frame. speak: how wide the mouth opens on speech.
     lips: lips.track(), sound by sound from the words themselves; it replaces mouth, the coarser shapes heard from the recording.
+    nod_snap: under 1 makes each nod drop faster than it rises (1.0 = even, as before).
     look: how quickly a head turn settles (spring rate; 1.7 takes about three seconds, 3.5 settles within the second it is planned for)."""
     t = np.arange(n) / fps; r = np.random.default_rng(seed); S = np.linalg.norm(actor.p3(actor.k[5, :2]) - actor.p3(actor.k[6, :2]))
     head, lean, hands = np.zeros((n, 3)), np.zeros((n, 3)), {'l': np.zeros((n, 3)), 'r': np.zeros((n, 3))}
@@ -102,7 +103,10 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, l
             if big > 8: blinks.append(t0 + .08)                                 # people blink through a big head turn
         elif do in ('nod', 'shake'):
             m = a.get('times', 2); x = np.clip((t - t0) / (BEAT * m), 0, 1); d_ = a.get('deg', 6)      # a nod goes down and comes back; a shake goes both ways
-            if do == 'nod': quick[:, 0] += d_ * (1 - np.cos(2 * np.pi * m * x)) / 2 * (1 - .35 * x)
+            if do == 'nod':
+                if nod_snap != 1.0:                                             # a real nod drops quickly and comes back up more slowly: warp each beat's phase (1.0 = even, as before)
+                    c_ = m * x; k_ = np.floor(np.minimum(c_, m - 1e-9)); x = np.where(x >= 1, 1., (k_ + (c_ - k_) ** nod_snap) / m)
+                quick[:, 0] += d_ * (1 - np.cos(2 * np.pi * m * x)) / 2 * (1 - .35 * x)
             else: quick[:, 1] += d_ * np.sin(2 * np.pi * m * x) * np.sin(np.pi * x) ** .5
         elif do == 'lean':
             lean += np.outer(_window(t, t0, t1, a.get('fade', .8)), [a.get('deg', 3), a.get('turn', 0), a.get('side', 0)])
