@@ -1,0 +1,63 @@
+{
+ "film": {
+  "name": "snow_village",
+  "prompt": "wide photograph of a snowy mountain village with wooden cabins and pine trees, blue evening light, warm windows, realistic, high detail",
+  "seed": 15,
+  "moves": [
+   "drift"
+  ],
+  "live": [
+   "snow",
+   "lights",
+   "sky"
+  ],
+  "must": [
+   "sky"
+  ]
+ },
+ "run": "l03",
+ "picture_seconds": 306,
+ "depth_seconds": 383,
+ "world_seconds": 4,
+ "live_found": {
+  "lights": 0.0016,
+  "sky": 0.0952
+ },
+ "live_seconds": 2,
+ "world": {
+  "ground_share": 0.62,
+  "fov_deg": 70.4,
+  "surfaces": 975906,
+  "behind": 263635
+ },
+ "draw_machine_minutes": 52,
+ "score": 83,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 7.21,
+  "same_picture": 0.83,
+  "steady_light": 1.0,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0,
+  "_not_in_picture": [
+   "lights"
+  ],
+  "alive": 1.0,
+  "_alive_each": {
+   "lights": 3.81,
+   "sky": 6.94
+  },
+  "_found_share": {
+   "lights": 0.0016,
+   "sky": 0.0952
+  },
+  "still_where_still": 1.0
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "film": {
+  "name": "old_street",
+  "prompt": "wide photograph of a narrow cobblestone street in an old european town at dusk, warm lanterns, stone houses, realistic, high detail",
+  "seed": 8,
+  "moves": [
+   "crane"
+  ],
+  "live": [
+   "street",
+   "lights",
+   "sky"
+  ],
+  "must": [
+   "street"
+  ]
+ },
+ "run": "l03",
+ "picture_seconds": 207,
+ "depth_seconds": 26,
+ "world_seconds": 3,
+ "live_found": {
+  "lights": 0.0397,
+  "sky": 0.0621,
+  "street": 0.0202
+ },
+ "live_seconds": 64,
+ "world": {
+  "ground_share": 0.66,
+  "fov_deg": 56.0,
+  "surfaces": 987927,
+  "behind": 190848
+ },
+ "draw_machine_minutes": 40,
+ "score": 84,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 5.23,
+  "same_picture": 0.844,
+  "steady_light": 0.999,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0,
+  "_not_in_picture": [],
+  "alive": 1.0,
+  "_alive_each": {
+   "street": 15.12,
+   "lights": 8.01,
+   "sky": 27.81
+  },
+  "_found_share": {
+   "street": 0.0202,
+   "lights": 0.0397,
+   "sky": 0.0621
+  },
+  "still_where_still": 1.0
+ }
+}

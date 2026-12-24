@@ -1,0 +1,60 @@
+{
+ "film": {
+  "name": "night_alley",
+  "prompt": "wide photograph of a rainy city alley at night with neon signs, wet pavement reflections, crates and pipes, cinematic, realistic",
+  "seed": 13,
+  "moves": [
+   "look"
+  ],
+  "live": [
+   "street",
+   "lights",
+   "rain"
+  ],
+  "must": [
+   "street"
+  ]
+ },
+ "run": "l03",
+ "picture_seconds": 280,
+ "depth_seconds": 218,
+ "world_seconds": 3,
+ "live_found": {
+  "lights": 0.0232,
+  "street": 0.6151
+ },
+ "live_seconds": 77,
+ "world": {
+  "ground_share": 0.78,
+  "fov_deg": 57.5,
+  "surfaces": 986464,
+  "behind": 219314
+ },
+ "draw_machine_minutes": 54,
+ "score": 83,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 2.59,
+  "same_picture": 0.83,
+  "steady_light": 0.993,
+  "moves_smoothly": 1.0,
+  "_not_in_picture": [],
+  "alive": 1.0,
+  "_alive_each": {
+   "street": 11.12,
+   "lights": 11.37
+  },
+  "_found_share": {
+   "street": 0.6152,
+   "lights": 0.0232
+  },
+  "still_where_still": 1.0
+ }
+}

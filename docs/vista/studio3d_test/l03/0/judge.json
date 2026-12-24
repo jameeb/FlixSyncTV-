@@ -1,0 +1,66 @@
+{
+ "film": {
+  "name": "forest_stream",
+  "prompt": "wide photograph of a misty pine forest clearing with a small stream and mossy rocks, soft morning light, realistic, high detail",
+  "seed": 7,
+  "moves": [
+   "drift"
+  ],
+  "live": [
+   "water",
+   "leaves",
+   "sky"
+  ],
+  "must": [
+   "water"
+  ]
+ },
+ "run": "l03",
+ "picture_seconds": 340,
+ "depth_seconds": 275,
+ "world_seconds": 4,
+ "live_found": {
+  "sky": 0.0,
+  "water": 0.1363,
+  "leaves": 0.3153
+ },
+ "live_seconds": 179,
+ "world": {
+  "ground_share": 0.76,
+  "fov_deg": 63.3,
+  "surfaces": 947706,
+  "behind": 403159
+ },
+ "draw_machine_minutes": 58,
+ "score": 83,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 14.25,
+  "same_picture": 0.826,
+  "steady_light": 0.993,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0,
+  "_not_in_picture": [
+   "sky"
+  ],
+  "alive": 1.0,
+  "_alive_each": {
+   "water": 28.63,
+   "leaves": 9.16,
+   "sky": 0.0
+  },
+  "_found_share": {
+   "water": 0.1363,
+   "leaves": 0.3153,
+   "sky": 0.0
+  },
+  "still_where_still": 1.0
+ }
+}
