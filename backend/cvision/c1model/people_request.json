@@ -1,0 +1,11 @@
+{
+  "version": "c1-v0.5-people",
+  "base_version": "c1-v0.4",
+  "base_run": "",
+  "base_data_run": "51302975070",
+  "data_run": "",
+  "minutes_a": 140,
+  "minutes_b": 140,
+  "attempt": 1,
+  "note": "Step 1: gather the open-licence faces and hands set now. Step 2 (after c1-fix finishes): set base_run to the c1-fix run and data_run to this run."
+}

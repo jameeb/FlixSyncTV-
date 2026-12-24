@@ -65,6 +65,44 @@ def caption_gain(m: C1Model, latents: torch.Tensor, captions, styles, n: int = 3
             "caption_gain_pct": float((shuf - true) / shuf * 100)}
 
 
+FACE_PROMPTS = [
+    ("photograph", "portrait photograph of a smiling woman, close up of her face"),
+    ("photograph", "close up portrait of an old man with a beard"),
+    ("photograph", "headshot of a young man looking at the camera"),
+    ("painting", "portrait painting of a woman, oil on canvas"),
+    ("anime", "anime girl portrait, close up face, big eyes"),
+    ("cinematic", "cinematic close up of a man's face in warm light"),
+]
+
+
+@torch.no_grad()
+def face_count(m: C1Model, steps: int = 25, guidance: float = 4.0, per: int = 4):
+    """How many portrait prompts give a picture where a face is found. The finder is OpenCV's classic Haar face
+    cascade (no neural network, used only to measure, never to draw). It misses side views and drawn faces, so
+    the count is a floor, not a full score. Needs opencv-python-headless below 5 (5 dropped the cascades)."""
+    import cv2
+    det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    found = total = 0
+    for st, p in FACE_PROMPTS:
+        for im in m.generate(p, n=per, steps=steps, seed=0, guidance=guidance, style=st if st in m.styles else "any"):
+            g = cv2.cvtColor(np.asarray(im.convert("RGB")), cv2.COLOR_RGB2GRAY)
+            faces = det.detectMultiScale(g, scaleFactor=1.1, minNeighbors=4, minSize=(max(24, im.size[0] // 8),) * 2)
+            found += int(len(faces) > 0)
+            total += 1
+    return {"face_found": found, "face_prompts": total, "face_rate": found / total}
+
+
+def real_face_rate(images):
+    """The same finder on real held-out photos, as the reference point."""
+    import cv2
+    det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    hits = 0
+    for im in images:
+        g = cv2.cvtColor(np.asarray(im.convert("RGB")), cv2.COLOR_RGB2GRAY)
+        hits += int(len(det.detectMultiScale(g, 1.1, 4, minSize=(max(24, im.size[0] // 8),) * 2)) > 0)
+    return hits / max(1, len(images))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs="+", required=True)
@@ -75,6 +113,10 @@ def main():
     for k, path in enumerate(a.models):
         m = C1Model.load(path, device="cpu")
         r = prompt_seed_ratio(m, guidance=a.guidance)
+        try:
+            r.update(face_count(m, guidance=a.guidance))
+        except ImportError:
+            r["face_count"] = "opencv not installed"
         if k < len(a.replay) and a.replay[k]:
             rp = torch.load(a.replay[k], weights_only=False)
             r.update(caption_gain(m, rp["latents"][:, 0], rp["captions"], rp["styles"]))

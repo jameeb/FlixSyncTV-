@@ -50,6 +50,14 @@ SETS = {
                 ("Featured pictures of objects", "photograph"), ("Featured pictures of astronomy", "scifi"),
                 ("Featured pictures of sports", "photograph"), ("Featured pictures of cities", "cinematic"),
                 ("Valued images of animals", "photograph"), ("Valued images of architecture", "photograph")],
+    # faces and hands, close up first (Jamee Dec 24: "Focus on that then work up to full image"): portraits, faces,
+    # hands and gestures, then people in whole scenes
+    "people": [("Portrait photographs", "photograph"), ("Close-up photographs of human faces", "photograph"),
+               ("Quality images of people", "photograph"), ("Featured pictures of people", "photograph"),
+               ("Valued images of people", "photograph"), ("Smiling women", "photograph"), ("Smiling men", "photograph"),
+               ("Human hands", "photograph"), ("Hand gestures", "photograph"), ("Hands in art", "drawing"),
+               ("Portrait paintings", "painting"), ("Self-portraits", "photograph"), ("Headshots", "photograph"),
+               ("Children's portraits", "photograph"), ("Elderly people", "photograph")],
     # kaiju / giant-monster look: public-domain monster films and openly licensed creature art and destruction photos
     "kaiju": [("The Lost World (1925 film)", "kaiju"), ("Gertie the Dinosaur", "kaiju"), ("Kaiju", "kaiju"),
               ("Giant monsters", "kaiju"), ("Dinosaurs in art", "kaiju"), ("Paleoart", "kaiju"),
