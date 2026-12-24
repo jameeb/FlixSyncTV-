@@ -18,6 +18,7 @@ Python standard library only. Environment:
   C1_WS_NETWORK        creatorone_workstations
   C1_WS_RESERVE_RAM_GB 8     kept free for the host and the other services
   C1_WS_RESERVE_CPUS   2
+  C1_WS_CPU_OVERCOMMIT 2     cores may be shared up to this factor; RAM is never overbooked
   C1_WS_STATE          /state
   C1_WS_PORT           8095
   C1_SECRETS           /run/secrets   (ws_manager_token)
@@ -44,6 +45,9 @@ IMAGE = ENV("C1_WS_IMAGE", "dockurr/windows:6.06")
 NETWORK = ENV("C1_WS_NETWORK", "creatorone_workstations")
 RES_RAM = float(ENV("C1_WS_RESERVE_RAM_GB", "8"))
 RES_CPU = float(ENV("C1_WS_RESERVE_CPUS", "2"))
+# RAM is never overbooked (Windows would swap or be killed). Cores can be shared: by default the
+# workstations together may be given up to twice the cores left after the reserve.
+CPU_OVERCOMMIT = float(ENV("C1_WS_CPU_OVERCOMMIT", "2"))
 STATE = ENV("C1_WS_STATE", "/state")
 SECRETS = ENV("C1_SECRETS", "/run/secrets")
 PREFIX = "c1-ws-"
@@ -116,9 +120,9 @@ def capacity(extra=None):
     used_ram = sum(gb(recs[n]["ram"]) for n in run if n in recs)
     used_cpu = sum(int(recs[n]["cpus"]) for n in run if n in recs)
     free_ram = h.get("ram_gb", 0) - RES_RAM - used_ram
-    free_cpu = h.get("cpus", 0) - RES_CPU - used_cpu
+    free_cpu = (h.get("cpus", 0) - RES_CPU) * CPU_OVERCOMMIT - used_cpu
     out = {"host_ram_gb": h.get("ram_gb"), "host_cpus": h.get("cpus"), "kvm": h.get("kvm"), "reserved_ram_gb": RES_RAM,
-           "reserved_cpus": RES_CPU, "workstation_ram_in_use_gb": used_ram, "workstation_cpus_in_use": used_cpu,
+           "reserved_cpus": RES_CPU, "cpu_overcommit": CPU_OVERCOMMIT, "workstation_ram_in_use_gb": used_ram, "workstation_cpus_in_use": used_cpu,
            "free_ram_gb": round(free_ram, 1), "free_cpus": free_cpu}
     if extra:
         out["fits"] = gb(extra["ram"]) <= free_ram and int(extra["cpus"]) <= free_cpu

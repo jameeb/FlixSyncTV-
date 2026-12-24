@@ -162,6 +162,7 @@ services:
       C1_WS_NETWORK: creatorone_workstations
       C1_WS_RESERVE_RAM_GB: ${C1_WS_RESERVE_RAM_GB:-8}
       C1_WS_RESERVE_CPUS: ${C1_WS_RESERVE_CPUS:-2}
+      C1_WS_CPU_OVERCOMMIT: ${C1_WS_CPU_OVERCOMMIT:-2}
       C1_REMOTE_HOST: remote-hbbs
       C1_REMOTE_RELAY: remote-gate
       C1_REMOTE_KEY_FILE: /remote-data/id_ed25519.pub
