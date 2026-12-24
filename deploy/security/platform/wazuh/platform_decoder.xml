@@ -1,0 +1,8 @@
+<decoder name="gitea-failed-login">
+  <prematch>Failed authentication attempt</prematch>
+</decoder>
+<decoder name="gitea-failed-login-ip">
+  <parent>gitea-failed-login</parent>
+  <regex>from (\d+.\d+.\d+.\d+)</regex>
+  <order>srcip</order>
+</decoder>

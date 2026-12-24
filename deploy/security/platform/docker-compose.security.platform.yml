@@ -1,0 +1,54 @@
+# Security monitors for the unified CreatorOne platform. OVERLAY — does not edit the platform's
+# own compose. Attaches to its existing named volumes (project "creatorone") read-only.
+# Deploy alongside infrastructure/creatorone-platform/compose.yml.
+name: creatorone
+services:
+  falco:
+    image: falcosecurity/falco:latest
+    privileged: true
+    restart: unless-stopped
+    networks: [c1]
+    volumes:
+      - /var/run/docker.sock:/host/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - ./falco/platform_rules.yaml:/etc/falco/rules.d/platform_rules.yaml:ro
+
+  fail2ban:
+    image: crazymax/fail2ban:latest
+    restart: unless-stopped
+    network_mode: host
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes:
+      - ../fail2ban/jail.local:/data/jail.d/jail.local:ro
+      - ../fail2ban/filter.d:/data/filter.d/flixsync:ro
+      - ./fail2ban/filter.d:/data/filter.d/platform:ro
+      - gitea-data:/gitea-data:ro
+
+  crowdsec:
+    image: crowdsecurity/crowdsec:latest
+    restart: unless-stopped
+    networks: [c1]
+    environment: { COLLECTIONS: "crowdsecurity/caddy crowdsecurity/base-http-scenarios" }
+    volumes:
+      - crowdsec_data:/var/lib/crowdsec/data
+      - ./crowdsec/acquis-platform.yaml:/etc/crowdsec/acquis.d/platform.yaml:ro
+      - caddy-logs:/caddy-logs:ro
+
+  wazuh-manager:
+    image: wazuh/wazuh-manager:4.9.2
+    restart: unless-stopped
+    networks: [c1]
+    ulimits: { memlock: { soft: -1, hard: -1 } }
+    volumes:
+      - wazuh_etc:/var/ossec/etc
+      - ./wazuh/platform_rules.xml:/var/ossec/etc/rules/platform_rules.xml:ro
+      - ./wazuh/platform_decoder.xml:/var/ossec/etc/decoders/platform_decoder.xml:ro
+      - gitea-data:/gitea-data:ro
+
+networks:
+  c1: { external: true, name: creatorone_c1 }
+volumes:
+  gitea-data: { external: true, name: creatorone_gitea-data }
+  caddy-logs: { external: true, name: creatorone_caddy-logs }
+  crowdsec_data: {}
+  wazuh_etc: {}

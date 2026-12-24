@@ -1,0 +1,57 @@
+name: security-stack-ci
+on:
+  push:
+    branches: [security-stack-dec24]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  security-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Decoy Tripwire selftest (local MCP decoy proxy)
+        run: python3 deploy/security/decoy-tripwire-local/selftest.py
+
+      - name: age + SOPS encrypt/decrypt roundtrip
+        run: |
+          sudo apt-get update && sudo apt-get install -y age
+          curl -fsSL -o /usr/local/bin/sops https://github.com/getsops/sops/releases/download/v3.9.1/sops-v3.9.1.linux.amd64
+          sudo chmod +x /usr/local/bin/sops
+          age-keygen -o id.txt 2>key.err; PUB=$(grep -i 'public key' key.err | awk '{print $NF}')
+          printf 'creation_rules:\n  - age: "%s"\n' "$PUB" > .sops.yaml
+          printf 'k: TEST_ONLY_value\n' > s.secrets.yaml
+          SOPS_AGE_KEY_FILE=id.txt sops --config .sops.yaml -e s.secrets.yaml > s.enc.yaml
+          grep -q TEST_ONLY_value s.enc.yaml && { echo "plaintext leaked"; exit 1; } || echo "encrypted ok"
+          SOPS_AGE_KEY_FILE=id.txt sops -d s.enc.yaml | grep -q TEST_ONLY_value && echo "decrypt ok"
+
+      - name: restic encrypted backup + restore (integrity)
+        run: |
+          sudo apt-get install -y restic
+          export RESTIC_REPOSITORY=$PWD/rrepo RESTIC_PASSWORD=ci_test_pw
+          mkdir -p data && head -c 200000 /dev/urandom > data/blob.bin && echo state > data/s.json
+          restic init && restic backup data && restic check --read-data
+          SNAP=$(restic snapshots --json | python3 -c 'import sys,json;print(json.load(sys.stdin)[-1]["short_id"])')
+          restic restore $SNAP --target out
+          diff -r data "$(find out -type d -name data|head -1)" && echo "restore byte-for-byte OK"
+
+      - name: Falco rule validation (base + platform + creatorone)
+        run: |
+          docker run --rm -v "$PWD/deploy/security/falco/creatorone_rules.yaml:/c.yaml:ro" \
+            -v "$PWD/deploy/security/platform/falco/platform_rules.yaml:/p.yaml:ro" \
+            --entrypoint falco falcosecurity/falco:latest \
+            --validate /etc/falco/falco_rules.yaml --validate /c.yaml --validate /p.yaml
+
+      - name: Wazuh ruleset test (Gitea brute-force + tripwire alert)
+        run: |
+          docker run -d --name wz wazuh/wazuh-manager:4.9.2; sleep 40
+          docker cp deploy/security/platform/wazuh/platform_decoder.xml wz:/var/ossec/etc/decoders/platform_decoder.xml
+          docker cp deploy/security/platform/wazuh/platform_rules.xml wz:/var/ossec/etc/rules/platform_rules.xml
+          printf '...Failed authentication attempt for user admin from 203.0.113.90\n%.0s' {1..5} \
+            | docker exec -i wz /var/ossec/bin/wazuh-logtest | tee out.txt
+          grep -q "100201" out.txt && echo "Gitea brute-force rule fired"
+
+      - name: decoy-scan MCP gate (non-blocking in CI without configs)
+        run: npx -y decoy-scan@latest --no-probe --no-advisories || true

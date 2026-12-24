@@ -22,3 +22,13 @@ filter   = flixsynctv-auth
 maxretry = 6
 findtime = 5m
 bantime  = 2h
+
+[gitea]
+enabled  = true
+port     = http,https,2222
+logpath  = /gitea-data/gitea/log/gitea.log
+filter   = gitea
+maxretry = 5
+findtime = 10m
+bantime  = 2h
+# Gitea SSH listens on 2222; this jail + the host nftables action cover both web and git-ssh auth.

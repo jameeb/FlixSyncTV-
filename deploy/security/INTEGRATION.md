@@ -65,3 +65,15 @@ Every MCP connection (CreatorOne agents, Cinema Studios tools) is covered by:
 - restic backup repo password + age key stored in OpenBao (and an offline copy); backups encrypted
   at rest, pushed to separate storage (not the same host). Integrity verified by scheduled `restic check`.
 - Audit logging on everywhere (OpenBao audit device, Wazuh, Coolify); logs shipped off-box to Wazuh.
+
+## 5. Unified CreatorOne platform (Gitea + local AI + dashboard) — Dec 24
+Coverage for infrastructure/creatorone-platform/ is in deploy/security/platform/ and is wired by an
+OVERLAY compose (does not edit the platform's own compose):
+- Falco rules for gitea/ollama/qdrant/control/caddy/riscv-lab (alert only).
+- Fail2Ban Gitea jail (web login + git-ssh 2222) -> host nftables (the only L3 ban writer).
+- CrowdSec reads the Caddy access log; remediation via a Caddy bouncer only (L7), never host firewall.
+- Wazuh Gitea decoder+rules (100200 failed login, 100201 brute-force/T1110) and the decoy-tripwire
+  alert rule (100210, level 12) — so a tripped MCP agent becomes a SIEM alert. One alert stream.
+- restic backs up Gitea pg_dump + gitea-data + qdrant-data + control-state + Caddy CA to separate storage.
+- Secrets: the platform's docker-secret files are generated from OpenBao (authoritative) at boot.
+See deploy/security/platform/MERGE_NOTE_platform.md for exactly what the platform thread adopts.

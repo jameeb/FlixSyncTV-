@@ -1,0 +1,6 @@
+# Platform reverse proxy is Caddy (JSON access log at caddy-logs/access.log), not nginx.
+# Needs collection crowdsecurity/caddy. Remediation via a Caddy bouncer at the proxy ONLY.
+filenames:
+  - /caddy-logs/access.log
+labels:
+  type: caddy

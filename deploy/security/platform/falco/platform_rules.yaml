@@ -1,0 +1,32 @@
+# CreatorOne unified-platform runtime rules (gitea/ollama/qdrant/control/caddy/riscv-lab).
+# ALERT ONLY -> Wazuh. Never bans. Load together with Falco's base falco_rules.yaml.
+- list: c1_platform_images
+  items: ["creatorone/git", "creatorone/control", "creatorone/riscv-lab", "ollama/ollama", "qdrant/qdrant", "caddy"]
+
+- macro: c1_container
+  condition: container and container.image.repository in (c1_platform_images)
+
+- rule: Shell in CreatorOne platform container
+  desc: Interactive shell inside a platform service container (possible RCE / lateral move)
+  condition: spawned_process and c1_container and proc.name in (bash, sh, zsh, ash, dash)
+  output: "Shell in platform container (cmd=%proc.cmdline image=%container.image.repository user=%user.name)"
+  priority: WARNING
+  tags: [container, shell, mitre_execution]
+
+- rule: Read of docker secret by unexpected process
+  desc: A process other than the service read a mounted secret under /run/secrets
+  condition: >
+    open_read and c1_container and fd.name startswith "/run/secrets/"
+    and not proc.name in (gitea, postgres, qdrant, ollama, python3, control, caddy, sh)
+  output: "Unexpected read of mounted secret (file=%fd.name proc=%proc.name image=%container.image.repository)"
+  priority: ERROR
+  tags: [secrets, filesystem]
+
+- rule: Outbound connection from local-AI container
+  desc: Ollama/Qdrant should stay on the private net; an outbound connection may be exfiltration
+  condition: >
+    outbound and c1_container and container.image.repository in (ollama/ollama, qdrant/qdrant)
+    and not fd.sip in ("127.0.0.1")
+  output: "Egress from local-AI container (image=%container.image.repository dest=%fd.sip:%fd.sport)"
+  priority: WARNING
+  tags: [network, exfiltration]

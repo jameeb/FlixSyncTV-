@@ -1,0 +1,21 @@
+<group name="creatorone_platform,gitea,">
+  <rule id="100200" level="5">
+    <decoded_as>gitea-failed-login</decoded_as>
+    <description>Gitea: failed authentication attempt</description>
+  </rule>
+  <rule id="100201" level="10" frequency="5" timeframe="600">
+    <if_matched_sid>100200</if_matched_sid>
+    <same_source_ip />
+    <description>Gitea: brute-force login (5 fails/10min from same IP)</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+</group>
+
+<group name="creatorone_platform,mcp,decoy,">
+  <rule id="100210" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="event">decoy_tripwire_triggered</field>
+    <description>MCP decoy tripwire triggered: agent $(agent) called decoy tool $(tool)</description>
+    <mitre><id>T1203</id></mitre>
+  </rule>
+</group>
