@@ -64,7 +64,11 @@ def main():
         if subprocess.run(GITEA + ["migrate"], capture_output=True).returncode == 0:
             break
         time.sleep(2)
-    threading.Thread(target=hook_loop, daemon=True).start()
+    # The hook installer must outlive the exec below (threads do not survive exec),
+    # so it runs in its own small child process next to Gitea.
+    if os.fork() == 0:
+        hook_loop()
+        os._exit(0)
     os.execv(GITEA[0], GITEA[:1] + ["web"] + GITEA[1:])
 
 

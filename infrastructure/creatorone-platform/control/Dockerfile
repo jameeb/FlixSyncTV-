@@ -1,7 +1,8 @@
 # CreatorOne Control: dashboard, job runner and backups. Python standard library only.
 FROM python:3.13-slim
 RUN apt-get update && apt-get install -y --no-install-recommends git postgresql-client ca-certificates \
-    && rm -rf /var/lib/apt/lists/* && useradd -u 1000 -m c1
+    && rm -rf /var/lib/apt/lists/* && useradd -u 1000 -m c1 \
+    && mkdir -p /state && chown c1 /state   # the control-state volume starts with this owner
 COPY c1control /opt/c1/c1control
 WORKDIR /opt/c1
 USER 1000
