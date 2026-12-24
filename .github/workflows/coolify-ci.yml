@@ -27,14 +27,15 @@ jobs:
         run: |
           sudo systemctl start ssh 2>/dev/null || sudo systemctl start sshd 2>/dev/null || true
           curl -fsSL https://cdn.coollabs.io/coolify/install.sh -o /tmp/coolify-install.sh
-          sudo env ROOT_USERNAME=ci ROOT_USER_EMAIL=ci@example.com ROOT_USER_PASSWORD='Ci-Only-Passw0rd-2026!' AUTOUPDATE=false \
+          sudo env ROOT_USERNAME=ciadmin ROOT_USER_EMAIL=ci@example.com ROOT_USER_PASSWORD='Ci-Only-Passw0rd-2026!' AUTOUPDATE=false \
             bash /tmp/coolify-install.sh > /tmp/coolify-install.log 2>&1 || { tail -60 /tmp/coolify-install.log; exit 1; }
           tail -15 /tmp/coolify-install.log
+          if grep -q "root user was not created" /tmp/coolify-install.log; then echo "::error::Coolify root user not created"; exit 1; fi
           for i in $(seq 1 90); do curl -sf http://127.0.0.1:8000/api/health && break; sleep 5; done
           echo "127.0.0.1 flixsync.localhost" | sudo tee -a /etc/hosts
       - name: Turn on Coolify's API and make a CI token
         run: |
-          OUT=$(sudo docker exec coolify php artisan tinker --execute="\$s=\App\Models\InstanceSettings::get(); \$s->is_api_enabled=true; \$s->allowed_ips=null; \$s->save(); echo 'TOKEN='.\App\Models\User::find(0)->createToken('ci',['root'],null,0)->plainTextToken;")
+          OUT=$(sudo docker exec coolify php artisan tinker --execute="\$s=\App\Models\InstanceSettings::get(); \$s->is_api_enabled=true; \$s->allowed_ips=null; \$s->save(); echo 'TOKEN='.\App\Models\User::find(0)->createToken('ci',['root'],null,0)->plainTextToken;" 2>&1 || true)
           TOKEN=$(echo "$OUT" | sed -n 's/.*TOKEN=//p' | tail -1)
           test -n "$TOKEN" || { echo "$OUT" | tail -20; exit 1; }
           echo "::add-mask::$TOKEN"; echo "COOLIFY_TOKEN=$TOKEN" >> "$GITHUB_ENV"
