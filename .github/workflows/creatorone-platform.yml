@@ -36,7 +36,7 @@ jobs:
       - name: Machine
         run: nproc; free -g; df -h .; docker version --format '{{.Server.Version}}'; docker compose version
       - name: End-to-end CPU-only test
-        run: sudo -E env PATH="$PATH" python3 tests/platform_ci.py --long-minutes "${{ github.event.inputs.long_minutes || '15' }}"
+        run: sudo python3 tests/platform_ci.py --long-minutes "${{ github.event.inputs.long_minutes || '15' }}"
       - name: Show results
         if: always()
         run: cat results/RESULTS-platform.md || true

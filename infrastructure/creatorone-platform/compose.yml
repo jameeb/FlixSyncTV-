@@ -50,7 +50,7 @@ services:
       OLLAMA_NUM_PARALLEL: "2"           # two requests share the loaded model
       OLLAMA_KEEP_ALIVE: "10m"
     volumes: [ollama-data:/root/.ollama]
-    deploy: { resources: { limits: { memory: ${OLLAMA_MEM:-8g} } } }
+    deploy: { resources: { limits: { memory: "${OLLAMA_MEM:-8g}" } } }
 
   qdrant:
     <<: *common
