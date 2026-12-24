@@ -49,9 +49,11 @@ jobs:
           docker run -d --name wz wazuh/wazuh-manager:4.9.2; sleep 40
           docker cp deploy/security/platform/wazuh/platform_decoder.xml wz:/var/ossec/etc/decoders/platform_decoder.xml
           docker cp deploy/security/platform/wazuh/platform_rules.xml wz:/var/ossec/etc/rules/platform_rules.xml
-          printf '...Failed authentication attempt for user admin from 203.0.113.90\n%.0s' {1..5} \
-            | docker exec -i wz /var/ossec/bin/wazuh-logtest | tee out.txt
-          grep -q "100201" out.txt && echo "Gitea brute-force rule fired"
+          for i in 1 2 3 4 5; do echo '...Failed authentication attempt for user admin from 203.0.113.90'; done \
+            | docker exec -i wz /var/ossec/bin/wazuh-logtest > out.txt 2>&1 || true
+          cat out.txt
+          grep -q "'100201'" out.txt && echo "Gitea brute-force rule fired" || { echo "rule 100201 did not fire"; exit 1; }
 
       - name: decoy-scan MCP gate (non-blocking in CI without configs)
+        if: always()
         run: npx -y decoy-scan@latest --no-probe --no-advisories || true
