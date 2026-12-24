@@ -1,0 +1,438 @@
+"""CreatorOne Control: one dashboard and API over the platform's services.
+
+Modular on purpose: this process only talks to each service through that
+service's own HTTP API (Gitea, Ollama, Qdrant) or read-only mounts; it never
+holds the Docker socket. Python standard library only.
+
+Environment:
+  C1_GITEA_URL      http://gitea:3000
+  C1_OLLAMA_URL     http://ollama:11434
+  C1_QDRANT_URL     http://qdrant:6333
+  C1_OPENWEBUI_URL  http://open-webui:8080   (optional)
+  C1_SECRETS        /run/secrets              (gitea_admin_token, qdrant_api_key)
+  C1_STATE          /state                    (control's own SQLite + audit chain)
+  C1_BACKUPS        /backups
+  C1_LOGS           gitea=/logs/gitea/gitea.log,caddy=/logs/caddy/access.log
+  C1_PORT           8080
+"""
+import base64
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import shutil
+import sqlite3
+import threading
+import time
+import traceback
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from . import jobs
+
+ENV = os.environ.get
+GITEA = ENV("C1_GITEA_URL", "http://gitea:3000").rstrip("/")
+OLLAMA = ENV("C1_OLLAMA_URL", "http://ollama:11434").rstrip("/")
+QDRANT = ENV("C1_QDRANT_URL", "http://qdrant:6333").rstrip("/")
+OPENWEBUI = ENV("C1_OPENWEBUI_URL", "").rstrip("/")
+SECRETS = ENV("C1_SECRETS", "/run/secrets")
+STATE = ENV("C1_STATE", "/state")
+BACKUPS = ENV("C1_BACKUPS", "/backups")
+ORG = ENV("C1_ORG", "creatorone")
+STATIC = os.path.join(os.path.dirname(__file__), "static")
+SESSION_HOURS = 8
+SESSIONS = {}
+LOCK = threading.Lock()
+
+
+def secret(name):
+    p = os.path.join(SECRETS, name)
+    return open(p).read().strip() if os.path.exists(p) else ""
+
+
+# ------------------------------------------------------------------ http helper
+def call(method, url, body=None, headers=None, timeout=30, raw=False):
+    data = json.dumps(body).encode() if isinstance(body, (dict, list)) else body
+    r = urllib.request.Request(url, data=data, method=method)
+    r.add_header("Content-Type", "application/json")
+    for k, v in (headers or {}).items():
+        r.add_header(k, v)
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(r, timeout=timeout) as resp:
+            txt = resp.read()
+            return resp.status, (txt if raw else (json.loads(txt) if txt.strip() else None)), time.time() - t0
+    except urllib.error.HTTPError as e:
+        txt = e.read()
+        try:
+            return e.code, json.loads(txt), time.time() - t0
+        except Exception:
+            return e.code, txt.decode("utf-8", "replace")[:500], time.time() - t0
+    except Exception as e:  # connection refused, timeout
+        return 0, str(e), time.time() - t0
+
+
+def gitea(method, path, body=None, token=None):
+    return call(method, GITEA + "/api/v1" + path, body, {"Authorization": "token " + (token or secret("gitea_admin_token"))})
+
+
+def qdrant(method, path, body=None):
+    return call(method, QDRANT + path, body, {"api-key": secret("qdrant_api_key")})
+
+
+# ------------------------------------------------------------------ state + audit
+def db():
+    os.makedirs(STATE, exist_ok=True)
+    con = sqlite3.connect(os.path.join(STATE, "control.db"), timeout=30)
+    con.execute("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, job TEXT, started REAL, finished REAL, ok INTEGER, actor TEXT, detail TEXT)")
+    return con
+
+
+def setting(k, default=None):
+    with LOCK:
+        con = db()
+        r = con.execute("SELECT v FROM settings WHERE k=?", (k,)).fetchone()
+        con.close()
+    return r[0] if r else default
+
+
+def set_setting(k, v):
+    with LOCK:
+        con = db()
+        con.execute("INSERT OR REPLACE INTO settings VALUES (?,?)", (k, v))
+        con.commit()
+        con.close()
+
+
+def audit(actor, action, detail=None):
+    """Append-only, hash-chained record of every change made from the dashboard."""
+    path = os.path.join(STATE, "control-audit.jsonl")
+    with LOCK:
+        prev, last = "0" * 64, 0
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                lines = f.read().splitlines()
+            if lines:
+                e = json.loads(lines[-1])
+                prev, last = e["hash"], e["event"]["id"]
+        ev = {"id": last + 1, "time": int(time.time()), "actor": actor, "action": action, "detail": detail or {}}
+        h = hashlib.sha256((prev + json.dumps(ev, sort_keys=True, separators=(",", ":"))).encode()).hexdigest()
+        with open(path, "a") as f:
+            f.write(json.dumps({"event": ev, "prev": prev, "hash": h}, sort_keys=True) + "\n")
+
+
+def audit_verify():
+    path = os.path.join(STATE, "control-audit.jsonl")
+    prev, n = "0" * 64, 0
+    if not os.path.exists(path):
+        return True, 0
+    for line in open(path):
+        e = json.loads(line)
+        if e["prev"] != prev or hashlib.sha256((prev + json.dumps(e["event"], sort_keys=True, separators=(",", ":"))).encode()).hexdigest() != e["hash"]:
+            return False, n
+        prev, n = e["hash"], n + 1
+    return True, n
+
+
+# ------------------------------------------------------------------ host stats (read from /proc, no special rights)
+_cpu_prev = {}
+
+
+def host_stats():
+    proc = ENV("C1_PROC", "/proc")
+    out = {}
+    try:
+        with open(os.path.join(proc, "stat")) as f:
+            v = [int(x) for x in f.readline().split()[1:]]
+        idle, total = v[3] + v[4], sum(v)
+        p = _cpu_prev.get("cpu")
+        if p:
+            dt, di = total - p[1], idle - p[0]
+            out["cpu_pct"] = round(100.0 * (dt - di) / dt, 1) if dt else 0.0
+        _cpu_prev["cpu"] = (idle, total)
+        out["cpus"] = os.cpu_count()
+        mem = {}
+        for line in open(os.path.join(proc, "meminfo")):
+            k, val = line.split(":")
+            mem[k] = int(val.split()[0]) * 1024
+        out["ram_total_gb"] = round(mem["MemTotal"] / 2**30, 2)
+        out["ram_used_gb"] = round((mem["MemTotal"] - mem["MemAvailable"]) / 2**30, 2)
+        out["load_1m"] = float(open(os.path.join(proc, "loadavg")).read().split()[0])
+    except Exception as e:
+        out["error"] = str(e)
+    disks = {}
+    for name, path in (("backups", BACKUPS), ("state", STATE), ("assets", ENV("C1_ASSETS", "/assets")), ("gitea", ENV("C1_GITEA_DATA", "/gitea-data")),
+                       ("models", ENV("C1_OLLAMA_DATA", "/ollama-data"))):
+        if os.path.exists(path):
+            u = shutil.disk_usage(path)
+            disks[name] = {"total_gb": round(u.total / 2**30, 1), "free_gb": round(u.free / 2**30, 1)}
+    out["disks"] = disks
+    return out
+
+
+# ------------------------------------------------------------------ views
+def services():
+    rows = []
+    for name, url, hdr in (("git (Gitea)", GITEA + "/api/healthz", None), ("models (Ollama)", OLLAMA + "/api/version", None),
+                           ("vectors (Qdrant)", QDRANT + "/readyz", None), ("control", None, None)):
+        if url is None:
+            rows.append({"name": name, "ok": True, "ms": 0})
+            continue
+        st, body, dt = call("GET", url, headers=hdr, timeout=5, raw=True)
+        rows.append({"name": name, "ok": st == 200, "status": st, "ms": round(dt * 1000)})
+    if OPENWEBUI:
+        st, _, dt = call("GET", OPENWEBUI + "/health", timeout=5, raw=True)
+        rows.append({"name": "chat (Open WebUI)", "ok": st == 200, "status": st, "ms": round(dt * 1000)})
+    st, body, _ = gitea("GET", "/version")
+    if st == 200:
+        rows[0]["version"] = body.get("version")
+    st, body, _ = call("GET", OLLAMA + "/api/version", timeout=5)
+    if st == 200:
+        rows[1]["version"] = body.get("version")
+    return rows
+
+
+def overview():
+    return {"services": services(), "host": host_stats(), "backups": jobs.backup_summary(BACKUPS),
+            "jobs": jobs.list_jobs(db), "audit_ok": audit_verify()[0], "time": int(time.time())}
+
+
+def git_view():
+    st, repos, _ = gitea("GET", "/repos/search?limit=50&private=true")
+    data = repos.get("data", []) if isinstance(repos, dict) else []
+    out = []
+    for r in data:
+        o, n = r["owner"]["login"], r["name"]
+        sb, branches, _ = gitea("GET", "/repos/%s/%s/branches?limit=100" % (o, n))
+        sp, prot, _ = gitea("GET", "/repos/%s/%s/branch_protections" % (o, n))
+        sc, commits, _ = gitea("GET", "/repos/%s/%s/commits?limit=3&stat=false&verification=false&files=false" % (o, n))
+        out.append({"repo": "%s/%s" % (o, n), "private": r["private"], "size_mb": round(r.get("size", 0) / 1024, 1),
+                    "default_branch": r.get("default_branch"), "branches": len(branches) if sb == 200 else None,
+                    "protected_rules": [p["rule_name"] for p in prot] if sp == 200 else [],
+                    "recent": [{"sha": c["sha"][:10], "msg": c["commit"]["message"].splitlines()[0][:80], "when": c["commit"]["committer"]["date"]}
+                               for c in (commits if sc == 200 else [])]})
+    su, users, _ = gitea("GET", "/admin/users?limit=50")
+    st2, teams, _ = gitea("GET", "/orgs/%s/teams" % ORG)
+    return {"repos": out, "users": [{"login": u["login"], "admin": u.get("is_admin"), "active": u.get("active")} for u in (users if su == 200 else [])],
+            "teams": [{"name": t["name"], "permission": t.get("permission")} for t in (teams if st2 == 200 else [])]}
+
+
+def models_view():
+    st, tags, _ = call("GET", OLLAMA + "/api/tags", timeout=10)
+    sp, ps, _ = call("GET", OLLAMA + "/api/ps", timeout=10)
+    models = []
+    for m in (tags.get("models", []) if st == 200 else []):
+        d = m.get("details", {})
+        models.append({"name": m["name"], "size_mb": round(m.get("size", 0) / 2**20), "family": d.get("family"),
+                       "parameters": d.get("parameter_size"), "quantization": d.get("quantization_level"), "digest": m.get("digest", "")[:12]})
+    loaded = [{"name": m["name"], "ram_mb": round(m.get("size", 0) / 2**20), "vram_mb": round(m.get("size_vram", 0) / 2**20),
+               "until": m.get("expires_at")} for m in (ps.get("models", []) if sp == 200 else [])]
+    return {"models": models, "loaded": loaded, "default": setting("default_model"), "runtime_ok": st == 200}
+
+
+def vectors_view():
+    st, body, _ = qdrant("GET", "/collections")
+    cols = []
+    for c in (body.get("result", {}).get("collections", []) if st == 200 else []):
+        s2, info, _ = qdrant("GET", "/collections/" + c["name"])
+        r = info.get("result", {}) if s2 == 200 else {}
+        cols.append({"name": c["name"], "points": r.get("points_count"), "status": r.get("status")})
+    return {"collections": cols, "ok": st == 200}
+
+
+def tail(path, lines=200):
+    if not os.path.exists(path):
+        return []
+    with open(path, "rb") as f:
+        f.seek(0, 2)
+        size = f.tell()
+        f.seek(max(0, size - 256 * 1024))
+        data = f.read().decode("utf-8", "replace").splitlines()
+    # never show tokens or passwords that a log line might carry
+    out = []
+    for l in data[-lines:]:
+        for word in ("token=", "password=", "access_token=", "Authorization"):
+            if word in l:
+                l = l.split(word)[0] + word + "[hidden]"
+        out.append(l)
+    return out
+
+
+LOG_SOURCES = dict(x.split("=", 1) for x in ENV("C1_LOGS", "").split(",") if "=" in x)
+
+
+def model_test(name, prompt="Write one sentence about a kaiju protecting a harbour city."):
+    st, body, dt = call("POST", OLLAMA + "/api/generate", {"model": name, "prompt": prompt, "stream": False,
+                                                           "options": {"num_predict": 64, "temperature": 0}}, timeout=600)
+    if st != 200:
+        return {"ok": False, "status": st, "error": str(body)[:300]}
+    ev, evd = body.get("eval_count", 0), body.get("eval_duration", 1)
+    return {"ok": True, "tokens": ev, "tokens_per_s": round(ev / (evd / 1e9), 2) if evd else None,
+            "load_s": round(body.get("load_duration", 0) / 1e9, 2), "total_s": round(dt, 2), "text": body.get("response", "")[:400]}
+
+
+# ------------------------------------------------------------------ auth: Gitea is the one identity source
+def login(user, password):
+    st, me, _ = call("GET", GITEA + "/api/v1/user", headers={"Authorization": "Basic " + base64.b64encode(("%s:%s" % (user, password)).encode()).decode()}, timeout=10)
+    if st != 200:
+        return None, "sign-in failed"
+    allowed = me.get("is_admin", False)
+    if not allowed:
+        s2, teams, _ = gitea("GET", "/orgs/%s/teams" % ORG)
+        owners = next((t for t in (teams if s2 == 200 else []) if t["name"] == "Owners"), None)
+        if owners:
+            s3, _, _ = gitea("GET", "/teams/%d/members/%s" % (owners["id"], me["login"]))
+            allowed = s3 == 200
+    if not allowed:
+        return None, "only CreatorOne owners and site admins can use the control dashboard"
+    sid = secrets.token_urlsafe(32)
+    with LOCK:
+        SESSIONS[sid] = {"user": me["login"], "expires": time.time() + SESSION_HOURS * 3600}
+    return sid, me["login"]
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "CreatorOneControl"
+
+    def log_message(self, fmt, *args):
+        line = "%s %s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), self.address_string(), fmt % args)
+        with open(os.path.join(STATE, "control.log"), "a") as f:
+            f.write(line)
+
+    def send(self, code, obj=None, ctype="application/json", extra=None):
+        body = obj if isinstance(obj, (bytes, bytearray)) else json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'")
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def user(self):
+        c = self.headers.get("Cookie", "")
+        for part in c.split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == "c1session":
+                with LOCK:
+                    s = SESSIONS.get(v)
+                if s and s["expires"] > time.time():
+                    return s["user"]
+        return None
+
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 1 << 20:
+            return {}
+        return json.loads(self.rfile.read(n) or b"{}")
+
+    def do_GET(self):
+        try:
+            self.route("GET")
+        except Exception:
+            traceback.print_exc()
+            self.send(500, {"error": "internal error"})
+
+    def do_POST(self):
+        try:
+            self.route("POST")
+        except Exception:
+            traceback.print_exc()
+            self.send(500, {"error": "internal error"})
+
+    def route(self, method):
+        path = self.path.split("?")[0]
+        qs = dict(p.split("=", 1) for p in self.path.split("?", 1)[1].split("&") if "=" in p) if "?" in self.path else {}
+        if method == "GET" and path == "/api/healthz":
+            return self.send(200, {"ok": True})
+        if method == "GET" and path in ("/", "/index.html"):
+            return self.send(200, open(os.path.join(STATIC, "index.html"), "rb").read(), "text/html; charset=utf-8")
+        if method == "GET" and path == "/app.js":
+            return self.send(200, open(os.path.join(STATIC, "app.js"), "rb").read(), "text/javascript")
+        if method == "POST" and path == "/api/login":
+            b = self.body()
+            sid, who = login(str(b.get("user", "")), str(b.get("password", "")))
+            audit(str(b.get("user", ""))[:64], "login" if sid else "login-failed", {"result": who if not sid else "ok"})
+            if not sid:
+                return self.send(403, {"error": who})
+            secure = "; Secure" if ENV("C1_SECURE_COOKIE", "1") == "1" else ""
+            return self.send(200, {"user": who}, extra={"Set-Cookie": "c1session=%s; HttpOnly; SameSite=Strict; Path=/%s" % (sid, secure)})
+        who = self.user()
+        if not who:
+            return self.send(401, {"error": "sign in first"})
+        if method == "POST" and self.headers.get("X-C1-Request") != "1":
+            return self.send(403, {"error": "missing request header"})
+        if method == "GET":
+            views = {"/api/overview": overview, "/api/git": git_view, "/api/models": models_view, "/api/vectors": vectors_view}
+            if path in views:
+                return self.send(200, views[path]())
+            if path == "/api/jobs":
+                return self.send(200, {"jobs": jobs.list_jobs(db), "runs": jobs.recent_runs(db)})
+            if path == "/api/logs":
+                src = qs.get("source", "control")
+                p = LOG_SOURCES.get(src) or (os.path.join(STATE, "control.log") if src == "control" else None)
+                return self.send(200, {"source": src, "lines": tail(p, min(int(qs.get("lines", 200)), 1000)) if p else []})
+            if path == "/api/audit":
+                ok, n = audit_verify()
+                p = os.path.join(STATE, "control-audit.jsonl")
+                recent = [json.loads(l)["event"] for l in open(p).read().splitlines()[-50:]] if os.path.exists(p) else []
+                return self.send(200, {"chain_ok": ok, "events": n, "recent": recent})
+            return self.send(404, {"error": "not found"})
+        b = self.body()
+        if path == "/api/logout":
+            with LOCK:
+                for k in [k for k, v in SESSIONS.items() if v["user"] == who]:
+                    SESSIONS.pop(k, None)
+            return self.send(200, {"ok": True})
+        if path == "/api/models/pull":
+            name = str(b.get("name", ""))
+            if not name or len(name) > 100:
+                return self.send(400, {"error": "model name needed"})
+            audit(who, "model-pull", {"model": name})
+            rid = jobs.start(db, "model-pull", who, lambda: jobs.pull_model(OLLAMA, name))
+            return self.send(202, {"run": rid})
+        if path == "/api/models/delete":
+            name = str(b.get("name", ""))
+            st, body, _ = call("DELETE", OLLAMA + "/api/delete", {"model": name})
+            audit(who, "model-delete", {"model": name, "status": st})
+            return self.send(200 if st == 200 else 400, {"ok": st == 200})
+        if path == "/api/models/default":
+            name = str(b.get("name", ""))
+            if name not in [m["name"] for m in models_view()["models"]]:
+                return self.send(400, {"error": "model is not installed"})
+            set_setting("default_model", name)
+            audit(who, "model-default", {"model": name})
+            return self.send(200, {"default": name})
+        if path == "/api/models/test":
+            name = str(b.get("name") or setting("default_model") or "")
+            r = model_test(name)
+            audit(who, "model-test", {"model": name, "ok": r.get("ok")})
+            return self.send(200, r)
+        if path == "/api/jobs/run":
+            name = str(b.get("name", ""))
+            if name not in jobs.JOBS:
+                return self.send(400, {"error": "unknown job"})
+            audit(who, "job-run", {"job": name})
+            rid = jobs.start(db, name, who, lambda: jobs.JOBS[name]["fn"]())
+            return self.send(202, {"run": rid})
+        return self.send(404, {"error": "not found"})
+
+
+def main():
+    os.makedirs(STATE, exist_ok=True)
+    jobs.start_scheduler(db)
+    port = int(ENV("C1_PORT", "8080"))
+    srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    print("CreatorOne Control on port", port, flush=True)
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

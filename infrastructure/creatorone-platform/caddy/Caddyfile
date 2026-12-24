@@ -1,0 +1,37 @@
+# One HTTPS front door. C1_TLS=internal uses Caddy's own local certificate
+# authority (home network); set it to an email address for a public name.
+{
+	admin off
+}
+
+(common) {
+	tls {$C1_TLS}
+	encode zstd gzip
+	log {
+		output file /logs/access.log
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
+	}
+}
+
+git.{$C1_DOMAIN} {
+	import common
+	request_body {
+		max_size 2GB
+	}
+	reverse_proxy gitea:3000
+}
+
+control.{$C1_DOMAIN} {
+	import common
+	reverse_proxy control:8080
+}
+
+chat.{$C1_DOMAIN} {
+	import common
+	reverse_proxy open-webui:8080
+}

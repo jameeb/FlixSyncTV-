@@ -459,11 +459,11 @@ class AssetStore:
         return [json.loads(l) for l in open(self.manifest_path)]
 
     def find(self, name):
-        hit = None
-        for e in self._entries():
-            if e["name"] == name:
-                hit = e
-        return hit
+        if not hasattr(self, "_index"):
+            self._index = {}
+            for e in self._entries():
+                self._index[e["name"]] = e
+        return self._index.get(name)
 
     def put(self, src, name, kind, protected=False, actor="unknown"):
         cur = self.find(name)
@@ -484,18 +484,52 @@ class AssetStore:
                  "actor": actor, "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         with open(self.manifest_path, "a") as f:
             f.write(json.dumps(entry, sort_keys=True) + "\n")
+        self.find(name)
+        self._index[name] = entry
         return entry
 
     def pointer(self, entry):
         return "c1asset v1\nname %s\nsha256 %s\nbytes %d\nkind %s\n" % (entry["name"], entry["sha256"], entry["bytes"], entry["kind"])
 
     def verify(self):
-        bad = []
+        bad, seen = [], {}
+        latest = {}
         for e in self._entries():
+            latest[e["name"]] = e
+        for e in latest.values():
+            if e["sha256"] in seen:
+                if not seen[e["sha256"]]:
+                    bad.append(e["name"])
+                continue
             p = os.path.join(self.root, "objects", e["sha256"][:2], e["sha256"])
-            if not os.path.exists(p) or sha256_file(p) != e["sha256"]:
+            good = os.path.exists(p) and sha256_file(p) == e["sha256"]
+            seen[e["sha256"]] = good
+            if not good:
                 bad.append(e["name"])
         return not bad, bad
+
+
+def asset_backup(store_root, dest):
+    """Copy the asset store (objects + manifest) into a dated backup folder with
+    its own checksum list. Objects are content-addressed, so a later backup can
+    hard-link unchanged ones (incremental) when on the same disk."""
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    bdir = os.path.join(dest, "assets-" + stamp)
+    t0 = time.time()
+    shutil.copytree(store_root, bdir, copy_function=shutil.copy2)
+    sums = {}
+    for dp, _, fs in os.walk(os.path.join(bdir, "objects")):
+        for fn in fs:
+            sums[fn] = sha256_file(os.path.join(dp, fn))
+    bad = [k for k, v in sums.items() if k != v]
+    with open(os.path.join(bdir, "BACKUP_CHECK.json"), "w") as f:
+        json.dump({"objects": len(sums), "bad": bad, "manifest_sha256": sha256_file(os.path.join(bdir, "manifest.jsonl"))}, f)
+    return bdir, time.time() - t0, bad
+
+
+def asset_restore(bdir, new_root):
+    shutil.copytree(bdir, new_root, copy_function=shutil.copy2)
+    return AssetStore(new_root)
 
 
 # --------------------------------------------------------------------------

@@ -1,0 +1,147 @@
+# CreatorOne platform: private Git + local AI under one control dashboard.
+# Modular services that talk over one private network; only Caddy (80/443) and
+# Git SSH (2222) are reachable from outside. CPU only: no GPU or CUDA needed.
+# First run:  bash scripts/setup.sh && docker compose up -d --build && bash scripts/bootstrap.sh
+name: creatorone
+
+x-common: &common
+  restart: unless-stopped
+  networks: [c1]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    <<: *common
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: gitea
+      POSTGRES_USER: gitea
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: [pg-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gitea -d gitea"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy: { resources: { limits: { memory: 1g } } }
+
+  gitea:
+    <<: *common
+    build: ./gitea
+    image: creatorone/git:28.5.0
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      C1_DOMAIN: ${C1_DOMAIN:-c1.lan}
+      C1_GIT_ROOT_URL: https://git.${C1_DOMAIN:-c1.lan}/
+      C1_SSH_PORT: "2222"
+    secrets: [postgres_password]
+    volumes: [gitea-data:/data]
+    ports: ["2222:2222"]
+    deploy: { resources: { limits: { memory: 1g } } }
+
+  ollama:
+    <<: *common
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.25}
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: "1"      # one model in RAM at a time on a modest PC
+      OLLAMA_NUM_PARALLEL: "2"           # two requests share the loaded model
+      OLLAMA_KEEP_ALIVE: "10m"
+    volumes: [ollama-data:/root/.ollama]
+    deploy: { resources: { limits: { memory: ${OLLAMA_MEM:-8g} } } }
+
+  qdrant:
+    <<: *common
+    image: qdrant/qdrant:${QDRANT_VERSION:-v1.21.0}
+    # API key from a secret file; per-collection read/write tokens (JWT RBAC) for project isolation
+    entrypoint: ["sh", "-c", "export QDRANT__SERVICE__API_KEY=\"$$(cat /run/secrets/qdrant_api_key)\" QDRANT__SERVICE__JWT_RBAC=true QDRANT__TELEMETRY_DISABLED=true; exec ./entrypoint.sh"]
+    secrets: [qdrant_api_key]
+    volumes: [qdrant-data:/qdrant/storage]
+    deploy: { resources: { limits: { memory: 1g } } }
+
+  control:
+    <<: *common
+    build: ./control
+    image: creatorone/control:1
+    depends_on: [gitea, ollama, qdrant]
+    environment:
+      C1_PROC: /host/proc
+      C1_LOGS: gitea=/gitea-data/gitea/log/gitea.log,caddy=/caddy-logs/access.log
+      C1_SECURE_COOKIE: "1"
+      C1_EMBED_MODEL: ${C1_EMBED_MODEL:-nomic-embed-text}
+    secrets: [gitea_admin_token, qdrant_api_key, postgres_password]
+    volumes:
+      - gitea-data:/gitea-data:ro
+      - ollama-data:/ollama-data:ro
+      - control-state:/state
+      - caddy-logs:/caddy-logs:ro
+      - ./data/backups:/backups
+      - ./data/assets:/assets
+      - ./docs:/docs:ro
+      - /proc:/host/proc:ro
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  caddy:
+    <<: *common
+    image: caddy:${CADDY_VERSION:-2.11-alpine}
+    environment:
+      C1_DOMAIN: ${C1_DOMAIN:-c1.lan}
+      C1_TLS: ${C1_TLS:-internal}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data          # keeps the home certificate authority on the data disk
+      - caddy-logs:/logs
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  # Used only by scripts/restore.sh: same image, read-write access to the data it puts back.
+  restore:
+    <<: *common
+    profiles: ["restore"]
+    image: creatorone/control:1
+    restart: "no"
+    user: "0"
+    secrets: [qdrant_api_key, postgres_password]
+    volumes:
+      - gitea-data:/gitea-data
+      - ollama-data:/ollama-data
+      - control-state:/state
+      - ./data/backups:/backups:ro
+      - ./data/assets:/assets
+
+  # Optional chat screen for people (profile "chat"). Keeps Open WebUI's branding as its licence asks.
+  open-webui:
+    <<: *common
+    profiles: ["chat"]
+    image: ghcr.io/open-webui/open-webui:${OPENWEBUI_VERSION:-v0.14.3}
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      ENABLE_SIGNUP: "false"
+      WEBUI_AUTH: "true"
+      ENABLE_OPENAI_API: "false"
+      OFFLINE_MODE: "true"
+      ANONYMIZED_TELEMETRY: "false"
+      WEBUI_SECRET_KEY_FILE: /run/secrets/webui_secret
+    secrets: [webui_secret]
+    volumes: [webui-data:/app/backend/data]
+    deploy: { resources: { limits: { memory: 1536m } } }
+
+networks:
+  c1: {}
+
+volumes:
+  pg-data: {}
+  gitea-data: {}
+  ollama-data: {}
+  qdrant-data: {}
+  control-state: {}
+  caddy-logs: {}
+  webui-data: {}
+
+secrets:
+  postgres_password: { file: ./secrets/postgres_password }
+  qdrant_api_key: { file: ./secrets/qdrant_api_key }
+  gitea_admin_token: { file: ./secrets/gitea_admin_token }
+  webui_secret: { file: ./secrets/webui_secret }

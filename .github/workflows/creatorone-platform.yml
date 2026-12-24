@@ -1,0 +1,50 @@
+name: creatorone-platform
+
+# End-to-end test of the unified CreatorOne platform on a CPU-only runner
+# (4 vCPU, 16 GB, no GPU). Nothing is deployed: the stack lives on the runner
+# for the length of the job.
+on:
+  workflow_dispatch:
+    inputs:
+      long_minutes:
+        description: "Minutes for the long-run stability test"
+        default: "15"
+  push:
+    branches: [claude/project-thread-a1l7y3]
+    paths:
+      - infrastructure/creatorone-platform/**
+      - infrastructure/creatorone-git/hooks/**
+      - .github/workflows/creatorone-platform.yml
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: infrastructure/creatorone-platform
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            infrastructure/creatorone-platform
+            infrastructure/creatorone-git/hooks
+            .github
+      - name: Machine
+        run: nproc; free -g; df -h .; docker version --format '{{.Server.Version}}'; docker compose version
+      - name: End-to-end CPU-only test
+        run: sudo -E env PATH="$PATH" python3 tests/platform_ci.py --long-minutes "${{ github.event.inputs.long_minutes || '15' }}"
+      - name: Show results
+        if: always()
+        run: cat results/RESULTS-platform.md || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: creatorone-platform-results
+          path: |
+            infrastructure/creatorone-platform/results/*.md
+            infrastructure/creatorone-platform/results/*.json
+            infrastructure/creatorone-platform/results/compose-logs.txt

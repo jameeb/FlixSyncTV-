@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CreatorOne Control</title>
+<style>
+  :root { color-scheme: light dark; --b: #8884; --ok: #1a8f4a; --bad: #c0392b; }
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0; }
+  header { display: flex; gap: 16px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--b); flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0 16px 0 0; }
+  nav button { background: none; border: 0; padding: 6px 10px; cursor: pointer; font: inherit; border-radius: 6px; }
+  nav button.on { background: #8882; font-weight: 600; }
+  main { padding: 16px 20px; max-width: 1100px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--b); border-radius: 10px; padding: 12px; }
+  .card h3 { margin: 0 0 6px; font-size: 14px; }
+  .big { font-size: 22px; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  td, th { border-bottom: 1px solid var(--b); padding: 6px 8px; text-align: left; font-size: 14px; vertical-align: top; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  pre { font-size: 12px; white-space: pre-wrap; max-height: 420px; overflow: auto; border: 1px solid var(--b); padding: 8px; border-radius: 8px; }
+  input, select { font: inherit; padding: 6px; } button.act { font: inherit; padding: 6px 12px; cursor: pointer; }
+  #login { max-width: 320px; margin: 80px auto; display: grid; gap: 10px; }
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h2>CreatorOne Control</h2>
+  <p>Sign in with your CreatorOne Git account (owners only).</p>
+  <input id="u" placeholder="Username" autocomplete="username">
+  <input id="p" type="password" placeholder="Password" autocomplete="current-password">
+  <button class="act" id="go">Sign in</button>
+  <div id="lerr" class="bad"></div>
+</div>
+<div id="app" hidden>
+  <header>
+    <h1>CreatorOne Control</h1>
+    <nav id="tabs"></nav>
+    <span id="who" style="margin-left:auto"></span>
+    <button class="act" id="out">Sign out</button>
+  </header>
+  <main id="view"></main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
