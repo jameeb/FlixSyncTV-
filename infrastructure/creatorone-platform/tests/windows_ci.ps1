@@ -127,6 +127,7 @@ docker rm -f c1-mvm >/dev/null
     try { $j = ($fr.stdout.Trim() -split "`n")[-1] | ConvertFrom-Json } catch { $j = $null }
     $vm = if ($j) { @($j.list.microvms)[0] } else { $null }
     $Meta.firecracker_on_windows = $j
+    Write-Host "---- Firecracker in the engine: output"; Write-Host $fr.stdout; Write-Host "---- stderr"; Write-Host $fr.stderr
     Check "WH16" "Firecracker on Windows: our microVM manager runs in the engine and boots a microVM there" ($j -and $j.create.ok -and $j.exec.rc -eq 0) `
       ($(if ($j) { "boot to shell {0} s; guest says {1}; RAM {2} MB; snapshot {3} s" -f $j.create.ready_s, ($j.exec.stdout -replace "`n", " ").Trim(), $vm.stats.mem_mb, $j.snapshot.took_s } else { "rc {0}: {1} {2}" -f $fr.rc, $fr.stdout, $fr.stderr }))
   }
