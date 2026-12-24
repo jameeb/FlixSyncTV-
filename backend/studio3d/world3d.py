@@ -21,7 +21,7 @@ def scene(w, wide, samples):
     cd = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cd); C.objects.link(cam); S.camera = cam; cd.sensor_fit = 'HORIZONTAL'
     S.render.engine = 'CYCLES'; S.cycles.samples = samples; S.cycles.use_denoising = False; S.cycles.max_bounces = 0; S.render.film_transparent = True; S.render.resolution_x = wide; S.render.resolution_y = wide * 9 // 16
     S.view_settings.view_transform = 'Standard'; S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'; S.render.fps = 24
-    S.world = bpy.data.worlds.new('w'); return cam
+    S.world = bpy.data.worlds.new('w'); S.render.use_persistent_data = True; return cam          # the set never moves, so it is prepared once, not every frame
 
 
 if __name__ == '__main__':

@@ -65,7 +65,8 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
                 p = subprocess.Popen([sys.executable] + cmd, env=dict(_env(), STUDIO3D_TOTAL=str(scene.get("total", scene.get("start", 0) + n))), cwd=d, stdout=log, stderr=log)
                 while p.poll() is None:
                     if stop(): p.kill(); p.wait(); raise RuntimeError("stopped")
-                    progress(sum(os.path.exists(f) for f in F), n); time.sleep(.5)
+                    k = sum(os.path.exists(f) for f in F); progress(k, n); time.sleep(.5)
+                    if os.environ.get("STUDIO3D_VERBOSE") and k and k % 24 == 0 and k != getattr(draw, "_said", 0): draw._said = k; print(f"3D Studio drew {k} of {n} frames", flush=True)
                 rc = rc or p.returncode
             log.seek(0); tail = log.read()[-600:]
         if rc or not all(os.path.exists(f) for f in F): raise RuntimeError(f"3D Studio drew {sum(os.path.exists(f) for f in F)} of {n} frames: {tail}")

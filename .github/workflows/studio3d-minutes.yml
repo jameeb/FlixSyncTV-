@@ -7,7 +7,7 @@ on:
     paths: ['.github/workflows/studio3d-minutes.yml', 'docs/vista/studio3d_test/MINUTES.json']
 permissions:
   contents: write
-env: { CUDA_VISIBLE_DEVICES: "" }
+env: { CUDA_VISIBLE_DEVICES: "", STUDIO3D_VERBOSE: "1", PYTHONUNBUFFERED: "1" }
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -34,11 +34,14 @@ jobs:
           pip install -q -r deploy/flixsynctv/requirements-api.txt && pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install -q numpy scipy scikit-image opencv-python-headless diffusers transformers accelerate huggingface_hub einops pillow safetensors
           git clone -q --depth 1 https://github.com/microsoft/MoGe.git /tmp/MoGe
-      - run: CREATORONE_MOGE_SRC=/tmp/MoGe CREATORONE_MOGE_WEIGHTS=Ruicheng/moge-vitl python docs/vista/studio3d_test/minutes.py prep ${{ matrix.film }} world
+      - run: |
+          (while true; do free -m | awk 'NR==2{print "memory used MB", $3}'; sleep 60; done) &
+          CREATORONE_MOGE_SRC=/tmp/MoGe CREATORONE_MOGE_WEIGHTS=Ruicheng/moge-vitl python -u docs/vista/studio3d_test/minutes.py prep ${{ matrix.film }} world
       - uses: actions/upload-artifact@v4
         with: {name: 'world-${{ matrix.film }}', path: world, retention-days: 3}
   draw:
     needs: [plan, prep]
+    if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:

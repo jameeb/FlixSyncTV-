@@ -9,25 +9,17 @@ import json, os, subprocess, sys, time
 H = os.path.dirname(os.path.abspath(__file__)); B = os.path.join(H, '../../../backend'); sys.path.insert(0, B)
 for k, v in dict(MONGO_URL='mongodb://localhost:1', DB_NAME='t', JWT_SECRET='x' * 40, SECRET_KEY='x' * 40).items(): os.environ.setdefault(k, v)
 J = json.load(open(os.path.join(H, 'MINUTES.json'))); F = J['piece_seconds'] * J['fps']; P = J['parts_per_piece']; a = sys.argv[1:]
-MAKE = """
-import sys, torch, numpy as np, cv2
-if not hasattr(torch.jit, 'script'): torch.jit.script = lambda f=None, *a, **k: f      # this torch dropped torch.jit.script; the picture maker still names it
-from diffusers import StableDiffusionXLPipeline
-p = StableDiffusionXLPipeline.from_pretrained('stabilityai/sdxl-turbo', variant='fp16', torch_dtype=torch.bfloat16, low_cpu_mem_usage=True); p.enable_attention_slicing(); p.vae.enable_tiling()
-im = np.array(p(prompt=sys.argv[1], num_inference_steps=4, guidance_scale=0.0, width=1344, height=768, generator=torch.Generator().manual_seed(int(sys.argv[2]))).images[0])
-cv2.imwrite(sys.argv[3], cv2.cvtColor(im, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 92])
-"""
 if a[0] == 'matrix':
     print(json.dumps([dict(film=i, part=k) for i, f in enumerate(J['films']) for k in range(len(f['moves']) * P)]))
 elif a[0] == 'prep':
     import cv2, numpy as np
     i, out = int(a[1]), a[2]; T = J['films'][i]; os.makedirs(out, exist_ok=True); log = dict(film=T, run=J['run']); t = time.time()
-    subprocess.run([sys.executable, '-c', MAKE, T['prompt'], str(T['seed']), os.path.join(out, 'picture.jpg')], check=True); log['picture_seconds'] = round(time.time() - t)
+    subprocess.run([sys.executable, os.path.join(H, 'make_picture.py'), T['prompt'], str(T['seed']), os.path.join(out, 'picture.jpg')], check=True); log['picture_seconds'] = round(time.time() - t)
     im = cv2.cvtColor(cv2.imread(os.path.join(out, 'picture.jpg')), cv2.COLOR_BGR2RGB); h, w = im.shape[:2]
     from creatorone_memory import depth as Dm
     t = time.time(); d, f = Dm.estimate(cv2.resize(im, (w * 7 // 10 // 14 * 14, h * 7 // 10 // 14 * 14), interpolation=cv2.INTER_AREA)); log['depth_seconds'] = round(time.time() - t)
     from studio3d import world as Wd
-    wd = Wd.build(im, d, f); Wd.save(wd, os.path.join(out, 'world.npz')); log['world'] = dict(ground_share=round(wd['ground_share'], 2), fov_deg=round(float(np.degrees(wd['hfov'])), 1), surfaces=int(len(wd['faces'])), behind=int(len(wd['back_faces'])))
+    print('depth done', log['depth_seconds'], flush=True); t = time.time(); wd = Wd.build(im, d, f); log['world_seconds'] = round(time.time() - t); Wd.save(wd, os.path.join(out, 'world.npz')); log['world'] = dict(ground_share=round(wd['ground_share'], 2), fov_deg=round(float(np.degrees(wd['hfov'])), 1), surfaces=int(len(wd['faces'])), behind=int(len(wd['back_faces'])))
     json.dump(log, open(os.path.join(out, 'prep.json'), 'w'), indent=1); print(json.dumps(log))
 elif a[0] == 'draw':
     i, k, wdir, out = int(a[1]), int(a[2]), a[3], a[4]; T = J['films'][i]; piece, n = k // P, F // P; start = (k % P) * n; os.makedirs(out, exist_ok=True)
