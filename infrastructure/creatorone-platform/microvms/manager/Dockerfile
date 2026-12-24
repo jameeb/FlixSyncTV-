@@ -3,7 +3,7 @@
 FROM ubuntu:24.04
 ARG FC_VERSION=v1.19.0
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 iproute2 e2fsprogs squashfs-tools \
-      openssh-client curl ca-certificates procps && rm -rf /var/lib/apt/lists/*
+      openssh-client curl ca-certificates procps iptables && rm -rf /var/lib/apt/lists/*
 RUN set -e; cd /tmp; a=x86_64; \
     curl -fsSLO https://github.com/firecracker-microvm/firecracker/releases/download/${FC_VERSION}/firecracker-${FC_VERSION}-$a.tgz; \
     curl -fsSLO https://github.com/firecracker-microvm/firecracker/releases/download/${FC_VERSION}/firecracker-${FC_VERSION}-$a.tgz.sha256.txt; \

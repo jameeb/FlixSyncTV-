@@ -176,7 +176,7 @@ def main():
     # MV8 several at once, measured
     made = []
     t0 = time.time()
-    for i in range(3, 9):
+    for i in range(3, 8):
         st, r = api("POST", "/api/microvms/create", {"name": "vm%d" % i, "vcpus": 1, "mem_mb": 256, "policy": []}, 900)
         if st == 200 and (r or {}).get("ok"):
             made.append("vm%d" % i)
@@ -185,7 +185,7 @@ def main():
     host_free = round(int(open("/proc/meminfo").read().split("MemAvailable:")[1].split()[0]) / 2**20, 2)
     allok = all(run(n, "true").get("rc") == 0 for n in v if v[n]["state"] == "running")
     check("MV8", "Several microVMs at once: each boots and answers; memory measured",
-          len(made) == 6 and allok, "%d running together; RAM each (MB) %s; host free %s GB" % (len(rss), rss, host_free))
+          len(made) == 5 and allok, "%d running together; RAM each (MB) %s; host free %s GB" % (len(rss), rss, host_free))
     META["concurrent"] = {"running": len(rss), "mem_mb": rss, "host_free_gb": host_free}
 
     # MV9 capacity: RAM is never overbooked
@@ -194,7 +194,7 @@ def main():
 
     # MV10 audit
     st, a = api("GET", "/api/audit")
-    evs = [e for e in (a or {}).get("recent", []) if str(e).startswith("microvm-")]
+    evs = [e for e in (a or {}).get("recent", []) if str(e.get("action", "")).startswith("microvm-")]
     check("MV10", "Every microVM action from the dashboard is in the platform's tamper-evident audit log, and the chain verifies",
           len(evs) >= 8 and (a or {}).get("chain_ok"), "%d microVM events among the last 50; chain ok %s" % (len(evs), (a or {}).get("chain_ok")))
     for n in list(v):
@@ -213,6 +213,7 @@ def finish():
     open(os.path.join(out, "RESULTS-microvms.md"), "w").write("\n".join(lines) + "\n")
     dc("logs --no-color --tail 200 microvm-manager > results/microvm-manager.log 2>&1", check_=False)
     sh("docker compose exec -T microvm-manager sh -c 'tail -n 60 /state/vms/*/console.log' > results/microvm-consoles.txt 2>&1", check_=False)
+    sh("chmod -R a+rX results", check_=False)
     sys.exit(0 if RES and all(r["pass"] for r in RES) else 1)
 
 

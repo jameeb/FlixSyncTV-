@@ -119,6 +119,15 @@ def setup_host():
     except OSError as e:
         log("cgroup setup:", e)
     open("/proc/sys/net/ipv4/ip_forward", "w").write("0")     # microVM traffic is never routed
+    # from the microVM side, only the forwarded service ports answer; the manager's API and anything
+    # else on this container are closed to microVMs
+    rules = [["-A", "INPUT", "-i", "c1fc+", "-m", "conntrack", "--ctstate", "ESTABLISHED,RELATED", "-j", "ACCEPT"],
+             ["-A", "INPUT", "-i", "c1fc+", "-p", "tcp", "-m", "multiport", "--dports",
+              ",".join(str(v[2]) for v in SERVICES.values()), "-j", "ACCEPT"],
+             ["-A", "INPUT", "-i", "c1fc+", "-j", "DROP"]]
+    sh(["iptables", "-F", "INPUT"], check=False)
+    for r in rules:
+        sh(["iptables"] + r)
 
 
 def ensure_images():
@@ -213,7 +222,14 @@ class Forward(threading.Thread):
         self.bind, self.port, self.target, self.stop_ = bind, port, target, False
         self.s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.s.bind((bind, port))
+        for i in range(50):                 # the previous listener on this address may still be closing
+            try:
+                self.s.bind((bind, port))
+                break
+            except OSError:
+                if i == 49:
+                    raise
+                time.sleep(0.1)
         self.s.listen(16)
         self.s.settimeout(1)
 
@@ -269,12 +285,15 @@ def forwards_up(rec):
 
 
 def forwards_down(name):
-    for f in FWD.pop(name, []):
+    fs = FWD.pop(name, [])
+    for f in fs:
         f.stop_ = True
         try:
-            f.s.close()
+            f.s.shutdown(socket.SHUT_RDWR)
         except OSError:
             pass
+    for f in fs:
+        f.join(3)
 
 
 # ------------------------------------------------------------------ capacity: RAM never overbooked

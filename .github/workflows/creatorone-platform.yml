@@ -15,6 +15,14 @@ on:
       - infrastructure/creatorone-platform/**
       - infrastructure/creatorone-git/hooks/**
       - .github/workflows/creatorone-platform.yml
+      # parts with their own test workflow
+      - "!infrastructure/creatorone-platform/microvms/**"
+      - "!infrastructure/creatorone-platform/windows/**"
+      - "!infrastructure/creatorone-platform/deploy/**"
+      - "!infrastructure/creatorone-platform/tests/microvms_ci.py"
+      - "!infrastructure/creatorone-platform/tests/windows_ci.ps1"
+      - "!infrastructure/creatorone-platform/tests/deploy_ci.py"
+      - "!infrastructure/creatorone-platform/**/*.md
 
 permissions:
   contents: read
