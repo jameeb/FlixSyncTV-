@@ -36,7 +36,7 @@ jobs:
         run: |
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber | Format-List
           Get-CimInstance Win32_Processor | Select-Object Name, VirtualizationFirmwareEnabled, NumberOfLogicalProcessors | Format-List
-          $env:WSL_UTF8 = "1"; wsl.exe --version; wsl.exe --status; $LASTEXITCODE = 0
+          $env:WSL_UTF8 = "1"; wsl.exe --version; wsl.exe --status; exit 0
       - name: Windows host test and benchmark
         run: powershell -ExecutionPolicy Bypass -File tests\windows_ci.ps1
       - name: Show results

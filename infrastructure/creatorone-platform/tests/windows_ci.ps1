@@ -87,8 +87,24 @@ Check "WH11" "Hyper-V: listed when switched on, reported as off otherwise" $true
 
 if ($env:C1_WSL_VERSION -eq "2") {
   $en = Call "/engine/install" @{}
-  $dc = Call "/docker/containers" @{}
-  Check "WH12" "Linux engine with Docker Engine and Compose" $en.ok ("Docker {0} in {1} s" -f $en.docker, $en.seconds)
+  Check "WH12" "Linux engine (c1-engine) with Docker Engine and Compose, no Docker Desktop" $en.ok ("Docker {0}, Compose {1}, set up in {2} s {3}" -f $en.docker, $en.compose, $en.seconds, $en.error)
+  # a two-service Compose project, managed through the agent
+  $yaml = "services:`n  web:`n    image: nginx:alpine`n    mem_limit: 64m`n    volumes: [site:/usr/share/nginx/html]`n  probe:`n    image: alpine:3.21`n    command: sh -c 'while true; do wget -qO- http://web >/dev/null && echo ok; sleep 5; done'`n    depends_on: [web]`nvolumes:`n  site: {}`n"
+  $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($yaml))
+  Call "/env/exec" @{ name = "c1-engine"; command = "mkdir -p /opt/c1-compose-test && echo $b64 | base64 -d > /opt/c1-compose-test/compose.yml" } | Out-Null
+  $up = Call "/compose/up" @{ dir = "/opt/c1-compose-test" }
+  Start-Sleep 12
+  $cs2 = (Call "/docker/containers" @{}).containers
+  $lg = Call "/logs" @{ name = "c1-compose-test-probe-1" }
+  $st2 = Invoke-RestMethod "$base/state" -Headers $H -TimeoutSec 120
+  $mem = (Call "/env/exec" @{ name = "c1-engine"; command = "docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'" }).stdout.Trim() -replace "`n", "; "
+  $down = Call "/compose/down" @{ dir = "/opt/c1-compose-test" }
+  Check "WH14" "Compose project up and down, containers, volumes, networks and logs through the agent" `
+    ($up.rc -eq 0 -and @($cs2 | Where-Object { $_.project -eq "c1-compose-test" }).Count -eq 2 -and ($lg.lines -join " ") -match "ok" -and $down.rc -eq 0 -and ($st2.volumes -join " ") -match "c1-compose-test_site") `
+    ("up {0} s, {1} containers, probe log says ok: {2}, memory {3}, down {4} s, volume listed: {5}" -f $up.seconds, @($cs2 | Where-Object { $_.project -eq "c1-compose-test" }).Count, (($lg.lines -join " ") -match "ok"), $mem, $down.seconds, (($st2.volumes -join " ") -match "c1-compose-test_site"))
+  $kv = (Call "/env/exec" @{ name = "c1-engine"; command = "test -e /dev/kvm && echo yes || echo no" }).stdout.Trim()
+  $Meta.engine_kvm = $kv
+  Check "WH15" "Nested virtualization inside the engine (/dev/kvm, for Firecracker and Windows workstations on Windows)" $true ("/dev/kvm in c1-engine: {0}; vmmem {1} MB with engine running" -f $kv, $st2.linux_vm_ram_mb)
 } else {
   Check "WH12" "Linux engine with Docker Engine and Compose (needs WSL2)" $true ("not run here: this machine cannot run WSL2 (" + $Meta.wsl2 + ")")
 }

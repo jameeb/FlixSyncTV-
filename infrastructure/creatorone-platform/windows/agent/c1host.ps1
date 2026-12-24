@@ -217,11 +217,19 @@ export DEBIAN_FRONTEND=noninteractive
 grep -q '^systemd=true' /etc/wsl.conf 2>/dev/null || printf '[boot]\nsystemd=true\n' >> /etc/wsl.conf
 command -v docker >/dev/null || { apt-get update -qq && apt-get install -y -qq docker.io docker-compose-v2 docker-buildx git python3 rsync curl >/dev/null; }
 systemctl enable docker >/dev/null 2>&1 || true
-docker version --format '{{.Server.Version}}' 2>/dev/null || (dockerd >/var/log/dockerd.log 2>&1 & sleep 5; docker version --format '{{.Server.Version}}')
+echo installed
 '@
   $r = Engine-Docker $script 1800
+  if ($r.rc -ne 0) { return 200, @{ ok = $false; error = ($r.out + $r.err).Trim() } }
+  # start the engine again so systemd (and with it Docker) runs the normal way, and keep it running
+  Env-Stop @{ name = $Engine; by = $b.by } | Out-Null
+  Start-Sleep 2
+  Env-Start @{ name = $Engine; by = $b.by } | Out-Null
+  $r = Engine-Docker "for i in `$(seq 1 60); do docker info >/dev/null 2>&1 && break; sleep 2; done; docker version --format '{{.Server.Version}}'; docker compose version --short" 300
+  $v = @($r.out -split "`r?`n" | Where-Object { $_.Trim() })
   Audit $b.by "engine-install" @{ rc = $r.rc }
-  return 200, @{ ok = ($r.rc -eq 0); docker = $r.out.Trim(); error = $r.err.Trim(); seconds = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1) }
+  return 200, @{ ok = ($r.rc -eq 0 -and $v.Count -ge 2); docker = $(if ($v.Count) { $v[0] } else { "" }); compose = $(if ($v.Count -ge 2) { $v[1] } else { "" })
+                 error = ($r.err).Trim(); seconds = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1) }
 }
 
 function Docker-Json([string]$cmd) {
@@ -230,7 +238,11 @@ function Docker-Json([string]$cmd) {
   return @($r.out -split "`r?`n" | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
 }
 function Containers { Docker-Json "docker ps -a --format '{{json .}}'" | ForEach-Object { @{ name = $_.Names; image = $_.Image; state = $_.State; status = $_.Status; project = ($_.Labels -split ',' | Where-Object { $_ -like 'com.docker.compose.project=*' } | ForEach-Object { $_.Split('=')[1] }) } } }
-function ComposeProjects { Docker-Json "docker compose ls -a --format json | tr -d '\n' | sed 's/},{/}\n{/g; s/^\[//; s/\]$//'" | ForEach-Object { @{ name = $_.Name; dir = (Split-Path ([string]$_.ConfigFiles) -Parent).Replace('\', '/'); services = $_.Status } } }
+function ComposeProjects {
+  $r = Engine-Docker "docker compose ls -a --format json" 60
+  if ($r.rc -ne 0 -or -not $r.out.Trim()) { return @() }
+  return @(($r.out | ConvertFrom-Json) | ForEach-Object { $cf = ([string]$_.ConfigFiles).Split(",")[0]; @{ name = $_.Name; dir = $cf.Substring(0, [math]::Max(0, $cf.LastIndexOf("/"))); services = $_.Status } })
+}
 
 function Docker-Action($b) {
   $a = [string]$b.action; $n = [string]$b.name

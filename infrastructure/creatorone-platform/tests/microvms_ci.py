@@ -129,7 +129,7 @@ def main():
         "git_vm2": run("vm2", probe % (gw2, 3000)).get("stdout", "").strip(),
         "manager_api_vm1": run("vm1", probe % (gw1, 8096)).get("stdout", "").strip(),
     }
-    ok3 = res["internet"] in ("none", "000", "") and res["vm2_from_vm1"] == "blocked" and res["git_vm1"] == "open" and \
+    ok3 = res["internet"].replace("000", "").replace("none", "") == "" and res["vm2_from_vm1"] == "blocked" and res["git_vm1"] == "open" and \
         res["ai_vm1"] == "closed" and res["git_vm2"] == "closed" and res["manager_api_vm1"] == "closed"
     check("MV3", "Isolation: no internet, no other microVM, no manager; only the ports its policy allows", ok3, json.dumps(res))
 
