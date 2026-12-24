@@ -120,3 +120,28 @@ class Queue:
                 j["status"] = "drawing"
             try: draw(j["scene"], j["output"], lambda a, b: j.__setitem__("progress", round(a / b, 3)), lambda: j["stop"]); j["status"] = "done"
             except Exception as e: j["status"], j["error"] = ("stopped", None) if j["stop"] else ("failed", str(e)[:400])
+
+
+def check_world(world_npz, moves, frames=8, width=480, limit=.004):
+    """Is this 3D world solid enough to film? A quick test pass (small, one sample) along each camera move before any real frame is drawn.
+    -> (ok, worst empty share, holes per move). A frame with more than `limit` of the picture empty means the move runs past what the picture covers."""
+    out = {}
+    for mv in moves:
+        with tempfile.TemporaryDirectory() as d:
+            p = subprocess.run([sys.executable, os.path.join(HERE, "world3d.py"), os.path.abspath(world_npz), mv, str(frames), d, str(width), "1", "0"], env=dict(_env(), STUDIO3D_TOTAL=str(frames), STUDIO3D_UVPASS="0"), capture_output=True, text=True, timeout=1800)
+            import cv2
+            H = [float((cv2.imread(f, -1)[..., 3] < 128).mean()) for f in sorted(glob.glob(d + "/world_*.png"))]
+            if p.returncode or len(H) < frames: raise RuntimeError(f"world check drew {len(H)} of {frames} frames: {p.stderr[-400:]}")
+            out[mv] = [round(h, 4) for h in H]
+    worst = max(max(v) for v in out.values()); return worst <= limit, worst, out
+
+
+def steady_world(world_npz, moves, scales=(1., .75, .55, .4), **kw):
+    """Check the world; where a move shows gaps, make the move smaller and check again. The scale that holds is kept in the world file."""
+    import numpy as np
+    from . import world as W
+    log = []
+    for sc in scales:
+        w = W.load(world_npz); w["move_scale"] = np.float64(sc); W.save(w, world_npz); ok, worst, per = check_world(world_npz, moves, **kw); log.append(dict(scale=sc, worst_empty=round(worst, 4), each=per))
+        if ok: return dict(ok=True, move_scale=sc, tries=log)
+    return dict(ok=False, move_scale=sc, tries=log)

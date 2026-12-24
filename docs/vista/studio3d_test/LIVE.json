@@ -1,5 +1,5 @@
 {
- "run": "l07",
+ "run": "l08",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 2,
@@ -120,7 +120,7 @@
    "prompt": "wide photograph of ancient stone temple ruins overgrown by jungle, steps and pillars, light rays, realistic, high detail",
    "seed": 14,
    "moves": [
-    "drift"
+    "crane"
    ],
    "live": [
     "leaves",
@@ -128,8 +128,7 @@
    ],
    "must": [
     "leaves"
-   ],
-   "note": "rising camera opened a gap at the top of this picture in l02; sideways move instead"
+   ]
   },
   {
    "name": "snow_village",
@@ -163,6 +162,7 @@
   }
  ],
  "only": [
-  0
+  0,
+  7
  ]
 }

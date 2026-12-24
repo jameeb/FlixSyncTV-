@@ -39,7 +39,10 @@ with tempfile.TemporaryDirectory() as d:
     w = Wd.build(pic, dep, f); check("a picture becomes a 3D world with its ground found", abs(w['cam_loc'][2] - h) < .05 and w['ground_share'] > .5, (w['cam_loc'], w['ground_share']))
     from studio3d import live as Lv; fm = Lv.flat_ground(w, (720, 1280)); Bx = cv2.resize(box.astype(np.uint8), (1280, 720), interpolation=cv2.INTER_NEAREST) > 0
     check("a wet street shimmers only on flat ground, not on the walls beside it", fm[Bx].mean() < .1 and fm[cv2.resize(((dep > 0) & ~box).astype(np.uint8), (1280, 720), interpolation=cv2.INTER_NEAREST) > 0].mean() > .9, (fm[Bx].mean(),))
-    check("what hides behind near things is filled in", len(w['back_faces']) > 0); Wd.save(w, d + '/w.npz'); os.environ['STUDIO3D_KEEP'] = d + '/k'; out = d + '/w.mp4'
+    check("what hides behind near things is filled in", len(w['back_faces']) > 0); Wd.save(w, d + '/w.npz');
+    from studio3d.studio import steady_world; sw = steady_world(d + '/w.npz', ['drift', 'crane']); tight = steady_world(d + '/w.npz', ['drift'], limit=0.)
+    check("each 3D world is checked along its camera moves before filming, and a move that opens gaps is made smaller", sw['ok'] and len(tight['tries']) > 1 and tight['tries'][-1]['worst_empty'] < tight['tries'][0]['worst_empty'], (sw, [t['worst_empty'] for t in tight['tries']]))
+    W1 = Wd.load(d + '/w.npz'); W1['move_scale'] = np.float64(1.); Wd.save(W1, d + '/w.npz'); os.environ['STUDIO3D_KEEP'] = d + '/k'; out = d + '/w.mp4'
     for mv in ('drift', 'look', 'crane'): check(f"VISTA accepts a world shot ({mv})", e.can({'scene3d': dict(world=d + '/w.npz', move=mv, frames=2, width=192, samples=2)}) is None)
     check("a world it cannot find is refused", e.can({'scene3d': dict(world=d + '/none.npz', move='drift')})); r = e.generate({'scene3d': dict(world=d + '/w.npz', move='drift', frames=4, total=48, width=320, samples=2)}, out); F = film(out)
     K = [cv2.imread(p, -1) for p in sorted(__import__('glob').glob(d + '/k/*.png'))]; os.environ.pop('STUDIO3D_KEEP')

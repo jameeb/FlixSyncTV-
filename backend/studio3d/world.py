@@ -74,7 +74,7 @@ def path(w, move, t):
     """Camera for a world film at time t (0..1) -> location, rotation (columns: right, up, back), zoom. Every move starts exactly where the picture was taken,
     eases in and out, and stays small next to the nearest surface, so the one picture still covers what the camera sees."""
     e = .5 - .5 * np.cos(np.pi * t); R0 = np.asarray(w['cam_rot'], float); loc = np.asarray(w['cam_loc'], float).copy(); G = w['ground']; near = float(np.percentile(G[:, 0], 10)) if len(G) > 200 else 4.
-    right, up, back = R0[:, 0], R0[:, 1], R0[:, 2]
+    right, up, back = R0[:, 0], R0[:, 1], R0[:, 2]; near = near * float(w.get('move_scale', 1.))       # a world that showed gaps in its check gets a smaller move (see check in studio.py)
     if move == 'look':                                                                 # turn only as far as the picture reaches past the frame's edge
         zoom = 1.12 + .08 * e; h = float(w['hfov']) / 2; tv = np.tan(h) / float(w['aspect']); rv = np.tan(h) / zoom * min(1, 16 / 9 / float(w['aspect'])) * 9 / 16
         mh = h - np.arctan(np.tan(h) / zoom * min(1, 16 / 9 / float(w['aspect']))); mv = np.arctan(tv) - np.arctan(rv); yaw, pitch = .6 * mh * np.sin(2 * np.pi * t), .5 * mv * np.sin(np.pi * t)

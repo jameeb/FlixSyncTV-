@@ -25,6 +25,8 @@ elif a[0] == 'prep':
         t = time.time(); Mk = live.masks(im, cv2.resize(d, (w, h), interpolation=cv2.INTER_NEAREST), T['live'], detectors=True); log['live_found'] = {k: round(float((v > .3).mean()), 4) for k, v in Mk.items()}; log['live_seconds'] = round(time.time() - t)
         for k, v in Mk.items(): wd['live_' + k] = v.astype(np.float16)
     Wd.save(wd, os.path.join(out, 'world.npz')); log['world'] = dict(ground_share=round(wd['ground_share'], 2), fov_deg=round(float(np.degrees(wd['hfov'])), 1), surfaces=int(len(wd['faces'])), behind=int(len(wd['back_faces'])))
+    from studio3d.studio import steady_world                                              # the 3D world is checked along its camera moves before any frame is drawn: no gaps, or a smaller move
+    t = time.time(); log['world_check'] = steady_world(os.path.join(out, 'world.npz'), T['moves']); log['world_check_seconds'] = round(time.time() - t)
     json.dump(log, open(os.path.join(out, 'prep.json'), 'w'), indent=1); print(json.dumps(log))
 elif a[0] == 'draw':
     i, k, wdir, out = int(a[1]), int(a[2]), a[3], a[4]; T = J['films'][i]; piece, n = k // P, F // P; start = (k % P) * n; os.makedirs(out, exist_ok=True)
