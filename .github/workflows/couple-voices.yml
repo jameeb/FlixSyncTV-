@@ -3,7 +3,7 @@ name: couple-voices
 on:
   push:
     branches: [claude/project-thread-ipzlto]
-    paths: [.github/workflows/couple-voices.yml, docs/vista/couple_test/lines.json, docs/vista/couple_test/voices.py]
+    paths: [.github/workflows/couple-voices.yml, docs/vista/couple_test/lines.json, docs/vista/couple_test/voices.py, docs/vista/couple_test/voices_v2.py]
 permissions:
   contents: write
 jobs:
@@ -15,11 +15,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
-          true
-          true
-          python3 -m pip install -q piper-tts huggingface_hub onnxruntime numpy
-      - run: python3 docs/vista/couple_test/voices.py
+          sudo apt-get install -y -qq espeak-ng > /dev/null
+          python3 -m pip install -q "torch==2.5.1" --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install -q "kokoro>=0.9.4" soundfile numpy
+      - run: python3 docs/vista/couple_test/voices_v2.py
       - run: |
           git config user.name "couple-voices"; git config user.email "couple-voices@users.noreply.github.com"
-          git add docs/vista/couple_test/voices; git commit -qm "couple test: test voices"
+          git add docs/vista/couple_test/voices_v2; git commit -qm "couple test: test voices"
           for i in 1 2 3 4 5; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
