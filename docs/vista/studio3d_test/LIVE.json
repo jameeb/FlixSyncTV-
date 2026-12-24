@@ -1,5 +1,5 @@
 {
- "run": "l09",
+ "run": "l10",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 2,
@@ -128,7 +128,8 @@
    ],
    "must": [
     "leaves"
-   ]
+   ],
+   "picture": "l06/7/picture.jpg"
   },
   {
    "name": "snow_village",
@@ -162,7 +163,6 @@
   }
  ],
  "only": [
-  0,
   7
  ]
 }

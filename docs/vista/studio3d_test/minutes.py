@@ -14,7 +14,9 @@ if a[0] == 'matrix':
 elif a[0] == 'prep':
     import cv2, numpy as np
     i, out = int(a[1]), a[2]; T = J['films'][i]; os.makedirs(out, exist_ok=True); log = dict(film=T, run=J['run']); t = time.time()
-    subprocess.run([sys.executable, os.path.join(H, 'make_picture.py'), T['prompt'], str(T['seed']), os.path.join(out, 'picture.jpg')], check=True); log['picture_seconds'] = round(time.time() - t)
+    if T.get('picture') and os.path.exists(os.path.join(H, T['picture'])): subprocess.run(['cp', os.path.join(H, T['picture']), os.path.join(out, 'picture.jpg')], check=True); log['picture_from'] = T['picture']   # the same AI picture as an earlier run
+    else: subprocess.run([sys.executable, os.path.join(H, 'make_picture.py'), T['prompt'], str(T['seed']), os.path.join(out, 'picture.jpg')], check=True)
+    log['picture_seconds'] = round(time.time() - t)
     im = cv2.cvtColor(cv2.imread(os.path.join(out, 'picture.jpg')), cv2.COLOR_BGR2RGB); h, w = im.shape[:2]
     from creatorone_memory import depth as Dm
     t = time.time(); d, f = Dm.estimate(cv2.resize(im, (w * 7 // 10 // 14 * 14, h * 7 // 10 // 14 * 14), interpolation=cv2.INTER_AREA)); log['depth_seconds'] = round(time.time() - t)
