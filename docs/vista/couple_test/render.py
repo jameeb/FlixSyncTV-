@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -70,9 +70,14 @@ if SEC >= 20 or os.environ.get("LONG"):                   # a long take: gesture
                 else: t += .25
 MOUTH = {}
 if TALK:
+    ACT_ALL = {w: list(ACT[w]) for w in ACT}
     for who in ('him', 'her'):
         mine = [l for l in TALK if l['who'] == who]; busy = [(l['start'] - .5, l['start'] + l['seconds'] + .3) for l in mine]
         ACT[who] = [a for a in ACT[who] if a['do'] in ('rest', 'face') or not any(p <= a.get('at', -9) <= q for p, q in busy)]      # no scripted glance away in the middle of a line
+        if S['keep_return']:                    # a glance that started before the line must still come back: its return is moved to just before the line, or the head stays turned away (and darker) through the whole line
+            for a in ACT_ALL[who]:
+                if a['do'] in ('look', 'eyes') and a not in ACT[who] and a.get('yaw', 0) == 0 and a.get('pitch', 0) == 0 and a.get('y', 0) == 0:
+                    p_ = max(p for p, q in busy if p <= a['at'] <= q); ACT[who].append(dict(a, at=max(p_ - .05, 0)))
         tr = np.zeros((N, 7)); op = np.full(N, np.nan)
         for l in mine:
             sp = lips.said(l['path'], l['text'], sure=True)
