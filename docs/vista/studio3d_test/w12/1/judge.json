@@ -1,0 +1,40 @@
+{
+ "test": {
+  "name": "old_street",
+  "move": "crane",
+  "prompt": "wide photograph of a narrow cobblestone street in an old european town at dusk, warm lanterns, stone houses, realistic, high detail"
+ },
+ "run": "w12",
+ "picture_seconds": 213,
+ "depth_scale": 0.7,
+ "depth_seconds": 14,
+ "world": {
+  "seconds": 4,
+  "camera_height_m": 0.14,
+  "ground_share": 0.66,
+  "fov_deg": 56.0,
+  "surfaces": 987930,
+  "behind": 190842
+ },
+ "vista": {
+  "engine": "studio3d",
+  "frames": 720
+ },
+ "film_seconds": 1969,
+ "score": 85,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 5.16,
+  "same_picture": 0.852,
+  "steady_light": 1.0,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0
+ }
+}
