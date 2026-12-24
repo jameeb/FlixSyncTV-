@@ -8,8 +8,8 @@
   ]
  },
  "run": "m03",
- "picture_seconds": 202,
- "depth_seconds": 20,
+ "picture_seconds": 187,
+ "depth_seconds": 17,
  "world_seconds": 3,
  "world": {
   "ground_share": 0.66,
@@ -17,7 +17,30 @@
   "surfaces": 987930,
   "behind": 190842
  },
- "draw_machine_minutes": 75,
+ "world_check": {
+  "ok": true,
+  "move_scale": 1.0,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0003,
+    "each": {
+     "crane": [
+      0.0,
+      0.0,
+      0.0001,
+      0.0001,
+      0.0002,
+      0.0001,
+      0.0003,
+      0.0003
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 7,
+ "draw_machine_minutes": 78,
  "score": 85,
  "weakest": "same_picture",
  "passed": true,
