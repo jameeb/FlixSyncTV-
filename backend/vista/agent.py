@@ -9,6 +9,7 @@ import numpy as np
 
 from creatorone_runtime import continuity, pipeline, project as P, qc
 from .judges import Judges
+from .learning.whole import Learned
 from .experience import Experience
 from .lessons import Lessons
 from .memory import SAME_PERSON, ProductionMemory
@@ -25,14 +26,16 @@ def _rgb(p, side=0):
     return cv2.cvtColor(im, cv2.COLOR_BGR2RGB)
 
 
-class Vista:
-    def __init__(self, root, engines=(), mode="fast", magnus_dir=None, config=None, tries=3, say=lambda *_: None):
+class Vista(Learned):
+    def __init__(self, root, engines=(), mode="fast", magnus_dir=None, config=None, tries=3, say=lambda *_: None, private=None, **brain):
+        """private: the folder with VISTA's own memory and brain, kept outside the code (or VISTA_PRIVATE). Without it VISTA still produces, but learns nothing beyond this production."""
         self.root = os.path.abspath(root); self.film = os.path.join(self.root, "film"); self.memory = ProductionMemory(self.root); self.lessons = Lessons(self.memory); self.experience = Experience(self.memory); self.tries, self.say = tries, say
         self.cfg = config or Config.for_mode(mode, data_dir=os.path.join(self.root, "understanding"), llm_backend="none"); self.judges = Judges(self.cfg, magnus_dir)
         learned = os.path.join(os.path.dirname(os.path.abspath(__file__)), "learned.json")
         if os.path.exists(learned): self.lessons.load(learned)                              # every production starts from the best approved video
         from .engines import Router
         self.router = Router(engines, self.memory)
+        if private or os.environ.get("VISTA_PRIVATE"): self.wake(private, **brain)
 
     # ------------------------------------------------------------ plan
     @property
@@ -109,16 +112,28 @@ class Vista:
 
     def make_shot(self, proj, seg, sh):
         """Up to `tries` takes. A refused take is never deleted; the next goes to another model if there is one, or the same with a new seed."""
-        used, last = [], None
+        used, last, first, change, tried, done = [], None, None, None, [], []
         for n in range(self.tries):
             pk = dict(continuity.packet(proj, seg, sh), story_shot=sh.get("story_shot"), camera=sh.get("camera")); order, cannot = self.router.order(pk)
             if not order: raise RuntimeError("no video model can make %s: %s" % (sh["id"], cannot))
-            e = next((e for e in order if e.name not in used), order[0]); used.append(e.name)
-            eng = _Extra(e, story_shot=sh.get("story_shot"), camera=sh.get("camera")); t = pipeline.generate_shot(proj, eng, seg, sh, end_anchor=False); proj.save()
-            g = self.review(shot=sh["id"], take=t["version"], **self._question(proj, seg, sh, t)); last = dict(take=t["version"], engine=e.name, verdict=g["verdict"], against=g["against"], why=[r["reason"] for r in g["rows"] if r["choice"] == "fail"])
-            self.memory.record("engine", e.name, g["verdict"] == "pass", "people" if sh["characters"] else "place"); self.memory.note("take", shot=sh["id"], **last); self.say("take", dict(shot=sh["id"], **last))
-            t["vista"] = {"verdict": g["verdict"], "engine": e.name}; proj.save()
-            if g["verdict"] == "pass": break
+            e = change[0] if change else next((e for e in order if e.name not in used), order[0]); used.append(e.name); now = dict(change[1]) if change else self.known_settings(e)
+            eng = _Extra(e, story_shot=sh.get("story_shot"), camera=sh.get("camera"), settings=now, direction=sh.get("direction")); t = pipeline.generate_shot(proj, eng, seg, sh, end_anchor=False); proj.save()
+            g = self.review(shot=sh["id"], take=t["version"], **self._question(proj, seg, sh, t)); own = self.watched.pop(proj.abspath(t["path"]), None); faults = sorted((own or {}).get("faults", {}))
+            last = dict(take=t["version"], engine=e.name, settings=now, verdict=g["verdict"], against=g["against"], faults=faults, why=[r["reason"] for r in g["rows"] if r["choice"] == "fail"])
+            if own is not None:                                                          # it saw for itself: what did the change do, and did what it remembered hold?
+                where = "%s/%s" % (proj.data.get("title", ""), sh["id"])
+                if change: done.append((change[2], change[3], change[4], [f for f in change[5] if f not in faults]))
+                if change and not faults:                                                    # clean at last: each change that made a mistake go away gets the credit, even if it first uncovered another one
+                    for k, v, o, gone in done: gone and self.outcome(e, where, k, v, o, gone, [])
+                    last["change"] = dict(knob=change[2], value=change[3], cured={f: True for *_, g in done for f in g})
+                elif change: last["change"] = dict(knob=change[2], value=change[3], cured=self.outcome(e, where, change[2], change[3], change[4], change[5], faults))
+                else: self.held(e, where, now, faults)
+            first = first or last; self.memory.record("engine", e.name, g["verdict"] == "pass", "people" if sh["characters"] else "place"); self.memory.note("take", shot=sh["id"], **last); self.say("take", dict(shot=sh["id"], **last))
+            t["vista"] = {"verdict": g["verdict"], "engine": e.name, "settings": now, "faults": faults}; proj.save()
+            if g["verdict"] == "pass" or (own is not None and not faults and g["verdict"] != "fail"): break       # nothing left that it can see: a person decides the rest
+            q = self.next_change(e, faults, now, tried) if faults else None; change = None
+            if q: tried.append(q); change = (e, {**now, q[0]: q[1]}, q[0], q[1], now.get(q[0], "default"), faults)       # one change at a time, on the same tool, so its effect can be known
+        last["first_take"] = first["verdict"]
         if last["verdict"] != "pass":                                                    # nothing passed: keep the least bad take showing and call a person
             sh["needs_person"] = last["why"] or [g.get("not_checked", "too few checks could run")]; proj.save(); self.memory.note("needs_person", shot=sh["id"], why=sh["needs_person"])
         else: sh.pop("needs_person", None); proj.save()

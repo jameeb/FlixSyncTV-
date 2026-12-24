@@ -26,6 +26,7 @@ class Command:
 class PictureMemory:
     """creatorone_memory: a moving camera through the place's own picture, detail kept to the end. People in it breathe; they do not act (see Acting)."""
     name = "picture_memory"
+    knobs = {"shake": [0.], "every": [1]}                                         # what VISTA may change when a take is not good: how much the camera is shaken by hand, and how many frames each drawing is held
 
     def __init__(self, depth_dir=None): self.dir, self.cache = depth_dir, {}
 
@@ -53,7 +54,7 @@ class PictureMemory:
         for m in [want] + [m for m in ("push_in", "arc_right", "arc_left") if m != want]:
             room[m] = fit(mem, m, int(packet["seconds"] * packet["fps"]), packet["fps"], seed)[2]["size"]
             if m == want and (room[m] >= .5 or want == "locked"): break
-        mv = max(room, key=lambda m: room[m] if m != want else room[m] * 1.5); r = render(im, d, float(z["f"]), packet["seconds"], output, mv, packet["fps"], seed)
+        st = packet.get("settings") or {}; mv = max(room, key=lambda m: room[m] if m != want else room[m] * 1.5); r = render(im, d, float(z["f"]), packet["seconds"], output, mv, packet["fps"], seed, crf=int(st.get("quality", 16)), shake=float(st.get("shake", 0.)), every=int(st.get("every", 1)))
         return {"carry": {"move": r["move"]}}
 
 

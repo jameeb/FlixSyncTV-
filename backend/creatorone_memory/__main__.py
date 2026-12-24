@@ -12,18 +12,20 @@ from .moves import Life, fit
 from .scene import SceneMemory
 
 
-def render(rgb, dep, focal, seconds, out, move='push_in', fps=24, seed=0, subject=None, life=1.0, invent=0.02, crf=16):
+def render(rgb, dep, focal, seconds, out, move='push_in', fps=24, seed=0, subject=None, life=1.0, invent=0.02, crf=16, shake=0., every=1):
     mem = SceneMemory(rgb, dep, focal); n = int(round(seconds * fps))
     P, zoom, rep = fit(mem, move, n, fps, seed, invent)
     lf = Life(mem, subject, seed, life) if subject else None
     tr = lf.track(n, fps) if lf else None
+    if shake: j = np.random.default_rng(seed).normal(0, shake * mem.unit, (n, 3)) * [1, 1, .2]; P = [(R, t + j[i]) for i, (R, t) in enumerate(P)]       # a camera held by hand; 0 is a steady one
     part = os.path.splitext(out)[0] + '.part.mp4'
     ff = subprocess.Popen([os.environ.get('CREATORONE_FFMPEG', 'ffmpeg'), '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
                            '-s', '%dx%d' % (mem.w, mem.h), '-r', str(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'fast',
                            '-crf', str(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', part], stdin=subprocess.PIPE)
     worst = 0
     for i, (R, t) in enumerate(P):
-        im, info = mem.frame(R, t, zoom, lf.at(i, tr) if lf else None)
+        if i % every == 0:
+            im, info = mem.frame(R, t, zoom, lf.at(i, tr) if lf else None)
         worst = max(worst, info['invented']); ff.stdin.write(im.tobytes())
     ff.stdin.close()
     if ff.wait():

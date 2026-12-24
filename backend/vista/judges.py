@@ -25,10 +25,10 @@ def _verdict(ok, margin, reason, **e): return dict(choice="pass" if ok else "fai
 
 
 class Judges:
-    def __init__(self, cfg, magnus_dir=None): self.cfg, self.magnus_dir = cfg, magnus_dir or os.environ.get("CREATORONE_MAGNUS_DIR")
+    def __init__(self, cfg, magnus_dir=None): self.cfg, self.magnus_dir, self.extra = cfg, magnus_dir or os.environ.get("CREATORONE_MAGNUS_DIR"), {}      # extra: judges joined on later, such as the trained Evaluator
 
     def all(self):
-        return {"file": self.file, "magnus": self.magnus, "sharpness": self.sharpness, "subject": self.subject, "movement": self.movement, "story": self.story, "people": self.people, "acting": self.acting, "language_model": LanguageModel(self.cfg)}
+        return {"file": self.file, "magnus": self.magnus, "sharpness": self.sharpness, "subject": self.subject, "movement": self.movement, "story": self.story, "people": self.people, "acting": self.acting, "language_model": LanguageModel(self.cfg), **self.extra}
 
     def file(self, q):
         from creatorone_runtime import continuity
