@@ -43,6 +43,8 @@ OPENWEBUI = ENV("C1_OPENWEBUI_URL", "").rstrip("/")
 LAB = ENV("C1_LAB_URL", "http://riscv-lab:8090").rstrip("/")
 GATE = ENV("C1_GATE_URL", "http://remote-gate:21120").rstrip("/")
 WSM = ENV("C1_WS_URL", "http://ws-manager:8095").rstrip("/")
+FCM = ENV("C1_FC_URL", "http://microvm-manager:8096").rstrip("/")
+WINHOST = ENV("C1_WINHOST_URL", "").rstrip("/")     # the CreatorOne Windows host agent, when this platform runs on Windows
 REMOTE_POLICY = ENV("C1_REMOTE_POLICY", "/remote-policy/authorized.json")
 COOKIE_DOMAIN = ENV("C1_COOKIE_DOMAIN", "")
 SECRETS = ENV("C1_SECRETS", "/run/secrets")
@@ -195,7 +197,8 @@ def services():
             continue
         st, body, dt = call("GET", url, headers=hdr, timeout=5, raw=True)
         rows.append({"name": name, "ok": st == 200, "status": st, "ms": round(dt * 1000)})
-    for name, url in (("RISC-V lab", LAB + "/healthz"), ("remote access gate", GATE + "/healthz"), ("workstations manager", WSM + "/healthz")):
+    for name, url in (("RISC-V lab", LAB + "/healthz"), ("remote access gate", GATE + "/healthz"), ("workstations manager", WSM + "/healthz"),
+                      ("microVM manager", FCM + "/healthz")) + ((("Windows host", WINHOST + "/healthz"),) if WINHOST else ()):
         hdr = {"X-C1-Gate-Token": secret("remote_gate_token")} if "gate" in name else None
         st, _, dt = call("GET", url, headers=hdr, timeout=5, raw=True)
         rows.append({"name": name, "ok": st == 200, "status": st, "ms": round(dt * 1000)})
@@ -384,6 +387,37 @@ def ws_view():
     return dict(wl, ok=True)
 
 
+def fcm(method, path, body=None, timeout=60):
+    return call(method, FCM + path, body, {"X-C1-FC-Token": secret("fc_manager_token")}, timeout=timeout)
+
+
+def microvms_view():
+    st, r, _ = fcm("GET", "/microvms", timeout=30)
+    return dict(r, ok=True) if st == 200 else {"ok": False, "microvms": [], "error": "microVM manager unavailable"}
+
+
+def winhost(method, path, body=None, timeout=120):
+    return call(method, WINHOST + path, body, {"X-C1-Host-Token": secret("winhost_token")}, timeout=timeout)
+
+
+def winhost_view():
+    if not WINHOST:
+        return {"ok": False, "configured": False}
+    st, r, _ = winhost("GET", "/state", timeout=60)
+    return dict(r, ok=True, configured=True) if st == 200 else {"ok": False, "configured": True, "error": "Windows host agent unavailable"}
+
+
+WINHOST_ACTIONS = {
+    # dashboard path                  agent path
+    "env/create": "/env/create", "env/start": "/env/start", "env/stop": "/env/stop", "env/delete": "/env/delete",
+    "env/export": "/env/export", "env/import": "/env/import", "env/exec": "/env/exec", "resources": "/resources",
+    "engine/install": "/engine/install", "docker/containers": "/docker/containers", "docker/action": "/docker/action",
+    "compose/up": "/compose/up", "compose/down": "/compose/down", "compose/ps": "/compose/ps",
+    "docker/volumes": "/docker/volumes", "docker/networks": "/docker/networks", "logs": "/logs",
+    "hyperv/list": "/hyperv/list", "hyperv/action": "/hyperv/action", "backup": "/backup",
+}
+
+
 def ws_name_from_host(host):
     host = (host or "").split(":")[0].lower()
     suffix = ".ws." + ENV("C1_DOMAIN_PUBLIC", "c1.lan")
@@ -521,7 +555,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {"error": "missing request header"})
         if method == "GET":
             views = {"/api/overview": overview, "/api/git": git_view, "/api/models": models_view, "/api/vectors": vectors_view,
-                     "/api/riscv": riscv_view, "/api/remote": remote_view, "/api/ws": ws_view}
+                     "/api/riscv": riscv_view, "/api/remote": remote_view, "/api/ws": ws_view,
+                     "/api/microvms": microvms_view, "/api/winhost": winhost_view}
             if path in views:
                 return self.send(200, views[path]())
             if path == "/api/jobs":
@@ -614,6 +649,29 @@ class Handler(BaseHTTPRequestHandler):
             st, r, _ = wsm("POST", "/workstations/%s/%s" % (parts[3], parts[4]), {k: b[k] for k in ("user", "delete_disk") if k in b}, timeout=300)
             audit(who, "ws-" + parts[4], {"name": parts[3], "status": st, "user": b.get("user")})
             return self.send(st if st else 502, r if isinstance(r, dict) else {"error": "workstation manager unavailable"})
+        if path == "/api/microvms/create":
+            body = {k: b[k] for k in ("name", "vcpus", "mem_mb", "disk_gb", "policy", "start") if k in b}
+            body["by"] = who
+            st, r, _ = fcm("POST", "/microvms", body, timeout=600)
+            audit(who, "microvm-create", {"name": body.get("name"), "status": st, "policy": body.get("policy")})
+            return self.send(st if st else 502, r if isinstance(r, dict) else {"error": "microVM manager unavailable"})
+        if path.startswith("/api/microvms/") and path.count("/") == 4:
+            _, _, _, name, act = path.split("/")
+            if act not in ("start", "stop", "restart", "delete", "snapshot", "restore", "policy", "exec", "riscv"):
+                return self.send(404, {"error": "not found"})
+            body = {k: b[k] for k in ("snapshot", "policy", "command", "timeout", "random", "ref") if k in b}
+            body["by"] = who
+            st, r, _ = fcm("POST", "/microvms/%s/%s" % (name, act), body, timeout=1200)
+            audit(who, "microvm-" + act, {"name": name, "status": st, "command": str(b.get("command", ""))[:200] if act == "exec" else None})
+            return self.send(st if st else 502, r if isinstance(r, dict) else {"error": "microVM manager unavailable"})
+        if path.startswith("/api/winhost/"):
+            key = path[len("/api/winhost/"):]
+            if not WINHOST or key not in WINHOST_ACTIONS:
+                return self.send(404, {"error": "not found"})
+            b["by"] = who
+            st, r, _ = winhost("POST", WINHOST_ACTIONS[key], b, timeout=1800)
+            audit(who, "winhost-" + key.replace("/", "-"), {"status": st, "name": b.get("name"), "action": b.get("action")})
+            return self.send(st if st else 502, r if isinstance(r, dict) else {"error": "Windows host agent unavailable"})
         if path.startswith("/api/ws/") and path.endswith("/secrets"):
             st, r, _ = wsm("GET", "/workstations/%s/secrets" % path.split("/")[3])
             audit(who, "ws-secrets-viewed", {"name": path.split("/")[3]})

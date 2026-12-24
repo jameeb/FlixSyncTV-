@@ -67,6 +67,18 @@ def plan(ram_gb, cpus, kvm, disk_free_gb, ai=None):
         out["does_not_fit"].append("Ibex OpenTitan builds need about %.1f GB; this lab cap only fits our own core and the small Ibex." %
                                    m["riscv_need_gb"]["ibex_opentitan"])
 
+    # 3b. Firecracker microVMs (need KVM): a fixed share, hard-capped; the manager itself is small
+    fc_gb = 0 if not kvm else (1 if ram_gb < 16 else 2 if ram_gb < 32 else 4)
+    if fc_gb > left - 1:
+        fc_gb = 0
+    left -= fc_gb + (m["microvm_manager_gb"] if fc_gb else 0)
+    out["env"].update({"C1_FC_MEM_GB": str(fc_gb), "C1_FC_CPUS": str(max(1, lab_cpu)),
+                       "C1_FC_LIMIT": "%dm" % (fc_gb * 1024 + m["microvm_manager_gb"] * 1024 if fc_gb else 256)})
+    if fc_gb:
+        out["parts"].append(("Firecracker microVMs", fc_gb + m["microvm_manager_gb"], "%d GB for microVMs together, e.g. %d of 256 MB" % (fc_gb, fc_gb * 1024 // (256 + 64))))
+    else:
+        out["does_not_fit"].append("Firecracker microVMs cannot run: no hardware virtualization (/dev/kvm)." if not kvm else "No RAM left for Firecracker microVMs.")
+
     # 4. AI models: the biggest tier that still leaves room for at least one workstation (when Windows can run)
     ws_each = m["workstation"]["ram_gb"] + m["workstation"]["overhead_gb"]
     keep_for_ws = ws_each if kvm else 0
@@ -91,14 +103,14 @@ def plan(ram_gb, cpus, kvm, disk_free_gb, ai=None):
 
     # 5. Windows workstations get what is left, in whole workstations
     reserve = ram_gb - left              # everything above stays out of the workstations' reach
-    out["env"]["C1_WS_RESERVE_RAM_GB"] = str(math.ceil(reserve))
+    out["env"]["C1_WS_RESERVE_RAM_GB"] = str(round(reserve, 1))
     out["env"]["C1_WS_RESERVE_CPUS"] = str(min(cpus - 1, lab_cpu + 1)) if cpus > 1 else "0"
     if not kvm:
         out["does_not_fit"].append("Windows workstations cannot run: this machine has no hardware virtualization (/dev/kvm). "
                                    "Switch on VT-x or AMD-V in the BIOS, or use a machine that has it.")
         n = 0
     else:
-        n = int((ram_gb - math.ceil(reserve)) // ws_each)
+        n = int(left // ws_each)
         cores_ws = max(0, cpus - int(out["env"]["C1_WS_RESERVE_CPUS"]))
         n_cpu = int(cores_ws * m["workstation"]["cpu_overcommit"] // m["workstation"]["cpus"])
         n = min(n, n_cpu)
@@ -111,7 +123,7 @@ def plan(ram_gb, cpus, kvm, disk_free_gb, ai=None):
         if n == 0:
             out["does_not_fit"].append("No room left for a Windows workstation (each needs %.1f GB)." % ws_each)
     out["workstations"] = n
-    out["unused_gb"] = round(ram_gb - math.ceil(reserve) - n * ws_each, 1) if kvm else round(left, 1)
+    out["unused_gb"] = round(left - n * ws_each, 1)
     return out
 
 

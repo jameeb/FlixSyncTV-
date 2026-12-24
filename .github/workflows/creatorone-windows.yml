@@ -1,0 +1,49 @@
+name: creatorone-windows
+
+# The CreatorOne Windows host agent, installer and benchmark on GitHub's Windows machines.
+# Nothing is deployed: the runner is thrown away at the end of the job.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-a1l7y3]
+    paths:
+      - infrastructure/creatorone-platform/windows/**
+      - infrastructure/creatorone-platform/tests/windows_ci.ps1
+      - .github/workflows/creatorone-windows.yml
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: infrastructure/creatorone-platform
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            infrastructure/creatorone-platform
+            .github
+      - name: Machine
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber | Format-List
+          Get-CimInstance Win32_Processor | Select-Object Name, VirtualizationFirmwareEnabled, NumberOfLogicalProcessors | Format-List
+          $env:WSL_UTF8 = "1"; wsl.exe --version; wsl.exe --status; $LASTEXITCODE = 0
+      - name: Windows host test and benchmark
+        run: powershell -ExecutionPolicy Bypass -File tests\windows_ci.ps1
+      - name: Show results
+        if: always()
+        run: Get-Content results\RESULTS-windows.md -ErrorAction SilentlyContinue; Get-Content results\BENCH-windows.md -ErrorAction SilentlyContinue; Get-Content results\agent-err.txt -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: creatorone-windows-results-${{ matrix.os }}
+          path: infrastructure/creatorone-platform/results/

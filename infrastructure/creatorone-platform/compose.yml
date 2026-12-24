@@ -75,7 +75,8 @@ services:
       C1_EMBED_MODEL: ${C1_EMBED_MODEL:-nomic-embed-text}
       C1_COOKIE_DOMAIN: ${C1_DOMAIN:-c1.lan}   # one sign-in also opens the workstation screens
       C1_DOMAIN_PUBLIC: ${C1_DOMAIN:-c1.lan}
-    secrets: [gitea_admin_token, qdrant_api_key, postgres_password, riscv_lab_token, remote_gate_token, ws_manager_token]
+      C1_WINHOST_URL: ${C1_WINHOST_URL:-}     # set by the Windows installer when the platform runs on Windows
+    secrets: [gitea_admin_token, qdrant_api_key, postgres_password, riscv_lab_token, remote_gate_token, ws_manager_token, fc_manager_token, winhost_token]
     volumes:
       - gitea-data:/gitea-data:ro
       - ollama-data:/ollama-data:ro
@@ -180,6 +181,24 @@ services:
       - remote-data:/remote-data:ro
     deploy: { resources: { limits: { memory: 128m } } }
 
+  microvm-manager:
+    <<: *common
+    build: ./microvms/manager
+    image: creatorone/microvm-manager:1
+    networks: [c1]
+    # Firecracker's jailer needs to make namespaces, chroots and cgroups for each microVM.
+    # The manager answers only the dashboard (private network, token); microVMs reach only
+    # the ports their policy allows.
+    privileged: true
+    environment:
+      C1_FC_MEM_GB: ${C1_FC_MEM_GB:-2}
+      C1_FC_CPUS: ${C1_FC_CPUS:-2}
+      C1_GIT: gitea:3000
+      C1_AI: ollama:11434
+    secrets: [fc_manager_token, riscv_lab_git_token]
+    volumes: [microvm-state:/state]
+    deploy: { resources: { limits: { memory: "${C1_FC_LIMIT:-2560m}" } } }
+
   caddy:
     <<: *common
     image: caddy:${CADDY_VERSION:-2.11-alpine}
@@ -250,6 +269,7 @@ volumes:
   remote-policy: {}
   remote-logs: {}
   ws-state: {}
+  microvm-state: {}
   webui-data: {}
 
 secrets:
@@ -259,5 +279,7 @@ secrets:
   webui_secret: { file: ./secrets/webui_secret }
   riscv_lab_token: { file: ./secrets/riscv_lab_token }
   riscv_lab_git_token: { file: ./secrets/riscv_lab_git_token }
+  fc_manager_token: { file: ./secrets/fc_manager_token }
+  winhost_token: { file: ./secrets/winhost_token }
   remote_gate_token: { file: ./secrets/remote_gate_token }
   ws_manager_token: { file: ./secrets/ws_manager_token }

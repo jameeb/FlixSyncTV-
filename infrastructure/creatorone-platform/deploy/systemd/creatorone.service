@@ -8,6 +8,7 @@ Wants=network-online.target
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=@C1_HOME@
+ExecStartPre=-/bin/bash @C1_HOME@/deploy/winhost-ip.sh
 ExecStart=/usr/bin/docker compose up -d --remove-orphans
 ExecStop=/usr/bin/docker compose stop -t 60
 TimeoutStartSec=900

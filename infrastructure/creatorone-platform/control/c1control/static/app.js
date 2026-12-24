@@ -7,7 +7,7 @@ async function api(path, body) {
   if (r.status === 401) { showLogin(); throw new Error("signed out"); }
   return r.json();
 }
-const TABS = { Overview: overview, Git: git, Models: models, Vectors: vectors, "RISC-V": riscv, "Remote Access": remote, Workstations: workstations, Jobs: jobsView, Logs: logs, Audit: auditView };
+const TABS = { Overview: overview, Git: git, Models: models, Vectors: vectors, "RISC-V": riscv, "Remote Access": remote, Workstations: workstations, MicroVMs: microvms, "Windows host": winhostView, Jobs: jobsView, Logs: logs, Audit: auditView };
 let ROLE = "owner";
 let current = "Overview";
 function showLogin() { $("#app").hidden = true; $("#login").hidden = false; }
@@ -139,6 +139,67 @@ async function workstations() {
   document.querySelectorAll("[data-us]").forEach((i) => (i.onchange = async () => out(await api(`/api/ws/${i.dataset.us}/assign`, { user: i.value }))));
   document.querySelectorAll("[data-ws]").forEach((b) => (b.onclick = async () => out(await api(`/api/ws/${b.dataset.ws}/secrets`, {}))));
   document.querySelectorAll("[data-wd]").forEach((b) => (b.onclick = async () => { if (confirm("Delete " + b.dataset.wd + "? Its disk is kept.")) { out(await api(`/api/ws/${b.dataset.wd}/delete`, {})); render(); } }));
+}
+async function microvms() {
+  const m = await api("/api/microvms");
+  if (!m.ok) { $("#view").textContent = m.error || "microVM manager unavailable"; return; }
+  const c = m.capacity;
+  $("#view").innerHTML = `<div class="grid">
+      <div class="card"><h3>Engine</h3><div class="big">${esc(m.firecracker || "")}</div>KVM ${m.kvm ? '<span class="ok">available</span>' : '<span class="bad">not available</span>'}</div>
+      <div class="card"><h3>RAM for microVMs</h3><div class="big">${esc(c.mem_used_mb)} of ${esc(c.mem_mb)} MB</div></div>
+      <div class="card"><h3>vCPUs</h3><div class="big">${esc(c.vcpus_used)} of ${esc(c.vcpus)}</div></div>
+    </div>
+    <h3>MicroVMs</h3>${table(["Name", "Size", "Can reach", "State", "Address", "RAM / CPU time", "Snapshots", ""], m.microvms.map((x) => [
+      esc(x.name), `${esc(x.vcpus)} vCPU, ${esc(x.mem_mb)} MB, ${esc(x.disk_gb)} GB`,
+      ["git", "ai"].map((p) => `<label><input type="checkbox" data-mp="${esc(x.name)}" value="${p}" ${x.policy.includes(p) ? "checked" : ""}> ${p}</label>`).join(" "),
+      esc(x.state), esc(x.ip), x.stats.mem_mb != null ? `${esc(x.stats.mem_mb)} MB / ${esc(x.stats.cpu_s)} s` : "",
+      `<select data-ms="${esc(x.name)}">${x.snapshots.map((t) => `<option>${esc(t)}</option>`).join("")}</select>`,
+      ["start", "stop", "restart", "snapshot"].map((a) => `<button class="act" data-ma="${a}" data-mn="${esc(x.name)}">${a}</button>`).join(" ") +
+      ` <button class="act" data-mr="${esc(x.name)}">Restore</button> <button class="act" data-mj="${esc(x.name)}">RISC-V test</button> <button class="act" data-md="${esc(x.name)}">Delete</button>`]))}
+    <div>Run in <select id="mxn">${m.microvms.map((x) => `<option>${esc(x.name)}</option>`).join("")}</select> <input id="mxc" size="50" placeholder="command, e.g. uname -a"> <button class="act" id="mxgo">Run</button></div>
+    <pre id="mout"></pre>
+    <h3>New microVM</h3>
+    <input id="mn" placeholder="name, e.g. job-1" size="12"> vCPUs <input id="mc" value="1" size="2"> RAM <input id="mm" value="512" size="5"> MB, disk <input id="md" value="2" size="2"> GB,
+    can reach <label><input type="checkbox" id="mg"> Git</label> <label><input type="checkbox" id="mai"> AI</label> <button class="act" id="mgo">Create and start</button>`;
+  const out = (x) => ($("#mout").textContent = JSON.stringify(x, null, 1));
+  $("#mgo").onclick = async () => { out(await api("/api/microvms/create", { name: $("#mn").value, vcpus: Number($("#mc").value), mem_mb: Number($("#mm").value), disk_gb: Number($("#md").value), policy: [$("#mg").checked && "git", $("#mai").checked && "ai"].filter(Boolean) })); render(); };
+  document.querySelectorAll("[data-ma]").forEach((b) => (b.onclick = async () => { out(await api(`/api/microvms/${b.dataset.mn}/${b.dataset.ma}`, {})); render(); }));
+  document.querySelectorAll("[data-mr]").forEach((b) => (b.onclick = async () => { const t = document.querySelector(`[data-ms="${b.dataset.mr}"]`).value; if (t) { out(await api(`/api/microvms/${b.dataset.mr}/restore`, { snapshot: t })); render(); } }));
+  document.querySelectorAll("[data-mj]").forEach((b) => (b.onclick = async () => out(await api(`/api/microvms/${b.dataset.mj}/riscv`, { random: 1000 }))));
+  document.querySelectorAll("[data-md]").forEach((b) => (b.onclick = async () => { if (confirm("Delete " + b.dataset.md + " and its disk and snapshots?")) { out(await api(`/api/microvms/${b.dataset.md}/delete`, {})); render(); } }));
+  document.querySelectorAll("[data-mp]").forEach((i) => (i.onchange = async () => out(await api(`/api/microvms/${i.dataset.mp}/policy`, { policy: [...document.querySelectorAll(`[data-mp="${i.dataset.mp}"]:checked`)].map((e) => e.value) }))));
+  $("#mxgo").onclick = async () => out(await api(`/api/microvms/${$("#mxn").value}/exec`, { command: $("#mxc").value }));
+}
+async function winhostView() {
+  const h = await api("/api/winhost");
+  if (!h.configured) { $("#view").innerHTML = "This platform is not running on a Windows machine. On Windows, the CreatorOne Windows installer connects this tab."; return; }
+  if (!h.ok) { $("#view").textContent = h.error || "Windows host agent unavailable"; return; }
+  const r = h.resources || {};
+  $("#view").innerHTML = `<div class="grid">
+      <div class="card"><h3>Windows</h3><div class="big">${esc(h.windows)}</div>${esc(h.cpus)} cores, ${esc(h.ram_gb)} GB RAM</div>
+      <div class="card"><h3>Linux engine</h3><div class="big">${esc(h.backends.wsl)}</div>Hyper-V: ${esc(h.backends.hyperv)}; nested KVM: ${esc(h.backends.kvm_in_engine)}</div>
+      <div class="card"><h3>Limit for all Linux environments</h3><div class="big">${esc(r.memory || "Windows default")}, ${esc(r.processors || "all")} cores</div>
+        RAM <input id="hr" size="4" placeholder="16GB"> cores <input id="hp" size="2"> <button class="act" id="hgo">Set</button></div>
+    </div>
+    <h3>Linux environments</h3>${table(["Name", "State", "WSL", "Default", ""], h.environments.map((e) => [esc(e.name), esc(e.state), esc(e.version), e.default ? "yes" : "",
+      ["start", "stop", "export", "delete"].map((a) => `<button class="act" data-ha="${a}" data-hn="${esc(e.name)}">${a}</button>`).join(" ")]))}
+    New environment <input id="hn" size="12" placeholder="name"> from <select id="hs">${(h.images || []).map((i) => `<option>${esc(i)}</option>`).join("")}</select> <button class="act" id="hcreate">Create</button>
+    <h3>Containers</h3>${table(["Name", "Image", "State", "Compose project", ""], (h.containers || []).map((c) => [esc(c.name), esc(c.image), esc(c.state), esc(c.project || ""),
+      ["start", "stop", "restart", "logs"].map((a) => `<button class="act" data-ca="${a}" data-cn="${esc(c.name)}">${a}</button>`).join(" ")]))}
+    <h3>Compose projects</h3>${table(["Project", "Folder", "Services", ""], (h.compose || []).map((p) => [esc(p.name), esc(p.dir), esc(p.services), `<button class="act" data-pd="${esc(p.dir)}">down</button> <button class="act" data-pu="${esc(p.dir)}">up</button>`]))}
+    <h3>Volumes and networks</h3>${table(["Volumes", "Networks"], [[esc((h.volumes || []).join(", ")), esc((h.networks || []).join(", "))]])}
+    <h3>Hyper-V machines</h3>${(h.hyperv_vms || []).length ? table(["Name", "State", "RAM", ""], h.hyperv_vms.map((v) => [esc(v.name), esc(v.state), esc(v.memory_mb) + " MB",
+      ["start", "stop", "checkpoint"].map((a) => `<button class="act" data-va="${a}" data-vn="${esc(v.name)}">${a}</button>`).join(" ")])) : "none (or Hyper-V is off on this Windows)"}
+    <pre id="hout"></pre>`;
+  const out = (x) => ($("#hout").textContent = JSON.stringify(x, null, 1));
+  const go = async (k, b) => { out(await api("/api/winhost/" + k, b)); render(); };
+  $("#hgo").onclick = () => go("resources", { memory: $("#hr").value, processors: $("#hp").value });
+  $("#hcreate").onclick = () => go("env/create", { name: $("#hn").value, image: $("#hs").value });
+  document.querySelectorAll("[data-ha]").forEach((b) => (b.onclick = () => (b.dataset.ha !== "delete" || confirm("Delete " + b.dataset.hn + " and its files?")) && go("env/" + b.dataset.ha, { name: b.dataset.hn })));
+  document.querySelectorAll("[data-ca]").forEach((b) => (b.onclick = () => b.dataset.ca === "logs" ? api("/api/winhost/logs", { name: b.dataset.cn }).then(out) : go("docker/action", { name: b.dataset.cn, action: b.dataset.ca })));
+  document.querySelectorAll("[data-pd]").forEach((b) => (b.onclick = () => go("compose/down", { dir: b.dataset.pd })));
+  document.querySelectorAll("[data-pu]").forEach((b) => (b.onclick = () => go("compose/up", { dir: b.dataset.pu })));
+  document.querySelectorAll("[data-va]").forEach((b) => (b.onclick = () => go("hyperv/action", { name: b.dataset.vn, action: b.dataset.va })));
 }
 async function myWorkstations() {
   const m = await api("/api/ws/mine");

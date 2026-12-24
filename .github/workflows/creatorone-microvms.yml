@@ -1,0 +1,52 @@
+name: creatorone-microvms
+
+# Firecracker microVMs inside the CreatorOne platform, end to end on a standard runner with KVM.
+# Nothing is deployed: everything lives on the runner for the length of the job.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-a1l7y3]
+    paths:
+      - infrastructure/creatorone-platform/microvms/**
+      - infrastructure/creatorone-platform/tests/microvms_ci.py
+      - .github/workflows/creatorone-microvms.yml
+
+permissions:
+  contents: read
+
+jobs:
+  microvms:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: infrastructure/creatorone-platform
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            infrastructure/creatorone-platform
+            .github
+      - name: Machine and virtualization
+        run: |
+          nproc; free -g; df -h /
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+          ls -l /dev/kvm || echo "no /dev/kvm"
+      - name: Free ports 80 and 443
+        run: |
+          for s in nginx apache2 caddy lighttpd; do sudo systemctl stop $s 2>/dev/null || true; done
+          sudo fuser -k 80/tcp 443/tcp || true
+      - name: MicroVM test
+        run: sudo python3 tests/microvms_ci.py
+      - name: Logs (only when a step failed)
+        if: failure()
+        run: sudo docker compose ps -a; sudo docker compose logs --no-color --tail 120 microvm-manager control
+      - name: Show results
+        if: always()
+        run: cat results/RESULTS-microvms.md || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: creatorone-microvms-results
+          path: infrastructure/creatorone-platform/results/
