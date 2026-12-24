@@ -92,6 +92,31 @@ def face_count(m: C1Model, steps: int = 25, guidance: float = 4.0, per: int = 4)
     return {"face_found": found, "face_prompts": total, "face_rate": found / total}
 
 
+BODY_PROMPTS = [
+    ("photograph", "full body of a person, a woman standing on a street, full-length photograph"),
+    ("photograph", "full body of a person, a man walking in a park"),
+    ("photograph", "full body of a person, a dancer on a stage"),
+    ("cinematic", "cinematic full body shot of a man in a suit standing in the rain"),
+]
+
+
+@torch.no_grad()
+def body_count(m: C1Model, steps: int = 25, guidance: float = 4.0, per: int = 4):
+    """How many full-body prompts give a picture where a standing person is found, with OpenCV's classic HOG people
+    finder (no neural network; measure only). Upscaled to 512 because the finder needs about 128 px tall people."""
+    import cv2
+    hog = cv2.HOGDescriptor()
+    hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
+    found = total = 0
+    for st, p in BODY_PROMPTS:
+        for im in m.generate(p, n=per, steps=steps, seed=0, guidance=guidance, style=st if st in m.styles else "any"):
+            g = cv2.cvtColor(np.asarray(im.convert("RGB").resize((512, 512))), cv2.COLOR_RGB2BGR)
+            rects, w = hog.detectMultiScale(g, winStride=(8, 8), padding=(8, 8), scale=1.05)
+            found += int(len(w) > 0 and float(np.max(w)) >= 1.0)   # 1.0: below it the finder fires on blobs
+            total += 1
+    return {"body_found": found, "body_prompts": total, "body_rate": found / total}
+
+
 def real_face_rate(images):
     """The same finder on real held-out photos, as the reference point."""
     import cv2
@@ -115,6 +140,7 @@ def main():
         r = prompt_seed_ratio(m, guidance=a.guidance)
         try:
             r.update(face_count(m, guidance=a.guidance))
+            r.update(body_count(m, guidance=a.guidance))
         except ImportError:
             r["face_count"] = "opencv not installed"
         if k < len(a.replay) and a.replay[k]:

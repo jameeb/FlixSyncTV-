@@ -1,6 +1,6 @@
-# CreatorOne C1: faces and hands first, then whole scenes (Jamee Dec 24: "Focus on that then work up to full image").
-# Openly licensed portraits, faces, hands and gestures from Wikimedia Commons (licence + author recorded per image).
-# Stage A trains mostly on these close-ups; stage B mixes them with the base data so the model works up to full scenes.
+# CreatorOne C1: the human body one part at a time (Jamee Dec 24: "Face hands arms legs body then full body").
+# Six openly licensed Wikimedia Commons sets (licence + author per image; nudity and sexual material skipped).
+# Six stages, each a style fine-tune that adds one part and keeps the parts before it, with base data replayed.
 # Edit backend/cvision/c1model/people_request.json on the cvision branch to start it. With no base_run, only the
 # data is gathered (so it is ready when the base model lands).
 name: c1-people
@@ -23,98 +23,115 @@ jobs:
       base_data_run: ${{ steps.r.outputs.base_data_run }}
       base_version: ${{ steps.r.outputs.base_version }}
       version: ${{ steps.r.outputs.version }}
-      minutes_a: ${{ steps.r.outputs.minutes_a }}
-      minutes_b: ${{ steps.r.outputs.minutes_b }}
+      stage_minutes: ${{ steps.r.outputs.stage_minutes }}
     steps:
       - uses: actions/checkout@v4
       - id: r
         run: |
           f=backend/cvision/c1model/people_request.json
-          for k in data_run base_run base_data_run base_version version minutes_a minutes_b; do
+          for k in data_run base_run base_data_run base_version version stage_minutes; do
             v=$(jq -r "if has(\"$k\") then .$k else \"\" end" $f); echo "$k=$v" >> "$GITHUB_OUTPUT"; echo "$k=$v"; done
 
-  data-people:
+  data:
     needs: setup
     if: ${{ needs.setup.outputs.data_run == '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [faces, hands, arms, legs, body, fullbody]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Faces, hands and people (open licences only)
+      - name: ${{ matrix.part }} (open licences only, nudity skipped)
         working-directory: backend
         run: |
           pip install -q $TORCH && pip install -q numpy pillow requests
-          timeout 170m python -m cvision.c1model.build_dataset_commons /tmp/c1data/people --set people --max 9000 --minutes 150 || true
-          [ -f /tmp/c1data/people/images.npy ] && jq -c '{images, by_style, by_licence}' /tmp/c1data/people/manifest.json
+          timeout 100m python -m cvision.c1model.build_dataset_commons /tmp/c1data/${{ matrix.part }} --set ${{ matrix.part }} --max 2500 --minutes 80 | tail -40 || true
+          [ -f /tmp/c1data/${{ matrix.part }}/images.npy ] || rm -rf /tmp/c1data/${{ matrix.part }}
       - uses: actions/upload-artifact@v4
-        with: { name: c1-data-people, path: /tmp/c1data, retention-days: 90, compression-level: 1 }
+        with: { name: "c1-data-${{ matrix.part }}", path: /tmp/c1data, retention-days: 90, compression-level: 1 }
 
-  stage-a:
-    needs: [setup, data-people]
-    if: ${{ always() && needs.setup.outputs.base_run != '' && (needs.data-people.result == 'success' || needs.data-people.result == 'skipped') }}
+  stages-1:
+    needs: [setup, data]
+    if: ${{ always() && needs.setup.outputs.base_run != '' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo mkdir -p /mnt/c1 && sudo chown -R $USER /mnt/c1
+      - run: sudo mkdir -p /mnt/c1/models && sudo chown -R $USER /mnt/c1
       - uses: actions/download-artifact@v4
-        with: { name: c1-data-people, path: /mnt/c1/people, run-id: "${{ needs.setup.outputs.data_run || github.run_id }}", github-token: "${{ github.token }}" }
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.data_run || github.run_id }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
         with: { name: "c1-model-${{ needs.setup.outputs.base_version }}", path: /mnt/c1/rel, run-id: "${{ needs.setup.outputs.base_run }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
         with: { name: c1-denoiser, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.base_run }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
         with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.base_data_run }}", github-token: "${{ github.token }}" }
-      - name: Stage A - close-ups of faces and hands (80% of each batch), base data replayed
+      - name: Stages faces, hands, arms (each adds one part and keeps the ones before)
         working-directory: backend
         run: |
           pip install -q $TORCH && pip install -q numpy pillow "opencv-python-headless<5"
-          V=$(find /mnt/c1/rel -type d -name "${{ needs.setup.outputs.base_version }}" | head -1)
-          python -m cvision.c1model.make_replay --model "$V" --data $(for d in /mnt/c1/data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done) \
-            --latents /mnt/c1/run/latents.pt --max 12000 --out /mnt/c1/replay.pt
-          python -m cvision.c1model.finetune_style --base "$V" --replay /mnt/c1/replay.pt --data /mnt/c1/people/people \
-            --version "${{ needs.setup.outputs.version }}-a" --out /mnt/c1/models --work /mnt/c1/work-a \
-            --minutes ${{ needs.setup.outputs.minutes_a }} --p-owner 0.8 --holdout-files 120 --val-every 500 --threads 4 | grep -vE "^step "
-          cp /mnt/c1/replay.pt /mnt/c1/models/
+          ls /mnt/c1/people
+          BASE=$(find /mnt/c1/rel -type d -name "${{ needs.setup.outputs.base_version }}" | head -1)
+          python -m cvision.c1model.make_replay --model "$BASE" --data $(for d in /mnt/c1/data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done) \
+            --latents /mnt/c1/run/latents.pt --max 12000 --out /mnt/c1/models/replay.pt
+          rm -rf /mnt/c1/data /mnt/c1/run
+          PREV="$BASE"; DATA=""; echo "$BASE" > /mnt/c1/models/base_path.txt; cp -r "$BASE" /mnt/c1/models/base
+          for P in faces hands arms; do
+            [ -f /mnt/c1/people/$P/images.npy ] || { echo "no $P set, skipping"; continue; }
+            DATA="$DATA /mnt/c1/people/$P"
+            NAME="${{ needs.setup.outputs.version }}-$P"; [ "$P" = fullbody ] && NAME="${{ needs.setup.outputs.version }}"
+            PO=0.7; [ "$P" = fullbody ] && PO=0.5
+            python -m cvision.c1model.finetune_style --base "$PREV" --replay /mnt/c1/models/replay.pt --data $DATA \
+              --version "$NAME" --out /mnt/c1/models --work /mnt/c1/work-$P --views 2 --holdout-frac 0.04 --per-part \
+              --minutes ${{ needs.setup.outputs.stage_minutes }} --p-owner $PO --val-every 500 --threads 4 | grep -vE "^step "
+            if [ "$PREV" != "$(cat /mnt/c1/models/base_path.txt)" ] && [ "$PREV" != "/mnt/c1/models/${{ needs.setup.outputs.version }}-faces" ]; then rm -rf "$PREV"; fi
+            PREV=/mnt/c1/models/$NAME; echo "$PREV" > /mnt/c1/models/last_path.txt; echo "$DATA" > /mnt/c1/models/data_so_far.txt
+            rm -rf /mnt/c1/work-$P/owner_latents.pt
+          done
       - uses: actions/upload-artifact@v4
-        with: { name: c1-people-a, path: /mnt/c1/models, retention-days: 90 }
+        with: { name: "c1-body-1", path: /mnt/c1/models, retention-days: 90 }
 
-  stage-b:
-    needs: [setup, stage-a]
-    if: ${{ always() && needs.stage-a.result == 'success' }}
+  stages-2:
+    needs: [setup, stages-1]
+    if: ${{ always() && needs.setup.outputs.base_run != '' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
-    services:
-      mongo:
-        image: mongo:7
-        ports: ["27017:27017"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo mkdir -p /mnt/c1 && sudo chown -R $USER /mnt/c1
+      - run: sudo mkdir -p /mnt/c1/models && sudo chown -R $USER /mnt/c1
       - uses: actions/download-artifact@v4
-        with: { name: c1-data-people, path: /mnt/c1/people, run-id: "${{ needs.setup.outputs.data_run || github.run_id }}", github-token: "${{ github.token }}" }
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.data_run || github.run_id }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
-        with: { name: c1-people-a, path: /mnt/c1/models }
-      - name: Stage B - work up to whole scenes (40% people, 60% base data), then measure
+        with: { name: c1-body-1, path: /mnt/c1/models }
+      - name: Stages legs, body, fullbody (each adds one part and keeps the ones before)
         working-directory: backend
         run: |
-          pip install -q $TORCH && pip install -q numpy pillow fastapi uvicorn "opencv-python-headless<5"
-          V=/mnt/c1/models/${{ needs.setup.outputs.version }}-a
-          python -m cvision.c1model.finetune_style --base "$V" --replay /mnt/c1/models/replay.pt --data /mnt/c1/people/people \
-            --version "${{ needs.setup.outputs.version }}" --out /mnt/c1/models --work /mnt/c1/work-b \
-            --minutes ${{ needs.setup.outputs.minutes_b }} --p-owner 0.4 --holdout-files 120 --val-every 500 --threads 4 | grep -vE "^step "
-          python -m cvision.c1model.prompt_test --models "/mnt/c1/models/${{ needs.setup.outputs.version }}" "$V" | tee /mnt/c1/models/prompt_test.txt
-          python -m cvision.c1model.results_sheet --models "$V" "/mnt/c1/models/${{ needs.setup.outputs.version }}" --out /mnt/c1/models/sheet.jpg --per 4
+          pip install -q $TORCH && pip install -q numpy pillow "opencv-python-headless<5"
+          ls /mnt/c1/people
+          PREV=$(cat /mnt/c1/models/last_path.txt); DATA=$(cat /mnt/c1/models/data_so_far.txt)
+          for P in legs body fullbody; do
+            [ -f /mnt/c1/people/$P/images.npy ] || { echo "no $P set, skipping"; continue; }
+            DATA="$DATA /mnt/c1/people/$P"
+            NAME="${{ needs.setup.outputs.version }}-$P"; [ "$P" = fullbody ] && NAME="${{ needs.setup.outputs.version }}"
+            PO=0.7; [ "$P" = fullbody ] && PO=0.5
+            python -m cvision.c1model.finetune_style --base "$PREV" --replay /mnt/c1/models/replay.pt --data $DATA \
+              --version "$NAME" --out /mnt/c1/models --work /mnt/c1/work-$P --views 2 --holdout-frac 0.04 --per-part \
+              --minutes ${{ needs.setup.outputs.stage_minutes }} --p-owner $PO --val-every 500 --threads 4 | grep -vE "^step "
+            if [ "$PREV" != "$(cat /mnt/c1/models/base_path.txt)" ] && [ "$PREV" != "/mnt/c1/models/${{ needs.setup.outputs.version }}-faces" ]; then rm -rf "$PREV"; fi
+            PREV=/mnt/c1/models/$NAME; echo "$PREV" > /mnt/c1/models/last_path.txt; echo "$DATA" > /mnt/c1/models/data_so_far.txt
+            rm -rf /mnt/c1/work-$P/owner_latents.pt
+          done
+          V=/mnt/c1/models/${{ needs.setup.outputs.version }}
+          python -m cvision.c1model.prompt_test --models /mnt/c1/models/base /mnt/c1/models/${{ needs.setup.outputs.version }}-faces "$V" | tee /mnt/c1/models/prompt_test.txt
+          python -m cvision.c1model.results_sheet --models /mnt/c1/models/base "$V" --out /mnt/c1/models/sheet.jpg --per 4
           echo "CVIMG sheet.jpg $(base64 -w0 /mnt/c1/models/sheet.jpg)"
-          for f in /mnt/c1/work-a/samples_after.jpg /mnt/c1/work-b/samples_after.jpg; do echo "CVIMG $(basename $(dirname $f))_$(basename $f) $(base64 -w0 $f)"; done
       - uses: actions/upload-artifact@v4
-        with:
-          name: "c1-model-${{ needs.setup.outputs.version }}"
-          path: /mnt/c1/models
-          retention-days: 90
+        with: { name: "c1-model-${{ needs.setup.outputs.version }}", path: /mnt/c1/models, retention-days: 90 }
