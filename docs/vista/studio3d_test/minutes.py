@@ -8,7 +8,7 @@ A minute is split across several GitHub machines and joined in order.
 import json, os, subprocess, sys, time
 H = os.path.dirname(os.path.abspath(__file__)); B = os.path.join(H, '../../../backend'); sys.path.insert(0, B)
 for k, v in dict(MONGO_URL='mongodb://localhost:1', DB_NAME='t', JWT_SECRET='x' * 40, SECRET_KEY='x' * 40).items(): os.environ.setdefault(k, v)
-J = json.load(open(os.path.join(H, 'MINUTES.json'))); F = J['piece_seconds'] * J['fps']; P = J['parts_per_piece']; a = sys.argv[1:]
+J = json.load(open(os.path.join(H, os.environ.get('STUDIO3D_JOB', 'MINUTES.json')))); F = J['piece_seconds'] * J['fps']; P = J['parts_per_piece']; a = sys.argv[1:]
 if a[0] == 'matrix':
     print(json.dumps([dict(film=i, part=k) for i, f in enumerate(J['films']) for k in range(len(f['moves']) * P)]))
 elif a[0] == 'prep':
@@ -19,13 +19,18 @@ elif a[0] == 'prep':
     from creatorone_memory import depth as Dm
     t = time.time(); d, f = Dm.estimate(cv2.resize(im, (w * 7 // 10 // 14 * 14, h * 7 // 10 // 14 * 14), interpolation=cv2.INTER_AREA)); log['depth_seconds'] = round(time.time() - t)
     from studio3d import world as Wd
-    print('depth done', log['depth_seconds'], flush=True); t = time.time(); wd = Wd.build(im, d, f); log['world_seconds'] = round(time.time() - t); Wd.save(wd, os.path.join(out, 'world.npz')); log['world'] = dict(ground_share=round(wd['ground_share'], 2), fov_deg=round(float(np.degrees(wd['hfov'])), 1), surfaces=int(len(wd['faces'])), behind=int(len(wd['back_faces'])))
+    print('depth done', log['depth_seconds'], flush=True); t = time.time(); wd = Wd.build(im, d, f); log['world_seconds'] = round(time.time() - t)
+    if T.get('live'):                                                                    # where the life is: colour, depth, and the open detectors (OWLv2 + SAM)
+        from studio3d import live
+        t = time.time(); Mk = live.masks(im, cv2.resize(d, (w, h), interpolation=cv2.INTER_NEAREST), T['live'], detectors=True); log['live_found'] = {k: round(float((v > .3).mean()), 4) for k, v in Mk.items()}; log['live_seconds'] = round(time.time() - t)
+        for k, v in Mk.items(): wd['live_' + k] = v.astype(np.float16)
+    Wd.save(wd, os.path.join(out, 'world.npz')); log['world'] = dict(ground_share=round(wd['ground_share'], 2), fov_deg=round(float(np.degrees(wd['hfov'])), 1), surfaces=int(len(wd['faces'])), behind=int(len(wd['back_faces'])))
     json.dump(log, open(os.path.join(out, 'prep.json'), 'w'), indent=1); print(json.dumps(log))
 elif a[0] == 'draw':
     i, k, wdir, out = int(a[1]), int(a[2]), a[3], a[4]; T = J['films'][i]; piece, n = k // P, F // P; start = (k % P) * n; os.makedirs(out, exist_ok=True)
     from vista.bridges import Studio3D
     from studio3d import judge
-    keep = os.path.join(out, 'png'); os.environ['STUDIO3D_KEEP'] = keep; sc = dict(world=os.path.join(wdir, 'world.npz'), move=T['moves'][piece], start=start, frames=n, total=F, width=J['width'], samples=J['samples']); e = Studio3D(); why = e.can({'scene3d': sc})
+    keep = os.path.join(out, 'png'); os.environ['STUDIO3D_KEEP'] = keep; sc = dict(world=os.path.join(wdir, 'world.npz'), move=T['moves'][piece], start=start, frames=n, total=F, width=J['width'], samples=J['samples'], **({'live': T['live']} if T.get('live') else {})); e = Studio3D(); why = e.can({'scene3d': sc})
     if why: sys.exit(f"VISTA refused the shot: {why}")
     t = time.time(); r = e.generate({'scene3d': sc}, os.path.join(out, f'part{k:03d}.mp4')); json.dump(dict(part=k, vista=r, seconds=round(time.time() - t), holes=judge.holes_of(keep)), open(os.path.join(out, f'part{k:03d}.json'), 'w'))
     subprocess.run(['rm', '-rf', keep])
@@ -37,10 +42,10 @@ elif a[0] == 'join':
     open(os.path.join(out, 'list.txt'), 'w').write(''.join(f"file '{os.path.abspath(m)}'\n" for m in M)); full = os.path.join(out, 'full.mp4')
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', os.path.join(out, 'list.txt'), '-c', 'copy', full], check=True)
     D = [json.load(open(os.path.join(pdir, f'part{k:03d}.json'))) for k in range(n)]; json.dump(sum((d['holes'] for d in D), []), open(os.path.join(out, 'holes.json'), 'w'))
-    env = dict(os.environ, JUDGE_MIN_SECONDS=str(J['piece_seconds'] * len(T['moves'])))
+    env = dict(os.environ, JUDGE_MIN_SECONDS=str(J['piece_seconds'] * len(T['moves'])), JUDGE_LIVE=','.join(T.get('live', [])))
     r = subprocess.run([sys.executable, os.path.join(B, 'studio3d/judge.py'), 'world', full, os.path.join(out, 'holes.json'), os.path.join(wdir, 'world.npz'), ','.join(T['moves']) if len(T['moves']) > 1 else T['moves'][0], str(F)], capture_output=True, text=True, env=env); print(r.stderr[-3000:])
     log = json.load(open(os.path.join(wdir, 'prep.json'))); log['draw_machine_minutes'] = round(sum(d['seconds'] for d in D) / 60); log.update(json.loads(r.stdout)); json.dump(log, open(os.path.join(out, 'judge.json'), 'w'), indent=1); print(json.dumps(log, indent=1))
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', full, '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', os.path.join(out, f"{i + 1:02d}_{T['name']}.mp4")], check=True)
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', full, '-vf', f"fps=1/{12 * len(T['moves'])},scale=384:-2,tile=5x1", '-frames:v', '1', os.path.join(out, 'sheet.jpg')], check=True)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', full, '-vf', f"fps=1/{J['piece_seconds'] / 5 * len(T['moves'])},scale=384:-2,tile=5x1", '-frames:v', '1', os.path.join(out, 'sheet.jpg')], check=True)
     for x in ('full.mp4', 'list.txt'): os.remove(os.path.join(out, x))
     subprocess.run(['cp', os.path.join(wdir, 'picture.jpg'), out])

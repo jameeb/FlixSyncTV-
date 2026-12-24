@@ -27,6 +27,8 @@ def problem(scene):
         if scene.get("move", "drift") not in WORLD_MOVES: return "in a world the camera can: " + ", ".join(WORLD_MOVES)
         for k, lo, hi in (("frames", 1, MAX_FRAMES), ("start", 0, MAX_FRAMES), ("total", 1, MAX_FRAMES), ("width", 160, MAX_WIDTH), ("samples", 1, MAX_SAMPLES)):
             if k in scene and not (isinstance(scene[k], int) and not isinstance(scene[k], bool) and lo <= scene[k] <= hi): return f"{k} must be a whole number from {lo} to {hi}"
+        from .live import KINDS as LIFE
+        if scene.get("live") and (not isinstance(scene["live"], (list, tuple)) or any(k not in LIFE for k in scene["live"])): return "life in a world can be: " + ", ".join(LIFE)
         if scene.get("start", 0) + scene.get("frames", 48) > scene.get("total", scene.get("start", 0) + scene.get("frames", 48)): return "the slice runs past the end of the film"
         return None
     if w: return "a world is filmed on its own for now; the tiger is not put into worlds"
@@ -57,12 +59,12 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
                 else: runs.append([k, f, f + 1])
             cmds = [[os.path.join(HERE, "render3d.py"), k, str(a), str(b), "1", d, str(W), str(scene.get("samples", 12)), str(scene.get("hairs", 200000))] for k, a, b in runs]; F = [d + f"/{k}_{f:04d}.png" for k, f in L]
         elif scene.get("world"):
-            s0 = scene.get("start", 0); cmds = [[os.path.join(HERE, "world3d.py"), os.path.abspath(scene["world"]), scene.get("move", "drift"), str(n), d, str(W), str(scene.get("samples", 16)), str(s0)]]; F = [d + f"/world_{s0 + i:04d}.png" for i in range(n)]
+            s0 = scene.get("start", 0); cmds = [[os.path.join(HERE, "world3d.py"), os.path.abspath(scene["world"]), scene.get("move", "drift"), str(n), d, str(W), str(1 if scene.get("live") else scene.get("samples", 16)), str(s0)]]; F = [d + f"/world_{s0 + i:04d}.png" for i in range(n)]
         else: cmds = [[os.path.join(HERE, "model3d.py"), os.path.abspath(scene["model"]), scene.get("move", "orbit"), str(n), d, str(W), str(scene.get("samples", 12))]]; F = [d + f"/model_{i:04d}.png" for i in range(n)]
         rc = 0
         with open(os.path.join(d, "log"), "w+") as log:
             for cmd in cmds:
-                p = subprocess.Popen([sys.executable] + cmd, env=dict(_env(), STUDIO3D_TOTAL=str(scene.get("total", scene.get("start", 0) + n))), cwd=d, stdout=log, stderr=log)
+                p = subprocess.Popen([sys.executable] + cmd, env=dict(_env(), STUDIO3D_TOTAL=str(scene.get("total", scene.get("start", 0) + n)), STUDIO3D_UVPASS="1" if scene.get("world") and scene.get("live") else "0"), cwd=d, stdout=log, stderr=log)
                 while p.poll() is None:
                     if stop(): p.kill(); p.wait(); raise RuntimeError("stopped")
                     k = sum(os.path.exists(f) for f in F); progress(k, n); time.sleep(.5)
@@ -70,6 +72,14 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
                 rc = rc or p.returncode
             log.seek(0); tail = log.read()[-600:]
         if rc or not all(os.path.exists(f) for f in F): raise RuntimeError(f"3D Studio drew {sum(os.path.exists(f) for f in F)} of {n} frames: {tail}")
+        if scene.get("world") and scene.get("live"):                                   # life inside the picture: the drawn frames say where on the picture each pixel looks; the living picture is laid on
+            from . import live, world as Wd
+            Lf, Lb = live.for_world(Wd.load(scene["world"]), list(scene["live"]), scene.get("seed", 1)); s0 = scene.get("start", 0)
+            wx = [live.Weather(W, H, k == "rain", scene.get("seed", 1)) for k in ("rain", "snow") if k in scene["live"]]
+            for i, f in enumerate(F):
+                t = (s0 + i) / 24; img, a = live.compose(cv2.imread(f, -1), Lf.frame(t), Lb.frame(t))
+                for x in wx: img = x.over(img, t)
+                cv2.imwrite(f, np.dstack([img, (a * 255).round().astype(np.uint8)]))
         g = np.array(scene.get("ground", [66, 80, 70])[::-1], np.float32); q = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "24", "-i", "-", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", output], stdin=subprocess.PIPE)
         for f in F: im = cv2.imread(f, -1).astype(np.float32); im = cv2.resize(im, (W, H)) if im.shape[:2] != (H, W) else im; a = im[..., 3:] / 255; q.stdin.write((im[..., :3] * a + g * (1 - a)).clip(0, 255).astype(np.uint8).tobytes())
         q.stdin.close()

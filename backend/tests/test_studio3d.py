@@ -42,4 +42,7 @@ with tempfile.TemporaryDirectory() as d:
     check("a world it cannot find is refused", e.can({'scene3d': dict(world=d + '/none.npz', move='drift')})); r = e.generate({'scene3d': dict(world=d + '/w.npz', move='drift', frames=4, total=48, width=320, samples=2)}, out); F = film(out)
     K = [cv2.imread(p, -1) for p in sorted(__import__('glob').glob(d + '/k/*.png'))]; os.environ.pop('STUDIO3D_KEEP')
     check("VISTA gets the world film back, every frame, with no empty places", len(F) == 4 and len(K) == 4 and max((k[..., 3] < 128).mean() for k in K) < .005, (len(F), len(K)))
+    check("life it does not know is refused", e.can({'scene3d': dict(world=d + '/w.npz', move='drift', live=['dragons'])}))
+    out = d + '/l.mp4'; e.generate({'scene3d': dict(world=d + '/w.npz', move='drift', frames=6, total=48, width=320, live=['lights', 'rain'])}, out); F = film(out)
+    check("a world film with life (rain falling) comes back whole and changes frame to frame", len(F) == 6 and np.abs(F[1].astype(int) - F[0]).mean() > .3, len(F))
 print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

@@ -123,6 +123,16 @@ def world_film(path, frames_dir, world_npz, move, seg=None):
     sh = {i: np.array(cv2.phaseCorrelate(np.float32(G[i - 1]), np.float32(G[i]))[0]) for i in keep}; j = [np.linalg.norm(sh[i] - sh[i - 1]) for i in keep if i - 1 in sh]; o['moves_smoothly'] = float((np.array(j) < .5).mean())
     if par: o['depth_shows'] = min(float(np.clip((r - 1) / 1.0, 0, 1)) if r else 0. for r in par)
     if len(moves) > 1: o['_pieces'] = len(moves); o['_same_picture_each'] = [round(x, 3) for x in same]
+    kinds = [k for k in os.environ.get('JUDGE_LIVE', '').split(',') if k and k not in ('rain', 'snow')]
+    if kinds:                                                                           # BODY: read from the living picture itself. Each kind asked for must be found in the picture and must move;
+        import live                                                                     # everything else must stay still (no swimming walls)
+        Lf, _ = live.for_world(w, kinds); T = np.linspace(0, len(G) / 24, 25); P = [Lf.frame(t).astype(np.float32) for t in T]; ch = np.mean([np.abs(a - P[0]).mean(2) for a in P[1:]], 0)
+        found = {k: float((Lf.M.get(k, np.zeros(1)) > .3).mean()) for k in kinds}; moves_ = {k: float(ch[Lf.M[k] > .3].mean()) if found[k] > .002 else 0. for k in kinds}
+        o['alive'] = float(np.mean([min(1., moves_[k] / 2.) for k in kinds])); o['_alive_each'] = {k: round(moves_[k], 2) for k in kinds}; o['_found_share'] = {k: round(v, 4) for k, v in found.items()}
+        rest = np.ones(ch.shape, bool)
+        for k in kinds: rest &= ~(cv2.dilate((Lf.M.get(k, np.zeros(ch.shape)) > .02).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0)
+        if 'fire' in kinds and getattr(Lf, 'fire_at', None): rest &= Lf.glow < .05
+        o['still_where_still'] = float(np.clip(1 - ch[rest].mean() / 2, 0, 1)) if rest.any() else 1.
     return o
 
 
