@@ -39,7 +39,7 @@ class Actor:
         melt: how much real background around the head may be repainted, in shoulder widths. Light or loose hair needs a wide band to hide its rim; a clean outline keeps more of the real room with a narrow one.
         side_view: shape the head for how far the picture shows it turned. A face seen side-on has its nose on the outline, pointing across the
         picture at the depth of the middle of the head, not out toward the lens as on a face seen from the front; off keeps the front-on head.
-        side_view='far' also builds the far half of a side-on face (see _far_face)."""
+        side_view='far' also builds the far half of a side-on face (see _far_face); a number 0..1 shapes the head part way between front-on and side-on."""
         self.k = k = joints; self.side_view = side_view; self.far = None
         base = SceneMemory(rgb, depth, focal); self.h, self.w, self.f = base.h, base.w, base.f
         self.size = float(np.linalg.norm(k[5, :2] - k[6, :2]))                         # shoulder width in pixels: the ruler
@@ -161,7 +161,7 @@ class Actor:
         b, tip = f[27], f[30]; ax = tip - b; u = np.clip(((xx - b[0]) * ax[0] + (yy - b[1]) * ax[1]) / max(ax @ ax, 1), 0, 1.0)
         side = 0.0
         if self.side_view:                                                             # how far round the nose sits: 0 in the middle of the head (front-on), 1 on its outline (side-on)
-            yt = int(np.clip(round(tip[1]), 0, self.h - 1)); side = float(np.clip(abs(tip[0] - mid[yt]) / max(half[yt], 1), 0, 1))
+            yt = int(np.clip(round(tip[1]), 0, self.h - 1)); side = float(np.clip(abs(tip[0] - mid[yt]) / max(half[yt], 1), 0, 1)) * (float(self.side_view) if isinstance(self.side_view, float) else 1.0)
             self.view_side = side
         off = np.hypot(xx - b[0] - u * ax[0], yy - b[1] - u * ax[1]); up += (1 - side) * .26 * wide * (.15 + .85 * u) * np.exp(-(off / (.17 * wide)) ** 2)
         face = cv2.fillConvexPoly(np.zeros_like(L['mask']), cv2.convexHull(f[17:].astype(np.int32)), 1) > 0
