@@ -32,12 +32,14 @@ def aim(a, b):
 
 
 class Actor:
-    def __init__(self, rgb, depth, focal, joints, box=None, mask=None, front=None, behind='soft', close=.10, melt=.115):
+    def __init__(self, rgb, depth, focal, joints, box=None, mask=None, front=None, behind='soft', close=.10, melt=.115, side_view=False):
         """mask: the person. front: a hand, with what it holds, that moves in front of them (its own layer).
         behind: what a moving head uncovers: 'soft' (a busy or plain wall) or 'level' (shelves, window bars: lines that run straight on).
         close: gaps in a hand's cut-out up to this many shoulder widths are filled; use little when another hand shows through the gap.
-        melt: how much real background around the head may be repainted, in shoulder widths. Light or loose hair needs a wide band to hide its rim; a clean outline keeps more of the real room with a narrow one."""
-        self.k = k = joints
+        melt: how much real background around the head may be repainted, in shoulder widths. Light or loose hair needs a wide band to hide its rim; a clean outline keeps more of the real room with a narrow one.
+        side_view: shape the head for how far the picture shows it turned. A face seen side-on has its nose on the outline, pointing across the
+        picture at the depth of the middle of the head, not out toward the lens as on a face seen from the front; off keeps the front-on head."""
+        self.k = k = joints; self.side_view = side_view
         base = SceneMemory(rgb, depth, focal); self.h, self.w, self.f = base.h, base.w, base.f
         self.size = float(np.linalg.norm(k[5, :2] - k[6, :2]))                         # shoulder width in pixels: the ruler
         body = self._cut(rgb, base.d, k, box) if mask is None else np.ascontiguousarray(mask.astype(np.uint8))
@@ -156,7 +158,11 @@ class Actor:
         yy, xx = np.mgrid[0:self.h, 0:self.w].astype(np.float32); r = np.clip(np.abs(xx - mid[:, None]) / half[:, None], 0, .94)
         up = wide * np.sqrt(1 - r * r) * np.minimum(half[:, None] / wide, 1) ** .5                        # pixels nearer than the middle of the head
         b, tip = f[27], f[30]; ax = tip - b; u = np.clip(((xx - b[0]) * ax[0] + (yy - b[1]) * ax[1]) / max(ax @ ax, 1), 0, 1.0)
-        off = np.hypot(xx - b[0] - u * ax[0], yy - b[1] - u * ax[1]); up += .26 * wide * (.15 + .85 * u) * np.exp(-(off / (.17 * wide)) ** 2)
+        side = 0.0
+        if self.side_view:                                                             # how far round the nose sits: 0 in the middle of the head (front-on), 1 on its outline (side-on)
+            yt = int(np.clip(round(tip[1]), 0, self.h - 1)); side = float(np.clip(abs(tip[0] - mid[yt]) / max(half[yt], 1), 0, 1))
+            self.view_side = side
+        off = np.hypot(xx - b[0] - u * ax[0], yy - b[1] - u * ax[1]); up += (1 - side) * .26 * wide * (.15 + .85 * u) * np.exp(-(off / (.17 * wide)) ** 2)
         face = cv2.fillConvexPoly(np.zeros_like(L['mask']), cv2.convexHull(f[17:].astype(np.int32)), 1) > 0
         z0 = float(np.median(L['d'][face])); zc = z0 + float(np.median(up[face])) * z0 / self.f; z = zc - up * z0 / self.f
         a = hw * np.clip((chin + .10 * wide - yy) / (.30 * wide), 0, 1); L['d'] = cv2.GaussianBlur((L['d'] * (1 - a) + z * a).astype(np.float32), (0, 0), 1.5)
