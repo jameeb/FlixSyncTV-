@@ -13,5 +13,10 @@ if [ ! -s secrets/gitea_admin_token ]; then
   $G admin user generate-access-token --username "$C1_ADMIN" --token-name "c1-control" --scopes all --raw | tail -1 | tr -d '\r\n' > secrets/gitea_admin_token
 fi
 $G admin user list | awk '{print $2}' | grep -qx claude-bot || $G admin user create --username claude-bot --email claude-bot@c1.lan --user-type bot
+# read-only account the RISC-V lab uses to clone code (only the RISC-V repos, see bootstrap.py)
+$G admin user list | awk '{print $2}' | grep -qx riscv-lab || $G admin user create --username riscv-lab --email riscv-lab@c1.lan --user-type bot
+if [ ! -s secrets/riscv_lab_git_token ]; then
+  $G admin user generate-access-token --username riscv-lab --token-name "riscv-lab-read" --scopes read:repository --raw | tail -1 | tr -d '\r\n' > secrets/riscv_lab_git_token
+fi
 docker compose exec -T control python -m c1control.bootstrap
 echo "Bootstrap done. Owner: $C1_ADMIN (password in secrets/gitea_admin_password)."

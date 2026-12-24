@@ -1,0 +1,1037 @@
+Warning: No PCF file specified; IO pins will be placed automatically
+
+Info: Packing constants..
+Info: Packing IOs..
+Info: Packing LUT-FFs..
+Info:     2891 LCs used as LUT4 only
+Info:       31 LCs used as LUT4 and DFF
+Info: Packing non-LUT FFs..
+Info:      994 LCs used as DFF only
+Info: Packing carries..
+Info:       96 LCs used as CARRY only
+Info: Packing indirect carry+LUT pairs...
+Info:        1 LUTs merged into carry LCs
+Info: Packing RAMs..
+Info: Placing PLLs..
+Info: Packing special functions..
+Info: Packing PLLs..
+Info: Promoting globals..
+Info: promoting clk$SB_IO_IN (fanout 1025)
+Info: promoting halt_SB_LUT4_I3_1_I1_SB_LUT4_O_I3_SB_LUT4_I3_I2_SB_LUT4_I1_O_SB_LUT4_I2_O[1] [reset] (fanout 32)
+Info: promoting halt_SB_LUT4_I3_1_I1_SB_LUT4_O_I3_SB_LUT4_I3_I2_SB_LUT4_I1_O_SB_LUT4_I3_O[1] [reset] (fanout 32)
+Info: promoting halt_SB_LUT4_I3_1_I1_SB_LUT4_O_I3_SB_LUT4_I3_I2_SB_LUT4_I2_1_O_SB_LUT4_I1_O[1] [reset] (fanout 32)
+Info: promoting halt_SB_LUT4_I3_1_I1_SB_LUT4_O_I3_SB_LUT4_I3_I2_SB_LUT4_I2_1_O_SB_LUT4_I2_O[1] [reset] (fanout 32)
+Info: promoting x[31]_SB_DFFESR_Q_E [cen] (fanout 32)
+Info: promoting x[29]_SB_DFFESR_Q_E [cen] (fanout 32)
+Info: promoting x[11]_SB_DFFESR_Q_E [cen] (fanout 32)
+Info: Constraining chains...
+Info:        6 LCs used to legalise carry chains.
+Info: Checksum: 0xe55fe907
+
+Info: Annotating ports with timing budgets for target frequency 12.00 MHz
+Info: Checksum: 0xd8874266
+
+Info: Device utilisation:
+Info: 	         ICESTORM_LC:  4019/ 7680    52%
+Info: 	        ICESTORM_RAM:     0/   32     0%
+Info: 	               SB_IO:   167/  256    65%
+Info: 	               SB_GB:     8/    8   100%
+Info: 	        ICESTORM_PLL:     0/    2     0%
+Info: 	         SB_WARMBOOT:     0/    1     0%
+
+Info: Placed 0 cells based on constraints.
+Info: Creating initial analytic placement for 3697 cells, random placement wirelen = 111471.
+Info:     at initial placer iter 0, wirelen = 4954
+Info:     at initial placer iter 1, wirelen = 4544
+Info:     at initial placer iter 2, wirelen = 4573
+Info:     at initial placer iter 3, wirelen = 4585
+Info: Running main analytical placer, max placement attempts per cell = 2198704.
+Info:     at iteration #1, type ALL: wirelen solved = 4599, spread = 26500, legal = 30119; time = 0.12s
+Info:     at iteration #2, type ALL: wirelen solved = 5203, spread = 23361, legal = 26967; time = 0.14s
+Info:     at iteration #3, type ALL: wirelen solved = 6955, spread = 20126, legal = 24238; time = 0.13s
+Info:     at iteration #4, type ALL: wirelen solved = 7391, spread = 19014, legal = 22783; time = 0.12s
+Info:     at iteration #5, type ALL: wirelen solved = 8082, spread = 17923, legal = 22580; time = 0.13s
+Info:     at iteration #6, type ALL: wirelen solved = 8364, spread = 18339, legal = 25554; time = 0.16s
+Info:     at iteration #7, type ALL: wirelen solved = 8951, spread = 19630, legal = 24105; time = 0.14s
+Info:     at iteration #8, type ALL: wirelen solved = 9833, spread = 18934, legal = 22329; time = 0.11s
+Info:     at iteration #9, type ALL: wirelen solved = 9989, spread = 18009, legal = 21623; time = 0.12s
+Info:     at iteration #10, type ALL: wirelen solved = 9981, spread = 17546, legal = 21363; time = 0.12s
+Info:     at iteration #11, type ALL: wirelen solved = 10072, spread = 17331, legal = 21169; time = 0.11s
+Info:     at iteration #12, type ALL: wirelen solved = 10235, spread = 17041, legal = 24049; time = 1.39s
+Info:     at iteration #13, type ALL: wirelen solved = 10318, spread = 16463, legal = 21027; time = 0.12s
+Info:     at iteration #14, type ALL: wirelen solved = 10373, spread = 16529, legal = 20752; time = 0.12s
+Info:     at iteration #15, type ALL: wirelen solved = 10600, spread = 16151, legal = 20615; time = 0.12s
+Info:     at iteration #16, type ALL: wirelen solved = 10868, spread = 15958, legal = 20190; time = 0.12s
+Info:     at iteration #17, type ALL: wirelen solved = 10940, spread = 16288, legal = 23887; time = 1.37s
+Info:     at iteration #18, type ALL: wirelen solved = 11025, spread = 16566, legal = 20441; time = 0.12s
+Info:     at iteration #19, type ALL: wirelen solved = 11286, spread = 16111, legal = 23218; time = 0.29s
+Info:     at iteration #20, type ALL: wirelen solved = 11470, spread = 15828, legal = 19679; time = 0.11s
+Info:     at iteration #21, type ALL: wirelen solved = 11457, spread = 15859, legal = 22706; time = 0.15s
+Info:     at iteration #22, type ALL: wirelen solved = 11801, spread = 15717, legal = 19856; time = 0.12s
+Info:     at iteration #23, type ALL: wirelen solved = 11845, spread = 15642, legal = 19487; time = 0.11s
+Info:     at iteration #24, type ALL: wirelen solved = 11969, spread = 15544, legal = 19727; time = 0.11s
+Info:     at iteration #25, type ALL: wirelen solved = 11803, spread = 15576, legal = 19283; time = 0.11s
+Info:     at iteration #26, type ALL: wirelen solved = 12069, spread = 15596, legal = 20364; time = 0.12s
+Info:     at iteration #27, type ALL: wirelen solved = 12087, spread = 15942, legal = 19990; time = 0.12s
+Info:     at iteration #28, type ALL: wirelen solved = 12336, spread = 15971, legal = 19523; time = 0.10s
+Info:     at iteration #29, type ALL: wirelen solved = 12508, spread = 16094, legal = 19417; time = 0.10s
+Info:     at iteration #30, type ALL: wirelen solved = 12952, spread = 16357, legal = 19669; time = 0.10s
+Info: HeAP Placer Time: 7.16s
+Info:   of which solving equations: 2.00s
+Info:   of which spreading cells: 0.34s
+Info:   of which strict legalisation: 4.16s
+
+Info: Running simulated annealing placer for refinement.
+Info:   at iteration #1: temp = 0.000000, timing cost = 1999, wirelen = 19283
+Info:   at iteration #5: temp = 0.000000, timing cost = 1821, wirelen = 17550
+Info:   at iteration #10: temp = 0.000000, timing cost = 1922, wirelen = 16806
+Info:   at iteration #15: temp = 0.000000, timing cost = 1829, wirelen = 16566
+Info:   at iteration #17: temp = 0.000000, timing cost = 1871, wirelen = 16516 
+Info: SA placement time 2.78s
+
+Info: Max frequency for clock 'clk$SB_IO_IN_$glb_clk': 40.64 MHz (PASS at 12.00 MHz)
+
+Info: Max delay <async>                       -> <async>                      : 18.88 ns
+Info: Max delay <async>                       -> posedge clk$SB_IO_IN_$glb_clk: 26.42 ns
+Info: Max delay posedge clk$SB_IO_IN_$glb_clk -> <async>                      : 17.38 ns
+
+Info: Slack histogram:
+Info:  legend: * represents 12 endpoint(s)
+Info:          + represents [1,12) endpoint(s)
+Info: [ 56917,  58182) |*****************+
+Info: [ 58182,  59447) |************************************+
+Info: [ 59447,  60712) |************************************************************ 
+Info: [ 60712,  61977) |*********************************************+
+Info: [ 61977,  63242) |*************************+
+Info: [ 63242,  64507) |******************************************************+
+Info: [ 64507,  65772) |***********************+
+Info: [ 65772,  67037) |*****************************************+
+Info: [ 67037,  68302) |*******************************+
+Info: [ 68302,  69567) |*****+
+Info: [ 69567,  70832) |******+
+Info: [ 70832,  72097) |*********************+
+Info: [ 72097,  73362) |****************************************************+
+Info: [ 73362,  74627) |*********************+
+Info: [ 74627,  75892) |****************************************+
+Info: [ 75892,  77157) |***********************+
+Info: [ 77157,  78422) |**+
+Info: [ 78422,  79687) |+
+Info: [ 79687,  80952) |***+
+Info: [ 80952,  82217) |+
+Info: Checksum: 0x1b09b5ab
+
+Info: Routing..
+Info: Setting up routing queue.
+Info: Routing 13761 arcs.
+Info:            |   (re-)routed arcs  |   delta    | remaining|       time spent     |
+Info:    IterCnt |  w/ripup   wo/ripup |  w/r  wo/r |      arcs| batch(sec) total(sec)|
+Info:       1000 |      102        897 |  102   897 |     12876|       0.99       0.99|
+Info:       2000 |      213       1786 |  111   889 |     12030|       0.46       1.45|
+Info:       3000 |      365       2634 |  152   848 |     11271|       0.50       1.95|
+Info:       4000 |      618       3381 |  253   747 |     10671|       0.57       2.51|
+Info:       5000 |      873       4126 |  255   745 |     10087|       0.62       3.14|
+Info:       6000 |     1191       4808 |  318   682 |      9596|       0.96       4.09|
+Info:       7000 |     1536       5381 |  345   573 |      9166|       0.61       4.70|
+Info:       8000 |     1938       5979 |  402   598 |      8711|       0.29       4.99|
+Info:       9000 |     2256       6634 |  318   655 |      8155|       0.38       5.37|
+Info:      10000 |     2595       7295 |  339   661 |      7594|       0.36       5.73|
+Info:      11000 |     2927       7962 |  332   667 |      7018|       0.26       5.99|
+Info:      12000 |     3257       8604 |  330   642 |      6429|       0.30       6.29|
+Info:      13000 |     3616       9245 |  359   641 |      5897|       0.34       6.63|
+Info:      14000 |     3975       9886 |  359   641 |      5346|       0.27       6.89|
+Info:      15000 |     4342      10492 |  367   606 |      4876|       0.46       7.35|
+Info:      16000 |     4650      11089 |  308   597 |      4297|       0.46       7.82|
+Info:      17000 |     5043      11695 |  393   606 |      3857|       0.97       8.79|
+Info:      18000 |     5463      12271 |  420   576 |      3433|       0.89       9.68|
+Info:      19000 |     5911      12821 |  448   550 |      3069|       0.92      10.60|
+Info:      20000 |     6356      13371 |  445   550 |      2820|       0.85      11.45|
+Info:      21000 |     6815      13910 |  459   539 |      2505|       0.87      12.31|
+Info:      22000 |     7300      14423 |  485   513 |      2182|       0.87      13.18|
+Info:      23000 |     7816      14907 |  516   484 |      1954|       1.19      14.38|
+Info:      24000 |     8382      15340 |  566   433 |      1745|       1.25      15.62|
+Info:      25000 |     8876      15844 |  494   504 |      1490|       0.87      16.49|
+Info:      26000 |     9342      16376 |  466   532 |      1198|       1.07      17.57|
+Info:      27000 |     9938      16780 |  596   404 |      1069|       0.99      18.56|
+Info:      28000 |    10479      17238 |  541   458 |       787|       1.14      19.70|
+Info:      29000 |    11051      17665 |  572   427 |       635|       1.30      21.00|
+Info:      30000 |    11627      18089 |  576   424 |       558|       1.18      22.18|
+Info:      31000 |    12142      18574 |  515   485 |       418|       1.11      23.28|
+Info:      32000 |    12715      19001 |  573   427 |       325|       1.07      24.35|
+Info:      33000 |    13340      19376 |  625   375 |       245|       1.47      25.82|
+Info:      34000 |    13889      19826 |  549   450 |       106|       1.27      27.09|
+Info:      35000 |    14478      20236 |  589   410 |         3|       1.35      28.43|
+Info:      35032 |    14499      20248 |   21    12 |         0|       0.11      28.55|
+Info: Routing complete.
+Info: Router1 time 28.55s
+Info: Checksum: 0xd0e42c1d
+
+Info: Critical path report for clock 'clk$SB_IO_IN_$glb_clk' (posedge -> posedge):
+Info: curr total
+Info:  0.5  0.5  Source x[31]_SB_DFFESR_Q_DFFLC.O
+Info:  1.3  1.9    Net x[31][0] budget 0.000000 ns (14,7) -> (13,3)
+Info:                Sink x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_1_I0_SB_LUT4_O_I3_SB_LUT4_O_LC.I1
+Info:  0.4  2.3  Source x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_1_I0_SB_LUT4_O_I3_SB_LUT4_O_LC.O
+Info:  0.6  2.9    Net x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_1_I0_SB_LUT4_O_I3[3] budget 0.000000 ns (13,3) -> (12,3)
+Info:                Sink x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_1_I0_SB_LUT4_O_LC.I3
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3  3.2  Source x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_1_I0_SB_LUT4_O_LC.O
+Info:  0.6  3.8    Net x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_1_I0[2] budget 0.000000 ns (12,3) -> (12,3)
+Info:                Sink x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_1_LC.I2
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4  4.1  Source x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_1_LC.O
+Info:  0.6  4.7    Net x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0[1] budget 0.000000 ns (12,3) -> (12,3)
+Info:                Sink x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_LC.I1
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4  5.1  Source x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_LC.O
+Info:  2.7  7.8    Net x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O[1] budget 0.000000 ns (12,3) -> (18,18)
+Info:                Sink x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_LC.I1
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4  8.2  Source x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_LC.O
+Info:  1.6  9.9    Net x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O[1] budget 0.000000 ns (18,18) -> (13,12)
+Info:                Sink wd_SB_LUT4_O_8_I0_SB_LUT4_O_I2_SB_LUT4_O_I1_SB_LUT4_O_2_I1_SB_CARRY_CO_30$CARRY.I0
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4 10.3  Source wd_SB_LUT4_O_8_I0_SB_LUT4_O_I2_SB_LUT4_O_I1_SB_LUT4_O_2_I1_SB_CARRY_CO_30$CARRY.O
+Info:  1.3 11.6    Net halt_SB_LUT4_I3_I2_SB_LUT4_O_I0_SB_LUT4_I3_O_SB_LUT4_I3_O[0] budget 5.402000 ns (13,12) -> (15,13)
+Info:                Sink src2_SB_LUT4_O_30_LC.I3
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3 11.9  Source src2_SB_LUT4_O_30_LC.O
+Info:  0.6 12.5    Net sh[0] budget 5.402000 ns (15,13) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_31_LC.I2
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:46.17-46.21
+Info:  0.2 12.7  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_31_LC.COUT
+Info:  0.0 12.7    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[1] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_20_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 12.9  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_20_LC.COUT
+Info:  0.0 12.9    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[2] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_9_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.0  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_9_LC.COUT
+Info:  0.0 13.0    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[3] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_6_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.1  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_6_LC.COUT
+Info:  0.0 13.1    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[4] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_5_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.2  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_5_LC.COUT
+Info:  0.0 13.2    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[5] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_4_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.4  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_4_LC.COUT
+Info:  0.0 13.4    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[6] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_3_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.5  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_3_LC.COUT
+Info:  0.0 13.5    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[7] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_2_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.6  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_2_LC.COUT
+Info:  0.2 13.8    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[8] budget 0.190000 ns (15,14) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_1_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.9  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_1_LC.COUT
+Info:  0.0 13.9    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[9] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.1  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_LC.COUT
+Info:  0.0 14.1    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[10] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_30_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.2  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_30_LC.COUT
+Info:  0.0 14.2    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[11] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_29_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.3  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_29_LC.COUT
+Info:  0.0 14.3    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[12] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_28_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.4  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_28_LC.COUT
+Info:  0.0 14.4    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[13] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_27_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.6  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_27_LC.COUT
+Info:  0.0 14.6    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[14] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_26_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.7  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_26_LC.COUT
+Info:  0.0 14.7    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[15] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_25_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.8  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_25_LC.COUT
+Info:  0.2 15.0    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[16] budget 0.190000 ns (15,15) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_24_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.1  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_24_LC.COUT
+Info:  0.0 15.1    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[17] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_23_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.3  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_23_LC.COUT
+Info:  0.0 15.3    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[18] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_22_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.4  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_22_LC.COUT
+Info:  0.0 15.4    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[19] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_21_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.5  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_21_LC.COUT
+Info:  0.0 15.5    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[20] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_19_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.6  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_19_LC.COUT
+Info:  0.0 15.6    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[21] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_18_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.8  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_18_LC.COUT
+Info:  0.0 15.8    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[22] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_17_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.9  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_17_LC.COUT
+Info:  0.0 15.9    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[23] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_16_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.0  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_16_LC.COUT
+Info:  0.2 16.2    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[24] budget 0.190000 ns (15,16) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_15_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.3  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_15_LC.COUT
+Info:  0.0 16.3    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[25] budget 0.000000 ns (15,17) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_14_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.5  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_14_LC.COUT
+Info:  0.0 16.5    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[26] budget 0.000000 ns (15,17) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_13_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.6  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_13_LC.COUT
+Info:  0.0 16.6    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[27] budget 0.000000 ns (15,17) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_12_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.7  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_12_LC.COUT
+Info:  0.0 16.7    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[28] budget 0.000000 ns (15,17) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_11_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.8  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_11_LC.COUT
+Info:  0.3 17.1    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[29] budget 0.260000 ns (15,17) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_10_LC.I3
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.3 17.4  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_10_LC.O
+Info:  0.6 18.0    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0[29] budget 5.759000 ns (15,17) -> (15,18)
+Info:                Sink wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0_SB_LUT4_O_I1_SB_LUT4_O_1_LC.I0
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:33.26-33.27
+Info:  0.4 18.5  Source wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0_SB_LUT4_O_I1_SB_LUT4_O_1_LC.O
+Info:  1.0 19.4    Net wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0_SB_LUT4_O_I1[2] budget 5.759000 ns (15,18) -> (15,20)
+Info:                Sink wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0_SB_LUT4_O_LC.I3
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3 19.7  Source wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0_SB_LUT4_O_LC.O
+Info:  0.6 20.3    Net wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0[2] budget 5.759000 ns (15,20) -> (16,21)
+Info:                Sink wd_SB_LUT4_O_10_I1_SB_LUT4_O_LC.I2
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4 20.7  Source wd_SB_LUT4_O_10_I1_SB_LUT4_O_LC.O
+Info:  1.6 22.3    Net wd_SB_LUT4_O_10_I1[0] budget 5.279000 ns (16,21) -> (23,24)
+Info:                Sink wd_SB_LUT4_O_10_LC.I1
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4 22.7  Source wd_SB_LUT4_O_10_LC.O
+Info:  1.6 24.3    Net wd[29] budget 5.279000 ns (23,24) -> (18,22)
+Info:                Sink x[7]_SB_DFFESR_Q_29_DFFLC.I0
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:104.16-104.18
+Info:  0.5 24.8  Setup x[7]_SB_DFFESR_Q_29_DFFLC.I0
+Info: 9.3 ns logic, 15.5 ns routing
+
+Info: Critical path report for cross-domain path '<async>' -> '<async>':
+Info: curr total
+Info:  0.0  0.0  Source imem_rdata[16]$sb_io.D_IN_0
+Info:  4.7  4.7    Net a_SB_LUT4_O_10_I0_SB_LUT4_O_1_I0_SB_LUT4_O_I2[3] budget 0.000000 ns (0,27) -> (24,6)
+Info:                Sink a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0_SB_LUT4_O_I3_SB_LUT4_O_LC.I3
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:27.16-27.19
+Info:  0.3  5.0  Source a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0_SB_LUT4_O_I3_SB_LUT4_O_LC.O
+Info:  1.0  6.0    Net a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0_SB_LUT4_O_I3[3] budget 0.000000 ns (24,6) -> (24,5)
+Info:                Sink a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0_SB_LUT4_O_LC.I3
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3  6.3  Source a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0_SB_LUT4_O_LC.O
+Info:  1.0  7.3    Net a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0[2] budget 0.000000 ns (24,5) -> (23,6)
+Info:                Sink a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_LC.I2
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4  7.6  Source a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_LC.O
+Info:  0.6  8.2    Net a_SB_LUT4_O_19_I0_SB_LUT4_O_I0[0] budget 0.000000 ns (23,6) -> (23,6)
+Info:                Sink a_SB_LUT4_O_19_I0_SB_LUT4_O_LC.I0
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4  8.7  Source a_SB_LUT4_O_19_I0_SB_LUT4_O_LC.O
+Info:  0.6  9.3    Net a_SB_LUT4_O_19_I0[3] budget 0.000000 ns (23,6) -> (22,7)
+Info:                Sink a_SB_LUT4_O_19_LC.I3
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3  9.6  Source a_SB_LUT4_O_19_LC.O
+Info:  2.2 11.8    Net a[4] budget 9.517000 ns (22,7) -> (9,9)
+Info:                Sink st_addr_SB_LUT4_O_5_LC.I1
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3 12.1  Source st_addr_SB_LUT4_O_5_LC.COUT
+Info:  0.0 12.1    Net st_addr_SB_LUT4_O_I3[5] budget 0.000000 ns (9,9) -> (9,9)
+Info:                Sink st_addr_SB_LUT4_O_4_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 12.2  Source st_addr_SB_LUT4_O_4_LC.COUT
+Info:  0.0 12.2    Net st_addr_SB_LUT4_O_I3[6] budget 0.000000 ns (9,9) -> (9,9)
+Info:                Sink st_addr_SB_LUT4_O_3_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 12.3  Source st_addr_SB_LUT4_O_3_LC.COUT
+Info:  0.0 12.3    Net st_addr_SB_LUT4_O_I3[7] budget 0.000000 ns (9,9) -> (9,9)
+Info:                Sink st_addr_SB_LUT4_O_2_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 12.4  Source st_addr_SB_LUT4_O_2_LC.COUT
+Info:  0.2 12.6    Net st_addr_SB_LUT4_O_I3[8] budget 0.190000 ns (9,9) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_1_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 12.8  Source st_addr_SB_LUT4_O_1_LC.COUT
+Info:  0.0 12.8    Net st_addr_SB_LUT4_O_I3[9] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 12.9  Source st_addr_SB_LUT4_O_LC.COUT
+Info:  0.0 12.9    Net st_addr_SB_LUT4_O_I3[10] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_30_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.0  Source st_addr_SB_LUT4_O_30_LC.COUT
+Info:  0.0 13.0    Net st_addr_SB_LUT4_O_I3[11] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_29_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.1  Source st_addr_SB_LUT4_O_29_LC.COUT
+Info:  0.0 13.1    Net st_addr_SB_LUT4_O_I3[12] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_28_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.3  Source st_addr_SB_LUT4_O_28_LC.COUT
+Info:  0.0 13.3    Net st_addr_SB_LUT4_O_I3[13] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_27_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.4  Source st_addr_SB_LUT4_O_27_LC.COUT
+Info:  0.0 13.4    Net st_addr_SB_LUT4_O_I3[14] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_26_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.5  Source st_addr_SB_LUT4_O_26_LC.COUT
+Info:  0.0 13.5    Net st_addr_SB_LUT4_O_I3[15] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_25_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 13.6  Source st_addr_SB_LUT4_O_25_LC.COUT
+Info:  0.2 13.8    Net st_addr_SB_LUT4_O_I3[16] budget 0.190000 ns (9,10) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_24_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.0  Source st_addr_SB_LUT4_O_24_LC.COUT
+Info:  0.0 14.0    Net st_addr_SB_LUT4_O_I3[17] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_23_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.1  Source st_addr_SB_LUT4_O_23_LC.COUT
+Info:  0.0 14.1    Net st_addr_SB_LUT4_O_I3[18] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_22_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.2  Source st_addr_SB_LUT4_O_22_LC.COUT
+Info:  0.0 14.2    Net st_addr_SB_LUT4_O_I3[19] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_21_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.3  Source st_addr_SB_LUT4_O_21_LC.COUT
+Info:  0.0 14.3    Net st_addr_SB_LUT4_O_I3[20] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_19_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.5  Source st_addr_SB_LUT4_O_19_LC.COUT
+Info:  0.0 14.5    Net st_addr_SB_LUT4_O_I3[21] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_18_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.6  Source st_addr_SB_LUT4_O_18_LC.COUT
+Info:  0.0 14.6    Net st_addr_SB_LUT4_O_I3[22] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_17_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.7  Source st_addr_SB_LUT4_O_17_LC.COUT
+Info:  0.0 14.7    Net st_addr_SB_LUT4_O_I3[23] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_16_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.8  Source st_addr_SB_LUT4_O_16_LC.COUT
+Info:  0.2 15.0    Net st_addr_SB_LUT4_O_I3[24] budget 0.190000 ns (9,11) -> (9,12)
+Info:                Sink st_addr_SB_LUT4_O_15_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.2  Source st_addr_SB_LUT4_O_15_LC.COUT
+Info:  0.0 15.2    Net st_addr_SB_LUT4_O_I3[25] budget 0.000000 ns (9,12) -> (9,12)
+Info:                Sink st_addr_SB_LUT4_O_14_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.3  Source st_addr_SB_LUT4_O_14_LC.COUT
+Info:  0.3 15.5    Net st_addr_SB_LUT4_O_I3[26] budget 0.260000 ns (9,12) -> (9,12)
+Info:                Sink st_addr_SB_LUT4_O_13_LC.I3
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.3 15.9  Source st_addr_SB_LUT4_O_13_LC.O
+Info:  1.3 17.1    Net st_addr[26] budget 9.595000 ns (9,12) -> (12,16)
+Info:                Sink dmem_addr_SB_LUT4_O_5_LC.I2
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.17-82.24
+Info:  0.4 17.5  Source dmem_addr_SB_LUT4_O_5_LC.O
+Info:  3.4 20.9    Net dmem_addr[26]$SB_IO_OUT budget 9.595000 ns (12,16) -> (17,33)
+Info:                Sink dmem_addr[26]$sb_io.D_OUT_0
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:13.24-13.33
+Info: 5.4 ns logic, 15.5 ns routing
+
+Info: Critical path report for cross-domain path '<async>' -> 'posedge clk$SB_IO_IN_$glb_clk':
+Info: curr total
+Info:  0.0  0.0  Source imem_rdata[20]$sb_io.D_IN_0
+Info:  4.1  4.1    Net imem_rdata[20]$SB_IO_IN budget 0.000000 ns (0,30) -> (12,5)
+Info:                Sink x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_I3_SB_LUT4_O_LC.I2
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4  4.5  Source x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_I3_SB_LUT4_O_LC.O
+Info:  0.6  5.1    Net x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_I3[3] budget 0.000000 ns (12,5) -> (11,4)
+Info:                Sink x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_LC.I3
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3  5.4  Source x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0_SB_LUT4_O_LC.O
+Info:  0.6  6.0    Net x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_I0[2] budget 0.000000 ns (11,4) -> (11,4)
+Info:                Sink x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_LC.I2
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4  6.4  Source x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_O_LC.O
+Info:  0.6  7.0    Net x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O[1] budget 0.000000 ns (11,4) -> (11,5)
+Info:                Sink x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_LC.I1
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4  7.4  Source x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_LC.O
+Info:  2.4  9.8    Net x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O[0] budget 0.000000 ns (11,5) -> (18,18)
+Info:                Sink x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_LC.I0
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4 10.2  Source x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_LC.O
+Info:  1.6 11.9    Net x[0]_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O_SB_LUT4_I0_O[1] budget 0.000000 ns (18,18) -> (13,12)
+Info:                Sink wd_SB_LUT4_O_8_I0_SB_LUT4_O_I2_SB_LUT4_O_I1_SB_LUT4_O_2_I1_SB_CARRY_CO_30$CARRY.I0
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4 12.3  Source wd_SB_LUT4_O_8_I0_SB_LUT4_O_I2_SB_LUT4_O_I1_SB_LUT4_O_2_I1_SB_CARRY_CO_30$CARRY.O
+Info:  1.3 13.6    Net halt_SB_LUT4_I3_I2_SB_LUT4_O_I0_SB_LUT4_I3_O_SB_LUT4_I3_O[0] budget 5.402000 ns (13,12) -> (15,13)
+Info:                Sink src2_SB_LUT4_O_30_LC.I3
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3 13.9  Source src2_SB_LUT4_O_30_LC.O
+Info:  0.6 14.5    Net sh[0] budget 5.402000 ns (15,13) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_31_LC.I2
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:46.17-46.21
+Info:  0.2 14.8  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_31_LC.COUT
+Info:  0.0 14.8    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[1] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_20_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 14.9  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_20_LC.COUT
+Info:  0.0 14.9    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[2] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_9_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.0  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_9_LC.COUT
+Info:  0.0 15.0    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[3] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_6_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.1  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_6_LC.COUT
+Info:  0.0 15.1    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[4] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_5_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.3  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_5_LC.COUT
+Info:  0.0 15.3    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[5] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_4_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.4  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_4_LC.COUT
+Info:  0.0 15.4    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[6] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_3_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.5  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_3_LC.COUT
+Info:  0.0 15.5    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[7] budget 0.000000 ns (15,14) -> (15,14)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_2_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 15.6  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_2_LC.COUT
+Info:  0.2 15.8    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[8] budget 0.190000 ns (15,14) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_1_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.0  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_1_LC.COUT
+Info:  0.0 16.0    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[9] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.1  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_LC.COUT
+Info:  0.0 16.1    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[10] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_30_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.2  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_30_LC.COUT
+Info:  0.0 16.2    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[11] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_29_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.3  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_29_LC.COUT
+Info:  0.0 16.3    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[12] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_28_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.5  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_28_LC.COUT
+Info:  0.0 16.5    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[13] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_27_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.6  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_27_LC.COUT
+Info:  0.0 16.6    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[14] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_26_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.7  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_26_LC.COUT
+Info:  0.0 16.7    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[15] budget 0.000000 ns (15,15) -> (15,15)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_25_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 16.8  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_25_LC.COUT
+Info:  0.2 17.0    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[16] budget 0.190000 ns (15,15) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_24_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 17.2  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_24_LC.COUT
+Info:  0.0 17.2    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[17] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_23_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 17.3  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_23_LC.COUT
+Info:  0.0 17.3    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[18] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_22_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 17.4  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_22_LC.COUT
+Info:  0.0 17.4    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[19] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_21_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 17.5  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_21_LC.COUT
+Info:  0.0 17.5    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[20] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_19_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 17.7  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_19_LC.COUT
+Info:  0.0 17.7    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[21] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_18_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 17.8  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_18_LC.COUT
+Info:  0.0 17.8    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[22] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_17_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 17.9  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_17_LC.COUT
+Info:  0.0 17.9    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[23] budget 0.000000 ns (15,16) -> (15,16)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_16_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 18.0  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_16_LC.COUT
+Info:  0.2 18.2    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[24] budget 0.190000 ns (15,16) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_15_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 18.4  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_15_LC.COUT
+Info:  0.0 18.4    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[25] budget 0.000000 ns (15,17) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_14_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 18.5  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_14_LC.COUT
+Info:  0.0 18.5    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[26] budget 0.000000 ns (15,17) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_13_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 18.6  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_13_LC.COUT
+Info:  0.0 18.6    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[27] budget 0.000000 ns (15,17) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_12_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 18.7  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_12_LC.COUT
+Info:  0.0 18.7    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[28] budget 0.000000 ns (15,17) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_11_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 18.9  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_11_LC.COUT
+Info:  0.3 19.1    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_I3[29] budget 0.260000 ns (15,17) -> (15,17)
+Info:                Sink wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_10_LC.I3
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.3 19.4  Source wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0_SB_LUT4_O_10_LC.O
+Info:  0.6 20.0    Net wd_SB_LUT4_O_7_I1_SB_LUT4_O_I1_SB_LUT4_O_2_I0[29] budget 5.759000 ns (15,17) -> (15,18)
+Info:                Sink wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0_SB_LUT4_O_I1_SB_LUT4_O_1_LC.I0
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:55.57-55.65
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:33.26-33.27
+Info:  0.4 20.5  Source wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0_SB_LUT4_O_I1_SB_LUT4_O_1_LC.O
+Info:  1.0 21.4    Net wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0_SB_LUT4_O_I1[2] budget 5.759000 ns (15,18) -> (15,20)
+Info:                Sink wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0_SB_LUT4_O_LC.I3
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3 21.8  Source wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0_SB_LUT4_O_LC.O
+Info:  0.6 22.3    Net wd_SB_LUT4_O_10_I1_SB_LUT4_O_I0[2] budget 5.759000 ns (15,20) -> (16,21)
+Info:                Sink wd_SB_LUT4_O_10_I1_SB_LUT4_O_LC.I2
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4 22.7  Source wd_SB_LUT4_O_10_I1_SB_LUT4_O_LC.O
+Info:  1.6 24.3    Net wd_SB_LUT4_O_10_I1[0] budget 5.279000 ns (16,21) -> (23,24)
+Info:                Sink wd_SB_LUT4_O_10_LC.I1
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4 24.7  Source wd_SB_LUT4_O_10_LC.O
+Info:  1.6 26.4    Net wd[29] budget 5.279000 ns (23,24) -> (18,22)
+Info:                Sink x[7]_SB_DFFESR_Q_29_DFFLC.I0
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:104.16-104.18
+Info:  0.5 26.8  Setup x[7]_SB_DFFESR_Q_29_DFFLC.I0
+Info: 8.8 ns logic, 18.1 ns routing
+
+Info: Critical path report for cross-domain path 'posedge clk$SB_IO_IN_$glb_clk' -> '<async>':
+Info: curr total
+Info:  0.5  0.5  Source x[11]_SB_DFFESR_Q_4_DFFLC.O
+Info:  0.9  1.4    Net x[11][4] budget 0.000000 ns (26,6) -> (24,6)
+Info:                Sink a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0_SB_LUT4_O_I3_SB_LUT4_O_LC.I1
+Info:  0.4  1.8  Source a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0_SB_LUT4_O_I3_SB_LUT4_O_LC.O
+Info:  1.0  2.8    Net a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0_SB_LUT4_O_I3[3] budget 0.000000 ns (24,6) -> (24,5)
+Info:                Sink a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0_SB_LUT4_O_LC.I3
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3  3.1  Source a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0_SB_LUT4_O_LC.O
+Info:  1.0  4.1    Net a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_I0[2] budget 0.000000 ns (24,5) -> (23,6)
+Info:                Sink a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_LC.I2
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4  4.5  Source a_SB_LUT4_O_19_I0_SB_LUT4_O_I0_SB_LUT4_O_LC.O
+Info:  0.6  5.0    Net a_SB_LUT4_O_19_I0_SB_LUT4_O_I0[0] budget 0.000000 ns (23,6) -> (23,6)
+Info:                Sink a_SB_LUT4_O_19_I0_SB_LUT4_O_LC.I0
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.4  5.5  Source a_SB_LUT4_O_19_I0_SB_LUT4_O_LC.O
+Info:  0.6  6.1    Net a_SB_LUT4_O_19_I0[3] budget 0.000000 ns (23,6) -> (22,7)
+Info:                Sink a_SB_LUT4_O_19_LC.I3
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3  6.4  Source a_SB_LUT4_O_19_LC.O
+Info:  2.2  8.6    Net a[4] budget 9.517000 ns (22,7) -> (9,9)
+Info:                Sink st_addr_SB_LUT4_O_5_LC.I1
+Info:                Defined in:
+Info:                  /usr/bin/../share/yosys/ice40/cells_map.v:6.21-6.22
+Info:  0.3  8.9  Source st_addr_SB_LUT4_O_5_LC.COUT
+Info:  0.0  8.9    Net st_addr_SB_LUT4_O_I3[5] budget 0.000000 ns (9,9) -> (9,9)
+Info:                Sink st_addr_SB_LUT4_O_4_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1  9.0  Source st_addr_SB_LUT4_O_4_LC.COUT
+Info:  0.0  9.0    Net st_addr_SB_LUT4_O_I3[6] budget 0.000000 ns (9,9) -> (9,9)
+Info:                Sink st_addr_SB_LUT4_O_3_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1  9.1  Source st_addr_SB_LUT4_O_3_LC.COUT
+Info:  0.0  9.1    Net st_addr_SB_LUT4_O_I3[7] budget 0.000000 ns (9,9) -> (9,9)
+Info:                Sink st_addr_SB_LUT4_O_2_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1  9.2  Source st_addr_SB_LUT4_O_2_LC.COUT
+Info:  0.2  9.4    Net st_addr_SB_LUT4_O_I3[8] budget 0.190000 ns (9,9) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_1_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1  9.6  Source st_addr_SB_LUT4_O_1_LC.COUT
+Info:  0.0  9.6    Net st_addr_SB_LUT4_O_I3[9] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1  9.7  Source st_addr_SB_LUT4_O_LC.COUT
+Info:  0.0  9.7    Net st_addr_SB_LUT4_O_I3[10] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_30_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1  9.8  Source st_addr_SB_LUT4_O_30_LC.COUT
+Info:  0.0  9.8    Net st_addr_SB_LUT4_O_I3[11] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_29_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1  9.9  Source st_addr_SB_LUT4_O_29_LC.COUT
+Info:  0.0  9.9    Net st_addr_SB_LUT4_O_I3[12] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_28_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 10.1  Source st_addr_SB_LUT4_O_28_LC.COUT
+Info:  0.0 10.1    Net st_addr_SB_LUT4_O_I3[13] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_27_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 10.2  Source st_addr_SB_LUT4_O_27_LC.COUT
+Info:  0.0 10.2    Net st_addr_SB_LUT4_O_I3[14] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_26_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 10.3  Source st_addr_SB_LUT4_O_26_LC.COUT
+Info:  0.0 10.3    Net st_addr_SB_LUT4_O_I3[15] budget 0.000000 ns (9,10) -> (9,10)
+Info:                Sink st_addr_SB_LUT4_O_25_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 10.5  Source st_addr_SB_LUT4_O_25_LC.COUT
+Info:  0.2 10.6    Net st_addr_SB_LUT4_O_I3[16] budget 0.190000 ns (9,10) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_24_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 10.8  Source st_addr_SB_LUT4_O_24_LC.COUT
+Info:  0.0 10.8    Net st_addr_SB_LUT4_O_I3[17] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_23_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 10.9  Source st_addr_SB_LUT4_O_23_LC.COUT
+Info:  0.0 10.9    Net st_addr_SB_LUT4_O_I3[18] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_22_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 11.0  Source st_addr_SB_LUT4_O_22_LC.COUT
+Info:  0.0 11.0    Net st_addr_SB_LUT4_O_I3[19] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_21_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 11.2  Source st_addr_SB_LUT4_O_21_LC.COUT
+Info:  0.0 11.2    Net st_addr_SB_LUT4_O_I3[20] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_19_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 11.3  Source st_addr_SB_LUT4_O_19_LC.COUT
+Info:  0.0 11.3    Net st_addr_SB_LUT4_O_I3[21] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_18_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 11.4  Source st_addr_SB_LUT4_O_18_LC.COUT
+Info:  0.0 11.4    Net st_addr_SB_LUT4_O_I3[22] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_17_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 11.5  Source st_addr_SB_LUT4_O_17_LC.COUT
+Info:  0.0 11.5    Net st_addr_SB_LUT4_O_I3[23] budget 0.000000 ns (9,11) -> (9,11)
+Info:                Sink st_addr_SB_LUT4_O_16_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 11.7  Source st_addr_SB_LUT4_O_16_LC.COUT
+Info:  0.2 11.9    Net st_addr_SB_LUT4_O_I3[24] budget 0.190000 ns (9,11) -> (9,12)
+Info:                Sink st_addr_SB_LUT4_O_15_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 12.0  Source st_addr_SB_LUT4_O_15_LC.COUT
+Info:  0.0 12.0    Net st_addr_SB_LUT4_O_I3[25] budget 0.000000 ns (9,12) -> (9,12)
+Info:                Sink st_addr_SB_LUT4_O_14_LC.CIN
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.1 12.1  Source st_addr_SB_LUT4_O_14_LC.COUT
+Info:  0.3 12.4    Net st_addr_SB_LUT4_O_I3[26] budget 0.260000 ns (9,12) -> (9,12)
+Info:                Sink st_addr_SB_LUT4_O_13_LC.I3
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.27-82.36
+Info:                  /usr/bin/../share/yosys/ice40/arith_map.v:51.21-51.22
+Info:  0.3 12.7  Source st_addr_SB_LUT4_O_13_LC.O
+Info:  1.3 14.0    Net st_addr[26] budget 9.595000 ns (9,12) -> (12,16)
+Info:                Sink dmem_addr_SB_LUT4_O_5_LC.I2
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:82.17-82.24
+Info:  0.4 14.3  Source dmem_addr_SB_LUT4_O_5_LC.O
+Info:  3.4 17.7    Net dmem_addr[26]$SB_IO_OUT budget 9.595000 ns (12,16) -> (17,33)
+Info:                Sink dmem_addr[26]$sb_io.D_OUT_0
+Info:                Defined in:
+Info:                  /home/user/cg/creatorone-platform/riscv/cores/c1-rv32i/rtl/c1_rv32i.v:13.24-13.33
+Info: 6.0 ns logic, 11.7 ns routing
+
+Info: Max frequency for clock 'clk$SB_IO_IN_$glb_clk': 40.33 MHz (PASS at 12.00 MHz)
+
+Info: Max delay <async>                       -> <async>                      : 20.91 ns
+Info: Max delay <async>                       -> posedge clk$SB_IO_IN_$glb_clk: 26.82 ns
+Info: Max delay posedge clk$SB_IO_IN_$glb_clk -> <async>                      : 17.73 ns
+
+Info: Slack histogram:
+Info:  legend: * represents 11 endpoint(s)
+Info:          + represents [1,11) endpoint(s)
+Info: [ 56515,  57800) |***************+
+Info: [ 57800,  59085) |************************************+
+Info: [ 59085,  60370) |************************************************************ 
+Info: [ 60370,  61655) |**************************************************+
+Info: [ 61655,  62940) |****************************************************+
+Info: [ 62940,  64225) |*****************************************+
+Info: [ 64225,  65510) |****************************************+
+Info: [ 65510,  66795) |************************************************ 
+Info: [ 66795,  68080) |******************+
+Info: [ 68080,  69365) |***+
+Info: [ 69365,  70650) |**+
+Info: [ 70650,  71935) |**********************+
+Info: [ 71935,  73220) |******************************************+
+Info: [ 73220,  74505) |*********************************+
+Info: [ 74505,  75790) |************************************************+
+Info: [ 75790,  77075) |****************************+
+Info: [ 77075,  78360) |****+
+Info: [ 78360,  79645) |**+
+Info: [ 79645,  80930) |***+
+Info: [ 80930,  82215) |+
+1 warning, 0 errors
+
+Info: Program finished normally.

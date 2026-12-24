@@ -149,6 +149,8 @@ def main():
     with open("/etc/hosts", "a") as f:
         f.write("127.0.0.1 git.%s control.%s chat.%s\n" % (DOMAIN, DOMAIN, DOMAIN))
     sh("bash scripts/setup.sh")
+    with open(".env", "a") as f:      # the isolation test needs the deliberately runaway "stress" job
+        f.write("\nC1_LAB_ALLOW_STRESS=1\n")
     open("docs/PLATFORM.md", "w").write(open("README.md").read())
     t0 = time.time()
     dc("build", timeout=3600)
@@ -185,8 +187,8 @@ def run_all(a, ca):
     admin, pw, tok = "jamee", secret("gitea_admin_password"), secret("gitea_admin_token")
     st, _, _ = https("GET", "git", "/api/healthz")
     svc = dc("ps --format '{{.Service}} {{.State}}'").stdout
-    check("P1", "Platform starts with one command and every service runs (Git, database, models, vectors, control, HTTPS)",
-          st == 200 and all(s in svc for s in ("gitea", "postgres", "ollama", "qdrant", "control", "caddy")),
+    check("P1", "Platform starts with one command and every service runs (Git, database, models, vectors, control, HTTPS, RISC-V lab)",
+          st == 200 and all(s in svc for s in ("gitea", "postgres", "ollama", "qdrant", "control", "caddy", "riscv-lab")),
           "build %.0fs, pull+start %.0fs, bootstrap %.0fs" % (META["build_s"], META["pull_and_start_s"], META["bootstrap_s"]))
 
     # ---------------------------------------------------------------- network exposure
@@ -346,6 +348,9 @@ print(json.dumps({'read_a':q('POST','/collections/project-a/points/scroll',{},T)
     check("V2", "Project isolation in the vector store: a project token reads its own collection only and cannot write; no key, no access",
           iso["read_a"] == 200 and iso["read_b"] == 403 and iso["write_a"] == 403 and iso["no_key"] in (401, 403), str(iso))
 
+    # ---------------------------------------------------------------- RISC-V section (simulation only)
+    rv_section(admin, tok, env, g, home, cookie, H)
+
     # ---------------------------------------------------------------- long run
     errors, n, t_end = 0, 0, time.time() + a.long_minutes * 60
     rss = []
@@ -438,6 +443,129 @@ print(json.dumps({'read_a':q('POST','/collections/project-a/points/scroll',{},T)
     check("D3", "Every dashboard change and sign-in is in a hash-chained audit log that verifies", st == 200 and au["chain_ok"] and au["events"] > 5,
           "%d events" % au["events"])
     META["disk_after_mb"] = {k: int(v) for k, v in (l.split()[::-1] for l in sh("docker system df -v --format '{{json .}}' >/dev/null; du -sm data/* 2>/dev/null", check_=False).stdout.splitlines() if l.strip())}
+
+
+def rv_job(cookie, H, kind, ref, timeout=3600, **extra):
+    st, r, _ = https("POST", "control", "/api/riscv/run", dict(kind=kind, ref=ref, **extra), headers=H, cookie=cookie)
+    if st != 202:
+        return {"ok": False, "error": "not queued: %s %s" % (st, r)}
+    jid, box = r["id"], {}
+    def done():
+        _, x, _ = https("GET", "control", "/api/riscv/job?id=%d" % jid, cookie=cookie)
+        box["j"] = x.get("job") or {}
+        return box["j"].get("state") == "done"
+    wait(done, timeout, 5)
+    return box.get("j", {})
+
+
+def median(xs):
+    xs = sorted(xs)
+    return xs[len(xs) // 2] if xs else None
+
+
+def latencies(tok, rounds=8):
+    gl, al, errs = [], [], 0
+    for i in range(rounds):
+        t0 = time.time()
+        st, _, _ = https("GET", "git", "/api/v1/repos/creatorone/omnirender/branches", headers={"Authorization": "token " + tok})
+        gl.append(time.time() - t0)
+        errs += st != 200
+    for i in range(3):
+        t0 = time.time()
+        try:
+            ollama("/api/generate", {"model": MODELS[0], "prompt": "Say OK %d." % i, "stream": False, "options": {"num_predict": 8}}, 300)
+        except Exception:
+            errs += 1
+        al.append(time.time() - t0)
+    return round(median(gl), 3), round(median(al), 2), errs
+
+
+def rv_section(admin, tok, env, g, home, cookie, H):
+    # our own core goes into CreatorOne Git (branch dev; main is protected)
+    src = os.path.join(ROOT, "riscv", "cores", "c1-rv32i")
+    d = os.path.join(home, "c1-rv32i")
+    shutil.rmtree(d, ignore_errors=True)
+    shutil.copytree(src, d, ignore=shutil.ignore_patterns("results", "*.elf", "*.bin", "__pycache__"))
+    url = "https://%s:%s@git.%s/creatorone/c1-rv32i.git" % (admin, tok, DOMAIN)
+    g("init", "-q", "-b", "dev", cwd=d)
+    g("add", "-A", cwd=d)
+    g("commit", "-qm", "c1-rv32i core, tests and tools", cwd=d)
+    p = g("push", "-q", "--force", url, "dev", cwd=d, ok=False)
+    META["riscv_push"] = p.returncode
+
+    with Stats() as st_rv:
+        t1 = rv_job(cookie, H, "c1-rv32i-tests", "dev", random=1000)
+    res = t1.get("result") or {}
+    sims = res.get("simulators", {})
+    muts = res.get("mutants", [])
+    check("RV1", "Our RV32I core, from CreatorOne Git: every instruction, 1,000 random programs and a C program match the reference model on Verilator and Icarus; planted bugs caught",
+          bool(t1.get("ok")) and p.returncode == 0,
+          "; ".join("%s %s/%s" % (k, v.get("passed"), v.get("tests")) for k, v in sims.items()) + "; planted bugs caught %d/%d; %ss" % (
+              sum(m["caught"] for m in muts), len(muts), t1.get("seconds")), lab_peak=st_rv.summary().get("riscv-lab"))
+    t2 = rv_job(cookie, H, "c1-rv32i-synth", "dev")
+    r2 = t2.get("result") or {}
+    check("RV2", "Our core synthesised with Yosys and placed with nextpnr for an iCE40 HX8K (estimate only, no board)", bool(t2.get("ok")),
+          "%s logic cells of %s, about %s MHz; %ss" % (r2.get("logic_cells"), r2.get("logic_cells_total"), r2.get("fmax_mhz_estimate"), t2.get("seconds")))
+    st, ib, _ = https("GET", "git", "/api/v1/repos/creatorone/ibex", headers={"Authorization": "token " + tok})
+    ib_rows = []
+    with Stats() as st_ib:
+        for cfg in ("small", "opentitan"):
+            j = rv_job(cookie, H, "ibex-sim", "master", config=cfg)
+            ib_rows.append(j)
+    META["riscv_ibex_resources"] = st_ib.summary().get("riscv-lab")
+    check("RV3", "lowRISC Ibex from the CreatorOne Git copy: simple system built with Verilator and test programs run (small and OpenTitan-style configs)",
+          st == 200 and all(j.get("ok") for j in ib_rows),
+          "; ".join("%s: build %ss, %s" % ((j.get("result") or {}).get("config"), (j.get("result") or {}).get("verilate_and_compile_s"),
+                                            ", ".join("%s %s (%s cycles)" % (t["test"], "pass" if t["pass"] else "FAIL", t["cycles"]) for t in (j.get("result") or {}).get("tests", []))
+                                            or j.get("error")) for j in ib_rows) + "; mirror=%s" % st)
+    # one-shot help from the local model, marked as model-written
+    st, ai, _ = https("POST", "control", "/api/riscv/ai", {"id": t1.get("id", 0), "task": "report"}, headers=H, cookie=cookie, timeout=1200)
+    check("RV4", "AI help in the RISC-V section: the local model writes a verification report from a run log (marked as model-written)",
+          st == 200 and ai.get("ok") and len(ai.get("text", "")) > 40, "%s, %ss, %d characters" % (ai.get("model"), ai.get("seconds"), len(ai.get("text", ""))),
+          ai_sample=(ai.get("text") or "")[:600])
+    # the lab's network reaches Git only
+    probe = ("import socket, urllib.request, urllib.error\nfor h,p in (('gitea',3000),('ollama',11434),('qdrant',6333),('postgres',5432),('github.com',443)):\n"
+             "    s=socket.socket(); s.settimeout(3)\n"
+             "    try:\n        s.connect((h,p)); print(h,'open')\n    except Exception as e:\n        print(h,'blocked')\n"
+             "try:\n    urllib.request.urlopen('http://control:8080/api/overview', timeout=5); print('control-api', 'open')\n"
+             "except urllib.error.HTTPError as e:\n    print('control-api', 'signin-needed' if e.code == 401 else e.code)\n"
+             "except Exception:\n    print('control-api', 'blocked')\n")
+    out = dc("exec -T riscv-lab python3 -", input=probe, check_=False).stdout
+    reach = dict(l.split() for l in out.splitlines() if len(l.split()) == 2)
+    check("RV5", "The RISC-V lab can reach Git only: no models, vectors, database or internet; the dashboard answers it only with a sign-in request",
+          reach.get("gitea") == "open" and all(reach.get(h) == "blocked" for h in ("ollama", "qdrant", "postgres", "github.com"))
+          and reach.get("control-api") in ("signin-needed", "blocked"), str(reach))
+    # runaway jobs must not slow Git or AI
+    base_g, base_a, base_e = latencies(tok)
+    st, r, _ = https("POST", "control", "/api/riscv/run", {"kind": "stress", "what": "cpu", "seconds": 90}, headers=H, cookie=cookie)
+    time.sleep(10)
+    load_g, load_a, load_e = latencies(tok)
+    def fin(jid):
+        box = {}
+        def done():
+            _, x, _ = https("GET", "control", "/api/riscv/job?id=%d" % jid, cookie=cookie)
+            box["j"] = x.get("job") or {}
+            return box["j"].get("state") == "done"
+        wait(done, 900, 5)
+        return box.get("j", {})
+    cj = fin(r["id"]) if st == 202 else {}
+    mj = rv_job(cookie, H, "stress", "main", what="mem", mb=8192)
+    lab_up = https("GET", "control", "/api/riscv", cookie=cookie)[1].get("lab_ok")
+    ok6 = (cj.get("ok") and mj.get("ok") and lab_up and load_e == 0 and base_e == 0
+           and load_g <= max(3 * base_g, base_g + 0.5) and load_a <= 3 * base_a)
+    check("RV6", "Isolation under load: a runaway RISC-V job spinning every core and one eating memory are stopped by their limits; Git and AI keep answering",
+          ok6, "Git %.3fs -> %.3fs, AI %.2fs -> %.2fs (median, before -> during); CPU job stopped=%s, memory job stopped=%s, lab still up=%s" % (
+              base_g, load_g, base_a, load_a, (cj.get("result") or {}).get("stopped_by_limit"), (mj.get("result") or {}).get("stopped_by_limit"), lab_up),
+          git_s=[base_g, load_g], ai_s=[base_a, load_a])
+    # a crashed lab leaves Git and AI alone and comes back by itself
+    cid = dc("ps -q riscv-lab").stdout.strip()
+    pid = sh("docker inspect -f '{{.State.Pid}}' %s" % cid).stdout.strip()
+    sh("sudo kill -9 %s" % pid)
+    g_ok = https("GET", "git", "/api/v1/repos/creatorone/omnirender", headers={"Authorization": "token " + tok})[0] == 200
+    a_ok = bool(ollama("/api/generate", {"model": MODELS[0], "prompt": "hi", "stream": False, "options": {"num_predict": 2}}, 300).get("done"))
+    back = wait(lambda: https("GET", "control", "/api/riscv", cookie=cookie)[1].get("lab_ok"), 300, 2)
+    check("RV7", "RISC-V lab killed hard: Git and AI keep working, and the lab comes back on its own", g_ok and a_ok and back is not None,
+          "git=%s, ai=%s, lab back in %ss" % (g_ok, a_ok, back))
 
 
 if __name__ == "__main__":

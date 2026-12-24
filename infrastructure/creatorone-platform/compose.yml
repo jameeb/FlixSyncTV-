@@ -37,6 +37,7 @@ services:
       C1_DOMAIN: ${C1_DOMAIN:-c1.lan}
       C1_GIT_ROOT_URL: https://git.${C1_DOMAIN:-c1.lan}/
       C1_SSH_PORT: "2222"
+    networks: [c1, riscv]
     secrets: [postgres_password]
     volumes: [gitea-data:/data]
     ports: ["2222:2222"]
@@ -66,12 +67,13 @@ services:
     build: ./control
     image: creatorone/control:1
     depends_on: [gitea, ollama, qdrant]
+    networks: [c1, riscv]
     environment:
       C1_PROC: /host/proc
       C1_LOGS: gitea=/gitea-data/gitea/log/gitea.log,caddy=/caddy-logs/access.log
       C1_SECURE_COOKIE: "1"
       C1_EMBED_MODEL: ${C1_EMBED_MODEL:-nomic-embed-text}
-    secrets: [gitea_admin_token, qdrant_api_key, postgres_password]
+    secrets: [gitea_admin_token, qdrant_api_key, postgres_password, riscv_lab_token]
     volumes:
       - gitea-data:/gitea-data:ro
       - ollama-data:/ollama-data:ro
@@ -82,6 +84,22 @@ services:
       - ./docs:/docs:ro
       - /proc:/host/proc:ro
     deploy: { resources: { limits: { memory: 512m } } }
+
+  # RISC-V section: simulation, ISA tests and synthesis estimates (simulation only, no hardware).
+  # Its own private network reaches Git and the dashboard only: no models, vectors, database or
+  # internet. Hard limits on CPU, memory and processes so a runaway simulation cannot slow Git or AI.
+  riscv-lab:
+    <<: *common
+    build: ./riscv/lab
+    image: creatorone/riscv-lab:1
+    networks: [riscv]
+    depends_on: [gitea]
+    environment:
+      C1_LAB_ALLOW_STRESS: ${C1_LAB_ALLOW_STRESS:-0}
+      C1_LAB_MEM_MB: ${C1_LAB_MEM_MB:-3072}
+    secrets: [riscv_lab_token, riscv_lab_git_token]
+    volumes: [riscv-work:/work]
+    deploy: { resources: { limits: { cpus: "${C1_LAB_CPUS:-2}", memory: "${C1_LAB_MEM:-4g}", pids: 512 } } }
 
   caddy:
     <<: *common
@@ -130,6 +148,7 @@ services:
 
 networks:
   c1: {}
+  riscv: { internal: true }   # no route to the internet
 
 volumes:
   pg-data: {}
@@ -138,6 +157,7 @@ volumes:
   qdrant-data: {}
   control-state: {}
   caddy-logs: {}
+  riscv-work: {}
   webui-data: {}
 
 secrets:
@@ -145,3 +165,5 @@ secrets:
   qdrant_api_key: { file: ./secrets/qdrant_api_key }
   gitea_admin_token: { file: ./secrets/gitea_admin_token }
   webui_secret: { file: ./secrets/webui_secret }
+  riscv_lab_token: { file: ./secrets/riscv_lab_token }
+  riscv_lab_git_token: { file: ./secrets/riscv_lab_git_token }

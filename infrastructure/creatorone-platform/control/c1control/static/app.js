@@ -7,7 +7,7 @@ async function api(path, body) {
   if (r.status === 401) { showLogin(); throw new Error("signed out"); }
   return r.json();
 }
-const TABS = { Overview: overview, Git: git, Models: models, Vectors: vectors, Jobs: jobsView, Logs: logs, Audit: auditView };
+const TABS = { Overview: overview, Git: git, Models: models, Vectors: vectors, "RISC-V": riscv, Jobs: jobsView, Logs: logs, Audit: auditView };
 let current = "Overview";
 function showLogin() { $("#app").hidden = true; $("#login").hidden = false; }
 function tabs() {
@@ -55,6 +55,37 @@ async function models() {
 async function vectors() {
   const v = await api("/api/vectors");
   $("#view").innerHTML = `<h3>Vector collections</h3>${table(["Collection", "Points", "Status"], v.collections.map((c) => [esc(c.name), esc(c.points), esc(c.status)]))}`;
+}
+async function riscv() {
+  const r = await api("/api/riscv");
+  const st = (j) => j.state !== "done" ? esc(j.state) : j.ok ? '<span class="ok">passed</span>' : '<span class="bad">failed</span>';
+  const sum = (j) => {
+    const x = j.result || {};
+    if (x.simulators) return Object.entries(x.simulators).map(([k, v]) => `${esc(k)} ${esc(v.passed)}/${esc(v.tests)}`).join(", ") + (x.mutants ? `; planted bugs caught ${x.mutants.filter((m) => m.caught).length}/${x.mutants.length}` : "");
+    if (x.logic_cells) return `${esc(x.logic_cells)} logic cells, about ${esc(x.fmax_mhz_estimate)} MHz (${esc(x.target)})`;
+    if (x.tests) return x.tests.map((t) => `${esc(t.test)} ${t.pass ? "pass" : "FAIL"}`).join(", ");
+    return esc(j.error || "");
+  };
+  $("#view").innerHTML = `<p>${esc(r.note)}</p>
+    <p>Lab ${r.lab_ok ? '<span class="ok">running</span>' : '<span class="bad">not running</span>'}.</p>
+    <h3>Run</h3><select id="rk">${Object.entries(r.kinds).map(([k, v]) => `<option value="${esc(k)}" title="${esc(v)}">${esc(k)}</option>`).join("")}</select>
+    <input id="rref" placeholder="branch" value="main" size="14"> <button class="act" id="rgo">Run</button> <span id="rmsg"></span>
+    <h3>Runs</h3>${table(["#", "What", "Branch", "By", "Result", "Summary", "Time", ""], r.jobs.map((j) => [esc(j.id), esc(j.kind), esc(j.params.ref), esc(j.by), st(j), sum(j),
+      j.seconds ? esc(j.seconds) + " s" : "", `<button class="act" data-rj="${esc(j.id)}">Open</button>`]))}
+    <div id="rjob"></div>`;
+  $("#rk").onchange = () => { $("#rref").value = $("#rk").value === "ibex-sim" ? "master" : "main"; };
+  $("#rgo").onclick = async () => { const x = await api("/api/riscv/run", { kind: $("#rk").value, ref: $("#rref").value }); $("#rmsg").textContent = x.id ? "Queued as run " + x.id : x.error; };
+  document.querySelectorAll("[data-rj]").forEach((b) => (b.onclick = async () => {
+    const id = b.dataset.rj, x = await api("/api/riscv/job?id=" + id);
+    $("#rjob").innerHTML = `<h3>Run ${esc(id)}</h3><button class="act" data-ai="report">AI: verification report</button>
+      <button class="act" data-ai="diagnose">AI: what went wrong</button> <button class="act" data-ai="tests">AI: more tests to add</button>
+      <pre id="rai"></pre><pre>${esc(JSON.stringify(x.job && x.job.result, null, 1))}</pre><pre>${esc(x.log.join("\n"))}</pre>`;
+    document.querySelectorAll("[data-ai]").forEach((a) => (a.onclick = async () => {
+      $("#rai").textContent = "Asking the local model…";
+      const y = await api("/api/riscv/ai", { id: Number(id), task: a.dataset.ai });
+      $("#rai").textContent = y.ok ? y.label + "\n\n" + y.text : y.error;
+    }));
+  }));
 }
 async function jobsView() {
   const j = await api("/api/jobs");

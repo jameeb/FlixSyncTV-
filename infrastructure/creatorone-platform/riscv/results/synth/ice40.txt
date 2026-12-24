@@ -1,0 +1,18 @@
+
+3. Printing statistics.
+
+=== c1_rv32i ===
+
+   Number of wires:               1350
+   Number of wire bits:           7003
+   Number of public wires:        1350
+   Number of public wire bits:    7003
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               4275
+     SB_CARRY                      328
+     SB_DFFESR                    1024
+     SB_DFFSR                        1
+     SB_LUT4                      2922
+

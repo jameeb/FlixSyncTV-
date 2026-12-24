@@ -9,6 +9,7 @@ Environment:
   C1_OLLAMA_URL     http://ollama:11434
   C1_QDRANT_URL     http://qdrant:6333
   C1_OPENWEBUI_URL  http://open-webui:8080   (optional)
+  C1_LAB_URL        http://riscv-lab:8090    (RISC-V lab, optional)
   C1_SECRETS        /run/secrets              (gitea_admin_token, qdrant_api_key)
   C1_STATE          /state                    (control's own SQLite + audit chain)
   C1_BACKUPS        /backups
@@ -37,6 +38,7 @@ GITEA = ENV("C1_GITEA_URL", "http://gitea:3000").rstrip("/")
 OLLAMA = ENV("C1_OLLAMA_URL", "http://ollama:11434").rstrip("/")
 QDRANT = ENV("C1_QDRANT_URL", "http://qdrant:6333").rstrip("/")
 OPENWEBUI = ENV("C1_OPENWEBUI_URL", "").rstrip("/")
+LAB = ENV("C1_LAB_URL", "http://riscv-lab:8090").rstrip("/")
 SECRETS = ENV("C1_SECRETS", "/run/secrets")
 STATE = ENV("C1_STATE", "/state")
 BACKUPS = ENV("C1_BACKUPS", "/backups")
@@ -74,8 +76,12 @@ def call(method, url, body=None, headers=None, timeout=30, raw=False):
         return 0, str(e), time.time() - t0
 
 
-def gitea(method, path, body=None, token=None):
-    return call(method, GITEA + "/api/v1" + path, body, {"Authorization": "token " + (token or secret("gitea_admin_token"))})
+def gitea(method, path, body=None, token=None, timeout=30):
+    return call(method, GITEA + "/api/v1" + path, body, {"Authorization": "token " + (token or secret("gitea_admin_token"))}, timeout=timeout)
+
+
+def lab(method, path, body=None, timeout=15):
+    return call(method, LAB + path, body, {"X-C1-Lab-Token": secret("riscv_lab_token")}, timeout=timeout)
 
 
 def qdrant(method, path, body=None):
@@ -183,6 +189,8 @@ def services():
             continue
         st, body, dt = call("GET", url, headers=hdr, timeout=5, raw=True)
         rows.append({"name": name, "ok": st == 200, "status": st, "ms": round(dt * 1000)})
+    st, _, dt = call("GET", LAB + "/healthz", timeout=5, raw=True)
+    rows.append({"name": "RISC-V lab", "ok": st == 200, "status": st, "ms": round(dt * 1000)})
     if OPENWEBUI:
         st, _, dt = call("GET", OPENWEBUI + "/health", timeout=5, raw=True)
         rows.append({"name": "chat (Open WebUI)", "ok": st == 200, "status": st, "ms": round(dt * 1000)})
@@ -210,14 +218,14 @@ def git_view():
         sp, prot, _ = gitea("GET", "/repos/%s/%s/branch_protections" % (o, n))
         sc, commits, _ = gitea("GET", "/repos/%s/%s/commits?limit=3&stat=false&verification=false&files=false" % (o, n))
         out.append({"repo": "%s/%s" % (o, n), "private": r["private"], "size_mb": round(r.get("size", 0) / 1024, 1),
-                    "default_branch": r.get("default_branch"), "branches": len(branches) if sb == 200 else None,
-                    "protected_rules": [p["rule_name"] for p in prot] if sp == 200 else [],
+                    "default_branch": r.get("default_branch"), "branches": len(branches or []) if sb == 200 else None,   # an empty repo answers null
+                    "protected_rules": [p["rule_name"] for p in (prot or [])] if sp == 200 else [],
                     "recent": [{"sha": c["sha"][:10], "msg": c["commit"]["message"].splitlines()[0][:80], "when": c["commit"]["committer"]["date"]}
-                               for c in (commits if sc == 200 else [])]})
+                               for c in ((commits or []) if sc == 200 and isinstance(commits, list) else [])]})
     su, users, _ = gitea("GET", "/admin/users?limit=50")
     st2, teams, _ = gitea("GET", "/orgs/%s/teams" % ORG)
-    return {"repos": out, "users": [{"login": u["login"], "admin": u.get("is_admin"), "active": u.get("active")} for u in (users if su == 200 else [])],
-            "teams": [{"name": t["name"], "permission": t.get("permission")} for t in (teams if st2 == 200 else [])]}
+    return {"repos": out, "users": [{"login": u["login"], "admin": u.get("is_admin"), "active": u.get("active")} for u in ((users or []) if su == 200 else [])],
+            "teams": [{"name": t["name"], "permission": t.get("permission")} for t in ((teams or []) if st2 == 200 else [])]}
 
 
 def models_view():
@@ -272,6 +280,44 @@ def model_test(name, prompt="Write one sentence about a kaiju protecting a harbo
     ev, evd = body.get("eval_count", 0), body.get("eval_duration", 1)
     return {"ok": True, "tokens": ev, "tokens_per_s": round(ev / (evd / 1e9), 2) if evd else None,
             "load_s": round(body.get("load_duration", 0) / 1e9, 2), "total_s": round(dt, 2), "text": body.get("response", "")[:400]}
+
+
+# ------------------------------------------------------------------ RISC-V section
+def riscv_view():
+    st_h, h, _ = call("GET", LAB + "/healthz", timeout=5)
+    st_k, kinds, _ = lab("GET", "/kinds")
+    st_j, jl, _ = lab("GET", "/jobs")
+    return {"lab_ok": st_h == 200, "kinds": kinds if st_k == 200 else {}, "jobs": jl.get("jobs", []) if st_j == 200 else [],
+            "note": "Simulation only. Synthesis numbers are estimates; nothing has been run on an FPGA board or a physical chip."}
+
+
+AI_TASKS = {
+    "report": "Write a short verification report for this RISC-V lab run: what was tested, what passed or failed, and what it does "
+              "and does not prove. It is a simulation; do not claim anything about FPGA boards, chips or AI acceleration.",
+    "diagnose": "This RISC-V lab run has a problem. From the log, say in plain words the most likely cause and the next thing to "
+                "check or change. If the log does not show the cause, say so.",
+    "tests": "Suggest five more directed tests for this RISC-V core run, each as one line naming the instruction(s) and the edge case.",
+}
+
+
+def riscv_ai(job_id, task):
+    """One request to the local model (no agent, nothing leaves the machine); the answer is marked as model-written."""
+    st, job, _ = lab("GET", "/jobs/%d" % job_id)
+    if st != 200:
+        return {"ok": False, "error": "no such run"}
+    st, lg, _ = lab("GET", "/jobs/%d/log" % job_id)
+    lines = (lg or {}).get("lines", [])[-120:] if st == 200 else []
+    model = setting("default_model") or ""
+    if not model:
+        return {"ok": False, "error": "set a default model on the Models tab first"}
+    facts = {k: job.get(k) for k in ("kind", "params", "commit", "ok", "error", "seconds", "result")}
+    prompt = "%s\n\nRun summary (JSON):\n%s\n\nLast log lines:\n%s" % (AI_TASKS[task], json.dumps(facts)[:6000], "\n".join(lines)[-6000:])
+    st, body, dt = call("POST", OLLAMA + "/api/generate", {"model": model, "prompt": prompt, "stream": False,
+                                                           "options": {"num_predict": 400, "temperature": 0.2}}, timeout=900)
+    if st != 200:
+        return {"ok": False, "error": "model call failed (%s)" % st}
+    return {"ok": True, "model": model, "seconds": round(dt, 1), "text": body.get("response", ""),
+            "label": "Written by the local model %s from the run log. Check it against the log before relying on it." % model}
 
 
 # ------------------------------------------------------------------ auth: Gitea is the one identity source
@@ -370,7 +416,8 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and self.headers.get("X-C1-Request") != "1":
             return self.send(403, {"error": "missing request header"})
         if method == "GET":
-            views = {"/api/overview": overview, "/api/git": git_view, "/api/models": models_view, "/api/vectors": vectors_view}
+            views = {"/api/overview": overview, "/api/git": git_view, "/api/models": models_view, "/api/vectors": vectors_view,
+                     "/api/riscv": riscv_view}
             if path in views:
                 return self.send(200, views[path]())
             if path == "/api/jobs":
@@ -379,6 +426,11 @@ class Handler(BaseHTTPRequestHandler):
                 src = qs.get("source", "control")
                 p = LOG_SOURCES.get(src) or (os.path.join(STATE, "control.log") if src == "control" else None)
                 return self.send(200, {"source": src, "lines": tail(p, min(int(qs.get("lines", 200)), 1000)) if p else []})
+            if path == "/api/riscv/job":
+                jid = int(qs.get("id", "0") or 0)
+                st, j, _ = lab("GET", "/jobs/%d" % jid)
+                st2, lg, _ = lab("GET", "/jobs/%d/log" % jid)
+                return self.send(200 if st == 200 else 404, {"job": j if st == 200 else None, "log": (lg or {}).get("lines", []) if st2 == 200 else []})
             if path == "/api/audit":
                 ok, n = audit_verify()
                 p = os.path.join(STATE, "control-audit.jsonl")
@@ -414,6 +466,23 @@ class Handler(BaseHTTPRequestHandler):
             name = str(b.get("name") or setting("default_model") or "")
             r = model_test(name)
             audit(who, "model-test", {"model": name, "ok": r.get("ok")})
+            return self.send(200, r)
+        if path == "/api/riscv/run":
+            kind = str(b.get("kind", ""))
+            ref = str(b.get("ref") or ("master" if kind == "ibex-sim" else "main"))   # Ibex's own default branch is master
+            params = {"ref": ref}
+            for k in ("random", "config", "repo", "what", "seconds", "mb"):
+                if k in b:
+                    params[k] = b[k]
+            st, r, _ = lab("POST", "/jobs", {"kind": kind, "params": params, "by": who})
+            audit(who, "riscv-run", {"kind": kind, "ref": ref, "status": st, "id": (r or {}).get("id") if isinstance(r, dict) else None})
+            return self.send(202 if st == 202 else 400, r if isinstance(r, dict) else {"error": "lab unavailable"})
+        if path == "/api/riscv/ai":
+            task = str(b.get("task", "report"))
+            if task not in AI_TASKS:
+                return self.send(400, {"error": "unknown task"})
+            r = riscv_ai(int(b.get("id", 0) or 0), task)
+            audit(who, "riscv-ai", {"id": b.get("id"), "task": task, "ok": r.get("ok"), "model": r.get("model")})
             return self.send(200, r)
         if path == "/api/jobs/run":
             name = str(b.get("name", ""))
