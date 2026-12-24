@@ -1,9 +1,9 @@
-# Couple test (Dec 23 2026): test lines spoken by a free voice model on GitHub's CPU machine, saved to this branch. Deploys nothing; main untouched.
+# Couple test (Dec 23 2026; longer dialogue Dec 24): test lines spoken by a free voice model on GitHub's CPU machine, saved to this branch. Deploys nothing; main untouched.
 name: couple-voices
 on:
   push:
     branches: [claude/project-thread-ipzlto]
-    paths: [.github/workflows/couple-voices.yml, docs/vista/couple_test/lines.json, docs/vista/couple_test/voices.py, docs/vista/couple_test/voices_v2.py]
+    paths: [.github/workflows/couple-voices.yml, docs/vista/couple_test/lines.json, docs/vista/couple_test/lines_long.json, docs/vista/couple_test/voices.py, docs/vista/couple_test/voices_v2.py]
 permissions:
   contents: write
 jobs:
@@ -18,8 +18,8 @@ jobs:
           sudo apt-get install -y -qq espeak-ng > /dev/null
           python3 -m pip install -q "torch==2.7.1" --index-url https://download.pytorch.org/whl/cpu
           python3 -m pip install -q "kokoro>=0.9.4" "transformers<4.56" soundfile numpy
-      - run: python3 docs/vista/couple_test/voices_v2.py
+      - run: LINES=lines_long.json VOICES=voices_long python3 docs/vista/couple_test/voices_v2.py
       - run: |
           git config user.name "couple-voices"; git config user.email "couple-voices@users.noreply.github.com"
-          git add docs/vista/couple_test/voices_v2; git commit -qm "couple test: test voices"
+          git add docs/vista/couple_test/voices_long; git commit -qm "couple test: longer test dialogue voices (60 s and 120 s takes)"
           for i in 1 2 3 4 5; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
