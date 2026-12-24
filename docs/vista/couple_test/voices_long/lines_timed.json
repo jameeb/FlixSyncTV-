@@ -1,0 +1,282 @@
+[
+ {
+  "who": "him",
+  "at": 1.2,
+  "text": "I'm not asking you to forgive me tonight. I'm asking you to hear me out.",
+  "file": "voices_long/line_0.wav",
+  "seconds": 5.225
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "I did hear you. That's the problem.",
+  "file": "voices_long/line_1.wav",
+  "seconds": 2.75
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Then tell me what you need. Anything.",
+  "file": "voices_long/line_2.wav",
+  "seconds": 3.1
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "I needed you to be honest. Three months ago.",
+  "file": "voices_long/line_3.wav",
+  "seconds": 3.375
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "I know. I was scared I would lose you.",
+  "file": "voices_long/line_4.wav",
+  "seconds": 3.075
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "So you lied until you did?",
+  "file": "voices_long/line_5.wav",
+  "seconds": 2.25
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Please. Just stay a little longer. Five minutes.",
+  "file": "voices_long/line_6.wav",
+  "seconds": 3.65
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Five minutes.",
+  "file": "voices_long/line_7.wav",
+  "seconds": 1.75
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Okay. Five minutes. I'll take it.",
+  "file": "voices_long/line_8.wav",
+  "seconds": 2.925
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Don't make it a speech.",
+  "file": "voices_long/line_9.wav",
+  "seconds": 1.9
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "No speech. I messed up, and I hid it because I was ashamed.",
+  "file": "voices_long/line_10.wav",
+  "seconds": 4.75
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Ashamed of what, exactly? Say it.",
+  "file": "voices_long/line_11.wav",
+  "seconds": 2.975
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "That I lost the job in September and kept leaving every morning like I still had it.",
+  "file": "voices_long/line_12.wav",
+  "seconds": 6.15
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Every morning. You kissed me goodbye and went where?",
+  "file": "voices_long/line_13.wav",
+  "seconds": 3.55
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "The library, mostly. Sometimes I just drove.",
+  "file": "voices_long/line_14.wav",
+  "seconds": 4.225
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "For three months.",
+  "file": "voices_long/line_15.wav",
+  "seconds": 1.8
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "I kept thinking the next interview would fix it before you ever found out.",
+  "file": "voices_long/line_16.wav",
+  "seconds": 5.075
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "And the money? The rent went out like always.",
+  "file": "voices_long/line_17.wav",
+  "seconds": 3.325
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Savings. I emptied the account I said was for the trip.",
+  "file": "voices_long/line_18.wav",
+  "seconds": 4.35
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Our trip. Our anniversary trip.",
+  "file": "voices_long/line_19.wav",
+  "seconds": 2.775
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "I know what it was for.",
+  "file": "voices_long/line_20.wav",
+  "seconds": 2.325
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Do you? Because it feels like you don't know me at all.",
+  "file": "voices_long/line_21.wav",
+  "seconds": 3.4
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "I know you'd have told me it was fine. That's what scared me.",
+  "file": "voices_long/line_22.wav",
+  "seconds": 4.4
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Why would that scare you?",
+  "file": "voices_long/line_23.wav",
+  "seconds": 1.95
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Because I didn't feel fine. I felt like I'd failed you, and I couldn't stand you seeing it.",
+  "file": "voices_long/line_24.wav",
+  "seconds": 6.05
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "So instead you let me find a bank letter on the counter.",
+  "file": "voices_long/line_25.wav",
+  "seconds": 3.65
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "I should have told you the first night. I'm sorry.",
+  "file": "voices_long/line_26.wav",
+  "seconds": 3.725
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Sorry doesn't give me back three months of mornings.",
+  "file": "voices_long/line_27.wav",
+  "seconds": 3.35
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "I know it doesn't. What would?",
+  "file": "voices_long/line_28.wav",
+  "seconds": 2.675
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "I don't know yet. Maybe the truth, every time, even the ugly parts.",
+  "file": "voices_long/line_29.wav",
+  "seconds": 5.0
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Every time. Even when it's ugly.",
+  "file": "voices_long/line_30.wav",
+  "seconds": 3.1
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Even when you're scared I'll leave?",
+  "file": "voices_long/line_31.wav",
+  "seconds": 2.25
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Especially then.",
+  "file": "voices_long/line_32.wav",
+  "seconds": 1.975
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Then start now. Is there anything else I should know?",
+  "file": "voices_long/line_33.wav",
+  "seconds": 3.675
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "I have an offer. It's less money, but it's real. They want an answer Monday.",
+  "file": "voices_long/line_34.wav",
+  "seconds": 5.525
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "And you were going to tell me when?",
+  "file": "voices_long/line_35.wav",
+  "seconds": 2.2
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Tonight. That's why I asked you here.",
+  "file": "voices_long/line_36.wav",
+  "seconds": 2.85
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Take it. And next time, we decide things together.",
+  "file": "voices_long/line_37.wav",
+  "seconds": 3.8
+ },
+ {
+  "who": "him",
+  "at": 0,
+  "text": "Together. I promise.",
+  "file": "voices_long/line_38.wav",
+  "seconds": 2.225
+ },
+ {
+  "who": "her",
+  "at": 0,
+  "text": "Don't promise. Just show me.",
+  "file": "voices_long/line_39.wav",
+  "seconds": 2.425
+ }
+]
