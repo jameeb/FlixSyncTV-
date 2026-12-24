@@ -102,8 +102,9 @@ def main():
         from .understanding import C1Eye
         ins = Inspector(cal, critic, C1Eye(model))
         ro = []
-        for k, i in enumerate(idx[-a.real_overall:]):
-            r = ins.inspect(pics[len(idx) - a.real_overall + k], metas[i]["caption"], metas[i]["style"], model=model,
+        n_ro = min(a.real_overall, len(idx))
+        for k, i in enumerate(idx[len(idx) - n_ro:]):
+            r = ins.inspect(pics[len(idx) - n_ro + k], metas[i]["caption"], metas[i]["style"], model=model,
                             words=False)
             ro.append(r["overall"])
         cal["real_overall"] = sorted(float(x) for x in ro if x is not None)

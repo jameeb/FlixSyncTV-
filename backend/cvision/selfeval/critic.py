@@ -186,6 +186,8 @@ def train(a):
                 net.save(a.out, {"val_auc": v, "val_acc": acc, "step": step, "n_real": len(real),
                                  "n_fake": len(fake), "held_out": {"real": int(nv_r), "fake": int(nv_f)},
                                  "trained_from_scratch": True, "data": a.data})
+    if best < 0:        # too short to reach a check: save what there is, marked as unvalidated
+        net.save(a.out, {"val_auc": None, "step": step, "note": "no held-out check ran", "trained_from_scratch": True})
     json.dump(log, open(a.out + ".log.json", "w"), indent=1)
     print(f"best held-out AUC {best:.3f}", flush=True)
 
