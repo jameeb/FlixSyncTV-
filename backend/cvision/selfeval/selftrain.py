@@ -324,6 +324,11 @@ def rescore(a):
     ag = json.load(open(os.path.join(a.data, "area_agreement.json")))
     use = {k: v["recog_rho"] for k, v in ag.items()
            if k != "overall" and v.get("recog_rho") is not None and v["recog_rho"] >= a.min_rho and v["n"] >= 30}
+    for item in (a.extra or []):
+        # an own measure chosen for agreeing with the judge on a DIFFERENT question (e.g. prompt_accuracy vs the
+        # judge's prompt-recognised hits), weighted by that agreement
+        k, w = item.split(":")
+        use[k] = float(w)
     if not use:
         raise SystemExit("no own measure agrees with the outside judges: nothing to rank by")
     data = torch.load(os.path.join(a.data, "samples.pt"), weights_only=False)
@@ -344,7 +349,7 @@ def rescore(a):
                 continue
             tot += w * (np.argsort(np.argsort(v)) / (N - 1))
         out[p] = tot / sum(use.values())
-    path = os.path.join(a.data, "scores_aligned.pt")
+    path = os.path.join(a.data, a.name)
     torch.save({"scores": torch.tensor(out, dtype=torch.float32), "name": "own measures that agree with outside judges",
                 "weights": use}, path)
     print(json.dumps({"measures": use, "file": path}, indent=1))
@@ -385,6 +390,8 @@ def main():
     r = sub.add_parser("rescore")
     r.add_argument("--data", required=True)
     r.add_argument("--min-rho", type=float, default=0.05)
+    r.add_argument("--extra", nargs="*", default=None, help="measure:weight added to the ranking")
+    r.add_argument("--name", default="scores_aligned.pt")
     g = sub.add_parser("agree")
     g.add_argument("--data", required=True)
     g.add_argument("--detectors", required=True)

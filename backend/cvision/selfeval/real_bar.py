@@ -7,9 +7,9 @@ from cvision.c1model.data import load_shards
 from cvision.selfeval.inspector import Inspector
 from cvision.selfeval.bench2 import bar_check
 M=os.environ["M"]; OW=os.environ["OW"]
-m=C1Model.load(M+"/c1-v0.2-owner","cpu"); ins=Inspector.from_dir(os.environ["INS"],model=m)
+m=C1Model.load(os.environ.get("MODEL", M+"/c1-v0.2-owner"),"cpu"); ins=Inspector.from_dir(os.environ["INS"],model=m)
 cal=json.load(open(os.environ["INS"]+"/calibration.json")); med=float(np.median(cal["real_overall"]))
-sh=[os.path.join(OW,d,"shard") for d in sorted(os.listdir(OW)) if os.path.isdir(os.path.join(OW,d,"shard"))]
+from cvision.selfeval.quality import shard_dirname; SD=shard_dirname(m.res); sh=[os.path.join(OW,d,SD) for d in sorted(os.listdir(OW)) if os.path.isdir(os.path.join(OW,d,SD))]
 imgs,metas=load_shards(sh); idx=np.random.default_rng(11).permutation(len(imgs))[:150]
 rows=[]
 for i in idx:
@@ -22,4 +22,4 @@ for r in rows:
     for b in r["bar_blocked_by"]: bl[b]=bl.get(b,0)+1
 areas={a:float(np.median([r["areas"][a] for r in rows if a in r["areas"]])) for a in ("texture_detail","object_geometry","facial_anatomy_identity","hands_limbs","body_proportions")}
 out={"n":len(rows),"bar_pass":float(np.mean([r["bar_pass"] for r in rows])),"score80":float(np.mean([(r["score100"] or 0)>=80 for r in rows])),"blocked":bl,"median_areas":areas}
-json.dump(out,open(os.environ["P2"]+"/bench2/bar_real_pictures.json","w"),indent=1); json.dump(rows,open(os.environ["P2"]+"/bench2/bar_real_rows.json","w")); print(json.dumps(out,indent=1))
+OUT=os.environ.get("OUT", os.environ["P2"]+"/bench2"); json.dump(out,open(OUT+"/bar_real_pictures.json","w"),indent=1); json.dump(rows,open(OUT+"/bar_real_rows.json","w")); print(json.dumps(out,indent=1))

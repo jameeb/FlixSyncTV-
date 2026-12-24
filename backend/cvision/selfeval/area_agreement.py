@@ -7,7 +7,7 @@ from cvision.selfeval.inspector import Inspector
 from cvision.selfeval.judges import Judges
 from cvision.selfeval.diagnose import spearman
 D=os.environ["D"]; data=torch.load(D+"/samples.pt",weights_only=False)
-m=C1Model.load(os.environ["M"]+"/c1-v0.2-owner","cpu"); ins=Inspector.from_dir(os.environ["INS"],model=m); j=Judges(os.environ["DET"])
+m=C1Model.load(os.environ.get("MODEL", os.environ["M"]+"/c1-v0.2-owner"),"cpu"); ins=Inspector.from_dir(os.environ["INS"],model=m); j=Judges(os.environ["DET"])
 rows=[]
 for p,meta in enumerate(data["meta"]):
     for k in range(data["scores"].shape[1]):
