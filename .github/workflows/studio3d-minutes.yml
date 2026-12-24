@@ -32,7 +32,8 @@ jobs:
       - run: sudo fallocate -l 10G /swapspace && sudo chmod 600 /swapspace && sudo mkswap -q /swapspace && sudo swapon /swapspace
       - run: |
           pip install -q -r deploy/flixsynctv/requirements-api.txt && pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install -q numpy scipy scikit-image opencv-python-headless diffusers transformers accelerate huggingface_hub einops pillow safetensors
+          pip install -q numpy scipy scikit-image opencv-python-headless diffusers transformers accelerate huggingface_hub einops pillow safetensors bpy==5.2.6
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
           git clone -q --depth 1 https://github.com/microsoft/MoGe.git /tmp/MoGe
       - run: |
           (while true; do free -m | awk 'NR==2{print "memory used MB", $3}'; sleep 60; done) &
