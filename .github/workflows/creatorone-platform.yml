@@ -43,6 +43,9 @@ jobs:
           sleep 2; sudo ss -ltnp | grep -E ':(80|443)\s' || echo "80/443 free"
       - name: End-to-end CPU-only test
         run: sudo python3 tests/platform_ci.py --long-minutes "${{ github.event.inputs.long_minutes || '15' }}"
+      - name: Container status and logs (only when a step failed)
+        if: failure()
+        run: sudo docker compose ps -a; sudo docker compose logs --no-color --tail 80
       - name: Show results
         if: always()
         run: cat results/RESULTS-platform.md || true

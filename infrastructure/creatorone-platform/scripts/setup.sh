@@ -12,5 +12,9 @@ done
 # filled in by bootstrap.sh once Gitea is up
 [ -f secrets/gitea_admin_token ] || : > secrets/gitea_admin_token
 chmod 600 secrets/*
+# Git, control and the backup jobs run as user 1000 inside their containers and
+# read these files through Docker secrets, which keep the owner from this folder.
+# When setup runs as root (sudo), hand the files to user 1000 so they can read them.
+[ "$(id -u)" = 0 ] && chown 1000:1000 secrets/* || true
 chmod 777 data/backups data/assets   # the services run as user 1000 inside their containers
 echo "Setup done. Next: docker compose up -d --build && bash scripts/bootstrap.sh"
