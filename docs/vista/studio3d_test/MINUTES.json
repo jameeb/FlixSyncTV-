@@ -1,0 +1,102 @@
+{
+ "run": "m01",
+ "piece_seconds": 60,
+ "fps": 24,
+ "parts_per_piece": 4,
+ "width": 1920,
+ "samples": 16,
+ "films": [
+  {
+   "name": "forest_stream",
+   "prompt": "wide photograph of a misty pine forest clearing with a small stream and mossy rocks, soft morning light, realistic, high detail",
+   "seed": 7,
+   "moves": [
+    "drift"
+   ]
+  },
+  {
+   "name": "old_street",
+   "prompt": "wide photograph of a narrow cobblestone street in an old european town at dusk, warm lanterns, stone houses, realistic, high detail",
+   "seed": 8,
+   "moves": [
+    "crane"
+   ]
+  },
+  {
+   "name": "living_room",
+   "prompt": "wide photograph of a cozy living room with a fireplace, bookshelves, armchair and rug, warm evening light, realistic interior, high detail",
+   "seed": 9,
+   "moves": [
+    "drift"
+   ]
+  },
+  {
+   "name": "mountain_lake",
+   "prompt": "wide landscape photograph of a rocky mountain valley with a calm lake and pine trees, dramatic clouds, realistic, high detail",
+   "seed": 10,
+   "moves": [
+    "look"
+   ]
+  },
+  {
+   "name": "tropical_beach",
+   "prompt": "wide photograph of a tropical beach with palm trees, white sand and turquoise water, sunny afternoon, realistic, high detail",
+   "seed": 11,
+   "moves": [
+    "crane"
+   ]
+  },
+  {
+   "name": "red_canyon",
+   "prompt": "wide photograph of a desert canyon with red sandstone cliffs and boulders on the sandy floor, golden hour, realistic, high detail",
+   "seed": 12,
+   "moves": [
+    "drift"
+   ]
+  },
+  {
+   "name": "night_alley",
+   "prompt": "wide photograph of a rainy city alley at night with neon signs, wet pavement reflections, crates and pipes, cinematic, realistic",
+   "seed": 13,
+   "moves": [
+    "look"
+   ]
+  },
+  {
+   "name": "jungle_temple",
+   "prompt": "wide photograph of ancient stone temple ruins overgrown by jungle, steps and pillars, light rays, realistic, high detail",
+   "seed": 14,
+   "moves": [
+    "crane"
+   ]
+  },
+  {
+   "name": "snow_village",
+   "prompt": "wide photograph of a snowy mountain village with wooden cabins and pine trees, blue evening light, warm windows, realistic, high detail",
+   "seed": 15,
+   "moves": [
+    "drift"
+   ]
+  },
+  {
+   "name": "ship_corridor",
+   "prompt": "wide photograph of a long sci-fi spaceship corridor with metal panels, pipes and glowing lights, cinematic, high detail",
+   "seed": 16,
+   "moves": [
+    "look"
+   ]
+  },
+  {
+   "name": "living_room_5min",
+   "prompt": "wide photograph of a cozy living room with a fireplace, bookshelves, armchair and rug, warm evening light, realistic interior, high detail",
+   "seed": 9,
+   "moves": [
+    "look",
+    "drift",
+    "crane",
+    "look",
+    "drift"
+   ]
+  }
+ ]
+}
