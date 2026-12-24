@@ -13,11 +13,12 @@ from .layers import Attention, ResBlock, norm, timestep_embedding
 
 class C1UNet(nn.Module):
     def __init__(self, zc=4, ch=(128, 192, 256), blocks=2, attn_levels=(1, 2), ctx_dim=256, n_styles=32,
-                 heads=4, ref_patch=2, dropout=0.0):
+                 heads=4, ref_patch=2, dropout=0.0, noise_shift=1.0):
         super().__init__()
+        # noise_shift is the schedule shift this denoiser was trained with; sampling must use the same one
         self.config = {"zc": zc, "ch": list(ch), "blocks": blocks, "attn_levels": list(attn_levels),
                        "ctx_dim": ctx_dim, "n_styles": n_styles, "heads": heads, "ref_patch": ref_patch,
-                       "dropout": dropout}
+                       "dropout": dropout, "noise_shift": noise_shift}
         emb = ch[0] * 4
         self.t_mlp = nn.Sequential(nn.Linear(ch[0], emb), nn.SiLU(), nn.Linear(emb, emb))
         self.style = nn.Embedding(n_styles, emb)

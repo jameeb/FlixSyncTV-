@@ -15,10 +15,40 @@ import torch.nn as nn
 WORD_RE = re.compile(r"[a-z0-9]+(?:'[a-z]+)?|[^\sa-z0-9]")
 PAD, BOS, UNK = 0, 1, 2
 SPECIAL = ["<pad>", "<bos>", "<unk>"]
+JUNK = {"img", "jpg", "jpeg", "png", "tif", "tiff", "dsc", "dscf", "dji", "file", "photo", "pic", "cropped", "edit",
+        "cc", "by", "sa", "jpg's"}
+KEEP_PUNCT = {'"', ":"}
+
+
+def clean_words(words: List[str], max_words: int = 24) -> List[str]:
+    """Caption clean-up (v0.3 fix): file-name and camera codes, long numbers, stray punctuation and repeated words
+    out; the first words (the style label and the subject) kept; at most max_words words."""
+    out, seen, quoted = [], set(), False
+    for w in words:
+        if not w.isascii() and not quoted:   # letters outside a-z come one at a time here: no meaning
+            continue
+        if not w[0].isalnum():
+            if w in KEEP_PUNCT:
+                out.append(w)
+                quoted = (not quoted) if w == '"' else quoted
+            continue
+        if quoted:                      # words on a sign or a page are kept exactly, numbers included
+            out.append(w)
+            continue
+        if w in JUNK or any(c.isdigit() for c in w):   # dates, file numbers, camera codes
+            continue
+        if len(w) > 3 and w in seen:
+            continue
+        seen.add(w)
+        out.append(w)
+        if sum(1 for x in out if x[0].isalnum()) >= max_words:
+            break
+    return out
 
 
 class Tokenizer:
-    def __init__(self, vocab: List[str], hash_buckets: int = 2048, max_len: int = 48):
+    def __init__(self, vocab: List[str], hash_buckets: int = 2048, max_len: int = 48, clean: bool = False):
+        self.clean = clean
         self.vocab = vocab
         self.index = {w: i for i, w in enumerate(vocab)}
         self.hash_buckets = hash_buckets
@@ -32,17 +62,23 @@ class Tokenizer:
     def words(text: str) -> List[str]:
         return WORD_RE.findall((text or "").lower())
 
+    def toks(self, text: str) -> List[str]:
+        w = self.words(text)
+        return clean_words(w) if self.clean else w
+
     @classmethod
-    def build(cls, captions: Iterable[str], max_vocab: int = 8000, min_count: int = 2, **kw) -> "Tokenizer":
+    def build(cls, captions: Iterable[str], max_vocab: int = 8000, min_count: int = 2, clean: bool = False,
+              **kw) -> "Tokenizer":
         c = Counter()
         for t in captions:
-            c.update(cls.words(t))
+            w = cls.words(t)
+            c.update(clean_words(w) if clean else w)
         vocab = SPECIAL + [w for w, n in c.most_common(max_vocab) if n >= min_count]
-        return cls(vocab, **kw)
+        return cls(vocab, clean=clean, **kw)
 
     def encode(self, text: str) -> Tuple[List[int], List[int]]:
         ids = [BOS]
-        for w in self.words(text)[: self.max_len - 1]:
+        for w in self.toks(text)[: self.max_len - 1]:
             i = self.index.get(w)
             if i is None:
                 i = len(self.vocab) + zlib.crc32(w.encode()) % self.hash_buckets
@@ -56,15 +92,15 @@ class Tokenizer:
                 torch.tensor([e[1] for e in enc], dtype=torch.bool))
 
     def known_fraction(self, text: str) -> float:
-        w = self.words(text)
+        w = self.toks(text)
         return sum(1 for x in w if x in self.index) / max(1, len(w))
 
     def to_json(self) -> Dict:
-        return {"vocab": self.vocab, "hash_buckets": self.hash_buckets, "max_len": self.max_len}
+        return {"vocab": self.vocab, "hash_buckets": self.hash_buckets, "max_len": self.max_len, "clean": self.clean}
 
     @classmethod
     def from_json(cls, d: Dict) -> "Tokenizer":
-        return cls(d["vocab"], d["hash_buckets"], d["max_len"])
+        return cls(d["vocab"], d["hash_buckets"], d["max_len"], d.get("clean", False))
 
     def save(self, path):
         json.dump(self.to_json(), open(path, "w"))

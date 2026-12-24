@@ -121,6 +121,7 @@ def main():
     styles = list(cfg["styles"])
     res = int(cfg.get("resolution", 128))
     lat_shape = tuple(cfg.get("latent", [4, res // 8, res // 8]))
+    shift = float(cfg["unet"].get("noise_shift", 1.0))
 
     imgs, metas = load_shards(a.data)
     if res_for(imgs.shape[1]) != res:
@@ -177,8 +178,11 @@ def main():
                 vs = np.stack([augment(imgs[i], rng, res) for _ in range(a.views)])
                 aug_lat.append(ae.encode(to_t(vs)).half())
                 aug_src += [i] * a.views
-            held_lat = ae.encode(to_t(center_crop(imgs[held_idx], res))).half() if held_idx else None
-            train_center = ae.encode(to_t(center_crop(imgs[train_idx], res))).half()
+            def enc(idx):   # in small batches: a whole set at 256 px in one go runs out of memory
+                return torch.cat([ae.encode(to_t(center_crop(imgs[idx[i:i + 32]], res))).half()
+                                  for i in range(0, len(idx), 32)])
+            held_lat = enc(held_idx) if held_idx else None
+            train_center = enc(train_idx)
         ow = {"lat": torch.cat(aug_lat), "src": torch.tensor(aug_src), "held": held_lat, "train_center": train_center}
         torch.save(ow, lat_path)
         print(f"encoded {len(ow['lat'])} augmented owner views in {time.time() - t:.0f}s", flush=True)
@@ -208,7 +212,7 @@ def main():
             sty[torch.from_numpy(rng.random(len(z0)) < a.p_drop)] = 0
         tt = t_mod(ids, msk)
         ctx, cm = u_mod.build_context(tt, msk)
-        return training_loss(lambda z, t: u_mod(z, t, sty, ctx, cm), z0)
+        return training_loss(lambda z, t: u_mod(z, t, sty, ctx, cm), z0, shift=shift)
 
     held_ids, held_msk = ow_ids[held_idx], ow_msk[held_idx]
     held_sty = ow_sty[held_idx]
@@ -301,7 +305,7 @@ def main():
         uctx, um = u_mod.build_context(torch.zeros_like(tt), torch.zeros_like(msk))
         sty = torch.full((len(prompts),), styles.index(style), dtype=torch.long)
         any_t = torch.full((len(prompts),), styles.index("any"), dtype=torch.long)
-        return ddim_sample(lambda z, t: u_mod(z, t, sty, ctx, cm), (len(prompts),) + lat_shape, steps=25,
+        return ddim_sample(lambda z, t: u_mod(z, t, sty, ctx, cm), (len(prompts),) + lat_shape, steps=25, shift=shift,
                            guidance=4.0, uncond_fn=lambda z, t: u_mod(z, t, any_t, uctx, um),
                            generator=torch.Generator().manual_seed(seed))
 
@@ -330,7 +334,7 @@ def main():
                 "samples": len(prompts)}
         with torch.no_grad():
             for tag, z in (("after", gen_after), ("before", gen_before)):
-                x = ((ae.decode(z).clamp(-1, 1) + 1) * 127.5).byte().permute(0, 2, 3, 1).numpy()
+                x = ((torch.cat([ae.decode(z[i:i + 8]) for i in range(0, len(z), 8)]).clamp(-1, 1) + 1) * 127.5).byte().permute(0, 2, 3, 1).numpy()
                 cols = 8
                 rows = math.ceil(len(x) / cols)
                 sheet = Image.new("RGB", (cols * res, rows * res))

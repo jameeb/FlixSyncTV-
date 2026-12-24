@@ -106,11 +106,12 @@ class C1Model:
             lm = (lm > 0.3).float()
         shape = (n, self.unet.config["zc"], self.latent, self.latent)
         noise_g = torch.Generator(device="cpu").manual_seed(int(seed))
+        sh = float(self.unet.config.get("noise_shift", 1.0))
         z = ddim_sample(cond, shape, steps=steps, guidance=guidance, uncond_fn=uncond, generator=noise_g,
                         init=z_init, strength=strength if z_init is not None else 1.0, mask=lm, device="cpu",
-                        progress=progress) if dev == "cpu" else ddim_sample(
+                        progress=progress, shift=sh) if dev == "cpu" else ddim_sample(
             cond, shape, steps=steps, guidance=guidance, uncond_fn=uncond, init=z_init,
-            strength=strength if z_init is not None else 1.0, mask=lm, device=dev, progress=progress)
+            strength=strength if z_init is not None else 1.0, mask=lm, device=dev, progress=progress, shift=sh)
         out = self.ae.decode(z)
         imgs = [to_image(x) for x in out]
         if mask is not None and init is not None:   # keep untouched pixels exactly

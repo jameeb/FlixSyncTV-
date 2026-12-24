@@ -32,6 +32,7 @@ PROMPTS = [
     ("handwriting", "handwriting, copperplate calligraphy, red calligraphy quote on lined paper"),
     ("billboard", "billboard, red billboard on a highway, text: \"OPEN NOW\""),
     ("billboard", "billboard, movie billboard over a city street, text: \"COMING SOON\""),
+    ("360_view", "360 view, tiny planet view of a city square with trees and blue sky"),
     ("painting", "painting of flowers in a vase"),
 ]
 

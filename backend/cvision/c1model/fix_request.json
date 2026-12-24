@@ -1,0 +1,8 @@
+{
+  "version": "c1-v0.4",
+  "attempt": 1,
+  "from_run": "51302975070",
+  "unet_minutes": 285,
+  "args": "--ch 128,192,256 --attn-levels 0,1,2 --noise-shift 2 --clean-captions --max-vocab 6000 --min-count 3 --text-layers 6",
+  "note": "Prompt-following fix on top of c1-v0.3: v0.3 used its captions for only 2.1% of its denoising (v0.1 14.6%) and its prompt/seed ratio was 0.77 (v0.2 1.99)."
+}
