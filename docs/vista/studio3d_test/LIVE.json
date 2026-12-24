@@ -1,5 +1,5 @@
 {
- "run": "l02",
+ "run": "l03",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 2,
@@ -17,6 +17,9 @@
     "water",
     "leaves",
     "sky"
+   ],
+   "must": [
+    "water"
    ]
   },
   {
@@ -30,6 +33,9 @@
     "street",
     "lights",
     "sky"
+   ],
+   "must": [
+    "street"
    ]
   },
   {
@@ -42,6 +48,9 @@
    "live": [
     "fire",
     "lights"
+   ],
+   "must": [
+    "fire"
    ]
   },
   {
@@ -55,6 +64,9 @@
     "water",
     "sky",
     "leaves"
+   ],
+   "must": [
+    "water"
    ]
   },
   {
@@ -68,6 +80,9 @@
     "waves",
     "leaves",
     "sky"
+   ],
+   "must": [
+    "waves"
    ]
   },
   {
@@ -78,6 +93,9 @@
     "drift"
    ],
    "live": [
+    "sky"
+   ],
+   "must": [
     "sky"
    ]
   },
@@ -92,6 +110,9 @@
     "street",
     "lights",
     "rain"
+   ],
+   "must": [
+    "street"
    ]
   },
   {
@@ -99,12 +120,16 @@
    "prompt": "wide photograph of ancient stone temple ruins overgrown by jungle, steps and pillars, light rays, realistic, high detail",
    "seed": 14,
    "moves": [
-    "crane"
+    "drift"
    ],
    "live": [
     "leaves",
     "sky"
-   ]
+   ],
+   "must": [
+    "leaves"
+   ],
+   "note": "rising camera opened a gap at the top of this picture in l02; sideways move instead"
   },
   {
    "name": "snow_village",
@@ -117,6 +142,9 @@
     "snow",
     "lights",
     "sky"
+   ],
+   "must": [
+    "sky"
    ]
   },
   {
@@ -127,6 +155,9 @@
     "look"
    ],
    "live": [
+    "lights"
+   ],
+   "must": [
     "lights"
    ]
   }

@@ -42,7 +42,7 @@ elif a[0] == 'join':
     open(os.path.join(out, 'list.txt'), 'w').write(''.join(f"file '{os.path.abspath(m)}'\n" for m in M)); full = os.path.join(out, 'full.mp4')
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', os.path.join(out, 'list.txt'), '-c', 'copy', full], check=True)
     D = [json.load(open(os.path.join(pdir, f'part{k:03d}.json'))) for k in range(n)]; json.dump(sum((d['holes'] for d in D), []), open(os.path.join(out, 'holes.json'), 'w'))
-    env = dict(os.environ, JUDGE_MIN_SECONDS=str(J['piece_seconds'] * len(T['moves'])), JUDGE_LIVE=','.join(T.get('live', [])))
+    env = dict(os.environ, JUDGE_MIN_SECONDS=str(J['piece_seconds'] * len(T['moves'])), JUDGE_LIVE=','.join(T.get('live', [])), JUDGE_MUST=','.join(T.get('must', [])))
     r = subprocess.run([sys.executable, os.path.join(B, 'studio3d/judge.py'), 'world', full, os.path.join(out, 'holes.json'), os.path.join(wdir, 'world.npz'), ','.join(T['moves']) if len(T['moves']) > 1 else T['moves'][0], str(F)], capture_output=True, text=True, env=env); print(r.stderr[-3000:])
     log = json.load(open(os.path.join(wdir, 'prep.json'))); log['draw_machine_minutes'] = round(sum(d['seconds'] for d in D) / 60); log.update(json.loads(r.stdout)); json.dump(log, open(os.path.join(out, 'judge.json'), 'w'), indent=1); print(json.dumps(log, indent=1))
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', full, '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', os.path.join(out, f"{i + 1:02d}_{T['name']}.mp4")], check=True)

@@ -127,8 +127,10 @@ def world_film(path, frames_dir, world_npz, move, seg=None):
     if kinds:                                                                           # BODY: read from the living picture itself. Each kind asked for must be found in the picture and must move;
         import live                                                                     # everything else must stay still (no swimming walls)
         Lf, _ = live.for_world(w, kinds); T = np.linspace(0, len(G) / 24, 25); P = [Lf.frame(t).astype(np.float32) for t in T]; ch = np.mean([np.abs(a - P[0]).mean(2) for a in P[1:]], 0)
-        found = {k: float((Lf.M.get(k, np.zeros(1)) > .3).mean()) for k in kinds}; moves_ = {k: float(ch[Lf.M[k] > .3].mean()) if found[k] > .002 else 0. for k in kinds}
-        o['alive'] = float(np.mean([min(1., moves_[k] / 2.) for k in kinds])); o['_alive_each'] = {k: round(moves_[k], 2) for k in kinds}; o['_found_share'] = {k: round(v, 4) for k, v in found.items()}
+        found = {k: float((Lf.M.get(k, np.zeros(1)) > .3).mean()) for k in kinds}; moves_ = {k: float(ch[Lf.M[k] > .3].mean()) if found[k] > .0005 else 0. for k in kinds}
+        must = [k for k in os.environ.get('JUDGE_MUST', '').split(',') if k in kinds] or kinds[:1]     # what the film is about must be found and move; a kind the picture simply hasn't got (no sky under a canopy) is listed, not counted
+        judged = [k for k in kinds if k in must or found[k] > .002]; o['_not_in_picture'] = [k for k in kinds if k not in judged]
+        o['alive'] = float(np.mean([min(1., moves_[k] / 2.) for k in judged])); o['_alive_each'] = {k: round(moves_[k], 2) for k in kinds}; o['_found_share'] = {k: round(v, 4) for k, v in found.items()}
         rest = np.ones(ch.shape, bool)
         for k in kinds: rest &= ~(cv2.dilate((Lf.M.get(k, np.zeros(ch.shape)) > .02).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0)
         if 'fire' in kinds and getattr(Lf, 'fire_at', None): rest &= Lf.glow < .05

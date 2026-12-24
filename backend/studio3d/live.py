@@ -63,7 +63,8 @@ def detect(rgb, kinds):
     for k in want:
         try:
             with torch.no_grad(): o = D(**P(text=[Q[k]], images=im, return_tensors='pt'))
-            ts = torch.tensor([[max(h, w), max(h, w)]])                                    # OWLv2 pads to a square
+            import transformers.models.owlv2.image_processing_owlv2 as _o                   # OWLv2 pads to a square: newer libraries scale for that themselves
+            ts = torch.tensor([[h, w]]) if hasattr(_o, '_scale_boxes') else torch.tensor([[max(h, w), max(h, w)]])
             pp = getattr(P, 'post_process_object_detection', None) or P.post_process_grounded_object_detection; r = pp(o, threshold=.12, target_sizes=ts)[0]
         except Exception as e: print('detector failed for', k, repr(e)[:200], flush=True); continue
         B = [b for b, s in zip(r['boxes'].tolist(), r['scores'].tolist()) if s > .12][:8]; m = np.zeros((h, w), np.float32); print('detector', k, len(B), 'boxes', flush=True)
@@ -88,7 +89,7 @@ def masks(rgb, depth, kinds, detectors=False):
     M = find(rgb, depth, kinds)
     if detectors:
         D = detect(rgb, [k for k in kinds if k in ('water', 'waves', 'leaves', 'street', 'fire')]); F = D.pop('fire_where', None); M.update(D)
-        if F is not None and 'fire' in M: M['fire'] = M['fire'] * F
+        if F is not None and 'fire' in M and (M['fire'] * F > .3).mean() > .0005: M['fire'] = M['fire'] * F   # if the boxes miss every flame the colour rule alone stands
     return M
 
 
@@ -107,13 +108,13 @@ class Life:
 
     def _loop(self, src, vx, vy, t, period):
         """cinemagraph flow: two copies, half a loop apart, carried along (vx, vy) px/s and cross-faded, so it never jumps"""
-        a = (t / period) % 1.
+        a = float(t / period) % 1.
         A = cv2.remap(src, self.X - vx * a * period, self.Y - vy * a * period, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         B = cv2.remap(src, self.X - vx * (a - 1) * period, self.Y - vy * (a - 1) * period, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         k = .5 - .5 * np.cos(2 * np.pi * a); return A * (1 - k)[..., None] + B * k[..., None] if np.ndim(k) else A * (1 - k) + B * k
 
     def frame(self, t):
-        o = self.p.copy(); u = self.u; M = self.M; w, h = self.w, self.h
+        t = float(t); o = self.p.copy(); u = self.u; M = self.M; w, h = self.w, self.h
         if 'sky' in M: s = self._loop(self.src['sky'], 7 * u, 0, t, 24.); o = o * (1 - M['sky'][..., None]) + s * M['sky'][..., None]
         for k, vy, per in (('water', 9, 6.), ('street', 4, 5.)):
             if k in M:
