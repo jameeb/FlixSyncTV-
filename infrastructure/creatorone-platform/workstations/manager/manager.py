@@ -184,7 +184,11 @@ def create(b):
                "rustdesk_password": "C1rd-" + secrets.token_urlsafe(12)}
         spec = {"Image": IMAGE, "Hostname": name,
                 "Env": ["VERSION=" + version, "RAM_SIZE=" + ram, "CPU_CORES=%d" % cpus, "DISK_SIZE=" + disk,
-                        "USERNAME=" + rec["windows_user"], "PASSWORD=" + rec["windows_password"]],
+                        "USERNAME=" + rec["windows_user"], "PASSWORD=" + rec["windows_password"],
+                        # the Windows download and install fill the container's file cache, which counts
+                        # against its memory cap; the image's own free-RAM check then refuses to start
+                        # Windows. The cap itself (below) still holds, and cache is given back on demand.
+                        "RAM_CHECK=N"],
                 "Labels": {LABEL: name, "creatorone.module": "workstations"},
                 "HostConfig": {"Devices": [{"PathOnHost": d, "PathInContainer": d, "CgroupPermissions": "rwm"} for d in ("/dev/kvm", "/dev/net/tun")],
                                "CapAdd": ["NET_ADMIN"], "Binds": ["c1ws-%s:/storage" % name],

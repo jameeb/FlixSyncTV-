@@ -100,7 +100,7 @@ def main():
         f.write("127.0.0.1 git.%s control.%s w1.ws.%s w2.ws.%s w3.ws.%s\n" % ((P.DOMAIN,) * 5))
     sh("bash scripts/setup.sh")
     with open(".env", "a") as f:
-        f.write("\nC1_WS_RESERVE_RAM_GB=%s\nC1_REMOTE_PUBLIC_HOST=remote-gate\n" % a.reserve_gb)
+        f.write("\nC1_WS_RESERVE_RAM_GB=%s\nC1_REMOTE_PUBLIC_HOST=172.31.250.12\n" % a.reserve_gb)
     t0 = time.time()
     dc("up -d --build", timeout=3600)
     sh("bash scripts/bootstrap.sh", timeout=1500)
@@ -254,6 +254,7 @@ def finish():
     open(os.path.join(out, "RESULTS-workstations.md"), "w").write("\n".join(lines) + "\n")
     dc("logs --no-color --tail 100 ws-manager remote-gate > results/ws-compose-logs.txt 2>&1", check_=False)
     sh("docker logs --tail 200 c1-ws-w1 > results/ws-w1.log 2>&1; docker logs --tail 200 c1-ws-w2 > results/ws-w2.log 2>&1", check_=False)
+    sh("chmod -R a+rX results; tail -n 40 results/ws-w1.log results/ws-w2.log", check_=False)
     sys.exit(0 if RES and all(r["pass"] for r in RES) else 1)
 
 
