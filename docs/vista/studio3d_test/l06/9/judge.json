@@ -1,0 +1,55 @@
+{
+ "film": {
+  "name": "ship_corridor",
+  "prompt": "wide photograph of a long sci-fi spaceship corridor with metal panels, pipes and glowing lights, cinematic, high detail",
+  "seed": 16,
+  "moves": [
+   "look"
+  ],
+  "live": [
+   "lights"
+  ],
+  "must": [
+   "lights"
+  ]
+ },
+ "run": "l06",
+ "picture_seconds": 294,
+ "depth_seconds": 227,
+ "world_seconds": 3,
+ "live_found": {
+  "lights": 0.0024
+ },
+ "live_seconds": 3,
+ "world": {
+  "ground_share": 0.48,
+  "fov_deg": 74.8,
+  "surfaces": 990966,
+  "behind": 234485
+ },
+ "draw_machine_minutes": 44,
+ "score": 92,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 3.36,
+  "same_picture": 0.916,
+  "steady_light": 0.991,
+  "moves_smoothly": 1.0,
+  "_not_in_picture": [],
+  "alive": 1.0,
+  "_alive_each": {
+   "lights": 5.23
+  },
+  "_found_share": {
+   "lights": 0.0024
+  },
+  "still_where_still": 1.0
+ }
+}

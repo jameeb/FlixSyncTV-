@@ -1,0 +1,56 @@
+{
+ "film": {
+  "name": "red_canyon",
+  "prompt": "wide photograph of a desert canyon with red sandstone cliffs and boulders on the sandy floor, golden hour, realistic, high detail",
+  "seed": 12,
+  "moves": [
+   "drift"
+  ],
+  "live": [
+   "sky"
+  ],
+  "must": [
+   "sky"
+  ]
+ },
+ "run": "l06",
+ "picture_seconds": 302,
+ "depth_seconds": 389,
+ "world_seconds": 3,
+ "live_found": {
+  "sky": 0.0967
+ },
+ "live_seconds": 2,
+ "world": {
+  "ground_share": 0.46,
+  "fov_deg": 74.9,
+  "surfaces": 984907,
+  "behind": 193275
+ },
+ "draw_machine_minutes": 37,
+ "score": 88,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 6.01,
+  "same_picture": 0.876,
+  "steady_light": 1.0,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0,
+  "_not_in_picture": [],
+  "alive": 1.0,
+  "_alive_each": {
+   "sky": 5.28
+  },
+  "_found_share": {
+   "sky": 0.0888
+  },
+  "still_where_still": 1.0
+ }
+}
