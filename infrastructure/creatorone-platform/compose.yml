@@ -81,8 +81,8 @@ services:
       - ollama-data:/ollama-data:ro
       - control-state:/state
       - caddy-logs:/caddy-logs:ro
-      - ./data/backups:/backups
-      - ./data/assets:/assets
+      - ${C1_BACKUP_DIR:-./data/backups}:/backups
+      - ${C1_ASSET_DIR:-./data/assets}:/assets
       - ./docs:/docs:ro
       - /proc:/host/proc:ro
       - remote-policy:/remote-policy
@@ -209,8 +209,8 @@ services:
       - remote-data:/remote-data
       - remote-policy:/remote-policy
       - remote-logs:/remote-logs
-      - ./data/backups:/backups:ro
-      - ./data/assets:/assets
+      - ${C1_BACKUP_DIR:-./data/backups}:/backups:ro
+      - ${C1_ASSET_DIR:-./data/assets}:/assets
 
   # Optional chat screen for people (profile "chat"). Keeps Open WebUI's branding as its licence asks.
   open-webui:

@@ -22,7 +22,7 @@ The server's 587 Rust dependencies are all permissive (MIT, Apache-2.0, BSD, ISC
 4. The gate lets a connection through only from the address of a device an owner approved in the dashboard.
    Revoking a device closes its open sessions at once (measured: 0.54 s) and refuses new ones.
 5. Every allowed, refused, revoked and closed session is written to a hash-chained log.
-6. Ports are published only on `C1_REMOTE_BIND` (default 127.0.0.1). Set it to the spare PC's LAN or VPN address.
+6. Ports are published only on `C1_REMOTE_BIND` (default 127.0.0.1). Set it to the server's LAN or VPN address.
    Do not publish them to the internet. Devices need stable addresses (a LAN or a VPN), because the gate tells devices apart by address.
 7. On each target machine: a permanent password for unattended access is set by an administrator only, and WebRTC stays off.
 

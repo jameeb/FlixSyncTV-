@@ -1,0 +1,16 @@
+{
+ "_about": "Inputs for size.py. 'measured' values come from GitHub runs on 4 cores / 16 GB / no GPU (see MEASURED.md). Values marked false in 'measured' are working figures until the deploy run measures them.",
+ "host_reserve_gb": {"min": 2.0, "share": 0.08},
+ "core_services": ["postgres", "gitea", "caddy", "qdrant", "control", "remote-hbbs", "remote-hbbr", "remote-gate", "ws-manager"],
+ "service_peak_mb": {"postgres": 50, "gitea": 108, "caddy": 26, "qdrant": 46, "control": 62, "remote-hbbs": 3, "remote-hbbr": 1, "remote-gate": 21, "ws-manager": 27, "riscv-lab": 24, "ollama": 1778},
+ "core_budget_gb": 1.5,
+ "riscv_need_gb": {"ibex_opentitan": 2.0, "measured": false},
+ "model_tiers": [
+  {"name": "small", "models": ["qwen2.5:0.5b", "llama3.2:1b", "nomic-embed-text"], "ram_gb": 2.5, "disk_gb": 2, "speed": "50 and 22 tokens/s on 4 cores", "measured": true},
+  {"name": "medium", "models": ["qwen2.5:3b", "nomic-embed-text"], "ram_gb": 4, "disk_gb": 3, "speed": "not measured yet", "measured": false},
+  {"name": "large", "models": ["qwen2.5:7b", "nomic-embed-text"], "ram_gb": 7, "disk_gb": 6, "speed": "not measured yet", "measured": false},
+  {"name": "x-large", "models": ["qwen2.5:14b", "nomic-embed-text"], "ram_gb": 12, "disk_gb": 10, "speed": "not measured yet", "measured": false}
+ ],
+ "workstation": {"ram_gb": 4, "overhead_gb": 0.5, "cpus": 2, "cpu_overcommit": 2, "disk_gb": 25, "measured": false},
+ "disk_gb": {"platform": 30}
+}

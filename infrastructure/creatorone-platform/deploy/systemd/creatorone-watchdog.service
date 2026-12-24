@@ -1,0 +1,8 @@
+[Unit]
+Description=CreatorOne watchdog: restart failed services, catch up a missed backup
+After=creatorone.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@C1_HOME@
+ExecStart=/bin/bash @C1_HOME@/deploy/watchdog.sh
