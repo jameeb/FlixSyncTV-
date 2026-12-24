@@ -86,6 +86,7 @@ def main():
         inst.stop()
         meta["finished"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         write_results(meta)
+    sys.exit(0 if all(r["pass"] for r in RESULTS) else 1)
 
 
 def suite(inst, a, home, meta, binary, flavor):
