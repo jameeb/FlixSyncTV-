@@ -162,6 +162,21 @@ def main():
         check("viewer serves no legacy creator projects", httpx.get(f"{V}/api/creator/projects").status_code == 404)
 
     stok, sid = reg(S, "creator@example.com", "creator")
+    # ------------------------------------------------------------------ plan gates (Dec 24 2026)
+    SDB = mongo[os.environ.get("STUDIO_DB") or os.environ["VIEWER_DB"]]
+    pub = {"destination": "cinema", "title": "T", "synopsis": "S", "genre": "Kaiju", "rating": "PG-13", "poster_asset_id": "x"}
+    g = httpx.post(f"{S}/api/studios/productions/nope/season-plan", headers=H(stok))
+    check("plan gate: free Basic creator can't use Season Maker (403, needs Pro)",
+          g.status_code == 403 and g.json()["detail"].get("needed_plan") == "Pro", g.text)
+    g = httpx.post(f"{S}/api/studios/productions/nope/publish/prepare", headers=H(stok), json=pub)
+    check("plan gate: Basic can't publish to FlixSyncTV (403)", g.status_code == 403, g.text)
+    SDB.users.update_one({"id": sid}, {"$set": {"creator_tier": "pro"}})
+    g = httpx.post(f"{S}/api/studios/productions/nope/publish/prepare", headers=H(stok), json={**pub, "destination": "cineverse"})
+    check("plan gate: Pro can't publish to CineVerse (403, needs Premium)",
+          g.status_code == 403 and g.json()["detail"].get("needed_plan") == "Premium", g.text)
+    g = httpx.post(f"{S}/api/studios/productions/nope/publish/prepare", headers=H(stok), json=pub)
+    check("plan gate: Pro passes the FlixSyncTV publishing gate", g.status_code != 403, g.text)
+    SDB.users.update_one({"id": sid}, {"$set": {"creator_tier": "premium"}})   # the rest of the run is a Premium creator
     # ------------------------------------------------------------------ IDEA -> STORY -> DIRECTOR
     p, u, chars, locs = studio_film(stok, "Harbour Titan", "film", "PG-13")
     pid, uid_ = p["id"], u["id"]

@@ -25,7 +25,7 @@ import logging
 from pathlib import Path
 from typing import List, Optional, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -400,8 +400,13 @@ async def plan(req: PlanRequest):
 
 
 @router.post("/render", response_model=RenderResponse)
-async def render(req: RenderRequest):
-    """Stub render — composes a summary prompt and returns a demo MP4."""
+async def render(req: RenderRequest, request: Request):
+    """Stub render — composes a summary prompt and returns a demo MP4.
+    Takes the render's length from the creator's weekly OmniAnime/PanelVerse minutes (Pro: 60 a week);
+    a failed render gives them back."""
+    from plan_gates import refund_weekly_seconds, use_weekly_minutes
+    user = getattr(request.state, "plan_user", None)
+    weekly = await use_weekly_minutes(db, user, "omnianime", req.duration_seconds) if user else None
     title = req.title or "Untitled Episode"
     scenes = req.scenes or []
     pieces = []
@@ -414,6 +419,8 @@ async def render(req: RenderRequest):
         path = generate_demo_video(prompt=summary, fusion_id=job_id, duration_seconds=req.duration_seconds)
     except Exception as e:
         logger.exception("OmniAnime render failed")
+        if weekly:
+            await refund_weekly_seconds(db, user, weekly)
         raise HTTPException(status_code=500, detail=f"Render failed: {e}")
 
     response = RenderResponse(

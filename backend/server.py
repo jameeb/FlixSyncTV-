@@ -697,7 +697,7 @@ import importlib as _importlib
 _AI_ONLY_PACKAGES = {"torch", "torchvision", "torchaudio", "diffusers", "transformers", "accelerate", "emergentintegrations"}
 SKIPPED_AI_ROUTERS = []
 from ecosystem import product as _product  # FLIXSYNC_PRODUCT = studios | viewer | all (Dec 22 2026)
-def _include_router_module(module_name, attr="router"):
+def _include_router_module(module_name, attr="router", gate=None):
     if not _product.allows(module_name):
         return None
     try:
@@ -708,7 +708,13 @@ def _include_router_module(module_name, attr="router"):
             logging.getLogger("flixsynctv.startup").warning("Skipping %s: needs %s (AI worker image)", module_name, exc.name)
             return None
         raise
-    app.include_router(getattr(mod, attr))
+    if gate:  # plan gate (plan_gates.py): writes need a plan that includes this tool
+        from fastapi import Depends as _Depends
+        from plan_gates import plan_gate as _plan_gate
+        feature, paths = gate if isinstance(gate, tuple) else (gate, None)
+        app.include_router(getattr(mod, attr), dependencies=[_Depends(_plan_gate(feature, paths))])
+    else:
+        app.include_router(getattr(mod, attr))
     return mod
 
 # Include Stremio routes
@@ -728,21 +734,21 @@ _include_router_module("routes.stremio_local_routes")
 # Include Moderation routes
 _include_router_module("routes.moderation_routes")
 # Include Video Generation routes
-_include_router_module("routes.video_gen_routes")
+_include_router_module("routes.video_gen_routes", gate=("skyreel", ("/skyreels",)))
 # Include PictureMe (Image Generation) routes
 _include_router_module("routes.pictureme_routes")
 # Include Pipeline routes
-_include_router_module("routes.pipeline_routes")
+_include_router_module("routes.pipeline_routes", gate="pipeline_studio")
 # Include Fusion Engine routes
 _include_router_module("routes.fusion_routes")
 # Include Image Fusion Engine routes
 _include_router_module("routes.image_fusion_routes")
 # Include Editing Fusion Engine routes
-_include_router_module("routes.editing_fusion_routes")
+_include_router_module("routes.editing_fusion_routes", gate="easyedit")
 # Include SportsStream routes
 _include_router_module("routes.sportsstream_routes")
-_include_router_module("routes.movie_mode_routes")
-_include_router_module("routes.easyedit_routes")
+_include_router_module("routes.movie_mode_routes", gate="movie_maker")
+_include_router_module("routes.easyedit_routes", gate="easyedit")
 _include_router_module("routes.flixsync_content_routes")
 _include_router_module("routes.live_sports_routes")
 from routes.content_aggregator_routes import router as content_aggregator_router
@@ -778,7 +784,7 @@ _include_router_module("routes.upcoming_routes")
 # S.A.C.A.R.R. AI Storytelling Tools
 _include_router_module("routes.sacarr_routes")
 # Reality Show Maker
-_include_router_module("routes.reality_show_routes")
+_include_router_module("routes.reality_show_routes", gate="reality_tv_show_maker")
 # Stripe Payment Integration
 _include_router_module("routes.stripe_routes")
 # Creator Workflow System
@@ -791,7 +797,7 @@ _include_router_module("routes.blender_routes")
 # CreatorOne v4.0 — Final System (replaces older creatorone routes)
 _include_router_module("routes.creatorone_v4_routes")
 # PanelVerse — STATIC / MULTIMEDIA mode system
-_include_router_module("routes.panelverse_routes")
+_include_router_module("routes.panelverse_routes", gate="panelverse")
 # PanelVerse Library — reader-facing chapter library (free or premium)
 _include_router_module("routes.panelverse_library_routes")
 # FlixSync CineVerse — virtual cinema (theaters, plaza, sync playback)
@@ -799,7 +805,7 @@ _include_router_module("routes.cineverse_routes")
 # Director Engine — multimodal cinematic generation (scaffold)
 _include_router_module("routes.director_routes")
 # OmniAnime — autonomous anime production OS (scaffold)
-_include_router_module("routes.omnianime_routes")
+_include_router_module("routes.omnianime_routes", gate="omnianime")
 # Script Intelligence + AI Budget Engine (heuristic)
 _include_router_module("routes.script_intel_routes")
 # CinemaAIcast — digital actor casting

@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from . import director, media, product, production, publishing, signing, story, universe
 from .common import current_creator
+from plan_gates import check_feature
 
 router = APIRouter(prefix="/api/studios", tags=["CreatorOne Studios"])
 
@@ -241,6 +242,7 @@ async def get_analysis(pid: str, unit_id: str, user: Dict = Depends(current_crea
 
 @router.post("/productions/{pid}/season-plan")
 async def season_plan(pid: str, user: Dict = Depends(current_creator)):
+    check_feature(user, "season_maker")
     return await _wrap(production.plan_season)(user["id"], pid)
 
 
@@ -264,6 +266,7 @@ class PanelLayoutIn(BaseModel):
 
 @router.post("/productions/{pid}/units/{unit_id}/panel-layout")
 async def panel_layout(pid: str, unit_id: str, req: PanelLayoutIn, user: Dict = Depends(current_creator)):
+    check_feature(user, "panelverse")
     return await _wrap(production.panel_layout)(user["id"], pid, unit_id, req.style)
 
 
@@ -273,6 +276,7 @@ class PanelsIn(BaseModel):
 
 @router.post("/productions/{pid}/units/{unit_id}/panels")
 async def attach_panels(pid: str, unit_id: str, req: PanelsIn, user: Dict = Depends(current_creator)):
+    check_feature(user, "panelverse")
     return await _wrap(production.attach_panels)(user["id"], pid, unit_id, req.asset_ids)
 
 
@@ -419,6 +423,9 @@ class PublishIn(BaseModel):
 async def publish_prepare(pid: str, req: PublishIn, user: Dict = Depends(current_creator)):
     meta = req.model_dump()
     dest, units = meta.pop("destination"), meta.pop("unit_ids")
+    check_feature(user, "flixsynctv_publishing")  # Basic exports to Filmhub only
+    if dest in ("cineverse", "panelverse"):
+        check_feature(user, dest)
     return await _wrap(publishing.prepare)(user, pid, dest, meta, units or None)
 
 

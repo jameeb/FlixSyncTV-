@@ -540,8 +540,13 @@ class ExportService:
 
     async def balance_for(self, creator_id: str, resolution: str = "1080p") -> Dict[str, Any]:
         res = "4K" if str(resolution).lower() in ("4k", "2160p", "uhd") else "1080p"
-        h = await self._balance_hundredths(creator_id, res)
-        return {"creator_id": creator_id, "resolution": res, "credits": hundredths_to_credits(h), "hundredths": h}
+        packs = await self._balance_hundredths(creator_id, res)
+        plan = await self.plan_credits_remaining(creator_id)
+        # "credits" is what the creator can spend now: this month's plan credits + packs (Cinema Studios shows it).
+        h = packs + (plan or 0)
+        return {"creator_id": creator_id, "resolution": res, "credits": hundredths_to_credits(h), "hundredths": h,
+                "pack_credits": hundredths_to_credits(packs), "owner_unlimited": plan is None,
+                "plan_credits_remaining": None if plan is None else hundredths_to_credits(plan)}
 
     async def retry_billing(self, export_id: str) -> Dict[str, Any]:
         """After a top-up, settle an export that finished with too few credits."""

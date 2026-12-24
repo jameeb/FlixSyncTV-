@@ -416,6 +416,140 @@ async def studio_plan_tests(db):
     check("6 exports at once vs 2.00 plan credits: exactly 4 charged, never below 0",
           n == 4 and c["plan_credits_remaining"] == 0, (n, c["plan_credits_remaining"]))
 
+
+async def gate_tests(db):
+    """Tools connected to the plans (Dec 24 2026): each tool checks the creator's plan, and OmniAnime/PanelVerse
+    share Pro's 60 minutes a week."""
+    from fastapi import HTTPException
+    from plan_gates import check_feature, use_weekly_minutes, refund_weekly_seconds, lowest_plan, PLAN_NAMES
+    def need(user, feature):
+        try:
+            check_feature(user, feature); return None
+        except HTTPException as e:
+            return e.status_code, e.detail["needed_plan"]
+    basic, pro, prem, ult = ({"id": "g-" + t, "creator_tier": t} for t in ("basic", "pro", "premium", "ultimate"))
+    admin = {"id": "g-admin", "role": "admin"}
+    check("gate: Basic publishing to FlixSyncTV refused, starts on Pro", need(basic, "flixsynctv_publishing") == (403, "Pro"))
+    check("gate: Basic Season Maker / Movie Maker refused, Pro allowed",
+          need(basic, "season_maker") == (403, "Pro") and need(basic, "movie_maker") == (403, "Pro")
+          and need(pro, "season_maker") is None and need(pro, "movie_maker") is None)
+    check("gate: EasyEdit open on every plan", all(need(u, "easyedit") is None for u in (basic, pro, prem, ult)))
+    check("gate: Pro CineVerse / Pipeline Studio / Reality TV refused, start on Premium",
+          all(need(pro, f) == (403, "Premium") for f in ("cineverse", "pipeline_studio", "reality_tv_show_maker")))
+    check("gate: SkyReel starts on Ultimate", need(prem, "skyreel") == (403, "Ultimate") and need(ult, "skyreel") is None)
+    check("gate: admin passes every gate", all(need(admin, f) is None for f in ("skyreel", "cineverse", "season_maker")))
+    check("gate: lowest plans", [PLAN_NAMES[lowest_plan(f)] for f in ("easyedit", "omnianime", "cineverse", "longlive")]
+          == ["Basic", "Pro", "Premium", "Ultimate"])
+    try:
+        await use_weekly_minutes(db, basic, "omnianime", 60); ok = False
+    except HTTPException as e:
+        ok = e.status_code == 403 and e.detail["error"] == "plan_upgrade_required"
+    check("weekly: Basic has no OmniAnime minutes", ok)
+    a = await use_weekly_minutes(db, pro, "omnianime", 30 * 60)
+    b = await use_weekly_minutes(db, pro, "panelverse", 30 * 60)
+    check("weekly: Pro uses 30 + 30 min (OmniAnime and PanelVerse share 60)", b["seconds_used"] == 3600, (a, b))
+    try:
+        await use_weekly_minutes(db, pro, "omnianime", 1); ok = False
+    except HTTPException as e:
+        ok = e.status_code == 403 and e.detail["error"] == "weekly_limit_reached" and e.detail["used_minutes"] == 60
+    check("weekly: 61st minute refused", ok)
+    await refund_weekly_seconds(db, pro, a)
+    c = await use_weekly_minutes(db, pro, "omnianime", 8)
+    check("weekly: failed render gives minutes back", c["seconds_used"] == 1808, c)
+    from datetime import datetime, timedelta, timezone
+    nxt = datetime.now(timezone.utc) + timedelta(days=7)
+    d = await use_weekly_minutes(db, pro, "omnianime", 600, now=nxt)
+    check("weekly: allowance starts fresh next week", d["seconds_used"] == 600, d)
+    e1 = await use_weekly_minutes(db, prem, "omnianime", 10 ** 6)
+    e2 = await use_weekly_minutes(db, admin, "omnianime", 10 ** 6)
+    check("weekly: Premium and admin unlimited", e1["unlimited"] and e2["unlimited"])
+    racer = {"id": "g-race", "creator_tier": "pro"}
+    async def take():
+        try:
+            await use_weekly_minutes(db, racer, "omnianime", 8 * 60); return True
+        except HTTPException:
+            return False
+    got = await asyncio.gather(*[take() for _ in range(10)])
+    check("weekly: 10 renders of 8 min at once, exactly 7 fit in 60", sum(got) == 7, got)
+    from services.export_service import ExportService
+    svc = ExportService(db)
+    await db.users.insert_one({"id": "g-bal", "creator_tier": "pro"})
+    bl = await svc.balance_for("g-bal")
+    check("Cinema Studios balance counts plan credits: Pro shows 255.00",
+          bl["credits"] == 255.0 and bl["pack_credits"] == 0 and not bl["owner_unlimited"], bl)
+    r = await svc.record_finished_export("g-bal", "cinema:gate1", True, engine="CreatorOne", duration_seconds=30)
+    bl = await svc.balance_for("g-bal")
+    check("Cinema Studios 30 s export takes 0.50 from plan credits (254.50 left)",
+          r["credits_charged"] == 0.5 and bl["credits"] == 254.5 and bl["plan_credits_remaining"] == 254.5, (r, bl))
+    await db.users.insert_one({"id": "g-own", "role": "admin"})
+    r = await svc.record_finished_export("g-own", "cinema:gate2", True, engine="CreatorOne", duration_seconds=600)
+    check("Cinema Studios export by owner/admin: not taken from any balance",
+          (await svc.balance_for("g-own"))["owner_unlimited"] and r.get("billing_status") == "charged", r)
+
+
+async def gate_route_tests():
+    """HTTP: writes on a gated tool need sign-in and the right plan; reads stay open; the OmniAnime render
+    takes its length from the weekly minutes; CreatorOne Studios season plan and publishing check the plan."""
+    import httpx
+    from fastapi import APIRouter, Depends, FastAPI
+    from jose import jwt
+    from db import db
+    from ecosystem.common import secret_key
+    from plan_gates import plan_gate
+    from routes import omnianime_routes
+    from ecosystem import routes_studios
+    probe = APIRouter(prefix="/api/probe")
+    @probe.get("/info")
+    async def _info():
+        return {"ok": True}
+    @probe.post("/make")
+    async def _make():
+        return {"made": True}
+    @probe.post("/other")
+    async def _other():
+        return {"made": True}
+    app = FastAPI()
+    app.include_router(probe, dependencies=[Depends(plan_gate("movie_maker", ("/make",)))])
+    app.include_router(omnianime_routes.router, dependencies=[Depends(plan_gate("omnianime"))])
+    app.include_router(routes_studios.router)
+    tok = {}
+    for t in ("basic", "pro", "premium"):
+        uid = "gr-" + t
+        await db.users.insert_one({"id": uid, "email": f"{uid}@example.com", "role": "creator", "creator_tier": t})
+        tok[t] = {"Authorization": "Bearer " + jwt.encode({"sub": uid}, secret_key(), algorithm="HS256")}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        check("HTTP gate: reads stay open without sign-in", (await c.get("/api/probe/info")).status_code == 200)
+        check("HTTP gate: write without sign-in refused (401)", (await c.post("/api/probe/make")).status_code == 401)
+        r = await c.post("/api/probe/make", headers=tok["basic"])
+        check("HTTP gate: Basic refused Movie Maker (403, needs Pro)",
+              r.status_code == 403 and r.json()["detail"]["needed_plan"] == "Pro", r.text)
+        check("HTTP gate: Pro allowed Movie Maker", (await c.post("/api/probe/make", headers=tok["pro"])).status_code == 200)
+        check("HTTP gate: only the named paths are gated", (await c.post("/api/probe/other")).status_code == 200)
+        body = {"title": "Gate test", "scenes": [], "duration_seconds": 30}
+        r = await c.post("/api/omnianime/render", json=body, headers=tok["basic"])
+        check("HTTP OmniAnime: Basic refused (403)", r.status_code == 403, r.text)
+        r = await c.post("/api/omnianime/render", json=body, headers=tok["pro"])
+        u = await db.studio_weekly_usage.find_one({"user_id": "gr-pro"})
+        check("HTTP OmniAnime: Pro 30 s render takes 30 s of the weekly minutes",
+              r.status_code == 200 and u and u["seconds_used"] == 30, (r.status_code, r.text[:200], u))
+        check("HTTP OmniAnime: info still open", (await c.get("/api/omnianime/info")).status_code == 200)
+        r = await c.post("/api/studios/productions/nope/season-plan", headers=tok["basic"])
+        check("HTTP Studios: Basic Season Maker refused (403)", r.status_code == 403, r.text)
+        r = await c.post("/api/studios/productions/nope/season-plan", headers=tok["pro"])
+        check("HTTP Studios: Pro Season Maker passes the gate", r.status_code != 403, r.text)
+        pub = {"destination": "cinema", "title": "T", "synopsis": "S", "genre": "Kaiju", "rating": "PG-13",
+               "poster_asset_id": "x"}
+        r = await c.post("/api/studios/productions/nope/publish/prepare", json=pub, headers=tok["basic"])
+        check("HTTP Studios: Basic publishing to FlixSyncTV refused (403)", r.status_code == 403, r.text)
+        r = await c.post("/api/studios/productions/nope/publish/prepare", json={**pub, "destination": "cineverse"},
+                         headers=tok["pro"])
+        check("HTTP Studios: Pro publishing to CineVerse refused (403, needs Premium)",
+              r.status_code == 403 and r.json()["detail"]["needed_plan"] == "Premium", r.text)
+        r = await c.post("/api/studios/productions/nope/publish/prepare", json={**pub, "destination": "cineverse"},
+                         headers=tok["premium"])
+        check("HTTP Studios: Premium CineVerse passes the gate", r.status_code != 403, r.text)
+
+
 def plans_unchanged():
     from services.monetization_service import VIEWER_PLANS, CREATOR_PLANS, EXPORT_PACKS
     from models.creator_subscription_plans import get_all_creator_plans
@@ -435,11 +569,13 @@ async def main():
         await export_service_tests(db)
         await monetization_tests(db)
         await studio_plan_tests(db)
+        await gate_tests(db)
     finally:
         await db.client.drop_database(name)
     rname = "test_credit_routes_" + uuid.uuid4().hex[:6]
     try:
         await route_tests(rname)
+        await gate_route_tests()
     finally:
         await AsyncIOMotorClient(os.environ["MONGO_URL"]).drop_database(rname)
     wname = "test_credit_workers_" + uuid.uuid4().hex[:6]
