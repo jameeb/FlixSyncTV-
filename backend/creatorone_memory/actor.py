@@ -38,7 +38,8 @@ class Actor:
         close: gaps in a hand's cut-out up to this many shoulder widths are filled; use little when another hand shows through the gap.
         melt: how much real background around the head may be repainted, in shoulder widths. Light or loose hair needs a wide band to hide its rim; a clean outline keeps more of the real room with a narrow one.
         side_view: shape the head for how far the picture shows it turned. A face seen side-on has its nose on the outline, pointing across the
-        picture at the depth of the middle of the head, not out toward the lens as on a face seen from the front; off keeps the front-on head."""
+        picture at the depth of the middle of the head, not out toward the lens as on a face seen from the front; off keeps the front-on head.
+        side_view='far' also builds the far half of a side-on face (see _far_face)."""
         self.k = k = joints; self.side_view = side_view; self.far = None
         base = SceneMemory(rgb, depth, focal); self.h, self.w, self.f = base.h, base.w, base.f
         self.size = float(np.linalg.norm(k[5, :2] - k[6, :2]))                         # shoulder width in pixels: the ruler
@@ -167,20 +168,26 @@ class Actor:
         z0 = float(np.median(L['d'][face])); zc = z0 + float(np.median(up[face])) * z0 / self.f; z = zc - up * z0 / self.f
         a = hw * np.clip((chin + .10 * wide - yy) / (.30 * wide), 0, 1); L['d'] = cv2.GaussianBlur((L['d'] * (1 - a) + z * a).astype(np.float32), (0, 0), 1.5)
         self.head_z = zc                                                               # a head turns about its middle, not about its face
-        if self.side_view and side > .5 and getattr(self, 'mirror_far', False): self._far_face(L, f, wide, side)
+        if self.side_view == 'far' and side > .5:                                      # side-on, that middle lies in the plane through the nose, which is the middle of the face
+            line = [np.round(b + (tip - b) * s_).astype(int) for s_ in np.linspace(0, 1, 12)]
+            zn = float(np.median([L['d'][min(max(y_, 0), self.h - 1), min(max(x_, 0), self.w - 1)] for x_, y_ in line])); self.head_z = (1 - side) * zc + side * zn
+            self._far_face(L, f, wide, side)
 
     def _far_face(self, L, f, wide, side):
         """The far half of a face seen side-on. One picture shows only the near half; a face is nearly a mirror image of itself, so the far half
-        is the near half reflected across the middle of the face, which side-on lies along the profile line at the depth of the nose.
+        is the near half reflected across the middle of the face, which side-on runs through the middle of the head.
         It sits behind the near half, hidden while the head stays side-on, and comes into view beyond the nose as the head turns toward the lens.
         It moves with the head and takes the same face texture (blinks, mouth), a little darker because it faces away from the light."""
         hull = cv2.fillConvexPoly(np.zeros_like(L['mask']), cv2.convexHull(f.astype(np.int32)), 1)
         m = (cv2.dilate(hull, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(.08 * wide) | 1,) * 2)) & (L['mask'] > 0)).astype(np.uint8)
-        b, tip = f[27], f[30]; line = [np.round(b + (tip - b) * s).astype(int) for s in np.linspace(0, 1, 12)]
-        zmid = float(np.median([L['d'][min(max(y, 0), self.h - 1), min(max(x, 0), self.w - 1)] for x, y in line]))
+        zmid = self.head_z                                                             # side-on, the middle of the face runs through the middle of the head
         dz = np.clip(zmid - L['d'], 0, None); d = (zmid + dz + .004 * zmid).astype(np.float32)     # behind the middle by as much as the near side is in front of it
         matte = cv2.GaussianBlur(m.astype(np.float32), (0, 0), .02 * wide) * m
-        self.far = dict(d=d, mask=m, matte=matte, wt=L['wt'], shade=.88)
+        feat = np.zeros_like(m)                                                        # eyes and brows do not mirror onto a flat plane in the right place: the far side gets skin there
+        for g in (f[17:22], f[22:27], f[36:42], f[42:48]): cv2.fillConvexPoly(feat, cv2.convexHull(g.astype(np.int32)), 1)
+        feat = cv2.dilate(feat, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(.10 * wide) | 1,) * 2))
+        skin = cv2.inpaint(np.ascontiguousarray(L['rgb']), feat, int(.06 * wide) + 3, cv2.INPAINT_TELEA)
+        self.far = dict(d=d, mask=m, matte=matte, wt=L['wt'], shade=.88, rgb=cv2.GaussianBlur(skin, (0, 0), 1.0), own=True)
 
     @staticmethod
     def _own_depth(d, mask):
@@ -455,7 +462,7 @@ class Actor:
             use = cv2.dilate(L['mask'], np.ones((9, 9), np.uint8))[iy, ix].astype(np.uint8)
             mx, my, own = pl._draw(L['d'], None, R, t, zoom, 1e9, step, xyz=(P[..., 0], P[..., 1], P[..., 2]), use=use)
             a = cv2.remap(L['matte'], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) * own
-            c = cv2.remap(tex if n == 0 else L['rgb'], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+            c = cv2.remap(tex if n == 0 and not L.get('own') else L['rgb'], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
             if 'shade' in L: c = c.astype(np.float32) * L['shade']
             out = c * a[..., None] + out * (1 - a[..., None])
         return np.clip(out, 0, 255).astype(np.uint8), info
