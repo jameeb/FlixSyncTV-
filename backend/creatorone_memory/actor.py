@@ -380,7 +380,7 @@ class Actor:
                 k_ = np.clip((lid - .22) / .25, 0, 1); k_ = k_ * k_ * (3 - 2 * k_)
                 if k_ > 0:                                                              # a closing lid is skin with a lash line at its edge, not the brow pulled down
                     cols = np.arange(N); row = lambda b_, r_: np.stack([src[np.clip((b_ + d_).astype(int), 0, N - 1), cols] for d_ in r_]).astype(np.float32).mean(0); skin = .27 * row(U, range(-13, -8)) + .73 * row(Lw, range(6, 13)); skin = cv2.GaussianBlur(skin[None], (0, 0), .22 * w)[0]
-                    vv = np.clip((yy - U[None] + 8) / np.maximum(Yc - U + 8, 2)[None], 0, 1); shade = .90 + .14 * np.sin(np.pi * np.clip(vv * .8 + .12, 0, 1)); pic = skin[None] * shade[..., None]
+                    vv = np.clip((yy - U[None] + 8) / np.maximum(Yc - U + 8, 2)[None], 0, 1); shade = .90 + .14 * np.sin(np.pi * np.clip(vv * .8 + .12, 0, 1)); pic = skin[None] * shade[..., None] * getattr(self, 'lid_bright', 1.0)      # lid_bright: a closed lid that catches the light (default 1.0: as before)
                     m_ = np.clip((yy - U[None] + 9) / 5, 0, 1) * np.clip((Yc[None] + 1 - yy) / 1.5, 0, 1); taper = np.clip((xs - x0 + 1) / 8, 0, 1) * np.clip((x1 + 1 - xs) / 8, 0, 1); m_ = cv2.GaussianBlur((m_ * taper[None]).astype(np.float32), (0, 0), 1.3)[..., None]
                     full = out * (1 - m_) + pic * m_; lash = np.exp(-((yy - Yc[None] - .3) / 1.5) ** 2) * taper[None] * getattr(self, 'lash', .55); full = full * (1 - lash[..., None]) + np.array([34, 22, 18], np.float32) * lash[..., None]; small = small * (1 - k_) + full * k_
                 out = small

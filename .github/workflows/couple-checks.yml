@@ -1,0 +1,40 @@
+# Jamee's couple test (Dec 24 2026), round 3 checks: three settings tried side by side on GitHub's free CPU machines before the set of 10.
+# Kokoro voices, wider mouth shapes, her nods kept small and her eyes not dropped, his closed lid lit. Deploys nothing; main untouched.
+name: couple-checks
+on:
+  push:
+    branches: [claude/project-thread-ipzlto]
+    paths: [.github/workflows/couple-checks.yml]
+permissions:
+  contents: write
+jobs:
+  take:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: check4a, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 1, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.0, "turn_her": 1.5, "nod_her": 0.6, "lash_him": 0.0, "voices": "voices_v2", "mouth": 1.3, "lid_bright_him": 1.2}' }
+          - { name: check4b, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 1, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.0, "turn_her": 1.5, "nod_her": 0.6, "lash_him": 0.0, "voices": "voices_v2", "mouth": 1.3, "lid_bright_him": 1.35}' }
+          - { name: check4c, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 1, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.0, "turn_her": 1.5, "nod_her": 0.6, "lash_him": 0.0, "voices": "voices_v2", "mouth": 1.3, "lid_bright_him": 1.2, "size_him": "close"}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with: { path: "~/.cache/pip\n~/.cache/rtmlib", key: couple-takes-v1 }
+      - run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          python3 -m pip install -q opencv-python-headless numpy scipy rtmlib onnxruntime
+      - name: render the take
+        run: |
+          echo '${{ matrix.s }}' > /tmp/s.json
+          SEC=30 python3 docs/vista/couple_test/render.py $PWD/docs/vista/couple_test/${{ matrix.name }}.mp4 /tmp/s.json
+      - name: tracker
+        run: python3 docs/vista/couple_test/track.py
+      - name: save to this branch
+        run: |
+          git config user.name "couple-takes"; git config user.email "couple-takes@users.noreply.github.com"
+          git add docs/vista/couple_test/${{ matrix.name }}.*; git commit -qm "couple test: ${{ matrix.name }}"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
