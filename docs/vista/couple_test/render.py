@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -86,6 +86,11 @@ for a in ACT['him'] + ACT['her']:
     for q in ('yaw', 'pitch', 'deg'):
         if q in a and a['do'] in ('look', 'nod', 'shake'): a[q] *= t_ * ((S['nod_her'] if a['do'] == 'nod' and S['nod_her'] is not None else S['turn_her']) if any(a is b_ for b_ in ACT['her']) else 1)      # her nods can be kept small on their own: a deep nod drops her cheek into shadow and reads as a blink      # her moves are small: a bigger turn reads above the tracker's own wobble
     if a['do'] == 'face': a['brow'] = a.get('brow', 0) * b_
+for w_, c_ in (('him', S['cheat_him']), ('her', S['cheat_her'])):       # cheat to camera: each actor's resting head is turned a little toward the lens, as in a film single; every look keeps that offset
+    if c_:
+        for a in ACT[w_]:
+            if a['do'] == 'look': a['yaw'] = a.get('yaw', 0) + c_
+        ACT[w_].insert(0, dict(do='look', at=0, yaw=c_, pitch=0))      # first, so later looks build on it
 MOVES = {w: [('head', int(a['at'] * FPS), int((a['at'] + (BEAT * a.get('times', 1) if a['do'] in ('nod', 'shake') else 1.0)) * FPS)) for a in ACT[w] if a['do'] in ('look', 'nod', 'shake') and a['at'] > 0] for w in ACT}
 json.dump(MOVES, open(OUT[:-4] + '.moves.json', 'w')); json.dump(S, open(OUT[:-4] + '.settings.json', 'w'))
 F = {w: perform(A_, ACT[w], N, FPS, seed=sd + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold'], lips=MOUTH[w][0] if w in MOUTH else None) for w, A_, sd in (('him', HIM, 3), ('her', HER, 5))}
