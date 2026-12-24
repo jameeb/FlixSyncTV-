@@ -1,5 +1,5 @@
 {
- "run": "l05",
+ "run": "l06",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 2,
@@ -161,9 +161,5 @@
     "lights"
    ]
   }
- ],
- "only": [
-  2,
-  6
  ]
 }

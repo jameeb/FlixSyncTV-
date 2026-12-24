@@ -20,7 +20,7 @@ def _noise(h, w, scale, seed, octaves=3):
 
 def _fill(img, m):
     """paints the region's own colours outward, so a pixel pulled from just outside a region still looks like the region"""
-    k = (m < .05).astype(np.uint8)
+    k = (m < .9).astype(np.uint8)                                                       # only the region's solid middle is kept; its soft edge is painted from that middle
     if k.all() or not k.any(): return img
     s = .5 if img.shape[1] > 900 else 1.; sm = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA); km = cv2.resize(k, (sm.shape[1], sm.shape[0]), interpolation=cv2.INTER_NEAREST)
     f = cv2.resize(cv2.inpaint(sm, km, 5, cv2.INPAINT_TELEA), (img.shape[1], img.shape[0]), interpolation=cv2.INTER_CUBIC); return np.where(k[..., None] > 0, f, img)
@@ -98,6 +98,11 @@ class Life:
     def __init__(self, rgb, masks, seed=1):
         self.p = rgb.astype(np.float32); h, w = rgb.shape[:2]; self.h, self.w = h, w; self.M = {k: np.clip(v, 0, 1).astype(np.float32) for k, v in masks.items() if v is not None and v.max() > .05}
         self.Y, self.X = np.mgrid[:h, :w].astype(np.float32); u = w / 1344.; self.u = u; r = np.random.default_rng(seed)
+        if 'sky' in self.M:                                                             # the sky drifts only inside its own edge, so roof tops and towers never smear with it
+            k = max(3, int(9 * u)) | 1; self.M['sky'] = cv2.GaussianBlur(cv2.erode((self.M['sky'] > .5).astype(np.uint8), np.ones((k, k), np.uint8)).astype(np.float32), (k * 2 + 1,) * 2, 0)
+        if 'water' in self.M:                                                           # water is not green moss: stones and banks inside the water's outline stay put
+            hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV); moss = ((hsv[..., 0] > 25) & (hsv[..., 0] < 90) & (hsv[..., 1] > 115) & (hsv[..., 2] > 40)).astype(np.uint8)
+            moss = cv2.morphologyEx(moss, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); self.M['water'] = self.M['water'] * (1 - cv2.GaussianBlur(cv2.dilate(moss, np.ones((9, 9), np.uint8)).astype(np.float32), (15, 15), 0))
         self.n1, self.n2 = _noise(h, w, 90 * u, seed), _noise(h, w, 40 * u, seed + 1); self.src = {k: _fill(rgb, m).astype(np.float32) for k, m in self.M.items() if k in ('water', 'waves', 'sky', 'street')}
         if 'fire' in self.M:                                                            # flames rise out of the dark of their firebox, so around them is that dark, not more flame
             m = self.M['fire']; ring = (cv2.dilate((m > .05).astype(np.uint8), np.ones((int(25 * u) | 1,) * 2, np.uint8)) > 0) & (m < .05); dark = self.p[ring].mean(0) if ring.any() else np.zeros(3, np.float32)
