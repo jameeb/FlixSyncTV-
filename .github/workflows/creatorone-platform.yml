@@ -35,6 +35,12 @@ jobs:
             .github
       - name: Machine
         run: nproc; free -g; df -h .; docker version --format '{{.Server.Version}}'; docker compose version
+      - name: Free ports 80 and 443 on the test machine (the runner image can have a web server on them)
+        run: |
+          sudo ss -ltnp | grep -E ':(80|443)\s' || echo "nothing on 80/443"
+          for s in nginx apache2 caddy lighttpd; do sudo systemctl stop $s 2>/dev/null || true; done
+          sudo fuser -k 80/tcp 443/tcp || true
+          sleep 2; sudo ss -ltnp | grep -E ':(80|443)\s' || echo "80/443 free"
       - name: End-to-end CPU-only test
         run: sudo python3 tests/platform_ci.py --long-minutes "${{ github.event.inputs.long_minutes || '15' }}"
       - name: Show results
