@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -25,7 +25,7 @@ t0 = time.time()
 HER = Actor(im, d, f, K['her'], mask=MK['her'], behind=S['behind_her'], melt=S['melt_her'])
 HIM = Actor(im, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him'])
 EMPTY = Actor(HER.plate.rgb, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him']).plate.rgb                 # the room with both of them taken out
-HER.brow_lift = HIM.brow_lift = S['brow_lift']; HER.lash = HIM.lash = S['lash']; HIM.lid_pad = (0, S['lid_pad_him']); HIM.lash = S['lash'] if S['lash_him'] is None else S['lash_him']; HER.brow_keep_lid = HIM.brow_keep_lid = S['keep_lid']
+HER.brow_lift = HIM.brow_lift = S['brow_lift']; HER.mouth_size = HIM.mouth_size = S['mouth']; HER.lash = HIM.lash = S['lash']; HIM.lid_pad = (0, S['lid_pad_him']); HIM.lash = S['lash'] if S['lash_him'] is None else S['lash_him']; HER.brow_keep_lid = HIM.brow_keep_lid = S['keep_lid']
 print('rig built', round(time.time() - t0, 1), 's', flush=True)
 ACT = dict(
  him=[dict(do='rest', hand='l'), dict(do='rest', hand='r'), dict(do='eyes', at=0, x=.3, y=0),
@@ -41,7 +41,7 @@ if S['brows_apart']:            # raise brows between blinks, not over them: in 
 TALK = None
 if S['talk']:                   # they speak the test lines (voices/lines_timed.json): VISTA's own lip sync and delivery, one line after another on the scene's clock
     from creatorone_memory import lips, delivery
-    LT = json.load(open(os.path.join(H, 'voices/lines_timed.json'))); t = 1.2; TALK = []
+    LT = json.load(open(os.path.join(H, S['voices'], 'lines_timed.json'))); t = 1.2; TALK = []
     for l in LT:
         TALK.append(dict(l, start=t, path=os.path.join(H, l['file']))); t += l['seconds'] + (.75 if len(TALK) % 2 else .55)
     SEC = max(SEC, t + 1.5); N = int(FPS * SEC)

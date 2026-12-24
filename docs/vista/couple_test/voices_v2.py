@@ -1,5 +1,5 @@
 """Couple test round 3: the test lines in a more natural free voice model (Kokoro-82M, Apache-2.0; voices am_michael and af_heart), one file per line.
-Writes voices_v2/line_N.wav (24 kHz) and voices_v2/lines_timed.json. Kokoro needs an older PyTorch (2.5) for its text front end."""
+Writes voices_v2/line_N.wav (24 kHz) and voices_v2/lines_timed.json. Kokoro needs PyTorch 2.7 (newer drops what its text front end uses) for its text front end."""
 import os, json, numpy as np, soundfile as sf
 from kokoro import KPipeline
 H = os.path.dirname(os.path.abspath(__file__)); L = json.load(open(os.path.join(H, 'lines.json')))['lines']; os.makedirs(os.path.join(H, 'voices_v2'), exist_ok=True)
