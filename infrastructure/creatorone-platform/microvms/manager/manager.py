@@ -136,8 +136,16 @@ def setup_host():
         sh(["iptables"] + r)
 
 
+IMG_LOCK = threading.Lock()
+
+
 def ensure_images():
     """Download the pinned guest kernel and image once, check their hashes, build the base disk."""
+    with IMG_LOCK:          # the start-up download and a first create can come at the same time
+        return _ensure_images()
+
+
+def _ensure_images():
     base = os.path.join(IMAGES, "base.ext4")
     kern = os.path.join(IMAGES, GUEST["kernel"][0])
     for k, (fname, digest) in GUEST.items():
