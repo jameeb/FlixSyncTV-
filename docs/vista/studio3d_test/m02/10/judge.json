@@ -1,0 +1,49 @@
+{
+ "film": {
+  "name": "living_room_5min",
+  "prompt": "wide photograph of a cozy living room with a fireplace, bookshelves, armchair and rug, warm evening light, realistic interior, high detail",
+  "seed": 9,
+  "moves": [
+   "look",
+   "drift",
+   "crane",
+   "look",
+   "drift"
+  ]
+ },
+ "run": "m02",
+ "picture_seconds": 232,
+ "depth_seconds": 473,
+ "world_seconds": 3,
+ "world": {
+  "ground_share": 0.38,
+  "fov_deg": 57.7,
+  "surfaces": 991515,
+  "behind": 53751
+ },
+ "draw_machine_minutes": 300,
+ "score": 91,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 300.0,
+  "_size": "1920x1080",
+  "_frames": 7200,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 2.94,
+  "same_picture": 0.914,
+  "steady_light": 0.995,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0,
+  "_pieces": 5,
+  "_same_picture_each": [
+   0.926,
+   0.914,
+   0.914,
+   0.926,
+   0.914
+  ]
+ }
+}

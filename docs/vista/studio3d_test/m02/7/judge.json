@@ -1,0 +1,37 @@
+{
+ "film": {
+  "name": "jungle_temple",
+  "prompt": "wide photograph of ancient stone temple ruins overgrown by jungle, steps and pillars, light rays, realistic, high detail",
+  "seed": 14,
+  "moves": [
+   "crane"
+  ]
+ },
+ "run": "m02",
+ "picture_seconds": 165,
+ "depth_seconds": 15,
+ "world_seconds": 3,
+ "world": {
+  "ground_share": 0.37,
+  "fov_deg": 68.6,
+  "surfaces": 960517,
+  "behind": 376368
+ },
+ "draw_machine_minutes": 116,
+ "score": 82,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 60.0,
+  "_size": "1920x1080",
+  "_frames": 1440,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 4.25,
+  "same_picture": 0.82,
+  "steady_light": 1.0,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0
+ }
+}

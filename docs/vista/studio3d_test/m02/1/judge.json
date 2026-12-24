@@ -1,0 +1,37 @@
+{
+ "film": {
+  "name": "old_street",
+  "prompt": "wide photograph of a narrow cobblestone street in an old european town at dusk, warm lanterns, stone houses, realistic, high detail",
+  "seed": 8,
+  "moves": [
+   "crane"
+  ]
+ },
+ "run": "m02",
+ "picture_seconds": 299,
+ "depth_seconds": 397,
+ "world_seconds": 4,
+ "world": {
+  "ground_share": 0.66,
+  "fov_deg": 55.9,
+  "surfaces": 987899,
+  "behind": 191005
+ },
+ "draw_machine_minutes": 79,
+ "score": 62,
+ "weakest": "depth_shows",
+ "passed": false,
+ "measures": {
+  "_seconds": 60.0,
+  "_size": "1920x1080",
+  "_frames": 1440,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 1.62,
+  "same_picture": 0.852,
+  "steady_light": 1.0,
+  "moves_smoothly": 1.0,
+  "depth_shows": 0.621
+ }
+}
