@@ -16,6 +16,7 @@ from pymongo import MongoClient
 
 S = os.environ.get("E2E_STUDIOS", "http://127.0.0.1:8101")
 V = os.environ.get("E2E_VIEWER", "http://127.0.0.1:8102")
+WORKER_TOKEN = os.environ.get("E2E_WORKER_TOKEN", "e2e-worker")   # Coolify generates its own
 ONE_SITE = os.environ.get("E2E_MODE") == "one_site"   # both products in one site (one API, one address)
 WORK = Path(os.environ.get("E2E_WORK", "/tmp/flixsync_e2e"))
 FIX = WORK / "fixtures"
@@ -202,7 +203,7 @@ def main():
     # ------------------------------------------------------------------ GENERATION (stand-in clips)
     q = httpx.post(f"{S}/api/studios/productions/{pid}/units/{uid_}/generation", headers=H(stok)).json()
     check("generation jobs queued per shot", q["queued"] == len(shots), q)
-    job = httpx.get(f"{S}/api/studios/worker/next-job", params={"engine": "creatorone"}, headers={"X-Worker-Token": "e2e-worker"}).json()["job"]
+    job = httpx.get(f"{S}/api/studios/worker/next-job", params={"engine": "creatorone"}, headers={"X-Worker-Token": WORKER_TOKEN}).json()["job"]
     check("AI worker can claim a job with continuity pack", job and job["continuity"]["schema"] == "creatorone.continuity_pack/1"
           and any(c.get("references") for c in job["continuity"]["characters"]))
     check("worker endpoint refuses without token",

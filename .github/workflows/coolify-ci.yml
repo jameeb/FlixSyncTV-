@@ -1,0 +1,57 @@
+# Real Coolify on GitHub (Dec 2026): installs Coolify on the runner, deploys the FlixSyncTV + CreatorOne Studios
+# one-site stack through Coolify's own API (Coolify makes the secrets and routes the site through its proxy), then
+# runs the full production -> publish -> review -> watch end-to-end test against the site Coolify serves.
+# GitHub runners only test; production runs on your own server.
+name: coolify-ci
+on:
+  push:
+    branches: [ecosystem-arch-dec21]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-coolify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Build the site images (the same ones Coolify would build)
+        run: |
+          docker build -f deploy/flixsynctv/Dockerfile.backend -t flixsynctv/backend:api .
+          docker build --build-arg REACT_APP_PRODUCT=all -f deploy/flixsynctv/Dockerfile.frontend -t flixsynctv/web:latest .
+      - name: Install Coolify (official installer)
+        run: |
+          sudo systemctl start ssh 2>/dev/null || sudo systemctl start sshd 2>/dev/null || true
+          curl -fsSL https://cdn.coollabs.io/coolify/install.sh -o /tmp/coolify-install.sh
+          sudo env ROOT_USERNAME=ci ROOT_USER_EMAIL=ci@example.com ROOT_USER_PASSWORD='Ci-Only-Passw0rd-2026!' AUTOUPDATE=false \
+            bash /tmp/coolify-install.sh > /tmp/coolify-install.log 2>&1 || { tail -60 /tmp/coolify-install.log; exit 1; }
+          tail -15 /tmp/coolify-install.log
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8000/api/health && break; sleep 5; done
+          echo "127.0.0.1 flixsync.localhost" | sudo tee -a /etc/hosts
+      - name: Turn on Coolify's API and make a CI token
+        run: |
+          OUT=$(sudo docker exec coolify php artisan tinker --execute="\$s=\App\Models\InstanceSettings::get(); \$s->is_api_enabled=true; \$s->allowed_ips=null; \$s->save(); echo 'TOKEN='.\App\Models\User::find(0)->createToken('ci',['root'],null,0)->plainTextToken;")
+          TOKEN=$(echo "$OUT" | sed -n 's/.*TOKEN=//p' | tail -1)
+          test -n "$TOKEN" || { echo "$OUT" | tail -20; exit 1; }
+          echo "::add-mask::$TOKEN"; echo "COOLIFY_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+      - name: Deploy the one site through Coolify
+        run: |
+          python3 -m pip install -q httpx pyyaml
+          python3 deploy/flixsynctv/coolify_ci_deploy.py
+      - name: End-to-end through Coolify (production -> publish -> review -> viewer, After Dark gate)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install -q pymongo pillow
+          E2E_MODE=one_site E2E_STUDIOS=http://flixsync.localhost E2E_VIEWER=http://flixsync.localhost \
+            MONGO_URL=mongodb://127.0.0.1:27019 STUDIO_DB=flixsynctv VIEWER_DB=flixsynctv E2E_WORK=/tmp/e2e \
+            python3 -I backend/tests/ecosystem/test_e2e.py
+      - name: Logs on failure
+        if: failure()
+        run: |
+          sudo docker ps -a
+          sudo docker logs coolify --tail 80 2>&1 | tail -80
+          for c in $(sudo docker ps -a --format '{{.Names}}' | grep -E '^(backend|web|mongo)-'); do echo "== $c"; sudo docker logs $c --tail 60 2>&1; done
