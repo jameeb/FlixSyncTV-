@@ -407,6 +407,8 @@ print(json.dumps({'read_a':q('POST','/collections/project-a/points/scroll',{},T)
         o, n_ = r["repo"].split("/")
         before[r["repo"]] = sorted(subprocess.run(["git", "ls-remote", "https://%s:%s@git.%s/%s/%s.git" % (admin, tok, DOMAIN, o, n_)], env=env, capture_output=True, text=True).stdout.splitlines())
     models_before = sorted(m["name"] + m["digest"] for m in https("GET", "control", "/api/models", cookie=cookie)[1]["models"])
+    rkey_before = https("GET", "control", "/api/remote", cookie=cookie)[1].get("server_key")
+    rdev_before = {d["id"]: d["approved"] for d in https("GET", "control", "/api/remote", cookie=cookie)[1].get("devices", [])}
     vec_before = {c["name"]: c["points"] for c in https("GET", "control", "/api/vectors", cookie=cookie)[1]["collections"]}
     t0 = time.time()
     st, r, _ = https("POST", "control", "/api/jobs/run", {"name": "backup"}, headers=H, cookie=cookie)
@@ -434,16 +436,25 @@ print(json.dumps({'read_a':q('POST','/collections/project-a/points/scroll',{},T)
     for repo in before:
         o, n_ = repo.split("/")
         after[repo] = sorted(subprocess.run(["git", "ls-remote", "https://%s:%s@git.%s/%s/%s.git" % (admin, tok, DOMAIN, o, n_)], env=env, capture_output=True, text=True).stdout.splitlines())
-    models_after = sorted(m["name"] + m["digest"] for m in https("GET", "control", "/api/models", cookie=cookie)[1]["models"])
+    box = {}
+    def models_back():   # the model runtime lists restored models once it has rescanned its folder
+        box["m"] = sorted(m["name"] + m["digest"] for m in https("GET", "control", "/api/models", cookie=cookie)[1]["models"])
+        return box["m"] == models_before
+    wait(models_back, 120, 5)
+    models_after = box.get("m", [])
+    rv_after = https("GET", "control", "/api/remote", cookie=cookie)[1]
+    remote_same = rv_after.get("server_key") == rkey_before and {d["id"]: d["approved"] for d in rv_after.get("devices", [])} == rdev_before
+    META["remote_restore"] = {"key_same": rv_after.get("server_key") == rkey_before, "devices_before": len(rdev_before), "devices_after": len(rv_after.get("devices", []))}
+    META["models_restore_diff"] = {"before_only": sorted(set(models_before) - set(models_after)), "after_only": sorted(set(models_after) - set(models_before))}
     vec_after = {c["name"]: c["points"] for c in https("GET", "control", "/api/vectors", cookie=cookie)[1]["collections"]}
     d3 = os.path.join(home, "omni3")
     g("clone", "-q", "-b", "feature/lfs", url, d3, ok=False)
     lfs_ok = os.path.exists(os.path.join(d3, "media", "render.mp4")) and hashlib.sha256(open(os.path.join(d3, "media", "render.mp4"), "rb").read()).hexdigest() == hashlib.sha256(vid).hexdigest()
     st, ans, _ = https("POST", "control", "/api/models/test", {"name": MODELS[0]}, headers=H, cookie=cookie, timeout=900)
-    check("B2", "Disaster test: all service volumes deleted, restored from the backup: same branches, LFS file, models, vectors; sign-in and inference work",
-          before == after and models_before == models_after and vec_before == vec_after and lfs_ok and st == 200 and ans.get("ok") and cookie,
-          "restore %.0fs; repos same=%s; models same=%s; vectors same=%s (%s); LFS same=%s" % (rsec, before == after, models_before == models_after,
-                                                                                              vec_before == vec_after, vec_after, lfs_ok), restore_s=rsec)
+    check("B2", "Disaster test: all service volumes deleted, restored from the backup: same branches, LFS file, models, vectors, remote-access key and approvals; sign-in and inference work",
+          before == after and models_before == models_after and vec_before == vec_after and lfs_ok and st == 200 and ans.get("ok") and cookie and remote_same,
+          "restore %.0fs; repos same=%s; models same=%s; vectors same=%s (%s); LFS same=%s; remote key and approvals same=%s; inference=%s" % (
+              rsec, before == after, models_before == models_after, vec_before == vec_after, vec_after, lfs_ok, remote_same, ans.get("ok")), restore_s=rsec)
     st, au, _ = https("GET", "control", "/api/audit", cookie=cookie)
     check("D3", "Every dashboard change and sign-in is in a hash-chained audit log that verifies", st == 200 and au["chain_ok"] and au["events"] > 5,
           "%d events" % au["events"])

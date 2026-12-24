@@ -78,7 +78,9 @@ def backup_platform():
                 lines = sh(["git", "-c", "safe.directory=*", "-C", g, "for-each-ref", "--format=%(objectname) %(refname)"]).strip()
                 refs[name] = sorted(lines.splitlines()) if lines else []
                 if lines:
-                    sh(["git", "-c", "safe.directory=*", "-C", g, "bundle", "create", os.path.join(out, "repos", name + ".bundle"), "--all"])
+                    # bounded memory: packing a large history (e.g. the Ibex copy) must fit the control container
+                    sh(["git", "-c", "safe.directory=*", "-c", "pack.windowMemory=64m", "-c", "pack.threads=1", "-c", "pack.deltaCacheSize=32m",
+                        "-c", "core.packedGitLimit=128m", "-C", g, "bundle", "create", os.path.join(out, "repos", name + ".bundle"), "--all"])
     lfs = os.path.join(GITEA_DATA, "lfs")
     if os.path.isdir(lfs):
         with tarfile.open(os.path.join(out, "lfs.tar"), "w") as t:

@@ -88,7 +88,7 @@ services:
       - remote-policy:/remote-policy
       - remote-data:/remote-data:ro
       - remote-logs:/remote-logs:ro
-    deploy: { resources: { limits: { memory: 512m } } }
+    deploy: { resources: { limits: { memory: 1g } } }   # backups pack Git histories here
 
   # RISC-V section: simulation, ISA tests and synthesis estimates (simulation only, no hardware).
   # Its own private network reaches Git and the dashboard only: no models, vectors, database or
@@ -115,7 +115,11 @@ services:
     build: ./remote/server
     image: creatorone/rustdesk-server:1.1.17
     command: ["hbbs", "-r", "${C1_REMOTE_PUBLIC_HOST:-127.0.0.1}:21117"]
-    networks: [remote, workstations]
+    # fixed addresses: RustDesk clients keep the address they first resolved, so a restarted
+    # server must come back on the same one
+    networks:
+      remote: { ipv4_address: 172.31.250.10 }
+      workstations: { ipv4_address: 172.31.251.10 }
     environment:
       ALWAYS_USE_RELAY: "Y"       # every session goes through the gate; no direct connections
     volumes: [remote-data:/data]  # the server's private key lives here, never in Git
@@ -139,7 +143,9 @@ services:
     build: ./remote/gate
     image: creatorone/remote-gate:1
     depends_on: [remote-hbbr]
-    networks: [remote, workstations]
+    networks:
+      remote: { ipv4_address: 172.31.250.12 }
+      workstations: { ipv4_address: 172.31.251.12 }
     environment:
       C1_GATE_UPSTREAM: remote-hbbr:21117
       C1_GATE_HBBS: remote-hbbs:21116
@@ -226,9 +232,11 @@ services:
 networks:
   c1: {}
   riscv: { internal: true }   # no route to the internet
-  remote: {}
+  remote:
+    ipam: { config: [{ subnet: 172.31.250.0/24, ip_range: 172.31.250.128/25 }] }
   workstations:
     name: creatorone_workstations   # the manager attaches Windows machines to this network by name
+    ipam: { config: [{ subnet: 172.31.251.0/24, ip_range: 172.31.251.128/25 }] }
 
 volumes:
   pg-data: {}
