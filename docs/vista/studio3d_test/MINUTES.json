@@ -1,5 +1,5 @@
 {
- "run": "m02",
+ "run": "m03",
  "piece_seconds": 60,
  "fps": 24,
  "parts_per_piece": 4,
@@ -98,5 +98,8 @@
     "drift"
    ]
   }
+ ],
+ "only": [
+  1
  ]
 }

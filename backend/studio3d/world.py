@@ -79,7 +79,7 @@ def path(w, move, t):
         zoom = 1.12 + .08 * e; h = float(w['hfov']) / 2; tv = np.tan(h) / float(w['aspect']); rv = np.tan(h) / zoom * min(1, 16 / 9 / float(w['aspect'])) * 9 / 16
         mh = h - np.arctan(np.tan(h) / zoom * min(1, 16 / 9 / float(w['aspect']))); mv = np.arctan(tv) - np.arctan(rv); yaw, pitch = .6 * mh * np.sin(2 * np.pi * t), .5 * mv * np.sin(np.pi * t)
     elif move == 'drift': loc = loc + right * (.06 * near * e); yaw, pitch, zoom = .02 * e, 0., 1.10
-    else: loc = loc + up * (.025 * near * e) - back * (.05 * near * e); yaw, pitch, zoom = 0., -.02 * e, 1.10
+    else: loc = loc + up * (.035 * near * e) - back * (.02 * near * e) + right * (.04 * near * e); yaw, pitch, zoom = 0., 0., 1.10      # rises, pushes in and slides a little sideways without turning: turning moves far things as much as near ones and hides the depth
     return loc, _turn((0, 0, 1), yaw) @ _turn(right, pitch) @ R0, zoom
 
 

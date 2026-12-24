@@ -16,8 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - id: m
         run: |
-          echo "parts=$(python3 -c "import json;J=json.load(open('docs/vista/studio3d_test/MINUTES.json'));print(json.dumps([dict(film=i,part=k) for i,f in enumerate(J['films']) for k in range(len(f['moves'])*J['parts_per_piece'])]))")" >> $GITHUB_OUTPUT
-          echo "films=$(python3 -c "import json;J=json.load(open('docs/vista/studio3d_test/MINUTES.json'));print(json.dumps(list(range(len(J['films'])))))")" >> $GITHUB_OUTPUT
+          echo "parts=$(python3 -c "import json;J=json.load(open('docs/vista/studio3d_test/MINUTES.json'));print(json.dumps([dict(film=i,part=k) for i,f in enumerate(J['films']) if i in J.get('only',range(99)) for k in range(len(f['moves'])*J['parts_per_piece'])]))")" >> $GITHUB_OUTPUT
+          echo "films=$(python3 -c "import json;J=json.load(open('docs/vista/studio3d_test/MINUTES.json'));print(json.dumps([i for i in range(len(J['films'])) if i in J.get('only',range(99))]))")" >> $GITHUB_OUTPUT
   prep:
     needs: plan
     runs-on: ubuntu-latest
