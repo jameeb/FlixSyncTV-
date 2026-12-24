@@ -42,6 +42,8 @@ jobs:
         run: docker compose -f /tmp/stack.yml -p fx exec -T -w /app backend python tests/test_vod_media.py
       - name: Multiroom screen limits + billing integrity tests (real MongoDB)
         run: docker compose -f /tmp/stack.yml -p fx exec -T -w /app -e MONGO_URL=mongodb://mongo:27017 backend python tests/test_multiroom_billing.py
+      - name: Credit billing + CreatorOne Studios plan tests (real MongoDB, real ffmpeg clips)
+        run: docker compose -f /tmp/stack.yml -p fx exec -T -w /app -e MONGO_URL=mongodb://mongo:27017 -e DB_NAME=credit_ci backend sh -c "python -c 'import httpx' 2>/dev/null || pip install -q httpx; python tests/test_credit_billing.py"
       - name: Logs on failure
         if: failure()
         run: docker compose -f /tmp/stack.yml -p fx logs --tail 200

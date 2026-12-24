@@ -80,20 +80,28 @@ const SubscriptionPlans = () => {
           features: ['Ad-free streaming', '4K Ultra HD', '8 devices', 'Live TV included', 'Offline downloads (coming soon)', 'Early access to FlixSyncTV Originals']
         },
         {
-          id: 'creator_starter',
-          name: 'Creator Starter',
+          id: 'creator_pro',
+          name: 'CreatorOne Studios Pro',
           amount: 14.99,
           currency: 'usd',
-          description: 'Start your creator journey',
-          features: ['Upload up to 10 episodes', 'Basic analytics', 'Community support']
+          description: '255 credits a month (~4h 15m of final video)',
+          features: ['255 credits/month', 'CreatorOne & Realtimeone', 'EasyEdit & RealTimeEasyEdit', 'Unlimited images with PictureMe', 'Filmhub + FlixSyncTV exports', 'Season Maker / Movie Maker', 'OmniAnime / PanelVerse 60 min/week']
         },
         {
-          id: 'creator_pro',
-          name: 'Creator Pro',
-          amount: 29.99,
+          id: 'creator_premium',
+          name: 'CreatorOne Studios Premium',
+          amount: 39.99,
           currency: 'usd',
-          description: 'Professional creator tools',
-          features: ['Unlimited uploads', 'Advanced analytics', 'Priority support', 'Revenue sharing eligible']
+          description: '400 credits a month (~6h 40m of final video)',
+          features: ['400 credits/month', 'CreatorOne & Realtimeone', 'EasyEdit & RealTimeEasyEdit', 'Unlimited images with PictureMe', 'Filmhub + FlixSyncTV exports', 'Public Mode / Season Maker / Movie Maker / Reality TV Show Maker / Pipeline Studio', 'OmniAnime / PanelVerse / CineVerse full access']
+        },
+        {
+          id: 'creator_ultimate',
+          name: 'CreatorOne Studios Ultimate',
+          amount: 99.99,
+          currency: 'usd',
+          description: '480 credits a month (~8h). Invite-only.',
+          features: ['480 credits/month', 'Full AI Studio', 'Max GPU priority', 'Unlimited images with PictureMe', 'Filmhub + FlixSyncTV exports', 'OmniAnime / PanelVerse / CineVerse full access', 'SkyReel + LongLive']
         }
       ]);
     } finally {

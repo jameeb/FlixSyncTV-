@@ -86,8 +86,9 @@ def billing():
           [real_tiers[k]["price"] for k in ("basic", "plus", "premium")] == [5.99, 9.99, 14.99])
     check("real checkout and plans page agree (no catalog alert)",
           not any(x["type"] == "Plan price differs between catalogs" for x in check_records([], [], STRIPE_PLANS, real_tiers, now)))
-    check("CreatorOne Studios checkout prices unchanged (14.99 / 29.99)",
-          [STRIPE_PLANS[k]["amount"] for k in ("creator_starter", "creator_pro")] == [14.99, 29.99])
+    check("CreatorOne Studios checkout: Pro 14.99, Premium 39.99 / 479.88 a year, Ultimate 99.99 / 1199.88 a year",
+          [STRIPE_PLANS[k]["amount"] for k in ("creator_pro", "creator_premium", "creator_premium_annual",
+                                                "creator_ultimate", "creator_ultimate_annual")] == [14.99, 39.99, 479.88, 99.99, 1199.88])
 
 asyncio.run(multiroom()); billing()
 print(f"\n{sum(results)}/{len(results)} passed"); sys.exit(0 if all(results) else 1)

@@ -10,7 +10,10 @@ Rule (set by the owner, Dec 21 2026):
     * Charged only after a successful final export.
     * Failed exports cost nothing.
     * Drafts, previews, editing, scripts, subtitles, images, regenerations
-      before final export, compliance scans and trailers are free.
+      before final export, compliance scans, trailers and Private Mode tests are free.
+    * Each CreatorOne Studios tier's monthly credits are used first (Basic 87,
+      Pro 255, Premium 400, Ultimate 480), then purchased credit packs.
+    * Owner/admin accounts have unlimited credits internally (charged 0).
     * Same rule for every engine: CreatorOne, Realtimeone, SkyReel, LongLive.
     * Subscription tiers, monthly allowances, feature access and prices are
       NOT changed here; an allowance of N credits is now N minutes.
@@ -37,7 +40,7 @@ FINAL_EXPORT = "final"
 FREE_KINDS = frozenset({
     "draft", "preview", "edit", "editing", "script", "subtitle", "subtitles",
     "image", "images", "regeneration", "regenerate", "compliance_scan",
-    "compliance", "trailer",
+    "compliance", "trailer", "trailers", "private_mode", "private_mode_test", "private_test",
 })
 
 # Same billing for all four engines. Names are normalised so "SkyReels-V2",

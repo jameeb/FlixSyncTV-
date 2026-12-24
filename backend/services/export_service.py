@@ -326,6 +326,18 @@ class ExportService:
         ).to_list(1000)
         return sum(int(d["credits_hundredths"]) for d in docs)
 
+    async def plan_credits_remaining(self, creator_id: str) -> Optional[int]:
+        """This month's CreatorOne Studios plan credits left, in hundredths.
+        None = owner/admin (unlimited internally)."""
+        from models.creator_subscription_plans import monthly_credit_hundredths
+        user = await self.db.users.find_one({"id": creator_id}, {"_id": 0, "password": 0, "hashed_password": 0}) or {}
+        cap = monthly_credit_hundredths(user)
+        if cap is None:
+            return None
+        period = datetime.now(timezone.utc).strftime("%Y-%m")
+        doc = await self.db.studio_allowances.find_one({"creator_id": creator_id, "period": period}) or {}
+        return max(0, cap - int(doc.get("hundredths_used", 0)))
+
     async def get_creator_export_credits(self, creator_id: str) -> Dict[str, Any]:
         """
         Remaining export credits (1 credit = 1 minute of final video), to 2 decimals.
@@ -347,8 +359,16 @@ class ExportService:
             "1080p_remaining_hundredths": h_1080p,
             "4k_remaining_hundredths": h_4k,
             "unit": "1 credit = 1 minute of final exported video",
-            "purchases": purchases
+            "purchases": purchases,
+            **(await self._plan_credit_fields(creator_id)),
         }
+
+    async def _plan_credit_fields(self, creator_id: str) -> Dict[str, Any]:
+        plan = await self.plan_credits_remaining(creator_id)
+        if plan is None:
+            return {"owner_unlimited": True, "plan_credits_remaining": None, "plan_credits_remaining_hundredths": None}
+        return {"owner_unlimited": False, "plan_credits_remaining": hundredths_to_credits(plan),
+                "plan_credits_remaining_hundredths": plan}
 
     async def _charge(self, creator_id: str, resolution: str, cost: int,
                       export_id: str, engine: Optional[str]) -> bool:
@@ -369,8 +389,40 @@ class ExportService:
             await self.db.credit_ledger.update_one({"export_id": export_id}, {"$set": {"status": "charged", "takes": []}})
             return True
 
+        from models.creator_subscription_plans import monthly_credit_hundredths, tier_for_user
+        user = await self.db.users.find_one({"id": creator_id}, {"_id": 0, "password": 0, "hashed_password": 0}) or {}
+        cap = monthly_credit_hundredths(user)
+        if cap is None:  # owner/admin: unlimited internally, nothing deducted
+            await self.db.credit_ledger.update_one(
+                {"export_id": export_id},
+                {"$set": {"status": "charged", "takes": [], "owner_unlimited": True, "hundredths_deducted": 0}})
+            logger.info(f"Export {export_id}: owner/admin account, {format_credits(cost)} credits not deducted")
+            return True
+
+        # 1) This month's plan credits first.
+        period = datetime.now(timezone.utc).strftime("%Y-%m")
+        await self.db.studio_allowances.update_one(
+            {"creator_id": creator_id, "period": period},
+            {"$setOnInsert": {"hundredths_used": 0, "tier": tier_for_user(user).value}}, upsert=True)
+        allowance_take = 0
+        for _ in range(50):
+            doc = await self.db.studio_allowances.find_one({"creator_id": creator_id, "period": period})
+            used = int(doc.get("hundredths_used", 0))
+            want = min(cost, max(0, cap - used))
+            if want == 0:
+                break
+            r = await self.db.studio_allowances.update_one(
+                {"creator_id": creator_id, "period": period, "hundredths_used": used},
+                {"$inc": {"hundredths_used": want}})
+            if r.modified_count:
+                allowance_take = want
+                break
+
+        # 2) Then purchased packs for the rest.
         takes: List[Dict[str, Any]] = []
-        need = cost
+        if allowance_take:
+            takes.append({"allowance_period": period, "hundredths": allowance_take})
+        need = cost - allowance_take
         for _ in range(50):  # retry loop for concurrent spends
             if need == 0:
                 break
@@ -393,6 +445,11 @@ class ExportService:
                         break
         if need:
             for t in takes:  # put back anything taken
+                if "allowance_period" in t:
+                    await self.db.studio_allowances.update_one(
+                        {"creator_id": creator_id, "period": t["allowance_period"]},
+                        {"$inc": {"hundredths_used": -t["hundredths"]}})
+                    continue
                 await self.db.export_purchases.update_one(
                     {"id": t["purchase_id"]}, {"$inc": {"credits_hundredths": t["hundredths"]}})
             await self.db.credit_ledger.delete_one({"export_id": export_id})

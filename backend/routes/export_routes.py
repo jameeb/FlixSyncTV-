@@ -137,10 +137,12 @@ async def create_export_job(job_data: ExportJobCreate):
         from services.credit_billing import is_billable, credits_hundredths_for_seconds, format_credits
         if is_billable(job_data.export_kind):
             credits = await service.get_creator_export_credits(creator_id)
-            have = credits.get(f"{job_data.resolution.lower()}_remaining_hundredths", 0)
+            # This month's plan credits are used first, then packs. Owner/admin: unlimited.
+            have = credits.get(f"{job_data.resolution.lower()}_remaining_hundredths", 0) + \
+                (credits.get("plan_credits_remaining_hundredths") or 0)
             need = (credits_hundredths_for_seconds(job_data.estimated_duration_seconds)
                     if job_data.estimated_duration_seconds else 1)
-            if have < need:
+            if not credits.get("owner_unlimited") and have < need:
                 raise HTTPException(
                     status_code=402,
                     detail=(f"Not enough {job_data.resolution} export credits: this export needs about "

@@ -54,7 +54,7 @@ def test_stripe_plans():
                 return False
             
             # Check for expected plan IDs
-            expected_plans = ["viewer_basic", "viewer_plus", "viewer_premium", "creator_starter", "creator_pro"]
+            expected_plans = ["viewer_basic", "viewer_plus", "viewer_premium", "creator_pro", "creator_premium", "creator_ultimate"]
             plan_ids = [plan.get("id") for plan in plans]
             
             missing_plans = [p for p in expected_plans if p not in plan_ids]

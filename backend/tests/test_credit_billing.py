@@ -22,6 +22,14 @@ EXAMPLES = [(10, 0.17), (18, 0.30), (30, 0.50), (45, 0.75), (60, 1.00), (90, 1.5
 
 OUT = tempfile.mkdtemp(prefix="exports_")
 
+async def plan_credits_used_up(db, *creator_ids):
+    """The pack tests below were written before plan credits existed; run them on creators
+    whose Basic plan credits (87) are already used this month, so only packs pay."""
+    period = datetime.now(timezone.utc).strftime("%Y-%m")
+    for cid in creator_ids:
+        await db.studio_allowances.update_one({"creator_id": cid, "period": period},
+                                              {"$set": {"hundredths_used": 8700}}, upsert=True)
+
 def make_clip(seconds, name=None):
     path = os.path.join(OUT, name or f"clip_{seconds}s.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc=size=320x180:rate=30",
@@ -55,6 +63,7 @@ def math_tests():
 async def export_service_tests(db):
     svc = ExportService(db)
     cid = "creator-1"
+    await plan_credits_used_up(db, "creator-1", "creator-2", "creator-3")
     await db.projects.insert_one({"id": "p1", "creator_id": cid, "title": "DRLAGONZILLA teaser"})
     # 20 credits of 1080p (4 x 5-credit packs) + legacy pack bought before this change (5 exports left)
     for _ in range(4):
@@ -182,6 +191,7 @@ async def route_tests(db_name):
     from routes import export_routes
     app = FastAPI(); app.include_router(export_routes.router)
     from db import db
+    await plan_credits_used_up(db, "mock-creator-id")
     await db.projects.insert_one({"id": "rp", "creator_id": "mock-creator-id"})
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
         r = await c.post("/api/export/jobs", json={"project_id": "rp"})
@@ -225,6 +235,7 @@ async def worker_tests(db_name):
     from services.video_gen_queue import VideoGenQueue, JobStatus
     from services.export_service import ExportService
     svc = ExportService(db)
+    await plan_credits_used_up(db, "c-ai")
     await db.export_purchases.insert_one({"id": "wq", "creator_id": "c-ai", "resolution": "1080p",
                                           "credits_hundredths": 500, "purchased_at": "2026-12-01T00:00:00+00:00"})
     bal = lambda: svc.balance_for("c-ai")
@@ -288,6 +299,123 @@ async def worker_tests(db_name):
     check("pipeline last step is the final export, billed to the pipeline's creator",
           last.parameters.get("final_export") and last.parameters.get("creator_id") == "c-ai", last.parameters)
 
+
+async def studio_plan_tests(db):
+    """CreatorOne Studios plans (owner's sheet, Dec 24 2026): monthly credits used first,
+    exact seconds / 60 to 2 decimals, owner/admin unlimited, gates and Ultimate access."""
+    from models.creator_subscription_plans import (CreatorTier, get_all_creator_plans, can_use_feature,
+                                                   weekly_minutes_limit, can_subscribe, tier_for_user)
+    plans = get_all_creator_plans()
+    check("Studios prices: Basic free, Pro 14.99, Premium 39.99, Ultimate 99.99",
+          [plans[t]["price"] for t in ("basic", "pro", "premium", "ultimate")] == [0.0, 14.99, 39.99, 99.99])
+    check("Studios yearly: Premium 479.88, Ultimate 1199.88",
+          plans["premium"]["annual_price"] == 479.88 and plans["ultimate"]["annual_price"] == 1199.88)
+    check("monthly credits: 87 / 255 / 400 / 480",
+          [plans[t]["monthly_credits"] for t in ("basic", "pro", "premium", "ultimate")] == [87, 255, 400, 480])
+    check("Ultimate is invite-only; the others are open",
+          plans["ultimate"]["access"] == "invite_only" and all(plans[t]["access"] == "open" for t in ("basic", "pro", "premium")))
+    basic, pro, prem, ult = ({"creator_tier": t} for t in ("basic", "pro", "premium", "ultimate"))
+    admin = {"role": "admin"}
+    check("Basic: no FlixSyncTV publishing, Filmhub yes", not can_use_feature(basic, "flixsynctv_publishing") and can_use_feature(basic, "filmhub_export"))
+    check("Basic: no OmniAnime / PanelVerse / CineVerse",
+          not any(can_use_feature(basic, f) for f in ("omnianime", "panelverse", "cineverse")))
+    check("Pro: FlixSyncTV publishing, Season Maker, Movie Maker, Realtimeone, RealTimeEasyEdit",
+          all(can_use_feature(pro, f) for f in ("flixsynctv_publishing", "season_maker", "movie_maker", "realtimeone", "realtime_easyedit")))
+    check("Pro: OmniAnime / PanelVerse 60 min a week, no CineVerse",
+          weekly_minutes_limit(pro, "omnianime") == 60 and weekly_minutes_limit(pro, "panelverse") == 60 and not can_use_feature(pro, "cineverse"))
+    check("Pro: no Public Mode / Reality TV Show Maker / Pipeline Studio",
+          not any(can_use_feature(pro, f) for f in ("public_mode", "reality_tv_show_maker", "pipeline_studio")))
+    check("Premium: Public Mode, Reality TV Show Maker, Pipeline Studio, CineVerse, full OmniAnime",
+          all(can_use_feature(prem, f) for f in ("public_mode", "reality_tv_show_maker", "pipeline_studio", "cineverse"))
+          and weekly_minutes_limit(prem, "omnianime") == -1)
+    check("SkyReel + LongLive on Ultimate only",
+          can_use_feature(ult, "skyreel") and can_use_feature(ult, "longlive") and not can_use_feature(prem, "skyreel"))
+    check("Ultimate monthly needs an invite or the unlock; annual auto-unlocks",
+          not can_subscribe({}, CreatorTier.ULTIMATE, "monthly") and can_subscribe({}, CreatorTier.ULTIMATE, "annual")
+          and can_subscribe({"ultimate_invited": True}, CreatorTier.ULTIMATE) and can_subscribe({"ultimate_unlock_paid": True}, CreatorTier.ULTIMATE)
+          and can_subscribe({}, CreatorTier.PREMIUM))
+    check("active creator_premium subscription maps to Premium",
+          tier_for_user({"subscription": {"plan_id": "creator_premium", "status": "active"}}) == CreatorTier.PREMIUM)
+    check("owner/admin gets every feature", all(can_use_feature(admin, f) for f in ("cineverse", "skyreel", "pipeline_studio")))
+    check("Private Mode tests are free", not is_billable("private_mode_test") and not is_billable("Private Mode"))
+
+    svc = ExportService(db)
+    await db.users.insert_many([
+        {"id": "s-basic", "role": "creator"},
+        {"id": "s-pro", "role": "creator", "creator_tier": "pro"},
+        {"id": "s-owner", "role": "admin"},
+    ])
+    for cid in ("s-basic", "s-pro", "s-owner"):
+        await db.projects.insert_one({"id": "pp-" + cid, "creator_id": cid})
+    c = await svc.get_creator_export_credits("s-basic")
+    check("new Basic creator: 87.00 plan credits this month, no packs needed",
+          c["plan_credits_remaining"] == 87.0 and c["1080p_remaining"] == 0, c)
+    engines = ["CreatorOne", "Realtimeone", "SkyReel", "LongLive"]
+    left = 8700
+    for i, (sec, cr) in enumerate([(10, 0.17), (18, 0.30), (30, 0.50), (45, 0.75), (60, 1.00), (90, 1.50), (120, 2.00)]):
+        j = await svc.create_export_job("s-basic", "pp-s-basic", engine=engines[i % 4])
+        r = await svc.complete_export_job(j["id"], duration_seconds=sec)
+        left -= round(cr * 100)
+        c = await svc.get_creator_export_credits("s-basic")
+        check(f"plan credits: {sec} s ({engines[i % 4]}) = {cr:.2f}, {left/100:.2f} left",
+              r["credits_charged"] == cr and c["plan_credits_remaining_hundredths"] == left, (r["credits_charged"], c["plan_credits_remaining"]))
+    for kind in ("draft", "preview", "script", "subtitle", "image", "regeneration", "compliance_scan", "trailer", "private_mode_test"):
+        j = await svc.create_export_job("s-basic", "pp-s-basic", export_kind=kind)
+        r = await svc.complete_export_job(j["id"], duration_seconds=600)
+        check(f"plan credits: 10 min {kind} is free", r["billing_status"] == "free" and
+              (await svc.get_creator_export_credits("s-basic"))["plan_credits_remaining_hundredths"] == left)
+    j = await svc.create_export_job("s-basic", "pp-s-basic")
+    await svc.fail_export_job(j["id"], "render crashed")
+    check("plan credits: failed export uses none", (await svc.get_creator_export_credits("s-basic"))["plan_credits_remaining_hundredths"] == left)
+
+    c = await svc.get_creator_export_credits("s-pro")
+    check("Pro creator: 255.00 plan credits", c["plan_credits_remaining"] == 255.0, c)
+    j = await svc.create_export_job("s-pro", "pp-s-pro", engine="Realtimeone")
+    r = await svc.complete_export_job(j["id"], duration_seconds=87 * 60)  # an 87-minute movie
+    check("Pro: 87-minute movie = 87.00 credits, 168.00 left",
+          r["credits_charged"] == 87.0 and (await svc.get_creator_export_credits("s-pro"))["plan_credits_remaining"] == 168.0)
+
+    # Plan credits first, then packs; too few of both = nothing taken
+    period = datetime.now(timezone.utc).strftime("%Y-%m")
+    await db.studio_allowances.update_one({"creator_id": "s-basic", "period": period}, {"$set": {"hundredths_used": 8650}})  # 0.50 left
+    await svc.purchase_export_pack("s-basic", "1080p_5")
+    j = await svc.create_export_job("s-basic", "pp-s-basic")
+    r = await svc.complete_export_job(j["id"], duration_seconds=90)  # 1.50 = 0.50 plan + 1.00 pack
+    c = await svc.get_creator_export_credits("s-basic")
+    check("90 s with 0.50 plan credits left: 0.50 from plan, 1.00 from pack (4.00 left)",
+          r["credits_charged"] == 1.5 and c["plan_credits_remaining"] == 0 and c["1080p_remaining"] == 4.0, c)
+    j = await svc.create_export_job("s-basic", "pp-s-basic")
+    r = await svc.complete_export_job(j["id"], duration_seconds=301)  # 5.02 > 4.00
+    c = await svc.get_creator_export_credits("s-basic")
+    check("not enough plan + pack credits: held, nothing taken",
+          r["billing_status"] == "insufficient_credits" and c["1080p_remaining"] == 4.0 and c["plan_credits_remaining"] == 0)
+    await db.studio_allowances.update_one({"creator_id": "s-basic", "period": period}, {"$set": {"hundredths_used": 8600}})  # 1.00 left
+    j = await svc.create_export_job("s-basic", "pp-s-basic")
+    r = await svc.complete_export_job(j["id"], duration_seconds=330)  # 5.50 > 1.00 + 4.00
+    c = await svc.get_creator_export_credits("s-basic")
+    check("refused export gives plan credits back too (1.00 plan, 4.00 pack still there)",
+          r["billing_status"] == "insufficient_credits" and c["plan_credits_remaining"] == 1.0 and c["1080p_remaining"] == 4.0, c)
+
+    # Owner/admin: unlimited internally
+    c = await svc.get_creator_export_credits("s-owner")
+    check("owner/admin: unlimited credits", c["owner_unlimited"] is True, c)
+    j = await svc.create_export_job("s-owner", "pp-s-owner", engine="LongLive")
+    r = await svc.complete_export_job(j["id"], duration_seconds=5400)
+    row = await db.credit_ledger.find_one({"export_id": j["id"]})
+    check("owner/admin: 90-min export completes, nothing deducted",
+          r["billing_status"] == "charged" and row["owner_unlimited"] and row["hundredths_deducted"] == 0, row)
+
+    # Concurrency on plan credits: 6 x 30 s at once against 2.00 plan credits -> exactly 4
+    await db.users.insert_one({"id": "s-race", "role": "creator"})
+    await db.projects.insert_one({"id": "pp-race", "creator_id": "s-race"})
+    await db.studio_allowances.insert_one({"creator_id": "s-race", "period": period, "hundredths_used": 8500})
+    jobs = [await svc.create_export_job("s-race", "pp-race") for _ in range(6)]
+    outs = await asyncio.gather(*[svc.complete_export_job(x["id"], duration_seconds=30) for x in jobs])
+    n = sum(1 for o in outs if o["billing_status"] == "charged")
+    c = await svc.get_creator_export_credits("s-race")
+    check("6 exports at once vs 2.00 plan credits: exactly 4 charged, never below 0",
+          n == 4 and c["plan_credits_remaining"] == 0, (n, c["plan_credits_remaining"]))
+
 def plans_unchanged():
     from services.monetization_service import VIEWER_PLANS, CREATOR_PLANS, EXPORT_PACKS
     from models.creator_subscription_plans import get_all_creator_plans
@@ -306,6 +434,7 @@ async def main():
     try:
         await export_service_tests(db)
         await monetization_tests(db)
+        await studio_plan_tests(db)
     finally:
         await db.client.drop_database(name)
     rname = "test_credit_routes_" + uuid.uuid4().hex[:6]

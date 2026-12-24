@@ -45,19 +45,54 @@ SUBSCRIPTION_PLANS = {
         "description": "Everything, plus early access to FlixSyncTV Originals",
         "features": ["Ad-free streaming", "4K Ultra HD", "8 devices", "Live TV included", "Offline downloads (coming soon)", "Early access to FlixSyncTV Originals"]
     },
-    "creator_starter": {
-        "name": "Creator Starter",
+    # CreatorOne Studios plans (owner's sheet, Dec 24 2026). Basic is free (no checkout).
+    # Ultimate is invite-only: monthly checkout needs an invite or the unlock; annual auto-unlocks.
+    "creator_pro": {
+        "name": "CreatorOne Studios Pro",
         "amount": 14.99,
         "currency": "usd",
-        "description": "Start your creator journey",
-        "features": ["Upload up to 10 episodes", "Basic analytics", "Community support"]
+        "interval": "month",
+        "description": "255 credits a month (~4h 15m of final video)",
+        "features": ["255 credits/month", "CreatorOne & Realtimeone", "EasyEdit & RealTimeEasyEdit",
+                     "Unlimited images with PictureMe", "Filmhub + FlixSyncTV exports", "Season Maker / Movie Maker",
+                     "OmniAnime / PanelVerse 60 min/week"]
     },
-    "creator_pro": {
-        "name": "Creator Pro",
-        "amount": 29.99,
+    "creator_premium": {
+        "name": "CreatorOne Studios Premium",
+        "amount": 39.99,
         "currency": "usd",
-        "description": "Professional creator tools",
-        "features": ["Unlimited uploads", "Advanced analytics", "Priority support", "Revenue sharing eligible"]
+        "interval": "month",
+        "description": "400 credits a month (~6h 40m of final video)",
+        "features": ["400 credits/month", "CreatorOne & Realtimeone", "EasyEdit & RealTimeEasyEdit",
+                     "Unlimited images with PictureMe", "Filmhub + FlixSyncTV exports",
+                     "Public Mode / Season Maker / Movie Maker / Reality TV Show Maker / Pipeline Studio",
+                     "OmniAnime / PanelVerse / CineVerse full access"]
+    },
+    "creator_premium_annual": {
+        "name": "CreatorOne Studios Premium (annual)",
+        "amount": 479.88,
+        "currency": "usd",
+        "interval": "year",
+        "description": "Premium billed yearly",
+        "features": ["Same as Premium, billed yearly"]
+    },
+    "creator_ultimate": {
+        "name": "CreatorOne Studios Ultimate",
+        "amount": 99.99,
+        "currency": "usd",
+        "interval": "month",
+        "invite_only": True,
+        "description": "480 credits a month (~8h of final video). Invite-only.",
+        "features": ["480 credits/month", "Full AI Studio", "Max GPU priority", "Unlimited images with PictureMe",
+                     "Filmhub + FlixSyncTV exports", "OmniAnime / PanelVerse / CineVerse full access", "SkyReel + LongLive"]
+    },
+    "creator_ultimate_annual": {
+        "name": "CreatorOne Studios Ultimate (annual)",
+        "amount": 1199.88,
+        "currency": "usd",
+        "interval": "year",
+        "description": "Ultimate billed yearly (annual auto-unlocks Ultimate)",
+        "features": ["Same as Ultimate, billed yearly", "Auto-unlocked"]
     }
 }
 
@@ -105,6 +140,14 @@ async def create_subscription_checkout(request: CheckoutRequest, http_request: R
             raise HTTPException(status_code=400, detail="Invalid subscription plan")
         
         plan = SUBSCRIPTION_PLANS[request.plan_id]
+
+        # Ultimate (monthly) is invite-only: an invite or the one-time unlock is needed.
+        # Annual billing auto-unlocks it.
+        if request.plan_id == "creator_ultimate":
+            from models.creator_subscription_plans import can_subscribe, CreatorTier
+            buyer = await db.users.find_one({"email": request.user_email}, {"_id": 0, "password": 0}) if request.user_email else None
+            if not can_subscribe(buyer, CreatorTier.ULTIMATE, "monthly"):
+                raise HTTPException(status_code=403, detail="Ultimate is invite-only. It opens with an invite, the one-time unlock, or annual billing.")
         
         # Build URLs from provided origin
         success_url = f"{request.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}"
