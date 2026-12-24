@@ -152,7 +152,7 @@ def main():
     with open(".env", "a") as f:      # the isolation test needs the deliberately runaway "stress" job
         f.write("\nC1_LAB_ALLOW_STRESS=1\n")
         # the test's RustDesk clients run in containers and reach the relay by its service name
-        f.write("C1_REMOTE_PUBLIC_HOST=remote-gate\n")
+        f.write("C1_REMOTE_PUBLIC_HOST=172.31.250.12\n")   # the gate's fixed address on the remote network
     open("docs/PLATFORM.md", "w").write(open("README.md").read())
     t0 = time.time()
     dc("build", timeout=3600)
@@ -406,7 +406,9 @@ print(json.dumps({'read_a':q('POST','/collections/project-a/points/scroll',{},T)
     for r in gv["repos"]:
         o, n_ = r["repo"].split("/")
         before[r["repo"]] = sorted(subprocess.run(["git", "ls-remote", "https://%s:%s@git.%s/%s/%s.git" % (admin, tok, DOMAIN, o, n_)], env=env, capture_output=True, text=True).stdout.splitlines())
-    models_before = sorted(m["name"] + m["digest"] for m in https("GET", "control", "/api/models", cookie=cookie)[1]["models"])
+    # name and size: the model runtime rewrites its small manifest files when it reads them back, so
+    # their digests change; the model files themselves are checked by hash in the backup manifest
+    models_before = sorted("%s %s" % (m["name"], m["size_mb"]) for m in https("GET", "control", "/api/models", cookie=cookie)[1]["models"])
     rkey_before = https("GET", "control", "/api/remote", cookie=cookie)[1].get("server_key")
     rdev_before = {d["id"]: d["approved"] for d in https("GET", "control", "/api/remote", cookie=cookie)[1].get("devices", [])}
     vec_before = {c["name"]: c["points"] for c in https("GET", "control", "/api/vectors", cookie=cookie)[1]["collections"]}
@@ -438,7 +440,7 @@ print(json.dumps({'read_a':q('POST','/collections/project-a/points/scroll',{},T)
         after[repo] = sorted(subprocess.run(["git", "ls-remote", "https://%s:%s@git.%s/%s/%s.git" % (admin, tok, DOMAIN, o, n_)], env=env, capture_output=True, text=True).stdout.splitlines())
     box = {}
     def models_back():   # the model runtime lists restored models once it has rescanned its folder
-        box["m"] = sorted(m["name"] + m["digest"] for m in https("GET", "control", "/api/models", cookie=cookie)[1]["models"])
+        box["m"] = sorted("%s %s" % (m["name"], m["size_mb"]) for m in https("GET", "control", "/api/models", cookie=cookie)[1]["models"])
         return box["m"] == models_before
     wait(models_back, 120, 5)
     models_after = box.get("m", [])
@@ -645,11 +647,16 @@ def rd_section(tok, cookie, H):
     rd_exec("target", "convert -size 1280x800 gradient:'#1d5f8a'-'#f2a900' -fill white -draw 'rectangle 400,300 880,500' /tmp/bg.png")
     sh(["docker", "exec", "-d", "c1test-rd-target", "sh", "-c", "DISPLAY=:0 display -window root /tmp/bg.png"], check_=False)
     def session(frm, timeout=90):
-        rd_exec(frm, "pkill -f 'rustdesk --connect'")
-        time.sleep(2)
-        sh(["docker", "exec", "-d", "c1test-rd-" + frm, "sh", "-c", "DISPLAY=:0 rustdesk --connect %s --password '%s' >/tmp/c.log 2>&1" % (ids["target"], pw)], check_=False)
-        box = {}
+        box = {"t": 0}
+        def launch():
+            rd_exec(frm, "pkill -f 'rustdesk --connect'")
+            time.sleep(1)
+            sh(["docker", "exec", "-d", "c1test-rd-" + frm, "sh", "-c", "DISPLAY=:0 rustdesk --connect %s --password '%s' >/tmp/c.log 2>&1" % (ids["target"], pw)], check_=False)
+            box["t"] = time.time()
         def seen():
+            if time.time() - box["t"] > 25:   # a person would press Connect again after an error
+                launch()
+                time.sleep(4)
             box["b"] = rd_shot(frm, "results/rd-%s.png" % frm)
             return box["b"] > 60
         return wait(seen, timeout, 5), box.get("b")
