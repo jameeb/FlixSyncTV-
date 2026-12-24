@@ -39,7 +39,7 @@ class Actor:
         melt: how much real background around the head may be repainted, in shoulder widths. Light or loose hair needs a wide band to hide its rim; a clean outline keeps more of the real room with a narrow one.
         side_view: shape the head for how far the picture shows it turned. A face seen side-on has its nose on the outline, pointing across the
         picture at the depth of the middle of the head, not out toward the lens as on a face seen from the front; off keeps the front-on head."""
-        self.k = k = joints; self.side_view = side_view
+        self.k = k = joints; self.side_view = side_view; self.far = None
         base = SceneMemory(rgb, depth, focal); self.h, self.w, self.f = base.h, base.w, base.f
         self.size = float(np.linalg.norm(k[5, :2] - k[6, :2]))                         # shoulder width in pixels: the ruler
         body = self._cut(rgb, base.d, k, box) if mask is None else np.ascontiguousarray(mask.astype(np.uint8))
@@ -167,6 +167,20 @@ class Actor:
         z0 = float(np.median(L['d'][face])); zc = z0 + float(np.median(up[face])) * z0 / self.f; z = zc - up * z0 / self.f
         a = hw * np.clip((chin + .10 * wide - yy) / (.30 * wide), 0, 1); L['d'] = cv2.GaussianBlur((L['d'] * (1 - a) + z * a).astype(np.float32), (0, 0), 1.5)
         self.head_z = zc                                                               # a head turns about its middle, not about its face
+        if self.side_view and side > .5 and getattr(self, 'mirror_far', False): self._far_face(L, f, wide, side)
+
+    def _far_face(self, L, f, wide, side):
+        """The far half of a face seen side-on. One picture shows only the near half; a face is nearly a mirror image of itself, so the far half
+        is the near half reflected across the middle of the face, which side-on lies along the profile line at the depth of the nose.
+        It sits behind the near half, hidden while the head stays side-on, and comes into view beyond the nose as the head turns toward the lens.
+        It moves with the head and takes the same face texture (blinks, mouth), a little darker because it faces away from the light."""
+        hull = cv2.fillConvexPoly(np.zeros_like(L['mask']), cv2.convexHull(f.astype(np.int32)), 1)
+        m = (cv2.dilate(hull, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(.08 * wide) | 1,) * 2)) & (L['mask'] > 0)).astype(np.uint8)
+        b, tip = f[27], f[30]; line = [np.round(b + (tip - b) * s).astype(int) for s in np.linspace(0, 1, 12)]
+        zmid = float(np.median([L['d'][min(max(y, 0), self.h - 1), min(max(x, 0), self.w - 1)] for x, y in line]))
+        dz = np.clip(zmid - L['d'], 0, None); d = (zmid + dz + .004 * zmid).astype(np.float32)     # behind the middle by as much as the near side is in front of it
+        matte = cv2.GaussianBlur(m.astype(np.float32), (0, 0), .02 * wide) * m
+        self.far = dict(d=d, mask=m, matte=matte, wt=L['wt'], shade=.88)
 
     @staticmethod
     def _own_depth(d, mask):
@@ -432,7 +446,7 @@ class Actor:
         """page: the background with ink on it (see acting.ink)."""
         pl = self.plate; keep = pl.rgb; pl.rgb = keep if page is None else page; bg, info = pl.frame(R, t, zoom); pl.rgb = keep
         out = bg.astype(np.float32); iy, ix = pl.grid(step); B = np.stack([M[b] for b in BONES]).astype(np.float32)
-        for n, L in enumerate(self.layers):
+        for n, L in ([(0, self.far)] if self.far is not None else []) + list(enumerate(self.layers)):
             T = np.tensordot(L['wt'][iy, ix], B, 1)
             z = L['d'][iy, ix]; X = np.stack([(ix - self.w / 2) * z / self.f, (iy - self.h / 2) * z / self.f, z], -1)
             P = np.einsum('hwij,hwj->hwi', T[..., :3], X) + T[..., 3]
@@ -442,5 +456,6 @@ class Actor:
             mx, my, own = pl._draw(L['d'], None, R, t, zoom, 1e9, step, xyz=(P[..., 0], P[..., 1], P[..., 2]), use=use)
             a = cv2.remap(L['matte'], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) * own
             c = cv2.remap(tex if n == 0 else L['rgb'], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+            if 'shade' in L: c = c.astype(np.float32) * L['shade']
             out = c * a[..., None] + out * (1 - a[..., None])
         return np.clip(out, 0, 255).astype(np.uint8), info
