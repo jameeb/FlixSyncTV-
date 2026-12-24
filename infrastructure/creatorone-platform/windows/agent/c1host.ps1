@@ -132,9 +132,16 @@ function Env-Start($b) {
 function Env-Stop($b) {
   $name = [string]$b.name
   if ($KeepAlive[$name] -and -not $KeepAlive[$name].HasExited) { try { $KeepAlive[$name].Kill() } catch {} }
-  $r = Run-Wsl @("--terminate", $name) 120
+  # terminate, and again until Windows reports it stopped (WSL1 can take a moment to let go)
+  $r = $null; $state = ""
+  for ($i = 0; $i -lt 10; $i++) {
+    $r = Run-Wsl @("--terminate", $name) 120
+    Start-Sleep -Milliseconds 700
+    $state = (Environments | Where-Object { $_.name -eq $name }).state
+    if ($state -ne "Running") { break }
+  }
   Audit $b.by "env-stop" @{ name = $name }
-  return 200, @{ ok = ($r.rc -eq 0) }
+  return 200, @{ ok = ($r.rc -eq 0 -and $state -ne "Running"); state = $state }
 }
 
 function Env-Delete($b) {
