@@ -12,7 +12,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python3 -m venv /opt/fusesoc && /opt/fusesoc/bin/pip install --no-cache-dir \
         fusesoc==2.4.3 edalize==0.6.8 pyyaml mako hjson packaging junit-xml
 ENV PATH=/opt/fusesoc/bin:$PATH
-RUN useradd -u 1000 -m lab && mkdir -p /work && chown lab /work
+# Ubuntu images ship a user "ubuntu" with uid 1000; replace it with the lab user
+RUN (userdel -r ubuntu 2>/dev/null || true) && useradd -u 1000 -m lab && mkdir -p /work && chown lab /work
 COPY worker.py /opt/c1/worker.py
 USER 1000
 VOLUME /work

@@ -179,7 +179,7 @@ def k_ibex(r, p):
     r.sh(["make", "-j", str(min(os.cpu_count() or 2, 4))], bdir, mem_mb=6144)
     build_s = round(time.time() - t0, 1)
     results = []
-    tests = ["hello_test"] + (["dit_test", "dummy_instr_test"] if cfg == "opentitan" else [])
+    tests = ["hello_test"] + (["pmp_smoke_test", "dit_test", "dummy_instr_test"] if cfg == "opentitan" else [])
     for t in tests:
         sw = os.path.join(src, "examples", "sw", "simple_system", t)
         r.sh(["make", "-C", sw, "CC=riscv64-unknown-elf-gcc", "ARCH=rv32imc_zicsr"], src)
@@ -190,7 +190,12 @@ def k_ibex(r, p):
         lg = open(os.path.join(run, "ibex_simple_system.log"), errors="replace").read() if os.path.exists(os.path.join(run, "ibex_simple_system.log")) else ""
         pc = open(os.path.join(run, "ibex_simple_system_pcount.csv")).read() if os.path.exists(os.path.join(run, "ibex_simple_system_pcount.csv")) else ""
         cyc = re.search(r"Cycles,(\d+)", pc)
-        ok = ("Hello simple system" in lg) if t == "hello_test" else ("PASS: All test sequences behaved as expected" in lg)
+        if t == "hello_test":
+            ok = "Hello simple system" in lg
+        elif t == "pmp_smoke_test":   # locks a read-only PMP region, then writes to it: must end in a store access fault
+            ok = "MCAUSE: 0x00000007" in lg
+        else:
+            ok = "PASS: All test sequences behaved as expected" in lg
         results.append({"test": t, "pass": ok, "sim_s": round(time.time() - t1, 2), "cycles": int(cyc.group(1)) if cyc else None,
                         "output": lg[:200]})
     return all(x["pass"] for x in results), {"config": cfg, "verilate_and_compile_s": build_s, "tests": results}
