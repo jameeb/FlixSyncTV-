@@ -290,6 +290,8 @@ def run_all(a, ca):
             per[m] = r
     ps = ollama("/api/ps")
     vram = sum(x.get("size_vram", 0) for x in ps.get("models", []))
+    if vram:   # show what the runtime says it found, for the record
+        print(dc("logs --no-color ollama 2>&1 | grep -iE 'inference compute|library|vulkan|gpu' | tail -20", check_=False).stdout, flush=True)
     check("A2", "Local inference on CPU only: each model answers; speed measured",
           all(per[m].get("ok") for m in MODELS) and vram == 0,
           "; ".join("%s %s tok/s, load %ss" % (m, per[m].get("tokens_per_s"), per[m].get("load_s")) for m in MODELS) + "; GPU memory used=%d" % vram,
