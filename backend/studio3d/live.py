@@ -61,14 +61,19 @@ def detect(rgb, kinds):
     im = Image.fromarray(rgb); h, w = rgb.shape[:2]; P = Owlv2Processor.from_pretrained('google/owlv2-base-patch16-ensemble'); D = Owlv2ForObjectDetection.from_pretrained('google/owlv2-base-patch16-ensemble').eval()
     SP = SamProcessor.from_pretrained('facebook/sam-vit-base'); SM = SamModel.from_pretrained('facebook/sam-vit-base').eval(); M = {}
     for k in want:
-        with torch.no_grad():
-            o = D(**P(text=[Q[k]], images=im, return_tensors='pt')); r = P.post_process_object_detection(o, threshold=.12, target_sizes=torch.tensor([[max(h, w), max(h, w)]]))[0]     # OWLv2 pads to a square
-        B = [b for b, s in zip(r['boxes'].tolist(), r['scores'].tolist()) if s > .12][:8]; m = np.zeros((h, w), np.float32)
+        try:
+            with torch.no_grad(): o = D(**P(text=[Q[k]], images=im, return_tensors='pt'))
+            ts = torch.tensor([[max(h, w), max(h, w)]])                                    # OWLv2 pads to a square
+            pp = getattr(P, 'post_process_object_detection', None) or P.post_process_grounded_object_detection; r = pp(o, threshold=.12, target_sizes=ts)[0]
+        except Exception as e: print('detector failed for', k, repr(e)[:200], flush=True); continue
+        B = [b for b, s in zip(r['boxes'].tolist(), r['scores'].tolist()) if s > .12][:8]; m = np.zeros((h, w), np.float32); print('detector', k, len(B), 'boxes', flush=True)
         for b in B:
             b = [max(0, min(w, b[0])), max(0, min(h, b[1])), max(0, min(w, b[2])), max(0, min(h, b[3]))]
-            inp = SP(im, input_boxes=[[b]], return_tensors='pt')
-            with torch.no_grad(): so = SM(**inp, multimask_output=False)
-            mk = SP.image_processor.post_process_masks(so.pred_masks, inp['original_sizes'], inp['reshaped_input_sizes'])[0][0, 0].numpy()
+            try:
+                inp = SP(im, input_boxes=[[b]], return_tensors='pt')
+                with torch.no_grad(): so = SM(**inp, multimask_output=False)
+                mk = (getattr(SP, 'post_process_masks', None) or SP.image_processor.post_process_masks)(so.pred_masks, inp['original_sizes'], inp['reshaped_input_sizes'])[0][0, 0].numpy()
+            except Exception as e: print('cut-out failed for', k, repr(e)[:200], flush=True); continue
             m = np.maximum(m, mk.astype(np.float32))
         if k == 'fire':                                                                 # for fire only the boxes are kept: the colour finds the flames inside them
             m = np.zeros((h, w), np.float32)
