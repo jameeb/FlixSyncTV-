@@ -22,7 +22,7 @@ on:
       - "!infrastructure/creatorone-platform/tests/microvms_ci.py"
       - "!infrastructure/creatorone-platform/tests/windows_ci.ps1"
       - "!infrastructure/creatorone-platform/tests/deploy_ci.py"
-      - "!infrastructure/creatorone-platform/**/*.md
+      - "!infrastructure/creatorone-platform/**/*.md"
 
 permissions:
   contents: read
