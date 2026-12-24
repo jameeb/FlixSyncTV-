@@ -134,29 +134,47 @@ def oem_tar(rec):
     key = open(ENV("C1_REMOTE_KEY_FILE", "/remote-data/id_ed25519.pub")).read().strip() if os.path.exists(ENV("C1_REMOTE_KEY_FILE", "/remote-data/id_ed25519.pub")) else ""
     host_, relay = ENV("C1_REMOTE_HOST", "remote-hbbs"), ENV("C1_REMOTE_RELAY", "remote-gate")
     rd = rec.get("rustdesk_version", "1.5.5")
+    # by address: the Windows guest sits behind its container's NAT and may not resolve Docker's service names
+    host_ = ENV("C1_REMOTE_HOST_IP", "172.31.251.10")
+    relay = ENV("C1_REMOTE_RELAY_IP", "172.31.251.12")
+    toml = "\r\n".join(["rendezvous_server = '%s:21116'" % host_, "nat_type = 1", "serial = 0", "", "[options]",
+                        "custom-rendezvous-server = '%s'" % host_, "relay-server = '%s'" % relay, "key = '%s'" % key,
+                        "direct-server = 'N'", "verification-method = 'use-permanent-password'", ""])
+    log = r"C:\OEM\c1-setup.log"
+    svc_cfg = r"C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\RustDesk\config"
     bat = "\r\n".join([
         "@echo off",
         "rem CreatorOne workstation setup: RustDesk client pointed at CreatorOne's own server.",
         "rem Remote sessions still need an administrator to authorize this device in the dashboard.",
-        "powershell -NoProfile -Command \"[Net.ServicePointManager]::SecurityProtocol='Tls12'; "
-        "Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/rustdesk/rustdesk/releases/download/%s/rustdesk-%s-x86_64.exe' "
-        "-OutFile 'C:\\OEM\\rustdesk.exe'\"" % (rd, rd),
-        "if not exist C:\\OEM\\rustdesk.exe goto done",
-        "C:\\OEM\\rustdesk.exe --silent-install",
-        "timeout /t 40 /nobreak > nul",
+        "echo %%DATE%% %%TIME%% start >> %s" % log,
+        "powershell -NoProfile -Command \"[Net.ServicePointManager]::SecurityProtocol='Tls12'; $ProgressPreference='SilentlyContinue'; "
+        "for ($i=0; $i -lt 10; $i++) { try { Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/rustdesk/rustdesk/releases/download/%s/rustdesk-%s-x86_64.exe' "
+        "-OutFile 'C:\\OEM\\rustdesk.exe'; break } catch { Add-Content %s ('download try ' + $i + ': ' + $_); Start-Sleep 15 } }\"" % (rd, rd, log),
+        "if not exist C:\\OEM\\rustdesk.exe (echo no installer >> %s & goto done)" % log,
+        "echo downloaded >> %s" % log,
+        "C:\\OEM\\rustdesk.exe --silent-install >> %s 2>&1" % log,
+        "timeout /t 60 /nobreak > nul",
         "set RD=\"C:\\Program Files\\RustDesk\\rustdesk.exe\"",
-        "%%RD%% --option custom-rendezvous-server %s" % host_,
-        "%%RD%% --option relay-server %s" % relay,
-        "%%RD%% --option key %s" % key,
-        "%%RD%% --option direct-server N",
-        "%%RD%% --option verification-method use-permanent-password",
-        "%%RD%% --password %s" % rec["rustdesk_password"],
-        "%%RD%% --get-id > C:\\OEM\\rustdesk-id.txt",
+        "if not exist %%RD%% (echo not installed >> %s & goto done)" % log,
+        "net stop rustdesk >> %s 2>&1" % log,
+        "if not exist \"%s\" mkdir \"%s\"" % (svc_cfg, svc_cfg),
+        "copy /Y C:\\OEM\\RustDesk2.toml \"%s\\RustDesk2.toml\" >> %s 2>&1" % (svc_cfg, log),
+        "net start rustdesk >> %s 2>&1" % log,
+        "timeout /t 10 /nobreak > nul",
+        "%%RD%% --option custom-rendezvous-server %s >> %s 2>&1" % (host_, log),
+        "%%RD%% --option relay-server %s >> %s 2>&1" % (relay, log),
+        "%%RD%% --option key %s >> %s 2>&1" % (key, log),
+        "%%RD%% --option direct-server N >> %s 2>&1" % log,
+        "%%RD%% --option verification-method use-permanent-password >> %s 2>&1" % log,
+        "%%RD%% --password %s >> %s 2>&1" % (rec["rustdesk_password"], log),
+        "timeout /t 10 /nobreak > nul",
+        "%RD% --get-id > C:\\OEM\\rustdesk-id.txt 2>&1",
+        "echo %%DATE%% %%TIME%% done >> %s" % log,
         ":done",
         ""])
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as t:
-        for name, data in (("oem/install.bat", bat.encode()),):
+        for name, data in (("oem/install.bat", bat.encode()), ("oem/RustDesk2.toml", toml.encode())):
             ti = tarfile.TarInfo(name)
             ti.size, ti.mode, ti.mtime = len(data), 0o644, int(time.time())
             t.addfile(ti, io.BytesIO(data))

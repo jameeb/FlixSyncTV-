@@ -239,7 +239,45 @@ def main():
           "stop %s (%ss), start %s (running again in %ss), restart w1 %s (%ss); disk used %s -> %s GB; RustDesk ID %s -> %s" % (
               st_stop, stopped, st_start, back, st_rs, back1, used_before, (w.get("w2") or {}).get("storage_used_gb"), id2,
               ((w.get("w2") or {}).get("remote") or {}).get("id")))
+    if not rd_ok:
+        guest_look("w1")
     finish()
+
+
+GUEST_LOOK = r"""
+set +e
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq >/dev/null && apt-get install -y -qq ntfs-3g fdisk >/dev/null
+ls -la /s
+img=$(ls -S /s/*.img /s/*.qcow2 2>/dev/null | head -1); echo "disk: $img"
+dev=$(losetup -fP --show "$img"); sleep 1
+for p in ${dev}p*; do
+  mkdir -p /m; mount -o ro -t ntfs-3g "$p" /m 2>/dev/null || continue
+  if [ -d /m/Windows ]; then
+    echo "== C: is $p"; echo "== C:/OEM"; ls -la /m/OEM
+    echo "== c1-setup.log"; cat /m/OEM/c1-setup.log 2>&1 | iconv -f utf-16 -t utf-8 2>/dev/null || cat /m/OEM/c1-setup.log
+    echo "== rustdesk-id.txt"; cat /m/OEM/rustdesk-id.txt 2>&1
+    echo "== Program Files/RustDesk"; ls "/m/Program Files/RustDesk" 2>&1 | head
+    echo "== RustDesk service config"; cat /m/Windows/ServiceProfiles/LocalService/AppData/Roaming/RustDesk/config/RustDesk2.toml 2>&1 | head -20
+    echo "== RustDesk logs"; find /m/Windows/ServiceProfiles/LocalService/AppData/Roaming/RustDesk/log -type f 2>/dev/null | head -3 | xargs -r tail -n 25
+    echo "== setupact.log tail"; tail -n 15 /m/Windows/Panther/setupact.log 2>&1
+    echo "== SetupComplete / FirstLogon"; ls -la /m/Windows/Setup/Scripts 2>&1; cat /m/Windows/Setup/Scripts/*.cmd 2>&1 | head -20
+    echo "== users"; ls /m/Users
+  fi
+  umount /m
+done
+losetup -d "$dev"
+"""
+
+
+def guest_look(name):
+    """Stops a workstation and reads its Windows disk (read-only) to show what the setup inside Windows did."""
+    dc("exec -T control true", check_=False)
+    https_stop = sh("docker stop -t 120 c1-ws-%s" % name, check_=False)
+    p = sh(["docker", "run", "--rm", "--privileged", "-v", "c1ws-%s:/s" % name, "ubuntu:24.04", "bash", "-c", GUEST_LOOK], check_=False, timeout=1200)
+    print("==== inside Windows (%s), read from its disk ====" % name, flush=True)
+    print(p.stdout[-12000:], p.stderr[-3000:], flush=True)
+    open(os.path.join(P.ROOT, "results", "ws-%s-inside.txt" % name), "w").write(p.stdout + "\n" + p.stderr)
 
 
 def finish():
