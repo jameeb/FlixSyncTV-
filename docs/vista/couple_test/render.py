@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -93,7 +93,7 @@ for w_, c_ in (('him', S['cheat_him']), ('her', S['cheat_her'])):       # cheat 
         ACT[w_].insert(0, dict(do='look', at=0, yaw=c_, pitch=0))      # first, so later looks build on it
 MOVES = {w: [('head', int(a['at'] * FPS), int((a['at'] + (BEAT * a.get('times', 1) if a['do'] in ('nod', 'shake') else 1.0)) * FPS)) for a in ACT[w] if a['do'] in ('look', 'nod', 'shake') and a['at'] > 0] for w in ACT}
 json.dump(MOVES, open(OUT[:-4] + '.moves.json', 'w')); json.dump(S, open(OUT[:-4] + '.settings.json', 'w'))
-F = {w: perform(A_, ACT[w], N, FPS, seed=sd + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold'], lips=MOUTH[w][0] if w in MOUTH else None) for w, A_, sd in (('him', HIM, 3), ('her', HER, 5))}
+F = {w: perform(A_, ACT[w], N, FPS, seed=sd + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold'], lips=MOUTH[w][0] if w in MOUTH else None, look=S['look']) for w, A_, sd in (('him', HIM, 3), ('her', HER, 5))}
 shot = Shot('both', 0, SEC, 'wide', at=(640, 330), grow=S['grow'])
 CEN = {w: (float(A_.k[23:91, 0].mean()), float(A_.k[23:91, 1].mean()) + 40) for w, A_ in (('him', HIM), ('her', HER))}
 ev = lambda x: round(x * FPS / 2) * 2 / FPS                                     # cuts on even frames, where the tracker reads

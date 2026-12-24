@@ -85,9 +85,10 @@ def _hand(x, size, span, ink, seed, begin=0.):
     along[x >= t] = pos; return along, (np.zeros_like(x), wrist * size / .35 * 57.3 * .5), lift
 
 
-def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02):
+def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02, look=1.7):
     """-> list of (bone matrices, face amounts), one per frame. speak: how wide the mouth opens on speech.
-    lips: lips.track(), sound by sound from the words themselves; it replaces mouth, the coarser shapes heard from the recording."""
+    lips: lips.track(), sound by sound from the words themselves; it replaces mouth, the coarser shapes heard from the recording.
+    look: how quickly a head turn settles (spring rate; 1.7 takes about three seconds, 3.5 settles within the second it is planned for)."""
     t = np.arange(n) / fps; r = np.random.default_rng(seed); S = np.linalg.norm(actor.p3(actor.k[5, :2]) - actor.p3(actor.k[6, :2]))
     head, lean, hands = np.zeros((n, 3)), np.zeros((n, 3)), {'l': np.zeros((n, 3)), 'r': np.zeros((n, 3))}
     quick = np.zeros((n, 3))                                                     # nods and shakes: too fast for the slow easing of a look
@@ -140,7 +141,7 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, l
     if seated: lean[:, 1:] *= .25; lean[:, 0] *= .5
     # life under everything: slow drift of the head and shoulders, breathing, and small stresses on loud words
     nz = lambda hz: sum(np.sin(2 * np.pi * hz * m * t + r.uniform(0, 6.28)) / m for m in (.61, 1., 1.73)) / 2.2
-    want = head + quick; head = _spring(head, fps, 1.7) + _spring(quick, fps, 6.0, .9); lead = np.stack([(want[:, 1] - head[:, 1]) / 9, (want[:, 0] - head[:, 0]) / 9], 1)      # eyes get there first
+    want = head + quick; head = _spring(head, fps, look) + _spring(quick, fps, 6.0, .9); lead = np.stack([(want[:, 1] - head[:, 1]) / 9, (want[:, 0] - head[:, 0]) / 9], 1)      # eyes get there first
     head = head + np.stack([nz(.21) * .35, nz(.17) * .5, nz(.13) * .3], 1)          # a held head is nearly still; more than this looks like floating
     follow = 0. if seated else 1.; lean[:, 1] += head[:, 1] * .10 * follow; lean[:, 2] += head[:, 2] * .08 * follow; lean[:, 0] += head[:, 0] * .06 * follow          # shoulders go along a little, later (lean is slower)
     if loud is not None:
