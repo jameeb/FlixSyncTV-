@@ -1,0 +1,64 @@
+{
+ "film": {
+  "name": "tropical_beach",
+  "prompt": "wide photograph of a tropical beach with palm trees, white sand and turquoise water, sunny afternoon, realistic, high detail",
+  "seed": 11,
+  "moves": [
+   "crane"
+  ],
+  "live": [
+   "waves",
+   "leaves",
+   "sky"
+  ],
+  "must": [
+   "waves"
+  ]
+ },
+ "run": "l04",
+ "picture_seconds": 281,
+ "depth_seconds": 218,
+ "world_seconds": 3,
+ "live_found": {
+  "sky": 0.3254,
+  "waves": 0.1119,
+  "leaves": 0.2157
+ },
+ "live_seconds": 132,
+ "world": {
+  "ground_share": 0.66,
+  "fov_deg": 97.0,
+  "surfaces": 967921,
+  "behind": 470068
+ },
+ "draw_machine_minutes": 86,
+ "score": 88,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 4.18,
+  "same_picture": 0.877,
+  "steady_light": 0.993,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0,
+  "_not_in_picture": [],
+  "alive": 1.0,
+  "_alive_each": {
+   "waves": 5.87,
+   "leaves": 14.96,
+   "sky": 17.4
+  },
+  "_found_share": {
+   "waves": 0.1119,
+   "leaves": 0.2157,
+   "sky": 0.3254
+  },
+  "still_where_still": 1.0
+ }
+}
