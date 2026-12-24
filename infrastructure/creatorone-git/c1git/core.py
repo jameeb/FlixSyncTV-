@@ -424,10 +424,21 @@ def restore(bdir, work, binary, static_root=None):
         shutil.rmtree(os.path.join(work, "data", "lfs"), ignore_errors=True)
         shutil.move(os.path.join(x, "data", "lfs"), os.path.join(work, "data", "lfs"))
     sql = [os.path.join(x, f) for f in os.listdir(x) if f.endswith("-db.sql")][0]  # gitea-db.sql or forgejo-db.sql
-    con = sqlite3.connect(os.path.join(work, "data", "gitea.db"))
-    con.executescript(open(sql).read())
-    con.commit()
-    con.close()
+    dbfile = os.path.join(work, "data", "gitea.db")
+    try:
+        con = sqlite3.connect(dbfile)
+        con.executescript(open(sql).read())
+        con.commit()
+        con.close()
+    except sqlite3.OperationalError:
+        # The SQL export can use functions newer than this Python's SQLite (Forgejo uses unistr()).
+        # Fall back to the database file the dump also carries.
+        for suffix in ("", "-wal", "-shm"):
+            if os.path.exists(dbfile + suffix):
+                os.remove(dbfile + suffix)
+            src = os.path.join(x, "data", "gitea.db" + suffix)
+            if os.path.exists(src):
+                shutil.copyfile(src, dbfile + suffix)
     inst.cli("admin", "regenerate", "hooks")
     return inst
 
