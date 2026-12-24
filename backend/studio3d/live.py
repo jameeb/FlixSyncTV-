@@ -104,7 +104,7 @@ class Life:
             self.src['fire'] = self.p * m[..., None] + dark * (1 - m[..., None])
         if 'fire' in self.M:                                                            # the room glows with the fire
             m = self.M['fire']; ys, xs = np.nonzero(m > .3); self.fire_at = (xs.mean(), ys.mean()) if len(xs) else None
-            if self.fire_at: d = np.hypot(self.X - self.fire_at[0], self.Y - self.fire_at[1]); self.glow = np.exp(-(d / (w * .18)) ** 2)
+            if self.fire_at: d = np.hypot(self.X - self.fire_at[0], self.Y - self.fire_at[1]); self.glow = np.clip((np.exp(-(d / (w * .18)) ** 2) - .05) / .95, 0, 1)      # the glow fades to nothing before the far side of the room
 
     def _loop(self, src, vx, vy, t, period):
         """cinemagraph flow: two copies, half a loop apart, carried along (vx, vy) px/s and cross-faded, so it never jumps"""
@@ -169,11 +169,21 @@ def compose(uv, front, back):
     H, W = uv.shape[0] // 2, uv.shape[1] // 2; return cv2.cvtColor(cv2.resize(o, (W, H), interpolation=cv2.INTER_AREA).clip(0, 255).astype(np.uint8), cv2.COLOR_RGB2BGR), cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA)
 
 
+def flat_ground(w, shape):
+    """Where the 3D world's surface lies flat (faces up), as a picture-sized 0..1 mask: the street, the pavement, a floor; not walls, doors or shutters."""
+    V = np.asarray(w['verts'], np.float32); UV = np.asarray(w['uv']); gw = len(np.unique(UV[:, 0])); gh = len(V) // gw
+    if gw * gh != len(V): return np.ones(shape, np.float32)
+    P = V.reshape(gh, gw, 3); n = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); n /= np.linalg.norm(n, axis=2, keepdims=True) + 1e-9
+    m = (np.abs(n[..., 2]) > .85).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    return cv2.GaussianBlur(cv2.resize(m.astype(np.float32), (shape[1], shape[0]), interpolation=cv2.INTER_LINEAR), (9, 9), 0)
+
+
 def for_world(w, kinds, seed=1):
     """Life for both layers of a 3D world, using masks stored with it (live_<kind>) where they exist, colour and depth otherwise."""
     pic = cv2.cvtColor(cv2.imdecode(np.frombuffer(w['picture'], np.uint8), cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB); M = {}
     have = {k[5:]: w[k] for k in w if str(k).startswith('live_')}
     M.update(find(pic, None, [k for k in kinds if k in ('fire', 'lights', 'sky') and k not in have]))
     M.update({k: cv2.resize(v.astype(np.float32), (pic.shape[1], pic.shape[0])) for k, v in have.items() if k in kinds})
+    if 'street' in M and 'verts' in w and 'uv' in w: M['street'] = M['street'] * flat_ground(w, pic.shape[:2])    # a wet street shimmers; the shop fronts beside it must not
     bk = cv2.cvtColor(cv2.imdecode(np.frombuffer(w['back_picture'], np.uint8), cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB) if 'back_picture' in w else pic
     return Life(pic, M, seed), Life(bk, M, seed)

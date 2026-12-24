@@ -133,7 +133,7 @@ def world_film(path, frames_dir, world_npz, move, seg=None):
         o['alive'] = float(np.mean([min(1., moves_[k] / 2.) for k in judged])); o['_alive_each'] = {k: round(moves_[k], 2) for k in kinds}; o['_found_share'] = {k: round(v, 4) for k, v in found.items()}
         rest = np.ones(ch.shape, bool)
         for k in kinds: rest &= ~(cv2.dilate((Lf.M.get(k, np.zeros(ch.shape)) > .02).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0)
-        if 'fire' in kinds and getattr(Lf, 'fire_at', None): rest &= Lf.glow < .05
+        if 'fire' in kinds and getattr(Lf, 'fire_at', None): rest &= Lf.glow < 1e-3
         o['still_where_still'] = float(np.clip(1 - ch[rest].mean() / 2, 0, 1)) if rest.any() else 1.
     return o
 

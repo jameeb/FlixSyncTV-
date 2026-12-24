@@ -1,5 +1,5 @@
 {
- "run": "l04",
+ "run": "l05",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 2,
@@ -163,6 +163,7 @@
   }
  ],
  "only": [
-  4
+  2,
+  6
  ]
 }
