@@ -423,7 +423,7 @@ def restore(bdir, work, binary, static_root=None):
     if os.path.isdir(os.path.join(x, "data", "lfs")):
         shutil.rmtree(os.path.join(work, "data", "lfs"), ignore_errors=True)
         shutil.move(os.path.join(x, "data", "lfs"), os.path.join(work, "data", "lfs"))
-    sql = os.path.join(x, "gitea-db.sql")
+    sql = [os.path.join(x, f) for f in os.listdir(x) if f.endswith("-db.sql")][0]  # gitea-db.sql or forgejo-db.sql
     con = sqlite3.connect(os.path.join(work, "data", "gitea.db"))
     con.executescript(open(sql).read())
     con.commit()
