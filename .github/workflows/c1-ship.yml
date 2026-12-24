@@ -21,8 +21,8 @@ jobs:
           echo "run_id=$(jq -r .run_id backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
           echo "version=$(jq -r .version backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
           echo "replay_max=$(jq -r '.replay_max // 0' backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
-          echo "reuse_latents=$(jq -r '.reuse_latents // false' backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
-          echo "extra_kaiju=$(jq -r '.extra_kaiju // true' backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
+          echo "reuse_latents=$(jq -r 'if has("reuse_latents") then .reuse_latents else false end' backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
+          echo "extra_kaiju=$(jq -r 'if has("extra_kaiju") then .extra_kaiju else true end' backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
           sudo mkdir -p /mnt/c1 && sudo chown -R $USER /mnt/c1
       - uses: actions/download-artifact@v4
         with:
