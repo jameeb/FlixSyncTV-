@@ -19,7 +19,7 @@ from .core import (AssetStore, Api, Instance, audit_seal, audit_verify, backup, 
                    credential_changes, install_policy_hook, mirror_repo, protect_branches)
 
 DEFAULT_REPOS = [
-    {"name": "c1-platform", "description": "FlixSyncTV + CreatorOne Studios (one site)"},
+    {"name": "c1-platform", "description": "FlixSyncTV + CreatorOne Studios (one site)", "auto_init": False},
     {"name": "creatorone-studios", "studio": True}, {"name": "vista-agi-code"}, {"name": "omnirender"},
     {"name": "cinema-studios", "studio": True}, {"name": "sacarr-cinematography", "studio": True},
     {"name": "magnus-boce"}, {"name": "c1-infra"},

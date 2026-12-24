@@ -155,7 +155,9 @@ def suite(inst, a, home, meta, binary, flavor):
 
     keyf = os.path.join(home, "id_ava")
     run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", keyf])
-    api["ava-dev"].ok("POST", "/user/keys", {"title": "ava laptop", "key": open(keyf + ".pub").read().strip()})
+    # key changes are made with the person's password (Forgejo refuses tokens for this)
+    ava_pw = Api(inst.url, user="ava-dev", password=PW)
+    ava_pw.ok("POST", "/user/keys", {"title": "ava laptop", "key": open(keyf + ".pub").read().strip()})
     ssh_env = {"GIT_SSH_COMMAND": "ssh -i %s -p %d -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=%s/known_hosts" % (keyf, inst.ssh_port, home)}
     c_ssh = os.path.join(work, "ava-ssh")
     p = git(["clone", "ssh://git@127.0.0.1:%d/%s/c1-platform.git" % (inst.ssh_port, ORG), c_ssh], env=ssh_env, home=home, check_=False)
@@ -349,14 +351,14 @@ def suite(inst, a, home, meta, binary, flavor):
               "%d audit + %d activity events sealed; tamper caught at line %s" % (n1, n2, where))
         st_path, cc_path = os.path.join(a.work, "backups", "cred-state.json"), os.path.join(a.work, "backups", "credential-chain.jsonl")
         ev1 = credential_changes(dbp, st_path, cc_path)
-        kid = api["ava-dev"].ok("GET", "/user/keys")[0]["id"]
-        api["ava-dev"].ok("DELETE", "/user/keys/%d" % kid)
+        kid = ava_pw.ok("GET", "/user/keys")[0]["id"]
+        ava_pw.ok("DELETE", "/user/keys/%d" % kid)
         ev2 = credential_changes(dbp, st_path, cc_path)
         okc, nc = audit_verify(cc_path)
         check("T17b", "CreatorOne credential log covers the gap: SSH key and token adds and removes are sealed",
               any(e["kind"] == "ssh_key" and e["change"] == "add" for e in ev1) and any(e["kind"] == "ssh_key" and e["change"] == "remove" for e in ev2) and okc,
               "%d changes logged, chain verifies=%s" % (nc, okc))
-        api["ava-dev"].ok("POST", "/user/keys", {"title": "ava laptop", "key": open(keyf + ".pub").read().strip()})
+        ava_pw.ok("POST", "/user/keys", {"title": "ava laptop", "key": open(keyf + ".pub").read().strip()})
 
     # ---------------------------------------------------------- backup + restore + recovery
     feature_sha = git(["rev-parse", "HEAD"], cwd=c_ssh, home=home).stdout.strip()
