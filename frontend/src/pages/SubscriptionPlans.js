@@ -57,19 +57,27 @@ const SubscriptionPlans = () => {
       setPlans([
         {
           id: 'viewer_basic',
-          name: 'Basic Viewer',
-          amount: 4.99,
+          name: 'Basic',
+          amount: 5.99,
           currency: 'usd',
-          description: 'Ad-free viewing experience',
-          features: ['Ad-free streaming', 'HD quality', '1 device']
+          description: 'Ad-free FlixSyncTV in Full HD',
+          features: ['Ad-free streaming', 'HD 1080p', '2 devices', 'Live TV included']
+        },
+        {
+          id: 'viewer_plus',
+          name: 'Plus',
+          amount: 9.99,
+          currency: 'usd',
+          description: '4K for titles made in 4K, on more screens',
+          features: ['Ad-free streaming', '4K Ultra HD', '4 devices', 'Live TV included', 'Offline downloads (coming soon)']
         },
         {
           id: 'viewer_premium',
-          name: 'Premium Viewer',
-          amount: 9.99,
+          name: 'Premium',
+          amount: 14.99,
           currency: 'usd',
-          description: 'Premium viewing with extras',
-          features: ['Ad-free streaming', '4K quality', '4 devices', 'Offline downloads']
+          description: 'Everything, plus early access to FlixSyncTV Originals',
+          features: ['Ad-free streaming', '4K Ultra HD', '8 devices', 'Live TV included', 'Offline downloads (coming soon)', 'Early access to FlixSyncTV Originals']
         },
         {
           id: 'creator_starter',

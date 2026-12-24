@@ -97,7 +97,7 @@ def check_records(transactions: List[Dict], users: List[Dict], stripe_plans: Dic
 
     # 7. The two plan catalogs disagree (models/subscription_plans.py vs routes/stripe_routes.py).
     if tier_plans:
-        pairs = [("basic", "viewer_basic"), ("premium", "viewer_premium")]
+        pairs = [("basic", "viewer_basic"), ("plus", "viewer_plus"), ("premium", "viewer_premium")]
         for tier, sp in pairs:
             a, b = tier_plans.get(tier), stripe_plans.get(sp)
             if a and b and abs(float(a["price"]) - float(b["amount"])) > 0.01:

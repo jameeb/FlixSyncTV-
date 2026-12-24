@@ -24,8 +24,9 @@ async def multiroom():
         {"id": "u-susp", "email": "c@x.io", "subscription_tier": "premium", "billing_status": "suspended"},
     ])
     check("plus tier allows 4 screens", screens_for_user({"subscription_tier": "plus"}) == 4)
-    check("Stripe viewer_premium allows 4 screens", screens_for_user({"subscription": {"plan_id": "viewer_premium", "status": "active"}}) == 4)
-    check("Stripe viewer_basic allows 1 screen", screens_for_user({"subscription": {"plan_id": "viewer_basic", "status": "active"}}) == 1)
+    check("Stripe viewer_premium allows 8 screens", screens_for_user({"subscription": {"plan_id": "viewer_premium", "status": "active"}}) == 8)
+    check("Stripe viewer_plus allows 4 screens", screens_for_user({"subscription": {"plan_id": "viewer_plus", "status": "active"}}) == 4)
+    check("Stripe viewer_basic allows 2 screens", screens_for_user({"subscription": {"plan_id": "viewer_basic", "status": "active"}}) == 2)
     s = [await svc.start("u-plus", f"tv{i}", "film-1") for i in range(4)]
     check("4 rooms play at once on a 4-screen plan", (await svc.status("u-plus"))["in_use"] == 4)
     try:
@@ -75,6 +76,18 @@ def billing():
     check("catalog price mismatch found (basic 5.99 vs 4.99)", sum(x["type"] == "Plan price differs between catalogs" for x in a) == 2)
     check("donations ignored", not any("d1" in str(x["reference"]) for x in a))
     check("clean records give no alerts", check_records([tx[0]], [users[0]], plans, None, now) == [])
+    # The real catalogs: checkout (routes/stripe_routes.py) and plans page (models/subscription_plans.py)
+    from routes.stripe_routes import SUBSCRIPTION_PLANS as STRIPE_PLANS
+    from models.subscription_plans import SUBSCRIPTION_PLANS as TIER_PLANS
+    real_tiers = {k.value: v.model_dump() for k, v in TIER_PLANS.items()}
+    check("checkout charges FlixSyncTV Basic / Plus / Premium at 5.99 / 9.99 / 14.99",
+          [STRIPE_PLANS[k]["amount"] for k in ("viewer_basic", "viewer_plus", "viewer_premium")] == [5.99, 9.99, 14.99])
+    check("plans page shows Basic / Plus / Premium at 5.99 / 9.99 / 14.99",
+          [real_tiers[k]["price"] for k in ("basic", "plus", "premium")] == [5.99, 9.99, 14.99])
+    check("real checkout and plans page agree (no catalog alert)",
+          not any(x["type"] == "Plan price differs between catalogs" for x in check_records([], [], STRIPE_PLANS, real_tiers, now)))
+    check("CreatorOne Studios checkout prices unchanged (14.99 / 29.99)",
+          [STRIPE_PLANS[k]["amount"] for k in ("creator_starter", "creator_pro")] == [14.99, 29.99])
 
 asyncio.run(multiroom()); billing()
 print(f"\n{sum(results)}/{len(results)} passed"); sys.exit(0 if all(results) else 1)

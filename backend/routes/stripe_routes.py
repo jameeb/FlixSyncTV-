@@ -22,19 +22,28 @@ STRIPE_API_KEY = os.environ.get('STRIPE_LIVE_KEY') or os.environ.get('STRIPE_SEC
 
 # Subscription Plans - Fixed pricing defined on backend
 SUBSCRIPTION_PLANS = {
+    # FlixSyncTV viewer plans. Same prices, names and screens as the plans page
+    # (models/subscription_plans.py and the site): Basic 5.99, Plus 9.99, Premium 14.99.
     "viewer_basic": {
-        "name": "Basic Viewer",
-        "amount": 4.99,
+        "name": "Basic",
+        "amount": 5.99,
         "currency": "usd",
-        "description": "Ad-free viewing experience",
-        "features": ["Ad-free streaming", "HD quality", "1 device"]
+        "description": "Ad-free FlixSyncTV in Full HD",
+        "features": ["Ad-free streaming", "HD 1080p", "2 devices", "Live TV included"]
     },
-    "viewer_premium": {
-        "name": "Premium Viewer",
+    "viewer_plus": {
+        "name": "Plus",
         "amount": 9.99,
         "currency": "usd",
-        "description": "Premium viewing with extras",
-        "features": ["Ad-free streaming", "4K quality", "4 devices", "Offline downloads"]
+        "description": "4K for titles made in 4K, on more screens",
+        "features": ["Ad-free streaming", "4K Ultra HD", "4 devices", "Live TV included", "Offline downloads (coming soon)"]
+    },
+    "viewer_premium": {
+        "name": "Premium",
+        "amount": 14.99,
+        "currency": "usd",
+        "description": "Everything, plus early access to FlixSyncTV Originals",
+        "features": ["Ad-free streaming", "4K Ultra HD", "8 devices", "Live TV included", "Offline downloads (coming soon)", "Early access to FlixSyncTV Originals"]
     },
     "creator_starter": {
         "name": "Creator Starter",

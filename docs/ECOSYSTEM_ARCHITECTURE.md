@@ -127,7 +127,7 @@ the badge and suggests the dark theme.
 6. Move legacy pages (old /vod/content, flag-flip publish, workflow_routes without auth) onto the new catalog and
    production record, then retire them.
 7. Legacy PanelVerse direct publish skips review; route it through Studios → review.
-8. Plan prices still differ between the plans page (5.99 / 14.99) and checkout (4.99 / 9.99); not changed.
+8. Plan prices: checkout now matches the plans page for FlixSyncTV (Basic 5.99, Plus 9.99, Premium 14.99; Dec 24). CreatorOne Studios prices unchanged.
 
 ## 9. Deployment
 
