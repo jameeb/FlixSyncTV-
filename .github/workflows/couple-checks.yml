@@ -1,5 +1,5 @@
 # Jamee's couple test (Dec 24 2026), round 3 checks: three settings tried side by side on GitHub's free CPU machines before the set of 10.
-# Round 5 checks: her head rests a little lower (as in the picture) and turned further to camera; nods drop fast and rise slow. Deploys nothing; main untouched.
+# Round 7 checks: skin-tone continuity on her face (each part of her face keeps its colour from the picture as she turns), on top of round 7. Deploys nothing; main untouched.
 name: couple-checks
 on:
   push:
@@ -15,10 +15,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: check10a, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 4, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.4, "turn_her": 1.5, "size_him": "close", "voices": "voices_v2", "mouth": 1.3, "cheat_him": -10, "cheat_her": 30, "tilt_her": 14}' }
-          - { name: check10b, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 4, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.4, "turn_her": 1.5, "size_him": "close", "voices": "voices_v2", "mouth": 1.3, "cheat_him": -10, "cheat_her": 34, "tilt_her": 16}' }
-          - { name: check10c, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 5, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.4, "turn_her": 1.5, "size_him": "close", "voices": "voices_v2", "mouth": 1.3, "cheat_him": -10, "cheat_her": 30, "tilt_her": 14}' }
-          - { name: check10d, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 4, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.4, "turn_her": 1.5, "size_him": "close", "voices": "voices_v2", "mouth": 1.3, "cheat_him": -10, "cheat_her": 30, "tilt_her": 8}' }
+          - { name: check11a, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 4, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.4, "turn_her": 1.5, "size_him": "close", "voices": "voices_v2", "mouth": 1.3, "cheat_him": -10, "cheat_her": 26, "tilt_her": 14, "nod_snap": 0.65, "skin_her": 0.8}' }
+          - { name: check11b, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 5, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.4, "turn_her": 1.5, "size_him": "close", "voices": "voices_v2", "mouth": 1.3, "cheat_him": -10, "cheat_her": 26, "tilt_her": 14, "nod_snap": 0.65, "skin_her": 0.8}' }
+          - { name: check11c, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 6, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.4, "turn_her": 1.5, "size_him": "close", "voices": "voices_v2", "mouth": 1.3, "cheat_him": -10, "cheat_her": 26, "tilt_her": 14, "nod_snap": 0.65, "skin_her": 0.8}' }
+          - { name: check11d, s: '{"hold": 0.18, "brow": 1.8, "brow_lift": 12, "keep_lid": "anchor", "seed": 10, "talk": true, "edit": true, "size": "medium", "lash": 0.25, "lid_pad_him": 6, "down_her": 0.4, "turn_her": 1.5, "size_him": "close", "voices": "voices_v2", "mouth": 1.3, "cheat_him": -10, "cheat_her": 26, "tilt_her": 14, "nod_snap": 0.65, "skin_her": 0.8}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

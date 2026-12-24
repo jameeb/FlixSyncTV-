@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False, nod_snap=1.0, tilt_her=0.0)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False, nod_snap=1.0, tilt_her=0.0, skin_her=0.0, skin_him=0.0)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -117,6 +117,24 @@ if S['edit'] and TALK:          # cut like a film: open wide on the first line, 
 else: SH = [shot]
 def framing(i):
     t = i / FPS; s_ = next((q for q in SH if q.start <= t < q.end), SH[-1]); return SH.index(s_), story.frame(s_, (t - s_.start) / max(s_.end - s_.start, 1e-6), CEN.get(s_.who, (640, 330)))
+def skin_match(img, A, now, mask, k):
+    """Skin-tone continuity, as a colourist matches a face across shots: the same parts of the face (cheeks, nose, forehead, chin)
+    keep the colour they have in the start picture when the head turns, so a turn does not read as a change of light.
+    Offsets are measured on small patches tied to the face points, spread smoothly over the face and applied with strength k (0..1)."""
+    ref = A.k[23:91, :2]; w = float(np.linalg.norm(now[0] - now[16])); up = now[27] - now[8]; up0 = ref[27] - ref[8]
+    spots = lambda q, u: [(q[31] + q[2]) / 2, (q[35] + q[14]) / 2, (q[27] + q[30]) / 2, (q[19] + q[24]) / 2 + u * .12, q[8] + u * .12, (q[48] + q[2]) / 2, (q[54] + q[14]) / 2]
+    H, W_ = img.shape[:2]; r = max(int(.06 * w), 3); L0 = cv2.cvtColor(A.rgb, cv2.COLOR_RGB2LAB).astype(np.float32); L1 = cv2.cvtColor(img, cv2.COLOR_RGB2LAB).astype(np.float32); cs, ds = [], []
+    for a, b in zip(spots(now, up), spots(ref, up0)):
+        xa, ya, xb, yb = int(a[0]), int(a[1]), int(b[0]), int(b[1])
+        if not (r <= xa < W_ - r and r <= ya < H - r and r <= xb < W_ - r and r <= yb < H - r): continue
+        if mask[ya, xa] < .5 or mask[yb, xb] < .5: continue                                 # both patches must be on the person, never the room
+        d = L0[yb - r:yb + r, xb - r:xb + r].reshape(-1, 3).mean(0) - L1[ya - r:ya + r, xa - r:xa + r].reshape(-1, 3).mean(0); cs.append(a); ds.append(np.clip(d, [-25, -8, -8], [25, 8, 8]))
+    if not cs: return img
+    x0, y0 = np.clip(now.min(0) - .3 * w, 0, [W_ - 1, H - 1]).astype(int); x1, y1 = np.clip(now.max(0) + .3 * w, 0, [W_ - 1, H - 1]).astype(int)
+    yy, xx = np.mgrid[y0:y1 + 1, x0:x1 + 1].astype(np.float32); g = np.stack([np.exp(-((xx - c[0]) ** 2 + (yy - c[1]) ** 2) / (2 * (.28 * w) ** 2)) for c in cs]); fld = np.tensordot(np.array(ds), g / np.maximum(g.sum(0), 1e-6), (0, 0)).transpose(1, 2, 0)
+    hull = np.zeros((H, W_), np.uint8); cv2.fillConvexPoly(hull, cv2.convexHull(now.astype(np.int32)), 1); hull = cv2.GaussianBlur(hull.astype(np.float32), (0, 0), .06 * w) * (mask > .5)
+    m = (hull[y0:y1 + 1, x0:x1 + 1] * k)[..., None]; L1[y0:y1 + 1, x0:x1 + 1] += fld * m
+    return cv2.cvtColor(np.clip(L1, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 def project(A, M, pts):
     """Where the plan puts face points on the drawn picture: through the head bone, as draw() does."""
     X = np.array([A.p3(p) for p in pts]); q = X @ M['head'][:, :3].T + M['head'][:, 3]; return q[:, :2] / q[:, 2:] * A.f + [A.w / 2, A.h / 2]
@@ -127,6 +145,8 @@ for i in range(N):
     Mw, fw = F['her'][i]; Mm, fm = F['him'][i]
     bg = HER.draw(Mw, HER.face(**fw), page=EMPTY)[0]
     pic = HIM.draw(Mm, HIM.face(**fm), page=bg)[0]
+    for w_, A_, M_ in (('her', HER, Mw), ('him', HIM, Mm)):
+        if S['skin_' + w_]: pic = skin_match(pic, A_, project(A_, M_, A_.k[23:91, :2]), MK[w_], S['skin_' + w_])
     si, A2 = framing(i) if S['edit'] else (0, story.frame(shot, i / (N - 1), (640, 330))); out = story.grade(cv2.warpAffine(pic, A2, (1280, 720), flags=cv2.INTER_LANCZOS4 if SH[si].size != 'wide' else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), i, S['grain'])
     ff.stdin.write(out.tobytes())
     for w, A, M, fc in (('her', HER, Mw, fw), ('him', HIM, Mm, fm)):
