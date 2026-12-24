@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# CreatorOne Git: install on a fresh Ubuntu 24.04 host (Oracle Cloud free-tier
-# Ampere VM, or a spare PC). NOT RUN YET: needs Jamee's yes and a host first.
+# CreatorOne Git: install on a fresh Ubuntu 24.04 machine of our own.
+# NOT RUN YET: nothing is deployed without Jamee's yes.
 #
 #   sudo DOMAIN=git.example.com bash deploy/install-host.sh
 #

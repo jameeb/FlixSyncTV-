@@ -14,7 +14,7 @@ deployed, and no GitHub repo is changed or deleted by it.
 | `c1git/__main__.py` | Command line: `python3 -m c1git init/bootstrap/hooks/seal/backup/verify-backup/asset-put/asset-verify/mirror` |
 | `tests/run_all.py` | Measured test suite (privacy, SSH/HTTPS, branch rules, PRs, roles, Claude bot, LFS, policy, asset store, audit, backup, restore, GitHub copy) |
 | `results/` | Results of the last runs (`RESULTS-gitea.md`, `results-gitea.json`; Forgejo results come from GitHub CI) |
-| `deploy/` | `install-host.sh` for Ubuntu 24.04 (Oracle free tier or a spare PC), Caddy HTTPS, systemd units for server, nightly backup and hourly audit seal. Not run yet. |
+| `deploy/` | `install-host.sh` for a machine of our own running Ubuntu 24.04, Caddy HTTPS, systemd units for server, nightly backup and hourly audit seal. Not run yet. |
 
 ## Run the tests
 
