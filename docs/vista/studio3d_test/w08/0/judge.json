@@ -1,0 +1,40 @@
+{
+ "test": {
+  "name": "forest_stream",
+  "move": "drift",
+  "prompt": "wide photograph of a misty pine forest clearing with a small stream and mossy rocks, soft morning light, realistic, high detail"
+ },
+ "run": "w08",
+ "picture_seconds": 166,
+ "depth_scale": 0.7,
+ "depth_seconds": 217,
+ "world": {
+  "seconds": 2,
+  "camera_height_m": 0.22,
+  "ground_share": 0.77,
+  "fov_deg": 63.2,
+  "surfaces": 236458,
+  "behind": 116724
+ },
+ "vista": {
+  "engine": "studio3d",
+  "frames": 720
+ },
+ "film_seconds": 6379,
+ "score": 80,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "same_picture": 0.803,
+  "steady_light": 1.0,
+  "moves_smoothly": 1.0,
+  "_parallax_ratio": 7.7,
+  "depth_shows": 1.0
+ }
+}
