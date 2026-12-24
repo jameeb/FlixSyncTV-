@@ -1,0 +1,13 @@
+# HTTPS front door for CreatorOne Git. Caddy gets and renews the certificate itself.
+{{DOMAIN}} {
+	encode zstd gzip
+	request_body {
+		max_size 2GB
+	}
+	reverse_proxy 127.0.0.1:3000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+	}
+}

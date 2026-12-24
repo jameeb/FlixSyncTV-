@@ -1,0 +1,8 @@
+[Unit]
+Description=Seal CreatorOne Git audit, activity and credential changes into hash chains
+
+[Service]
+Type=oneshot
+User=git
+WorkingDirectory=/opt/c1git
+ExecStart=/usr/bin/python3 -m c1git seal --work /srv/c1git/gitea --out /srv/c1git/backups/audit

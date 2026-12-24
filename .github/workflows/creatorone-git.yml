@@ -1,0 +1,67 @@
+name: creatorone-git prototype
+
+# Tests the CreatorOne Git prototype against the official Gitea 28.5 release
+# and against Forgejo 15 LTS (the fallback). Nothing is deployed anywhere:
+# each job starts a throwaway server on the runner and deletes it at the end.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-a1l7y3]
+    paths:
+      - infrastructure/creatorone-git/**
+      - .github/workflows/creatorone-git.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [gitea, forgejo]
+    defaults:
+      run:
+        working-directory: infrastructure/creatorone-git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            infrastructure/creatorone-git
+            .github
+      - name: Download server binary and check its checksum
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          if [ "${{ matrix.flavor }}" = gitea ]; then
+            V=28.5.0
+            URL="https://dl.gitea.com/gitea/$V/gitea-$V-linux-amd64"
+          else
+            V=$(curl -fsSL "https://codeberg.org/api/v1/repos/forgejo/forgejo/releases?limit=50" \
+                | python3 -c "import json,sys; print(sorted([r['tag_name'][1:] for r in json.load(sys.stdin) if r['tag_name'].startswith('v15.') and not r['prerelease']], key=lambda v: [int(x) for x in v.split('.')])[-1])")
+            URL="https://codeberg.org/forgejo/forgejo/releases/download/v$V/forgejo-$V-linux-amd64"
+          fi
+          echo "version $V from $URL"
+          curl -fsSL -o "$RUNNER_TEMP/bin/server" "$URL"
+          curl -fsSL -o "$RUNNER_TEMP/bin/server.sha256" "$URL.sha256"
+          echo "$(awk '{print $1}' "$RUNNER_TEMP/bin/server.sha256")  $RUNNER_TEMP/bin/server" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/bin/server"
+          "$RUNNER_TEMP/bin/server" --version
+      - name: Run the prototype test suite
+        env:
+          C1GIT_BIN: ${{ runner.temp }}/bin/server
+          C1GIT_FLAVOR: ${{ matrix.flavor }}
+        run: |
+          MIRROR=""
+          if [ "${{ matrix.flavor }}" = gitea ]; then MIRROR="--mirror https://github.com/${{ github.repository }}"; fi
+          python3 tests/run_all.py --work "$RUNNER_TEMP/c1lab" $MIRROR
+      - name: Show results
+        if: always()
+        run: cat results/RESULTS-${{ matrix.flavor }}.md || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: creatorone-git-results-${{ matrix.flavor }}
+          path: infrastructure/creatorone-git/results/

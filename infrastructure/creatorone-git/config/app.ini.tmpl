@@ -1,0 +1,115 @@
+; CreatorOne Git - hardened Gitea 28 configuration template.
+; Rendered by c1git/instance.py. Placeholders look like {{NAME}}.
+; Secrets are generated per instance and never committed.
+APP_NAME = CreatorOne Git
+RUN_MODE = prod
+RUN_USER = {{RUN_USER}}
+WORK_PATH = {{WORK}}
+
+[server]
+PROTOCOL = http
+; Listen on localhost only. A reverse proxy (Caddy) adds HTTPS in front.
+HTTP_ADDR = {{HTTP_ADDR}}
+HTTP_PORT = {{HTTP_PORT}}
+ROOT_URL = {{ROOT_URL}}
+DOMAIN = {{DOMAIN}}
+; Built-in SSH server, no system sshd changes needed.
+DISABLE_SSH = false
+START_SSH_SERVER = true
+; People clone with git@host, whatever system account runs the server.
+BUILTIN_SSH_SERVER_USER = git
+SSH_DOMAIN = {{DOMAIN}}
+SSH_PORT = {{SSH_PORT}}
+SSH_LISTEN_HOST = {{HTTP_ADDR}}
+SSH_LISTEN_PORT = {{SSH_PORT}}
+LFS_START_SERVER = true
+; No calls to outside services (gravatar, CDNs, update checks).
+OFFLINE_MODE = true
+{{STATIC_ROOT_LINE}}
+LANDING_PAGE = login
+
+[database]
+DB_TYPE = sqlite3
+PATH = {{WORK}}/data/gitea.db
+SQLITE_JOURNAL_MODE = WAL
+
+[repository]
+ROOT = {{WORK}}/repos
+; Private unless an owner chooses public.
+DEFAULT_PRIVATE = private
+DEFAULT_PUSH_CREATE_PRIVATE = true
+ENABLE_PUSH_CREATE_USER = false
+ENABLE_PUSH_CREATE_ORG = false
+DEFAULT_BRANCH = main
+DISABLE_DOWNLOAD_SOURCE_ARCHIVES = false
+
+[repository.upload]
+; Browser uploads: small files only. Large media goes to the asset store.
+FILE_MAX_SIZE = 10
+MAX_FILES = 20
+
+[lfs]
+PATH = {{WORK}}/data/lfs
+
+[security]
+INSTALL_LOCK = true
+SECRET_KEY = {{SECRET_KEY}}
+INTERNAL_TOKEN = {{INTERNAL_TOKEN}}
+; Nobody can edit server git hooks from the browser; our policy hook is installed by the admin tool only.
+DISABLE_GIT_HOOKS = true
+DISABLE_WEBHOOKS = false
+MIN_PASSWORD_LENGTH = 12
+PASSWORD_COMPLEXITY = lower,upper,digit
+PASSWORD_CHECK_PWN = false
+LOGIN_REMEMBER_DAYS = 7
+COOKIE_SECURE = {{COOKIE_SECURE}}
+
+[oauth2]
+JWT_SECRET = {{JWT_SECRET}}
+
+[service]
+DISABLE_REGISTRATION = true
+REQUIRE_SIGNIN_VIEW = true
+DEFAULT_KEEP_EMAIL_PRIVATE = true
+DEFAULT_ALLOW_CREATE_ORGANIZATION = false
+DEFAULT_ORG_VISIBILITY = private
+DEFAULT_USER_VISIBILITY = private
+ENABLE_NOTIFY_MAIL = false
+
+[mailer]
+ENABLED = false
+
+[picture]
+DISABLE_GRAVATAR = true
+ENABLE_FEDERATED_AVATAR = false
+
+[migrations]
+; Imports only from GitHub; never from local or private network addresses.
+ALLOW_LOCALNETWORKS = false
+ALLOWED_DOMAINS = github.com,*.github.com
+
+[webhook]
+; Webhooks may only call the CreatorOne services on this host.
+ALLOWED_HOST_LIST = loopback
+
+[audit]
+RECORD_OUTPUT = database
+; Keep forever inside Gitea; c1git also seals a hash-chained copy into backups.
+RETENTION_DAYS = 0
+
+[actions]
+ENABLED = false
+
+[cron.update_checker]
+ENABLED = false
+
+[log]
+MODE = file
+LEVEL = Info
+ROOT_PATH = {{WORK}}/log
+ENABLE_SSH_LOG = true
+logger.router.MODE = file
+logger.access.MODE = file
+
+[session]
+PROVIDER = file

@@ -1,0 +1,9 @@
+[Unit]
+Description=Seal the CreatorOne Git audit trail every hour
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

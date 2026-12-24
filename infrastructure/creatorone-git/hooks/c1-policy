@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""CreatorOne server-side push policy (pre-receive.d hook for Gitea/Forgejo).
+
+Rejects a push when any NEW commit adds or changes:
+  * a file over the size limit that is not a Git LFS pointer,
+  * a model weight, dataset or media file (by extension) that is not an LFS
+    pointer or a c1asset pointer (those belong in the protected asset store),
+  * a protected path (for example VISTA production checkpoints), for anyone,
+  * something that looks like a secret (private keys, cloud and payment keys).
+
+Only commits that are new to the server are checked, so importing existing
+history is not re-judged unless the pusher is in "bypass_users" (used once,
+for mirroring), and every bypass is written to the policy log.
+
+Python 3 standard library only. Reads policy from $C1_POLICY (JSON) or the
+file policy.json next to this script.
+"""
+import fnmatch
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+ZERO = "0" * 40
+LFS_MAGIC = b"version https://git-lfs.github.com/spec/v1"
+C1ASSET_MAGIC = b"c1asset v1"
+
+SECRET_PATTERNS = [
+    ("private key", re.compile(rb"-----BEGIN (?:RSA |OPENSSH |EC |DSA |PGP )?PRIVATE KEY(?: BLOCK)?-----")),
+    ("AWS access key", re.compile(rb"\bAKIA[0-9A-Z]{16}\b")),
+    ("GitHub token", re.compile(rb"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}\b|\bgithub_pat_[A-Za-z0-9_]{60,}")),
+    ("Stripe live key", re.compile(rb"\b(?:sk|rk)_live_[0-9A-Za-z]{20,}")),
+    ("Slack token", re.compile(rb"\bxox[abprs]-[0-9A-Za-z-]{10,}")),
+    ("Google API key", re.compile(rb"\bAIza[0-9A-Za-z_\-]{35}\b")),
+    ("Gitea/Forgejo token", re.compile(rb"\bgitea_[0-9a-f]{40}\b")),
+]
+
+
+def load_policy():
+    path = os.environ.get("C1_POLICY") or os.path.join(os.path.dirname(os.path.realpath(__file__)), "policy.json")
+    with open(path) as f:
+        return json.load(f)
+
+
+def git(*args, input=None):
+    return subprocess.run(["git", *args], input=input, capture_output=True, check=True).stdout
+
+
+def log(policy, entry):
+    path = policy.get("log_path")
+    if not path:
+        return
+    entry["time"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    entry["repo"] = "%s/%s" % (os.environ.get("GITEA_REPO_USER_NAME", "?"), os.environ.get("GITEA_REPO_NAME", "?"))
+    entry["pusher"] = os.environ.get("GITEA_PUSHER_NAME", "?")
+    try:
+        with open(path, "a") as f:
+            f.write(json.dumps(entry, sort_keys=True) + "\n")
+    except OSError:
+        pass
+
+
+def match_any(path, patterns):
+    name = path.rsplit("/", 1)[-1]
+    for p in patterns:
+        if fnmatch.fnmatchcase(path, p) or fnmatch.fnmatchcase(name, p):
+            return p
+    return None
+
+
+def main():
+    policy = load_policy()
+    pusher = os.environ.get("GITEA_PUSHER_NAME", "")
+    updates = [l.split() for l in sys.stdin.read().splitlines() if l.strip()]
+    if pusher and pusher in policy.get("bypass_users", []):
+        log(policy, {"event": "bypass", "refs": [u[2] for u in updates]})
+        return 0
+
+    max_bytes = int(policy.get("max_file_mb", 20) * 1024 * 1024)
+    blocked_ext = policy.get("asset_only_patterns", [])
+    protected = policy.get("protected_paths", [])
+    scan_limit = int(policy.get("secret_scan_max_kb", 1024) * 1024)
+    problems = []
+
+    for old, new, ref in updates:
+        if new == ZERO:
+            continue  # branch or tag deletion: handled by branch protection
+        revs = git("rev-list", new, "--not", "--all").split()
+        for rev in revs:
+            rev = rev.decode()
+            out = git("diff-tree", "-r", "--root", "--no-commit-id", "-z", "--raw", rev)
+            parts = out.split(b"\0")
+            i = 0
+            while i + 1 < len(parts):
+                meta, path = parts[i], parts[i + 1]
+                i += 2
+                if not meta.startswith(b":"):
+                    continue
+                fields = meta[1:].split()
+                status, sha = fields[4][:1], fields[3].decode()
+                p = path.decode("utf-8", "replace")
+                if status in (b"D",):
+                    hit = match_any(p, protected)
+                    if hit:
+                        problems.append("%s: deletes protected path %s (rule %s)" % (rev[:10], p, hit))
+                    continue
+                hit = match_any(p, protected)
+                if hit:
+                    problems.append("%s: changes protected path %s (rule %s)" % (rev[:10], p, hit))
+                    continue
+                size = int(git("cat-file", "-s", sha).strip())
+                head = git("cat-file", "blob", sha)[:200] if size < 1024 else None
+                is_pointer = head is not None and (head.startswith(LFS_MAGIC) or head.startswith(C1ASSET_MAGIC))
+                if is_pointer:
+                    continue
+                hit = match_any(p, blocked_ext)
+                if hit:
+                    problems.append("%s: %s matches %s; use Git LFS or the protected asset store" % (rev[:10], p, hit))
+                    continue
+                if size > max_bytes:
+                    problems.append("%s: %s is %.1f MB, over the %s MB limit; use Git LFS" % (rev[:10], p, size / 1048576, policy.get("max_file_mb", 20)))
+                    continue
+                if size <= scan_limit:
+                    data = git("cat-file", "blob", sha)
+                    for label, rx in SECRET_PATTERNS:
+                        if rx.search(data):
+                            problems.append("%s: %s looks like it contains a %s" % (rev[:10], p, label))
+                            break
+                if match_any(p, policy.get("secret_file_patterns", [])):
+                    problems.append("%s: %s is a secrets file name" % (rev[:10], p))
+
+    if problems:
+        sys.stderr.write("CreatorOne push policy rejected this push:\n")
+        for prob in problems[:50]:
+            sys.stderr.write("  - " + prob + "\n")
+        log(policy, {"event": "reject", "problems": problems[:50]})
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

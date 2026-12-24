@@ -1,0 +1,24 @@
+[Unit]
+Description=CreatorOne Git (Gitea 28)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=git
+Group=git
+WorkingDirectory=/srv/c1git/gitea
+Environment=GITEA_WORK_DIR=/srv/c1git/gitea HOME=/home/git
+ExecStart=/usr/local/bin/gitea web --config /srv/c1git/gitea/custom/conf/app.ini --work-path /srv/c1git/gitea
+Restart=always
+RestartSec=3
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/srv/c1git/gitea /home/git
+CapabilityBoundingSet=
+MemoryMax=1500M
+
+[Install]
+WantedBy=multi-user.target

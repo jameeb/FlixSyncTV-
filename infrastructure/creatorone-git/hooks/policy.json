@@ -1,0 +1,19 @@
+{
+  "max_file_mb": 20,
+  "secret_scan_max_kb": 1024,
+  "asset_only_patterns": [
+    "*.pt", "*.pth", "*.ckpt", "*.safetensors", "*.onnx", "*.gguf", "*.bin", "*.h5", "*.npz", "*.pkl",
+    "*.mp4", "*.mov", "*.mkv", "*.webm", "*.avi", "*.prores", "*.exr",
+    "*.wav", "*.flac", "*.aiff",
+    "*.tar", "*.tar.gz", "*.tgz", "*.zip", "*.7z", "*.parquet", "*.arrow", "*.tfrecord"
+  ],
+  "protected_paths": [
+    "v5a_PRODUCTION.pt",
+    "*/v5a_PRODUCTION.pt",
+    "vista/checkpoints/*",
+    "vista/protected/*"
+  ],
+  "secret_file_patterns": [".env", ".env.*", "id_rsa", "id_ed25519", "*.p12", "*.pfx", "credentials.json"],
+  "bypass_users": ["c1-migrator"],
+  "log_path": "{{WORK}}/log/c1-policy.jsonl"
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=CreatorOne Git nightly backup (dump + bundles + checksums)
+
+[Service]
+Type=oneshot
+User=git
+WorkingDirectory=/opt/c1git
+ExecStart=/usr/bin/python3 -m c1git backup --work /srv/c1git/gitea --binary /usr/local/bin/gitea --out /srv/c1git/backups
+ExecStartPost=/usr/bin/python3 -m c1git asset-verify --store /srv/c1git/assets

@@ -1,0 +1,207 @@
+{
+ "meta": {
+  "binary": "/home/user/bin/gitea28",
+  "flavor": "gitea",
+  "version": "gitea version development built with go1.27.5",
+  "host_cpus": 4,
+  "started": "2026-12-24T14:45:27Z",
+  "db_migrate_s": 0.2,
+  "startup_s": 3.3,
+  "idle_rss_mb": {
+   "VmHWM": 164.6,
+   "VmRSS": 164.6
+  },
+  "bootstrap_s": 2.8,
+  "work_dir_mb": 2894,
+  "end_rss_mb": {
+   "VmHWM": 156.0,
+   "VmRSS": 156.0
+  },
+  "finished": "2026-12-24T14:48:57Z"
+ },
+ "tests": [
+  {
+   "id": "T00",
+   "name": "Bot account type for Claude",
+   "pass": true,
+   "detail": "created as a bot (no password, token only)"
+  },
+  {
+   "id": "T01",
+   "name": "Private org with 4 teams and 8 repos, a separate public org, branch rules and policy hook on every repo",
+   "pass": true,
+   "detail": "9 repos got the policy hook",
+   "seconds": 2.8
+  },
+  {
+   "id": "T02",
+   "name": "Repos private by default; strangers get the same 404 as a missing repo",
+   "pass": true,
+   "detail": "anonymous=403 outsider=404 missing=404 reader=200"
+  },
+  {
+   "id": "T03",
+   "name": "Public repos live in a separate public org; any signed-in account can read them",
+   "pass": true,
+   "detail": "signed-in outsider=200, anonymous=403 (sign-in stays required; GitHub can stay the world-facing copy)"
+  },
+  {
+   "id": "T04",
+   "name": "HTTPS clone with token works; without sign-in it is refused",
+   "pass": true,
+   "detail": "clone 0.04s"
+  },
+  {
+   "id": "T05",
+   "name": "SSH clone and push with a key (built-in SSH server)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "T06",
+   "name": "Direct push to protected main is refused for a developer",
+   "pass": true,
+   "detail": "error: failed to push some refs to 'http://127.0.0.1:47499/creatorone/c1-platform.git'"
+  },
+  {
+   "id": "T07",
+   "name": "Force-push to main is refused even for the owner/admin",
+   "pass": true,
+   "detail": "error: failed to push some refs to 'http://127.0.0.1:47499/creatorone/c1-platform.git'"
+  },
+  {
+   "id": "T08",
+   "name": "Deleting protected main is refused",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "T09",
+   "name": "Pull request needs an approval from an owner or core dev before it can merge",
+   "pass": true,
+   "detail": "no approval=405, reader approval=405, owner approval=200"
+  },
+  {
+   "id": "T10",
+   "name": "Claude bot: can push a branch and open a PR; cannot merge, push main, change settings or delete",
+   "pass": true,
+   "detail": "push=0 pr=201 merge=405 merge_after_approval=405 main=1 settings=403 delete=403"
+  },
+  {
+   "id": "T11",
+   "name": "Reader can clone but cannot push",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "T12",
+   "name": "Studio dev can work on Studios repos only, not VISTA code",
+   "pass": true,
+   "detail": "studios=True vista=False"
+  },
+  {
+   "id": "T13",
+   "name": "Git LFS: 25 MB video pushed and cloned back byte-identical",
+   "pass": true,
+   "detail": "push 0.43s, clone 0.17s",
+   "lfs_push_s": 0.43,
+   "lfs_clone_s": 0.17
+  },
+  {
+   "id": "T14",
+   "name": "Push policy: blocks big files, weights/media outside LFS, secrets, .env and protected VISTA paths; allows LFS, pointers and code",
+   "pass": true,
+   "detail": "big-blob=rejected, weights-in-git=rejected, secret=rejected, dotenv=rejected, protected-path=rejected, v5a-name=rejected, weights-via-lfs=accepted, c1asset-pointer=accepted, normal-code=accepted"
+  },
+  {
+   "id": "T15",
+   "name": "Asset store: protected checkpoint is write-once; corruption is detected",
+   "pass": true,
+   "detail": "overwrite blocked=True, clean verify=True, corrupt detected=True"
+  },
+  {
+   "id": "T16",
+   "name": "Audit log records repo creation, tokens, team changes, branch rules and PR merges",
+   "pass": true,
+   "detail": "48 audit events; missing=[]",
+   "audit_events": 48
+  },
+  {
+   "id": "T16b",
+   "name": "Known gap: SSH keys added through the API are not in the audit log (web UI adds are)",
+   "pass": true,
+   "info": true,
+   "detail": "not recorded via API: ['user:key:ssh:add']; covered by CreatorOne's own key-change log"
+  },
+  {
+   "id": "T17",
+   "name": "Sealed audit copy: hash chain verifies, and an edited line is caught",
+   "pass": true,
+   "detail": "48 audit + 125 activity events sealed; tamper caught at line 25"
+  },
+  {
+   "id": "T17b",
+   "name": "CreatorOne credential log covers the gap: SSH key and token adds and removes are sealed",
+   "pass": true,
+   "detail": "9 changes logged, chain verifies=True"
+  },
+  {
+   "id": "T18",
+   "name": "Backup: full dump + per-repo bundles + checksums",
+   "pass": true,
+   "detail": "0.2 s, 26.0 MB",
+   "backup_s": 0.2,
+   "backup_mb": 26.0
+  },
+  {
+   "id": "T19",
+   "name": "Recovery: an accidentally deleted branch comes back from the backup with the same commit",
+   "pass": true,
+   "detail": "commit 5e159a87ef"
+  },
+  {
+   "id": "T20",
+   "name": "Restore into a brand-new server: every branch and tag matches, LFS video intact, tokens and privacy kept",
+   "pass": true,
+   "detail": "restore 4.4s; 17 refs compared; mismatched=[]; token=200; anon=403",
+   "restore_s": 4.4
+  },
+  {
+   "id": "T21",
+   "name": "Copy of GitHub repo FlixSyncTV-: every branch and tag identical to the snapshot copied, history verified",
+   "pass": true,
+   "detail": "20 branches+tags match, 1372 commits and 9425 objects on both sides, fsck clean, 2859 MB on disk, fetch 0.5s + push 40.5s (server peak 167 MB), LFS objects 0; 0 GitHub pull-request refs not copied (PR pages stay on GitHub)",
+   "refs": 20,
+   "commits": 1372,
+   "objects": 9425,
+   "mirror_mb": 2859,
+   "mirror_total_s": 41.4
+  },
+  {
+   "id": "T21b",
+   "name": "Catch-up sync: after one incremental sync the copy matches GitHub live",
+   "pass": true,
+   "detail": "sync 1.0s; branches different from GitHub right now: none",
+   "sync_s": 1.0
+  },
+  {
+   "id": "T22",
+   "name": "After the copy, new pushes follow the rules: a new mp4 outside LFS is refused",
+   "pass": true,
+   "detail": "developer clone of the copy took 47.7s; server plus git peak memory during it 187 MB",
+   "mirror_clone_s": 47.7,
+   "clone_peak_server_mb": 187
+  },
+  {
+   "id": "T23",
+   "name": "Full backup with the 2.8 GB repo inside, restored to a new server and checked",
+   "pass": true,
+   "detail": "backup 18.1s, 5743 MB; restore 9.1s; 20 refs match; fsck clean",
+   "full_backup_s": 18.1,
+   "full_backup_mb": 5743,
+   "full_restore_s": 9.1
+  }
+ ],
+ "passed": 27,
+ "total": 27
+}
