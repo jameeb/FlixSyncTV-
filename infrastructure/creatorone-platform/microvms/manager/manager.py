@@ -58,6 +58,7 @@ DBF = os.path.join(STATE, "vms.json")
 KEY = os.path.join(STATE, "ssh", "id_ed25519")
 FC_UID = 1500                                   # Firecracker runs as this user inside its jail
 CG_PARENT = "c1fc"
+CGV = "2" if os.path.exists("/sys/fs/cgroup/cgroup.controllers") else "1"
 NAME_RE = re.compile(r"^[a-z][a-z0-9-]{1,19}$")
 SERVICES = {"git": ("git", ENV("C1_GIT", "gitea:3000"), 3000), "ai": ("ai", ENV("C1_AI", "ollama:11434"), 11434)}
 LOCK = threading.RLock()
@@ -106,7 +107,12 @@ def setup_host():
         sh(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", KEY])
     # cgroup v2 inside the container: move ourselves to a leaf so the jailer may create microVM cgroups
     root = "/sys/fs/cgroup"
+    if CGV == "1":
+        log("cgroup v1 host")
+        root = None
     try:
+        if root is None:
+            raise OSError("v1: the jailer makes its own cgroups")
         os.makedirs(os.path.join(root, "manager"), exist_ok=True)
         for pid in open(os.path.join(root, "cgroup.procs")).read().split():
             try:
@@ -343,10 +349,15 @@ def spawn(rec, config=True):
         open(os.path.join(root, "vm.json"), "w").write(json.dumps(cfg))
         os.chown(os.path.join(root, "vm.json"), FC_UID, FC_UID)
         args = ["--config-file", "vm.json"]
-    cg = ["--cgroup", "memory.max=%d" % ((rec["mem_mb"] + 64) * 2**20),
-          "--cgroup", "cpu.max=%d 100000" % (rec["vcpus"] * 100000), "--cgroup", "pids.max=64"]
+    if CGV == "2":
+        cg = ["--cgroup", "memory.max=%d" % ((rec["mem_mb"] + 64) * 2**20),
+              "--cgroup", "cpu.max=%d 100000" % (rec["vcpus"] * 100000), "--cgroup", "pids.max=64"]
+    else:   # hosts still on cgroup v1 (some WSL2 setups)
+        cg = ["--cgroup", "memory.limit_in_bytes=%d" % ((rec["mem_mb"] + 64) * 2**20),
+              "--cgroup", "cpu.cfs_period_us=100000", "--cgroup", "cpu.cfs_quota_us=%d" % (rec["vcpus"] * 100000),
+              "--cgroup", "pids.max=64"]
     cmd = [JAILER, "--id", "c1-" + name, "--exec-file", FC_BIN, "--uid", str(FC_UID), "--gid", str(FC_UID),
-           "--chroot-base-dir", JAIL, "--cgroup-version", "2", "--parent-cgroup", CG_PARENT] + cg + \
+           "--chroot-base-dir", JAIL, "--cgroup-version", CGV, "--parent-cgroup", CG_PARENT] + cg + \
           ["--", "--api-sock", "/run/fc.sock"] + args
     con = open(os.path.join(vm_dir(name), "console.log"), "ab")
     con.write(("\n==== start %s\n" % time.strftime("%Y-%m-%d %H:%M:%S")).encode())
@@ -614,7 +625,7 @@ def riscv_job(name, b):
 
 # ------------------------------------------------------------------ monitoring and recovery
 def stats(name):
-    cg = os.path.join("/sys/fs/cgroup", CG_PARENT, "c1-" + name)
+    cg = os.path.join("/sys/fs/cgroup", CG_PARENT, "c1-" + name) if CGV == "2" else "/nonexistent"
     out = {}
     try:
         out["mem_mb"] = round(int(open(os.path.join(cg, "memory.current")).read()) / 2**20, 1)

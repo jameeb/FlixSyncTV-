@@ -103,6 +103,33 @@ if ($env:C1_WSL_VERSION -eq "2") {
     ($up.rc -eq 0 -and @($cs2 | Where-Object { $_.project -eq "c1-compose-test" }).Count -eq 2 -and ($lg.lines -join " ") -match "ok" -and $down.rc -eq 0 -and ($st2.volumes -join " ") -match "c1-compose-test_site") `
     ("up {0} s, {1} containers, probe log says ok: {2}, memory {3}, down {4} s, volume listed: {5}" -f $up.seconds, @($cs2 | Where-Object { $_.project -eq "c1-compose-test" }).Count, (($lg.lines -join " ") -match "ok"), $mem, $down.seconds, (($st2.volumes -join " ") -match "c1-compose-test_site"))
   $kv = (Call "/env/exec" @{ name = "c1-engine"; command = "test -e /dev/kvm && echo yes || echo no" }).stdout.Trim()
+  if ($kv -eq "yes") {
+    # our own microVM manager, built and run inside the engine, boots a Firecracker microVM on Windows
+    $src = (Call "/env/exec" @{ name = "c1-engine"; command = "wslpath -a '" + (Join-Path $Plat "microvms\manager") + "'" }).stdout.Trim()
+    $fc = @"
+set -e
+cd '$src' && docker build -q -t c1-mvm . >/dev/null
+mkdir -p /opt/c1mvm && head -c 24 /dev/urandom | base64 | tr -d '=+/' > /opt/c1mvm/fc_manager_token && : > /opt/c1mvm/riscv_lab_git_token
+docker rm -f c1-mvm >/dev/null 2>&1 || true
+docker run -d --name c1-mvm --privileged -v c1mvm-state:/state -v /opt/c1mvm:/run/secrets:ro -e C1_FC_MEM_GB=2 -p 127.0.0.1:8096:8096 c1-mvm >/dev/null
+T=`$(cat /opt/c1mvm/fc_manager_token)
+for i in `$(seq 1 120); do curl -fs -H "X-C1-FC-Token: `$T" http://127.0.0.1:8096/microvms >/dev/null && break; sleep 2; done
+t0=`$(date +%s.%N)
+R=`$(curl -s -H "X-C1-FC-Token: `$T" -H 'Content-Type: application/json' -d '{"name":"win1","vcpus":1,"mem_mb":256}' http://127.0.0.1:8096/microvms)
+X=`$(curl -s -H "X-C1-FC-Token: `$T" -H 'Content-Type: application/json' -d '{"command":"uname -sr; nproc"}' http://127.0.0.1:8096/microvms/win1/exec)
+S=`$(curl -s -H "X-C1-FC-Token: `$T" -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8096/microvms/win1/snapshot)
+L=`$(curl -s -H "X-C1-FC-Token: `$T" http://127.0.0.1:8096/microvms)
+printf '{"create":%s,"exec":%s,"snapshot":%s,"list":%s}
+' "`$R" "`$X" "`$S" "`$L"
+docker rm -f c1-mvm >/dev/null
+"@
+    $fr = Call "/env/exec" @{ name = "c1-engine"; command = $fc; timeout = 1500 }
+    try { $j = ($fr.stdout.Trim() -split "`n")[-1] | ConvertFrom-Json } catch { $j = $null }
+    $vm = if ($j) { @($j.list.microvms)[0] } else { $null }
+    $Meta.firecracker_on_windows = $j
+    Check "WH16" "Firecracker on Windows: our microVM manager runs in the engine and boots a microVM there" ($j -and $j.create.ok -and $j.exec.rc -eq 0) `
+      ($(if ($j) { "boot to shell {0} s; guest says {1}; RAM {2} MB; snapshot {3} s" -f $j.create.ready_s, ($j.exec.stdout -replace "`n", " ").Trim(), $vm.stats.mem_mb, $j.snapshot.took_s } else { "rc {0}: {1} {2}" -f $fr.rc, $fr.stdout, $fr.stderr }))
+  }
   $Meta.engine_kvm = $kv
   Check "WH15" "Nested virtualization inside the engine (/dev/kvm, for Firecracker and Windows workstations on Windows)" $true ("/dev/kvm in c1-engine: {0}; vmmem {1} MB with engine running" -f $kv, $st2.linux_vm_ram_mb)
 } else {

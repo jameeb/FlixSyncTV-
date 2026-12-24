@@ -68,6 +68,11 @@ function Wsl-Version {
   if ($r.rc -eq 0 -and $r.out -match 'WSL[^\d]*([\d.]+)') { return "WSL " + $Matches[1] }
   $r = Run-Wsl @("--status") 20
   if ($r.rc -eq 0) { return "WSL (inbox)" }
+  # Windows Server 2022 and older Windows 10: the built-in WSL has no --version or --status
+  if (Test-Path "$env:windir\System32\wsl.exe") {
+    $f = Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -ErrorAction SilentlyContinue
+    if (-not $f -or $f.State -eq "Enabled") { return "WSL (built into Windows, WSL1 unless WSL2 is added)" }
+  }
   return "not installed"
 }
 
@@ -171,7 +176,7 @@ function Env-Import($b) {
 }
 
 function Env-Exec($b) {
-  $r = Run-Wsl @("-d", [string]$b.name, "--exec", "/bin/sh", "-c", [string]$b.command) ([int]($(if ($b.timeout) { $b.timeout } else { 300 })))
+  $r = Run-Wsl @("-d", [string]$b.name, "--exec", "/bin/sh", "-c", ([string]$b.command -replace "`r", "")) ([int]($(if ($b.timeout) { $b.timeout } else { 300 })))
   Audit $b.by "env-exec" @{ name = $b.name; rc = $r.rc }
   return 200, @{ rc = $r.rc; stdout = $r.out; stderr = $r.err }
 }
@@ -203,7 +208,8 @@ function Resources-Set($b) {
   return 200, @{ ok = $true; set = $set; note = "applies the next time WSL starts (the engine restarts with wsl --shutdown)" }
 }
 
-function Engine-Docker([string]$cmd, [int]$t = 600) { return Run-Wsl @("-d", $Engine, "--exec", "/bin/sh", "-c", $cmd) $t }
+# Windows line endings in a script break the Linux shell, so they are taken out first
+function Engine-Docker([string]$cmd, [int]$t = 600) { return Run-Wsl @("-d", $Engine, "--exec", "/bin/sh", "-c", ($cmd -replace "`r", "")) $t }
 
 function Engine-Install($b) {
   $t0 = Get-Date
