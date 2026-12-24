@@ -129,6 +129,26 @@ def backup_platform():
     src.close()
     if os.path.exists(os.path.join(state, "control-audit.jsonl")):
         shutil.copy2(os.path.join(state, "control-audit.jsonl"), os.path.join(out, "control", "control-audit.jsonl"))
+    # remote access: the server's key pair (so devices keep trusting it), device table,
+    # approvals and the session log. The backup folder stays on this machine.
+    rem = os.path.join(out, "remote")
+    if os.path.isdir("/remote-data"):
+        os.makedirs(rem)
+        for fn in ("id_ed25519", "id_ed25519.pub"):
+            if os.path.exists(os.path.join("/remote-data", fn)):
+                shutil.copy2(os.path.join("/remote-data", fn), os.path.join(rem, fn))
+        if os.path.exists("/remote-data/db_v2.sqlite3"):
+            src = sqlite3.connect("file:/remote-data/db_v2.sqlite3?mode=ro", uri=True)
+            dst = sqlite3.connect(os.path.join(rem, "db_v2.sqlite3"))
+            try:
+                src.backup(dst)
+            except sqlite3.Error:
+                pass
+            dst.close()
+            src.close()
+        for d, fn in (("/remote-policy", "authorized.json"), ("/remote-logs", "sessions.jsonl")):
+            if os.path.exists(os.path.join(d, fn)):
+                shutil.copy2(os.path.join(d, fn), os.path.join(rem, fn))
     files = {}
     for dp, _, fs in os.walk(out):
         for fn in fs:

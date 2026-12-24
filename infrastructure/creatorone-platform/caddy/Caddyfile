@@ -35,3 +35,14 @@ chat.{$C1_DOMAIN} {
 	import common
 	reverse_proxy open-webui:8080
 }
+
+# Windows workstation screens: <name>.ws.<domain>. Every request (the page and its live
+# screen connection) is first checked by the dashboard: signed in, and an owner or the
+# person the workstation is assigned to. Assumes a two-part C1_DOMAIN such as c1.lan.
+*.ws.{$C1_DOMAIN} {
+	import common
+	forward_auth control:8080 {
+		uri /api/ws/authz
+	}
+	reverse_proxy c1-ws-{http.request.host.labels.3}:8006
+}

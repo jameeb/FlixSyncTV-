@@ -151,6 +151,8 @@ def main():
     sh("bash scripts/setup.sh")
     with open(".env", "a") as f:      # the isolation test needs the deliberately runaway "stress" job
         f.write("\nC1_LAB_ALLOW_STRESS=1\n")
+        # the test's RustDesk clients run in containers and reach the relay by its service name
+        f.write("C1_REMOTE_PUBLIC_HOST=remote-gate\n")
     open("docs/PLATFORM.md", "w").write(open("README.md").read())
     t0 = time.time()
     dc("build", timeout=3600)
@@ -188,7 +190,7 @@ def run_all(a, ca):
     st, _, _ = https("GET", "git", "/api/healthz")
     svc = dc("ps --format '{{.Service}} {{.State}}'").stdout
     check("P1", "Platform starts with one command and every service runs (Git, database, models, vectors, control, HTTPS, RISC-V lab)",
-          st == 200 and all(s in svc for s in ("gitea", "postgres", "ollama", "qdrant", "control", "caddy", "riscv-lab")),
+          st == 200 and all(s in svc for s in ("gitea", "postgres", "ollama", "qdrant", "control", "caddy", "riscv-lab", "remote-hbbs", "remote-hbbr", "remote-gate", "ws-manager")),
           "build %.0fs, pull+start %.0fs, bootstrap %.0fs" % (META["build_s"], META["pull_and_start_s"], META["bootstrap_s"]))
 
     # ---------------------------------------------------------------- network exposure
@@ -350,6 +352,9 @@ print(json.dumps({'read_a':q('POST','/collections/project-a/points/scroll',{},T)
 
     # ---------------------------------------------------------------- RISC-V section (simulation only)
     rv_section(admin, tok, env, g, home, cookie, H)
+
+    # ---------------------------------------------------------------- remote access (RustDesk + CreatorOne gate)
+    rd_section(tok, cookie, H)
 
     # ---------------------------------------------------------------- long run
     errors, n, t_end = 0, 0, time.time() + a.long_minutes * 60
@@ -566,6 +571,134 @@ def rv_section(admin, tok, env, g, home, cookie, H):
     back = wait(lambda: https("GET", "control", "/api/riscv", cookie=cookie)[1].get("lab_ok"), 300, 2)
     check("RV7", "RISC-V lab killed hard: Git and AI keep working, and the lab comes back on its own", g_ok and a_ok and back is not None,
           "git=%s, ai=%s, lab back in %ss" % (g_ok, a_ok, back))
+
+
+RD_CLIENTS = {"admin": "controller", "target": "target", "rogue": None, "nokey": None}
+
+
+def rd_exec(name, cmd, check_=False, timeout=120):
+    return sh(["docker", "exec", "c1test-rd-" + name, "sh", "-c", cmd], check_=check_, timeout=timeout)
+
+
+def rd_shot(name, path):
+    rd_exec(name, "DISPLAY=:0 import -window root /tmp/shot.png")
+    sh(["docker", "cp", "c1test-rd-%s:/tmp/shot.png" % name, path], check_=False)
+    # mean brightness of the screen (0-255): a black or missing screen is near 0
+    p = rd_exec(name, "convert /tmp/shot.png -crop 900x500+190+150 -colorspace Gray -format '%[fx:mean*255]' info:")
+    try:
+        return float(p.stdout.strip())
+    except ValueError:
+        return -1.0
+
+
+def rd_section(tok, cookie, H):
+    t0 = time.time()
+    # ports open only on this machine (C1_REMOTE_BIND defaults to 127.0.0.1); the relay itself not at all
+    ss = sh("ss -ltnu", check_=False).stdout
+    bound = {p: [l.split()[4] for l in ss.splitlines() if l.split() and len(l.split()) > 4 and l.split()[4].endswith(":%d" % p)] for p in (21115, 21116, 21117, 21119)}
+    only_local = all(all(a.startswith("127.0.0.1:") for a in bound[p]) and bound[p] for p in (21115, 21116, 21117)) and not bound[21119]
+    st, rv, _ = https("GET", "control", "/api/remote", cookie=cookie)
+    key = rv.get("server_key", "")
+    check("RA1", "Remote access runs: ID server, relay and gate up; their ports open on this machine only; the relay is reached only through the gate",
+          st == 200 and rv.get("id_server_ok") and rv.get("relay_ok") and rv.get("gate_ok") and only_local and len(key) > 20,
+          "ports %s; server key %s…" % ({p: v for p, v in bound.items()}, key[:8]))
+    # four real RustDesk 1.5.5 clients on the remote network
+    t1 = time.time()
+    sh("docker build -q -t c1test/rustdesk-client:1.5.5 tests/rustdesk-client", timeout=1800)
+    META["rd_client_build_s"] = round(time.time() - t1, 1)
+    for n in RD_CLIENTS:
+        sh("docker rm -f c1test-rd-%s" % n, check_=False)
+        sh(["docker", "run", "-d", "--name", "c1test-rd-" + n, "--hostname", n, "--network", "creatorone_remote",
+            "-e", "RD_HOST=remote-hbbs", "-e", "RD_RELAY=remote-gate", "-e", "RD_KEY=" + ("" if n == "nokey" else key),
+            "c1test/rustdesk-client:1.5.5"])
+    ids = {}
+    def got_ids():
+        for n in RD_CLIENTS:
+            if n not in ids:
+                out = rd_exec(n, "rustdesk --get-id 2>/dev/null | tail -1").stdout.strip()
+                if out.isdigit():
+                    ids[n] = out
+        return len(ids) == len(RD_CLIENTS)
+    wait(got_ids, 180, 3)
+    def listed():
+        _, r, _ = https("GET", "control", "/api/remote", cookie=cookie)
+        have = {d["id"]: d for d in r.get("devices", [])}
+        return all(ids.get(n) in have for n in RD_CLIENTS)
+    reg = wait(listed, 120, 3)
+    _, r, _ = https("GET", "control", "/api/remote", cookie=cookie)
+    unapproved = all(not d["approved"] for d in r.get("devices", []))
+    check("RA2", "Real RustDesk clients register with the CreatorOne server and show in the dashboard as not approved",
+          reg is not None and unapproved, "ids %s, listed in %ss" % (ids, reg))
+    pw = "C1rd-" + base64.urlsafe_b64encode(os.urandom(9)).decode()
+    rd_exec("target", "rustdesk --password '%s'" % pw)
+    rd_exec("target", "convert -size 1280x800 gradient:'#1d5f8a'-'#f2a900' -fill white -draw 'rectangle 400,300 880,500' /tmp/bg.png")
+    sh(["docker", "exec", "-d", "c1test-rd-target", "sh", "-c", "DISPLAY=:0 display -window root /tmp/bg.png"], check_=False)
+    def session(frm, timeout=90):
+        rd_exec(frm, "pkill -f 'rustdesk --connect'")
+        time.sleep(2)
+        sh(["docker", "exec", "-d", "c1test-rd-" + frm, "sh", "-c", "DISPLAY=:0 rustdesk --connect %s --password '%s' >/tmp/c.log 2>&1" % (ids["target"], pw)], check_=False)
+        box = {}
+        def seen():
+            box["b"] = rd_shot(frm, "results/rd-%s.png" % frm)
+            return box["b"] > 60
+        return wait(seen, timeout, 5), box.get("b")
+    # nothing approved yet: refused at the gate
+    w0, b0 = session("admin", 40)
+    _, r, _ = https("GET", "control", "/api/remote", cookie=cookie)
+    refused0 = r.get("refused", 0)
+    check("RA3", "Before an owner approves the devices, a remote session is refused at the gate", w0 is None and refused0 > 0,
+          "screen brightness %.0f, refused %s" % (b0 or 0, refused0))
+    for n, role in (("admin", "controller"), ("target", "target")):
+        https("POST", "control", "/api/remote/authorize", {"id": ids[n], "authorized": True, "name": "ci-" + n, "role": role}, headers=H, cookie=cookie)
+    w1, b1 = session("admin", 120)
+    _, r, _ = https("GET", "control", "/api/remote", cookie=cookie)
+    act = r.get("active", [])
+    check("RA4", "After approval, a real encrypted RustDesk session shows the target's screen; the dashboard lists the open session",
+          w1 is not None and len(act) >= 2, "screen visible after %ss (brightness %.0f); open session parts %d" % (w1, b1 or 0, len(act)))
+    # a device nobody approved, and one without the server key, are refused
+    wr, _ = session("rogue", 40)
+    wn, _ = session("nokey", 40)
+    hb = dc("logs --no-color remote-hbbs", check_=False).stdout
+    check("RA5", "An unapproved device and a device without the server key cannot open a session",
+          wr is None and wn is None and "invalid key" in hb, "unapproved=%s, no key=%s" % ("refused" if wr is None else "GOT IN", "refused" if wn is None else "GOT IN"))
+    # revoke the target while its session is open
+    t2 = time.time()
+    https("POST", "control", "/api/remote/authorize", {"id": ids["target"], "authorized": False}, headers=H, cookie=cookie)
+    closed = wait(lambda: not https("GET", "control", "/api/remote", cookie=cookie)[1].get("active"), 30, 0.5)
+    w2, _ = session("admin", 40)
+    _, au, _ = https("GET", "control", "/api/audit", cookie=cookie)
+    check("RA6", "Revoking a device in the dashboard closes its open session at once and blocks new ones; the change is in the audit log",
+          closed is not None and w2 is None and any(e["action"] == "remote-revoke" for e in au.get("recent", [])),
+          "closed in %ss; reconnect %s" % (closed, "refused" if w2 is None else "GOT IN"))
+    https("POST", "control", "/api/remote/authorize", {"id": ids["target"], "authorized": True}, headers=H, cookie=cookie)
+    # isolation and recovery: each remote-access part killed hard
+    rec = {}
+    for svc in ("remote-hbbs", "remote-hbbr", "remote-gate"):
+        cid = dc("ps -q %s" % svc).stdout.strip()
+        pid = sh("docker inspect -f '{{.State.Pid}}' %s" % cid).stdout.strip()
+        sh("sudo kill -9 %s" % pid)
+        g_ok = https("GET", "git", "/api/v1/repos/creatorone/omnirender", headers={"Authorization": "token " + tok})[0] == 200
+        a_ok = bool(ollama("/api/generate", {"model": MODELS[0], "prompt": "hi", "stream": False, "options": {"num_predict": 2}}, 300).get("done"))
+        l_ok = https("GET", "control", "/api/riscv", cookie=cookie)[1].get("lab_ok")
+        back, _ = session("admin", 180)
+        rec[svc] = {"git": g_ok, "ai": a_ok, "riscv": l_ok, "session_again_s": back}
+    check("RA7", "Isolation: killing the ID server, relay or gate leaves Git, AI and RISC-V working, and remote sessions work again by themselves",
+          all(v["git"] and v["ai"] and v["riscv"] and v["session_again_s"] is not None for v in rec.values()), str(rec), recovery=rec)
+    log = dc("exec -T remote-gate cat /logs/sessions.jsonl", check_=False).stdout.splitlines()
+    prev, ok, n = "0" * 64, True, 0
+    for l in log:
+        if not l.strip():
+            continue
+        rr = json.loads(l)
+        ok = ok and rr["prev"] == prev
+        prev = hashlib.sha256(l.encode()).hexdigest()
+        n += 1
+    stats = sh("docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' creatorone-remote-hbbs-1 creatorone-remote-hbbr-1 creatorone-remote-gate-1", check_=False).stdout
+    check("RA8", "Every allowed, refused, revoked and closed session is in the gate's hash-chained log, and the chain verifies",
+          ok and n > 5, "%d events; memory: %s" % (n, stats.replace("\n", "; ").strip()))
+    for n in RD_CLIENTS:     # test clients off the network before the disaster test removes it
+        sh("docker rm -f c1test-rd-%s" % n, check_=False)
+    META["remote_access_s"] = round(time.time() - t0, 1)
 
 
 if __name__ == "__main__":

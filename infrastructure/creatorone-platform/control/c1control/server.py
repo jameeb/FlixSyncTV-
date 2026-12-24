@@ -10,6 +10,8 @@ Environment:
   C1_QDRANT_URL     http://qdrant:6333
   C1_OPENWEBUI_URL  http://open-webui:8080   (optional)
   C1_LAB_URL        http://riscv-lab:8090    (RISC-V lab, optional)
+  C1_GATE_URL       http://remote-gate:21120 (remote access, optional)
+  C1_WS_URL         http://ws-manager:8095   (Windows workstations, optional)
   C1_SECRETS        /run/secrets              (gitea_admin_token, qdrant_api_key)
   C1_STATE          /state                    (control's own SQLite + audit chain)
   C1_BACKUPS        /backups
@@ -39,6 +41,10 @@ OLLAMA = ENV("C1_OLLAMA_URL", "http://ollama:11434").rstrip("/")
 QDRANT = ENV("C1_QDRANT_URL", "http://qdrant:6333").rstrip("/")
 OPENWEBUI = ENV("C1_OPENWEBUI_URL", "").rstrip("/")
 LAB = ENV("C1_LAB_URL", "http://riscv-lab:8090").rstrip("/")
+GATE = ENV("C1_GATE_URL", "http://remote-gate:21120").rstrip("/")
+WSM = ENV("C1_WS_URL", "http://ws-manager:8095").rstrip("/")
+REMOTE_POLICY = ENV("C1_REMOTE_POLICY", "/remote-policy/authorized.json")
+COOKIE_DOMAIN = ENV("C1_COOKIE_DOMAIN", "")
 SECRETS = ENV("C1_SECRETS", "/run/secrets")
 STATE = ENV("C1_STATE", "/state")
 BACKUPS = ENV("C1_BACKUPS", "/backups")
@@ -189,8 +195,10 @@ def services():
             continue
         st, body, dt = call("GET", url, headers=hdr, timeout=5, raw=True)
         rows.append({"name": name, "ok": st == 200, "status": st, "ms": round(dt * 1000)})
-    st, _, dt = call("GET", LAB + "/healthz", timeout=5, raw=True)
-    rows.append({"name": "RISC-V lab", "ok": st == 200, "status": st, "ms": round(dt * 1000)})
+    for name, url in (("RISC-V lab", LAB + "/healthz"), ("remote access gate", GATE + "/healthz"), ("workstations manager", WSM + "/healthz")):
+        hdr = {"X-C1-Gate-Token": secret("remote_gate_token")} if "gate" in name else None
+        st, _, dt = call("GET", url, headers=hdr, timeout=5, raw=True)
+        rows.append({"name": name, "ok": st == 200, "status": st, "ms": round(dt * 1000)})
     if OPENWEBUI:
         st, _, dt = call("GET", OPENWEBUI + "/health", timeout=5, raw=True)
         rows.append({"name": "chat (Open WebUI)", "ok": st == 200, "status": st, "ms": round(dt * 1000)})
@@ -320,6 +328,68 @@ def riscv_ai(job_id, task):
             "label": "Written by the local model %s from the run log. Check it against the log before relying on it." % model}
 
 
+# ------------------------------------------------------------------ remote access (RustDesk + CreatorOne gate)
+def remote_policy():
+    try:
+        return json.load(open(REMOTE_POLICY))
+    except Exception:
+        return {"devices": {}}
+
+
+def save_remote_policy(pol):
+    os.makedirs(os.path.dirname(REMOTE_POLICY), exist_ok=True)
+    tmp = REMOTE_POLICY + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(pol, f, indent=1)
+    os.replace(tmp, REMOTE_POLICY)
+
+
+def remote_view():
+    st, g, _ = call("GET", GATE + "/status", headers={"X-C1-Gate-Token": secret("remote_gate_token")}, timeout=10)
+    pol = remote_policy()["devices"]
+    pub = "/remote-data/id_ed25519.pub"
+    devices = []
+    for d in (g or {}).get("registered", []) if st == 200 else []:
+        p = pol.get(d["id"], {})
+        devices.append(dict(d, name=p.get("name", ""), role=p.get("role", ""), authorized_by=p.get("by"), authorized_at=p.get("at"),
+                            approved=bool(p.get("authorized"))))
+    # workstations are matched to their RustDesk device by address
+    sw, wl, _ = wsm("GET", "/workstations?brief=1")
+    by_ip = {w.get("ip"): w["name"] for w in (wl or {}).get("workstations", []) if w.get("ip")} if sw == 200 else {}
+    for d in devices:
+        d["workstation"] = by_ip.get(d["ip"])
+    log = (g or {}).get("log_tail", []) if st == 200 else []
+    return {"gate_ok": st == 200, "relay_ok": (g or {}).get("relay_ok"), "id_server_ok": (g or {}).get("id_server_ok"),
+            "uptime_s": (g or {}).get("uptime_s"), "refused": (g or {}).get("refused"), "sessions_total": (g or {}).get("allowed_total"),
+            "active": (g or {}).get("active", []), "devices": devices,
+            "server_key": open(pub).read().strip() if os.path.exists(pub) else "",
+            "log": log[::-1], "note": "Sessions go through the CreatorOne gate only. A device can open or receive a session only after an owner approves it here."}
+
+
+# ------------------------------------------------------------------ Windows workstations
+def wsm(method, path, body=None, timeout=60):
+    return call(method, WSM + path, body, {"X-C1-WS-Token": secret("ws_manager_token")}, timeout=timeout)
+
+
+def ws_view():
+    st, wl, _ = wsm("GET", "/workstations", timeout=120)
+    if st != 200:
+        return {"ok": False, "workstations": [], "error": "workstation manager unavailable"}
+    rv = remote_view() if call("GET", GATE + "/healthz", timeout=3)[0] else {"devices": []}
+    by_ws = {d.get("workstation"): d for d in rv.get("devices", []) if d.get("workstation")}
+    for w in wl["workstations"]:
+        d = by_ws.get(w["name"])
+        w["remote"] = {"id": d["id"], "approved": d["approved"]} if d else None
+        w["screen_url"] = "https://%s.ws.%s/" % (w["name"], ENV("C1_DOMAIN_PUBLIC", "c1.lan"))
+    return dict(wl, ok=True)
+
+
+def ws_name_from_host(host):
+    host = (host or "").split(":")[0].lower()
+    suffix = ".ws." + ENV("C1_DOMAIN_PUBLIC", "c1.lan")
+    return host[: -len(suffix)] if host.endswith(suffix) else None
+
+
 # ------------------------------------------------------------------ auth: Gitea is the one identity source
 def login(user, password):
     st, me, _ = call("GET", GITEA + "/api/v1/user", headers={"Authorization": "Basic " + base64.b64encode(("%s:%s" % (user, password)).encode()).decode()}, timeout=10)
@@ -332,11 +402,17 @@ def login(user, password):
         if owners:
             s3, _, _ = gitea("GET", "/teams/%d/members/%s" % (owners["id"], me["login"]))
             allowed = s3 == 200
+    role = "owner" if allowed else None
     if not allowed:
+        # people who are not owners may sign in only to open the Windows workstations assigned to them
+        st, wl, _ = wsm("GET", "/workstations?brief=1")
+        if st == 200 and any(w.get("user") == me["login"] for w in wl.get("workstations", [])):
+            role = "ws-user"
+    if not role:
         return None, "only CreatorOne owners and site admins can use the control dashboard"
     sid = secrets.token_urlsafe(32)
     with LOCK:
-        SESSIONS[sid] = {"user": me["login"], "expires": time.time() + SESSION_HOURS * 3600}
+        SESSIONS[sid] = {"user": me["login"], "role": role, "expires": time.time() + SESSION_HOURS * 3600}
     return sid, me["login"]
 
 
@@ -370,8 +446,22 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     s = SESSIONS.get(v)
                 if s and s["expires"] > time.time():
+                    self.role = s.get("role", "owner")
                     return s["user"]
         return None
+
+    def ws_authz(self):
+        """Caddy asks this before every request to a workstation screen (name.ws.<domain>):
+        signed in, and an owner or the person the workstation is assigned to."""
+        name = ws_name_from_host(self.headers.get("X-Forwarded-Host"))
+        who = self.user()
+        if not who or not name:
+            return self.send(401, {"error": "sign in first"})
+        if getattr(self, "role", "owner") == "owner":
+            return self.send(200, {"ok": True})
+        st, wl, _ = wsm("GET", "/workstations?brief=1")
+        mine = st == 200 and any(w["name"] == name and w.get("user") == who for w in wl.get("workstations", []))
+        return self.send(200 if mine else 403, {"ok": mine})
 
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -409,15 +499,29 @@ class Handler(BaseHTTPRequestHandler):
             if not sid:
                 return self.send(403, {"error": who})
             secure = "; Secure" if ENV("C1_SECURE_COOKIE", "1") == "1" else ""
-            return self.send(200, {"user": who}, extra={"Set-Cookie": "c1session=%s; HttpOnly; SameSite=Strict; Path=/%s" % (sid, secure)})
+            dom = "; Domain=" + COOKIE_DOMAIN if COOKIE_DOMAIN else ""   # also opens the workstation screens
+            return self.send(200, {"user": who, "role": SESSIONS[sid]["role"]},
+                             extra={"Set-Cookie": "c1session=%s; HttpOnly; SameSite=Strict; Path=/%s%s" % (sid, secure, dom)})
+        if method == "GET" and path == "/api/ws/authz":
+            return self.ws_authz()
         who = self.user()
         if not who:
             return self.send(401, {"error": "sign in first"})
+        if getattr(self, "role", "owner") != "owner":
+            # a workstation user sees only their own workstations
+            if method == "GET" and path == "/api/ws/mine":
+                st, wl, _ = wsm("GET", "/workstations?brief=1")
+                mine = [w for w in (wl or {}).get("workstations", []) if w.get("user") == who] if st == 200 else []
+                return self.send(200, {"user": who, "workstations": mine, "domain": ENV("C1_DOMAIN_PUBLIC", "")})
+            if method == "POST" and path == "/api/logout":
+                pass
+            else:
+                return self.send(403, {"error": "owners only"})
         if method == "POST" and self.headers.get("X-C1-Request") != "1":
             return self.send(403, {"error": "missing request header"})
         if method == "GET":
             views = {"/api/overview": overview, "/api/git": git_view, "/api/models": models_view, "/api/vectors": vectors_view,
-                     "/api/riscv": riscv_view}
+                     "/api/riscv": riscv_view, "/api/remote": remote_view, "/api/ws": ws_view}
             if path in views:
                 return self.send(200, views[path]())
             if path == "/api/jobs":
@@ -484,6 +588,36 @@ class Handler(BaseHTTPRequestHandler):
             r = riscv_ai(int(b.get("id", 0) or 0), task)
             audit(who, "riscv-ai", {"id": b.get("id"), "task": task, "ok": r.get("ok"), "model": r.get("model")})
             return self.send(200, r)
+        if path == "/api/remote/authorize":
+            did = str(b.get("id", ""))
+            if not did.isdigit() or len(did) > 12:
+                return self.send(400, {"error": "device ID needed"})
+            with LOCK:
+                pol = remote_policy()
+                d = pol["devices"].setdefault(did, {})
+                d.update(authorized=bool(b.get("authorized")), name=str(b.get("name") or d.get("name") or "")[:60],
+                         role=str(b.get("role") or d.get("role") or "target")[:20], by=who, at=int(time.time()))
+                save_remote_policy(pol)
+            call("POST", GATE + "/reload", headers={"X-C1-Gate-Token": secret("remote_gate_token")}, timeout=10)
+            audit(who, "remote-authorize" if d["authorized"] else "remote-revoke", {"device": did, "name": d["name"], "role": d["role"]})
+            return self.send(200, {"ok": True, "device": did, "authorized": d["authorized"]})
+        if path == "/api/ws/create":
+            body = {k: b[k] for k in ("name", "version", "ram_gb", "cpus", "disk_gb", "user") if k in b}
+            body["by"] = who
+            st, r, _ = wsm("POST", "/workstations", body, timeout=1900)
+            audit(who, "ws-create", {"name": body.get("name"), "status": st})
+            return self.send(st if st else 502, r if isinstance(r, dict) else {"error": "workstation manager unavailable"})
+        if path.startswith("/api/ws/") and path.rsplit("/", 1)[-1] in ("start", "stop", "restart", "delete", "assign"):
+            parts = path.split("/")           # /api/ws/<name>/<action>
+            if len(parts) != 5:
+                return self.send(404, {"error": "not found"})
+            st, r, _ = wsm("POST", "/workstations/%s/%s" % (parts[3], parts[4]), {k: b[k] for k in ("user", "delete_disk") if k in b}, timeout=300)
+            audit(who, "ws-" + parts[4], {"name": parts[3], "status": st, "user": b.get("user")})
+            return self.send(st if st else 502, r if isinstance(r, dict) else {"error": "workstation manager unavailable"})
+        if path.startswith("/api/ws/") and path.endswith("/secrets"):
+            st, r, _ = wsm("GET", "/workstations/%s/secrets" % path.split("/")[3])
+            audit(who, "ws-secrets-viewed", {"name": path.split("/")[3]})
+            return self.send(st if st else 502, r if isinstance(r, dict) else {"error": "unavailable"})
         if path == "/api/jobs/run":
             name = str(b.get("name", ""))
             if name not in jobs.JOBS:

@@ -67,13 +67,15 @@ services:
     build: ./control
     image: creatorone/control:1
     depends_on: [gitea, ollama, qdrant]
-    networks: [c1, riscv]
+    networks: [c1, riscv, remote]
     environment:
       C1_PROC: /host/proc
       C1_LOGS: gitea=/gitea-data/gitea/log/gitea.log,caddy=/caddy-logs/access.log
       C1_SECURE_COOKIE: "1"
       C1_EMBED_MODEL: ${C1_EMBED_MODEL:-nomic-embed-text}
-    secrets: [gitea_admin_token, qdrant_api_key, postgres_password, riscv_lab_token]
+      C1_COOKIE_DOMAIN: ${C1_DOMAIN:-c1.lan}   # one sign-in also opens the workstation screens
+      C1_DOMAIN_PUBLIC: ${C1_DOMAIN:-c1.lan}
+    secrets: [gitea_admin_token, qdrant_api_key, postgres_password, riscv_lab_token, remote_gate_token, ws_manager_token]
     volumes:
       - gitea-data:/gitea-data:ro
       - ollama-data:/ollama-data:ro
@@ -83,6 +85,9 @@ services:
       - ./data/assets:/assets
       - ./docs:/docs:ro
       - /proc:/host/proc:ro
+      - remote-policy:/remote-policy
+      - remote-data:/remote-data:ro
+      - remote-logs:/remote-logs:ro
     deploy: { resources: { limits: { memory: 512m } } }
 
   # RISC-V section: simulation, ISA tests and synthesis estimates (simulation only, no hardware).
@@ -101,12 +106,80 @@ services:
     volumes: [riscv-work:/work]
     deploy: { resources: { limits: { cpus: "${C1_LAB_CPUS:-2}", memory: "${C1_LAB_MEM:-4g}", pids: 512 } } }
 
+  # Remote access: RustDesk Server OSS (AGPL-3.0, built from source, unmodified) behind the
+  # CreatorOne gate (device approval, instant revoke, session log). Ports are published only on
+  # C1_REMOTE_BIND (default: this machine only; set it to the LAN or VPN address to use it from
+  # other machines). The relay (hbbr) is never published: clients reach it only through the gate.
+  remote-hbbs:
+    <<: *common
+    build: ./remote/server
+    image: creatorone/rustdesk-server:1.1.17
+    command: ["hbbs", "-r", "${C1_REMOTE_PUBLIC_HOST:-127.0.0.1}:21117"]
+    networks: [remote, workstations]
+    environment:
+      ALWAYS_USE_RELAY: "Y"       # every session goes through the gate; no direct connections
+    volumes: [remote-data:/data]  # the server's private key lives here, never in Git
+    ports:
+      - "${C1_REMOTE_BIND:-127.0.0.1}:21115:21115"
+      - "${C1_REMOTE_BIND:-127.0.0.1}:21116:21116"
+      - "${C1_REMOTE_BIND:-127.0.0.1}:21116:21116/udp"
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  remote-hbbr:
+    <<: *common
+    image: creatorone/rustdesk-server:1.1.17
+    depends_on: [remote-hbbs]
+    command: ["hbbr", "-k", "_"]  # relay checks the server key too (its default is no check)
+    networks: [remote]
+    volumes: [remote-data:/data]
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  remote-gate:
+    <<: *common
+    build: ./remote/gate
+    image: creatorone/remote-gate:1
+    depends_on: [remote-hbbr]
+    networks: [remote, workstations]
+    environment:
+      C1_GATE_UPSTREAM: remote-hbbr:21117
+      C1_GATE_HBBS: remote-hbbs:21116
+    secrets: [remote_gate_token]
+    volumes:
+      - remote-data:/hbbs:ro
+      - remote-policy:/policy:ro
+      - remote-logs:/logs
+    ports: ["${C1_REMOTE_BIND:-127.0.0.1}:21117:21117"]
+    deploy: { resources: { limits: { memory: 128m } } }
+
+  # Windows workstations (dockur/windows, MIT): created and run by the manager on request.
+  ws-manager:
+    <<: *common
+    build: ./workstations/manager
+    image: creatorone/ws-manager:1
+    networks: [c1]
+    environment:
+      C1_WS_IMAGE: ${C1_WS_IMAGE:-dockurr/windows:6.06}
+      C1_WS_NETWORK: creatorone_workstations
+      C1_WS_RESERVE_RAM_GB: ${C1_WS_RESERVE_RAM_GB:-8}
+      C1_WS_RESERVE_CPUS: ${C1_WS_RESERVE_CPUS:-2}
+      C1_REMOTE_HOST: remote-hbbs
+      C1_REMOTE_RELAY: remote-gate
+      C1_REMOTE_KEY_FILE: /remote-data/id_ed25519.pub
+    secrets: [ws_manager_token]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /dev:/hostdev:ro
+      - ws-state:/state
+      - remote-data:/remote-data:ro
+    deploy: { resources: { limits: { memory: 128m } } }
+
   caddy:
     <<: *common
     image: caddy:${CADDY_VERSION:-2.11-alpine}
     environment:
       C1_DOMAIN: ${C1_DOMAIN:-c1.lan}
       C1_TLS: ${C1_TLS:-internal}
+    networks: [c1, workstations]
     ports: ["80:80", "443:443"]
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -126,6 +199,9 @@ services:
       - gitea-data:/gitea-data
       - ollama-data:/ollama-data
       - control-state:/state
+      - remote-data:/remote-data
+      - remote-policy:/remote-policy
+      - remote-logs:/remote-logs
       - ./data/backups:/backups:ro
       - ./data/assets:/assets
 
@@ -149,6 +225,9 @@ services:
 networks:
   c1: {}
   riscv: { internal: true }   # no route to the internet
+  remote: {}
+  workstations:
+    name: creatorone_workstations   # the manager attaches Windows machines to this network by name
 
 volumes:
   pg-data: {}
@@ -158,6 +237,10 @@ volumes:
   control-state: {}
   caddy-logs: {}
   riscv-work: {}
+  remote-data: {}
+  remote-policy: {}
+  remote-logs: {}
+  ws-state: {}
   webui-data: {}
 
 secrets:
@@ -167,3 +250,5 @@ secrets:
   webui_secret: { file: ./secrets/webui_secret }
   riscv_lab_token: { file: ./secrets/riscv_lab_token }
   riscv_lab_git_token: { file: ./secrets/riscv_lab_git_token }
+  remote_gate_token: { file: ./secrets/remote_gate_token }
+  ws_manager_token: { file: ./secrets/ws_manager_token }

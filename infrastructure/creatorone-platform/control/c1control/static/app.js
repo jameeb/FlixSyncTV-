@@ -7,14 +7,18 @@ async function api(path, body) {
   if (r.status === 401) { showLogin(); throw new Error("signed out"); }
   return r.json();
 }
-const TABS = { Overview: overview, Git: git, Models: models, Vectors: vectors, "RISC-V": riscv, Jobs: jobsView, Logs: logs, Audit: auditView };
+const TABS = { Overview: overview, Git: git, Models: models, Vectors: vectors, "RISC-V": riscv, "Remote Access": remote, Workstations: workstations, Jobs: jobsView, Logs: logs, Audit: auditView };
+let ROLE = "owner";
 let current = "Overview";
 function showLogin() { $("#app").hidden = true; $("#login").hidden = false; }
 function tabs() {
   $("#tabs").innerHTML = Object.keys(TABS).map((t) => `<button class="${t === current ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
   document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => { current = b.dataset.t; render(); }));
 }
-async function render() { tabs(); $("#view").innerHTML = "Loading…"; try { await TABS[current](); } catch (e) { $("#view").textContent = e.message; } }
+async function render() {
+  if (ROLE !== "owner") { $("#tabs").innerHTML = ""; $("#view").innerHTML = "Loading…"; try { await myWorkstations(); } catch (e) { $("#view").textContent = e.message; } return; }
+  tabs(); $("#view").innerHTML = "Loading…"; try { await TABS[current](); } catch (e) { $("#view").textContent = e.message; }
+}
 const table = (head, rows) => `<table><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
 const okb = (v) => (v ? `<span class="ok">OK</span>` : `<span class="bad">DOWN</span>`);
 
@@ -87,6 +91,60 @@ async function riscv() {
     }));
   }));
 }
+async function remote() {
+  const r = await api("/api/remote");
+  const ago = (t) => (t ? new Date(t * 1000).toLocaleString() : "");
+  $("#view").innerHTML = `<p>${esc(r.note)}</p>
+    <div class="grid">
+      <div class="card"><h3>ID server</h3><div class="big">${okb(r.id_server_ok)}</div></div>
+      <div class="card"><h3>Relay</h3><div class="big">${okb(r.relay_ok)}</div></div>
+      <div class="card"><h3>Gate</h3><div class="big">${okb(r.gate_ok)}</div>up ${esc(r.uptime_s)} s</div>
+      <div class="card"><h3>Sessions</h3><div class="big">${esc((r.active || []).length)} open</div>${esc(r.sessions_total)} let through, ${esc(r.refused)} refused</div>
+    </div>
+    <p>Server key for client set-up: <code>${esc(r.server_key)}</code></p>
+    <h3>Devices</h3>${table(["ID", "Name", "Role", "Address", "Workstation", "Approved", "By", ""], r.devices.map((d) => [esc(d.id),
+      `<input data-nm="${esc(d.id)}" value="${esc(d.name)}" size="14">`, `<select data-rl="${esc(d.id)}">${["target", "controller"].map((x) => `<option ${d.role === x ? "selected" : ""}>${x}</option>`).join("")}</select>`,
+      esc(d.ip), esc(d.workstation || ""), d.approved ? '<span class="ok">approved</span>' : '<span class="bad">not approved</span>', esc(d.authorized_by || ""),
+      d.approved ? `<button class="act" data-rv="${esc(d.id)}">Revoke</button>` : `<button class="act" data-ap="${esc(d.id)}">Approve</button>`]))}
+    <h3>Open sessions</h3>${table(["Device", "Address", "Seconds", "Sent", "Received"], (r.active || []).map((a) => [esc(a.device), esc(a.ip), esc(a.seconds), esc(a.bytes_up), esc(a.bytes_down)]))}
+    <h3>Security log</h3>${table(["When", "Event", "Device", "Address", "Detail"], r.log.map((e) => [esc(ago(e.time)), esc(e.event), esc(e.device || ""), esc(e.ip || ""), esc(e.reason || (e.seconds ? e.seconds + " s" : ""))]))}`;
+  const set = (id, ok) => api("/api/remote/authorize", { id, authorized: ok, name: document.querySelector(`[data-nm="${id}"]`).value, role: document.querySelector(`[data-rl="${id}"]`).value }).then(render);
+  document.querySelectorAll("[data-ap]").forEach((b) => (b.onclick = () => set(b.dataset.ap, true)));
+  document.querySelectorAll("[data-rv]").forEach((b) => (b.onclick = () => confirm("Revoke " + b.dataset.rv + "? Its open sessions close at once.") && set(b.dataset.rv, false)));
+}
+async function workstations() {
+  const w = await api("/api/ws");
+  if (!w.ok) { $("#view").textContent = w.error || "Workstation manager unavailable"; return; }
+  const c = w.capacity;
+  $("#view").innerHTML = `<div class="grid">
+      <div class="card"><h3>Host</h3><div class="big">${esc(c.host_ram_gb)} GB, ${esc(c.host_cpus)} cores</div>virtualization ${c.kvm ? '<span class="ok">available</span>' : '<span class="bad">not available</span>'}</div>
+      <div class="card"><h3>Kept for other services</h3><div class="big">${esc(c.reserved_ram_gb)} GB, ${esc(c.reserved_cpus)} cores</div></div>
+      <div class="card"><h3>Free for workstations</h3><div class="big">${esc(c.free_ram_gb)} GB, ${esc(c.free_cpus)} cores</div></div>
+    </div>
+    <h3>Workstations</h3>${table(["Name", "Windows", "Size", "User", "State", "Now", "CPU / RAM", "Disk used", "Remote", ""], w.workstations.map((x) => [
+      `<a href="${esc(x.screen_url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`, esc(x.version_name), `${esc(x.ram)}, ${esc(x.cpus)} cores, ${esc(x.disk)}`,
+      `<input data-us="${esc(x.name)}" value="${esc(x.user)}" size="10">`, esc(x.state), esc(x.phase || ""),
+      x.usage ? `${esc(x.usage.cpu_cores_used)} cores / ${esc(x.usage.ram_used_gb)} GB` : "", x.storage_used_gb != null ? esc(x.storage_used_gb) + " GB" : "",
+      x.remote ? `${esc(x.remote.id)} ${x.remote.approved ? '<span class="ok">approved</span>' : '<span class="bad">not approved</span>'}` : "not registered",
+      ["start", "stop", "restart"].map((a) => `<button class="act" data-wa="${a}" data-wn="${esc(x.name)}">${a}</button>`).join(" ") +
+      ` <button class="act" data-ws="${esc(x.name)}">Passwords</button> <button class="act" data-wd="${esc(x.name)}">Delete</button>`]))}
+    <pre id="wout"></pre>
+    <h3>New workstation</h3>
+    <input id="wn" placeholder="name, e.g. dev-1" size="12"> <select id="wv">${Object.entries(w.versions).map(([k, v]) => `<option value="${esc(k)}" ${k === "11l" ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+    RAM <input id="wr" value="4" size="2"> GB, cores <input id="wc" value="2" size="2">, disk <input id="wk" value="64" size="3"> GB, user <input id="wu" size="10">
+    <button class="act" id="wgo">Create</button>`;
+  const out = (x) => ($("#wout").textContent = JSON.stringify(x, null, 1));
+  $("#wgo").onclick = async () => { out(await api("/api/ws/create", { name: $("#wn").value, version: $("#wv").value, ram_gb: Number($("#wr").value), cpus: Number($("#wc").value), disk_gb: Number($("#wk").value), user: $("#wu").value })); render(); };
+  document.querySelectorAll("[data-wa]").forEach((b) => (b.onclick = async () => { out(await api(`/api/ws/${b.dataset.wn}/${b.dataset.wa}`, {})); render(); }));
+  document.querySelectorAll("[data-us]").forEach((i) => (i.onchange = async () => out(await api(`/api/ws/${i.dataset.us}/assign`, { user: i.value }))));
+  document.querySelectorAll("[data-ws]").forEach((b) => (b.onclick = async () => out(await api(`/api/ws/${b.dataset.ws}/secrets`, {}))));
+  document.querySelectorAll("[data-wd]").forEach((b) => (b.onclick = async () => { if (confirm("Delete " + b.dataset.wd + "? Its disk is kept.")) { out(await api(`/api/ws/${b.dataset.wd}/delete`, {})); render(); } }));
+}
+async function myWorkstations() {
+  const m = await api("/api/ws/mine");
+  $("#view").innerHTML = `<h3>Your Windows workstations</h3>${table(["Name", "Windows", "State", ""], m.workstations.map((x) => [esc(x.name), esc(x.version_name), esc(x.state),
+    `<a href="https://${esc(x.name)}.ws.${esc(m.domain)}/" target="_blank" rel="noopener">Open</a>`]))}`;
+}
 async function jobsView() {
   const j = await api("/api/jobs");
   $("#view").innerHTML = `${table(["Job", "When", "What it does", "Last run", ""], j.jobs.map((x) => [esc(x.name), esc(x.every), esc(x.about),
@@ -109,8 +167,9 @@ $("#go").onclick = async () => {
   const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user: $("#u").value, password: $("#p").value }) });
   const j = await r.json();
   if (!r.ok) { $("#lerr").textContent = j.error; return; }
+  ROLE = j.role || "owner";
   start(j.user);
 };
 $("#out").onclick = async () => { await api("/api/logout", {}); showLogin(); };
 function start(user) { $("#login").hidden = true; $("#app").hidden = false; $("#who").textContent = user; render(); setInterval(() => current === "Overview" && render(), 15000); }
-fetch("/api/overview").then((r) => (r.ok ? r.json().then(() => start("")) : showLogin()));
+fetch("/api/overview").then((r) => (r.ok ? r.json().then(() => start("")) : r.status === 403 ? ((ROLE = "ws-user"), start("")) : showLogin()));

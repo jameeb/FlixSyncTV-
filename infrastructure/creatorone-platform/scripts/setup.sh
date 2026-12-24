@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 [ -f .env ] || cp .env.example .env
 mkdir -p secrets data/backups data/assets data/caddy docs
 rnd() { python3 -c "import secrets;print(secrets.token_urlsafe($1))"; }
-for s in postgres_password:32 qdrant_api_key:32 gitea_admin_password:24 webui_secret:32 riscv_lab_token:32; do
+for s in postgres_password:32 qdrant_api_key:32 gitea_admin_password:24 webui_secret:32 riscv_lab_token:32 remote_gate_token:32 ws_manager_token:32; do
   n="${s%%:*}"; l="${s##*:}"
   [ -s "secrets/$n" ] || { rnd "$l" > "secrets/$n"; }
 done

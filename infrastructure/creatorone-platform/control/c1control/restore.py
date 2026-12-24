@@ -71,6 +71,20 @@ def files(bdir):
         for fn in os.listdir(os.path.join(bdir, "control")):
             shutil.copy2(os.path.join(bdir, "control", fn), os.path.join("/state", fn))
         subprocess.run(["chown", "-R", "1000:1000", "/state"], check=True)
+    rem = os.path.join(bdir, "remote")
+    if os.path.isdir(rem) and os.path.isdir("/remote-data"):
+        for fn, d in (("id_ed25519", "/remote-data"), ("id_ed25519.pub", "/remote-data"), ("db_v2.sqlite3", "/remote-data"),
+                      ("authorized.json", "/remote-policy"), ("sessions.jsonl", "/remote-logs")):
+            if os.path.exists(os.path.join(rem, fn)) and os.path.isdir(d):
+                for old in (fn + "-wal", fn + "-shm"):
+                    if os.path.exists(os.path.join(d, old)):
+                        os.remove(os.path.join(d, old))
+                shutil.copy2(os.path.join(rem, fn), os.path.join(d, fn))
+        for d in ("/remote-data", "/remote-policy", "/remote-logs"):
+            if os.path.isdir(d):
+                subprocess.run(["chown", "-R", "1000:1000", d], check=True)
+        if os.path.exists("/remote-data/id_ed25519"):
+            os.chmod("/remote-data/id_ed25519", 0o600)
     print(json.dumps({"restored_repos": len(man["refs"]), "from": man["created"]}))
 
 
