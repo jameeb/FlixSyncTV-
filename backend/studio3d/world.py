@@ -151,12 +151,13 @@ def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=(), body=0., move=None, 
         for d_, yo, ax, by in keep_out: clear &= ((Q[:, 0] - d_) / ax) ** 2 + ((Q[:, 1] - yo) / by) ** 2 > 1   # outside the others' walks, with room to spare
         return on & view & clear
     best = (D, y0, rx, ry, 0., True, -9.)
-    for D_ in sorted({float(np.clip(D * f, near + rx, far - rx)) for f in (1, .8, 1.25, .65, 1.5, 1.8)}, key=lambda d: abs(d - D)):
+    for D_ in sorted({float(np.clip(D * f, near + rx, far - rx)) for f in (1, .8, 1.25, .65, 1.5, 1.8, 2.2, 2.8, 3.5)}, key=lambda d: abs(d - D)):
         band = G[np.abs(G[:, 0] - D_) < max(.15 * D_, 3 * sp)]
         if len(band) < 30: continue
         lo, hi = np.percentile(band[:, 1], [8, 92])
         for c0 in (float(np.clip(y0, lo, hi)), .55 * lo + .45 * hi, .45 * lo + .55 * hi, .8 * lo + .2 * hi, .2 * lo + .8 * hi):   # where asked, else left or right of the others
-            c, a, b = c0, rx * D_ / D, ry * D_ / D
+          for thin in (False, True):                                                       # thin: a back-and-forth along a narrow strip of ground (a far shore, a path)
+            c, a, b = c0, (.12 * k if thin else rx * D_ / D), ry * D_ / D
             for _ in range(10):
                 s = float(good(pts(D_, c, a, b)).mean()); small = b < .6 * k + body          # a walk under about a metre across (more for a tiger) looks like pacing on the spot
                 sc = s - .5 * small - .3 * (s < .9)                                          # a smaller walk on real ground beats a wide one through water
