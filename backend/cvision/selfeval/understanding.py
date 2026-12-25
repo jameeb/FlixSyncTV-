@@ -64,7 +64,7 @@ class C1Eye:
         m = self.m
         conds = styles if styles is not None else texts
         n = len(conds)
-        a, s = alpha_sigma(self.t)
+        a, s = alpha_sigma(self.t, shift=float(m.unet.config.get("noise_shift", 1.0)))
         zt = a[:, None, None, None] * z0[None] + s[:, None, None, None] * self.eps         # (k, c, h, w)
         v = a[:, None, None, None] * self.eps - s[:, None, None, None] * z0[None]
         if styles is not None:

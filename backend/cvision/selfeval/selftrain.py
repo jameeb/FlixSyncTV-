@@ -139,6 +139,7 @@ def train(a):
     for p in ref.parameters():
         p.requires_grad_(False)
     unet = m.unet.train()
+    shift = float(unet.config.get("noise_shift", 1.0))   # train with the schedule this denoiser was made with
     for p in unet.parameters():
         p.requires_grad_(False)
     params = add_lora(unet, a.rank)
@@ -164,7 +165,7 @@ def train(a):
         zl = torch.stack([L[p, l] for p, _, l, _ in batch])
         t = torch.rand(len(batch), generator=gen).clamp(0.05, 0.95)
         eps = torch.randn(zw.shape, generator=gen)
-        al, sg = alpha_sigma(t)
+        al, sg = alpha_sigma(t, shift=shift)
         A, S = al[:, None, None, None], sg[:, None, None, None]
         ctx, cm, sty = cond([meta[p]["prompt"] for p, *_ in batch], [meta[p]["style_used"] for p, *_ in batch])
         ew = err(net, A * zw + S * eps, t, A * eps - S * zw, ctx, cm, sty)
@@ -194,7 +195,7 @@ def train(a):
             z0 = rlat[ii, 0].float()
             t = torch.rand(len(ii), generator=g).clamp(0.02, 0.98)
             eps = torch.randn(z0.shape, generator=g)
-            al, sg = alpha_sigma(t)
+            al, sg = alpha_sigma(t, shift=shift)
             zt = al[:, None, None, None] * z0 + sg[:, None, None, None] * eps
             v = al[:, None, None, None] * eps - sg[:, None, None, None] * z0
             ctx, cm, sty = cond([rcap[i] for i in ii], [rsty[i] for i in ii])
@@ -219,13 +220,13 @@ def train(a):
             ss = [sft[i] for i in np.random.default_rng(10_000 + step).choice(len(sft), min(4, len(sft)), replace=False)]
             z0 = torch.stack([L[p, w] for p, w in ss])
             ctx, cm, sty = cond([meta[p]["prompt"] for p, _ in ss], [meta[p]["style_used"] for p, _ in ss])
-            l_sft, _, _ = training_loss(lambda z, tt: unet(z, tt, sty, ctx, cm), z0)
+            l_sft, _, _ = training_loss(lambda z, tt: unet(z, tt, sty, ctx, cm), z0, shift=shift)
             loss = loss + a.sft_weight * l_sft
             info["sft"] = float(l_sft)
         ri = np.random.default_rng(20_000 + step).choice(len(rlat), a.batch // 2)
         z0 = rlat[ri, rnd.randrange(rlat.shape[1])].float()
         ctx, cm, sty = cond([rcap[i] for i in ri], [rsty[i] for i in ri])
-        l_rep, _, _ = training_loss(lambda z, tt: unet(z, tt, sty, ctx, cm), z0)
+        l_rep, _, _ = training_loss(lambda z, tt: unet(z, tt, sty, ctx, cm), z0, shift=shift)
         loss = loss + a.replay_weight * l_rep
         info["replay"] = float(l_rep)
         opt.zero_grad()
