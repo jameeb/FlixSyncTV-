@@ -41,7 +41,7 @@ services:
     secrets: [postgres_password]
     volumes: [gitea-data:/data]
     ports: ["2222:2222"]
-    deploy: { resources: { limits: { memory: 1g } } }
+    deploy: { resources: { limits: { memory: 1536m } } }   # the first copy of a large repo peaked at 0.95 GB
 
   ollama:
     <<: *common

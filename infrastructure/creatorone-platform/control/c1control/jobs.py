@@ -61,6 +61,17 @@ def backup_platform():
     Git LFS objects, Qdrant snapshots, Ollama models (content-addressed, so only
     new blobs are copied), the asset store, and a checksum manifest."""
     stamp = datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    # the newest complete backup: a repo whose branches have not moved since is linked from it, not packed again
+    prev, prev_m = None, {}
+    for n in sorted((n for n in os.listdir(BACKUPS) if n[:2] == "20"), reverse=True) if os.path.isdir(BACKUPS) else []:
+        if os.path.exists(os.path.join(BACKUPS, n, "MANIFEST.json")):
+            prev = os.path.join(BACKUPS, n)
+            try:
+                prev_m = json.load(open(os.path.join(prev, "MANIFEST.json")))
+            except ValueError:
+                prev, prev_m = None, {}
+            break
+    reused = {}
     out = os.path.join(BACKUPS, stamp)
     os.makedirs(out)
     t0 = time.time()
@@ -77,6 +88,15 @@ def backup_platform():
                 name = "%s__%s" % (owner, repo)
                 lines = sh(["git", "-c", "safe.directory=*", "-C", g, "for-each-ref", "--format=%(objectname) %(refname)"]).strip()
                 refs[name] = sorted(lines.splitlines()) if lines else []
+                rel = os.path.join("repos", name + ".bundle")
+                old = prev_m.get("files", {}).get(rel)
+                if lines and prev and old and prev_m.get("refs", {}).get(name) == refs[name] and os.path.exists(os.path.join(prev, rel)):
+                    try:
+                        os.link(os.path.join(prev, rel), os.path.join(out, rel))
+                        reused[rel] = old
+                        continue
+                    except OSError:
+                        pass
                 if lines:
                     # bounded memory: packing a large history (e.g. the Ibex copy) must fit the control container
                     sh(["git", "-c", "safe.directory=*", "-c", "pack.windowMemory=64m", "-c", "pack.threads=1", "-c", "pack.deltaCacheSize=32m",
@@ -155,8 +175,9 @@ def backup_platform():
     for dp, _, fs in os.walk(out):
         for fn in fs:
             p = os.path.join(dp, fn)
-            files[os.path.relpath(p, out)] = {"sha256": sha256_file(p), "bytes": os.path.getsize(p)}
-    manifest = {"created": stamp, "seconds": round(time.time() - t0, 1), "refs": refs, "files": files,
+            rel = os.path.relpath(p, out)
+            files[rel] = reused.get(rel) or {"sha256": sha256_file(p), "bytes": os.path.getsize(p)}
+    manifest = {"created": stamp, "seconds": round(time.time() - t0, 1), "refs": refs, "files": files, "linked_from_previous": sorted(reused),
                 "qdrant": [c["name"] for c in cols]}
     json.dump(manifest, open(os.path.join(out, "MANIFEST.json"), "w"), indent=1, sort_keys=True)
     prune(BACKUPS)

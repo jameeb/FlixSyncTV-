@@ -323,27 +323,41 @@ def body(env, gh_before, smp):
     subprocess.run(["git", "-C", w, "push", "--force", c1url("cvision"), "%s:refs/heads/%s" % (gh_now.get("refs/heads/" + br) or "", br)], env=owner, capture_output=True)
 
     # F9 ---------------------------------------------------------------------------------
-    st, r, _ = https("POST", "control", "/api/jobs/run", {"name": "backup"}, cookie=cookie, headers=H)
-    t0 = time.time()
-    def backed():
-        o = https("GET", "control", "/api/overview", cookie=cookie)[1]
-        return any(j.get("name") == "backup" and j.get("last_ok") is not None and (j.get("last_at") or 0) >= t0 - 5 for j in o.get("jobs", []))
-    wait(backed, 3600, 10)
-    t_bk = round(time.time() - t0)
-    ver = sh("docker compose exec -T control python -c \"from c1control import jobs; import json; b=jobs.latest_backup(); print(json.dumps(dict(jobs.verify_backup(b), path=b)))\"", check=False).stdout.strip()
+    def backup_once():
+        st, r, _ = https("POST", "control", "/api/jobs/run", {"name": "backup"}, cookie=cookie, headers=H)
+        rid, box = (r or {}).get("run"), {}
+        t0 = time.time()
+        def done():
+            runs = https("GET", "control", "/api/jobs", cookie=cookie, timeout=60)[1].get("runs", [])
+            box.update(next((x for x in runs if x["id"] == rid), {}))
+            return box.get("finished")
+        wait(done, 3 * 3600, 15)
+        return round(time.time() - t0), box
+    t_bk, run1 = backup_once()
+    det = run1.get("detail") or {}
+    bdir = os.path.join(BACK, det.get("backup") or "none")
+    ver = sh("docker compose exec -T control python -c \"from c1control import jobs; import json; print(json.dumps(jobs.verify_backup('/backups/%s')))\"" % det.get("backup"), check=False).stdout.strip()
     try:
         v = json.loads(ver.splitlines()[-1])
     except Exception:
         v = {"ok": False, "out": ver[-300:]}
-    bsize = sh("du -sm %s/%s" % (BACK, os.path.basename(v.get("path") or "none")), check=False).stdout.split()[:1]
-    man = {}
+    man = json.load(open(os.path.join(bdir, "MANIFEST.json"))) if os.path.exists(os.path.join(bdir, "MANIFEST.json")) else {}
+    rp = {k: round(x["bytes"] / 2**20) for k, x in man.get("files", {}).items() if any(n in k for n in ("c1-platform", "cvision", "vista-agi", "c1-rv32i"))}
+    t_bk2, run2 = backup_once()
+    det2 = run2.get("detail") or {}
+    man2 = json.load(open(os.path.join(BACK, det2.get("backup") or "none", "MANIFEST.json"))) if det2.get("backup") else {}
+    ver2 = sh("docker compose exec -T control python -c \"from c1control import jobs; import json; print(json.dumps(jobs.verify_backup('/backups/%s')))\"" % det2.get("backup"), check=False).stdout.strip()
     try:
-        man = json.load(open(os.path.join(BACK, os.path.basename(v["path"]), "MANIFEST.json")))
+        v2 = json.loads(ver2.splitlines()[-1])
     except Exception:
-        pass
-    rp = [k for k in man.get("files", {}) if "c1-platform" in k or "cvision" in k or "vista-agi" in k]
-    check("F9", "Backup with the moved code inside verifies",
-          bool(v.get("ok")) and len(rp) >= 3, "backup %s s, %s MB, %d files for the moved repos, verify %s" % (t_bk, bsize[0] if bsize else "?", len(rp), v.get("ok")))
+        v2 = {"ok": False}
+    META["backup"] = {"first_s": t_bk, "first": det, "moved_repo_bundles_mb": rp, "second_s": t_bk2, "second": det2,
+                      "second_linked": len(man2.get("linked_from_previous", []))}
+    check("F9", "Backup with the moved code inside verifies; the next backup only packs what changed",
+          run1.get("ok") == 1 and bool(v.get("ok")) and len(rp) >= 4 and run2.get("ok") == 1 and bool(v2.get("ok")),
+          "first backup %s s, moved repos %s MB (%s), verify %s; next backup %s s, %d repos linked from the first, verify %s" % (
+              t_bk, sum(rp.values()), ", ".join("%s %s MB" % (k.split("__")[-1].replace(".bundle", ""), x) for k, x in rp.items()), v.get("ok"),
+              t_bk2, len(man2.get("linked_from_previous", [])), v2.get("ok")))
 
     # F10 --------------------------------------------------------------------------------
     before = {repo: ls(c1url(repo), owner) for repo in plan["repos"]}
