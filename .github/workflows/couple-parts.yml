@@ -1,0 +1,29 @@
+# Jamee's couple test, bodies (Dec 25): cut out each hand with what it holds (SAM ViT-L) so hands can move as their own layers. Deploys nothing; main untouched.
+name: couple-parts
+on:
+  push:
+    branches: [claude/project-thread-ipzlto]
+    paths: [.github/workflows/couple-parts.yml, docs/vista/couple_test/parts/parts.py]
+permissions:
+  contents: write
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env: { CUDA_VISIBLE_DEVICES: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with: { path: "~/.cache/pip\n~/.cache/huggingface", key: couple-parts-v1 }
+      - run: |
+          python3 -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install -q opencv-python-headless numpy pillow transformers accelerate
+      - run: python3 docs/vista/couple_test/parts/parts.py
+      - name: save results to this branch
+        run: |
+          git config user.name "couple-parts"; git config user.email "couple-parts@users.noreply.github.com"
+          git add docs/vista/couple_test/parts.npz docs/vista/couple_test/parts/parts_preview.jpg
+          git commit -qm "couple test: hand cut-outs"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
