@@ -15,7 +15,7 @@ import world as W
 import person as Pn
 
 
-def _mat(name, base, rough=.5, sheen=0., sss=0., bump=0., scale=200., spec=.5):
+def _mat(name, base, rough=.5, sheen=0., sss=0., bump=0., scale=200., spec=.5, tint=False):
     M = bpy.data.materials.new(name); M.use_nodes = True; T = M.node_tree; b = T.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = tuple(base) + (1,); b.inputs['Roughness'].default_value = rough
     if 'Sheen Weight' in b.inputs: b.inputs['Sheen Weight'].default_value = sheen
@@ -25,8 +25,30 @@ def _mat(name, base, rough=.5, sheen=0., sss=0., bump=0., scale=200., spec=.5):
         n = T.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 8; bp = T.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump
         T.links.new(n.outputs['Fac'], bp.inputs['Height']); T.links.new(bp.outputs['Normal'], b.inputs['Normal'])
         n2 = T.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 6; mx = T.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs['Factor'].default_value = .12
-        mx.inputs[6].default_value = tuple(base) + (1,); mx.inputs[7].default_value = tuple(np.clip(np.array(base) * .75, 0, 1)) + (1,); T.links.new(n2.outputs['Fac'], mx.inputs['Factor']); T.links.new(mx.outputs[2], b.inputs['Base Color'])
+        mx.inputs[6].default_value = tuple(base) + (1,); mx.inputs[7].default_value = tuple(np.clip(np.array(base) * .75, 0, 1)) + (1,); T.links.new(n2.outputs['Fac'], mx.inputs['Factor'])
+        if tint:
+            at = T.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'tint'; mu = T.nodes.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs['Factor'].default_value = 1.
+            T.links.new(mx.outputs[2], mu.inputs[6]); T.links.new(at.outputs['Color'], mu.inputs[7]); T.links.new(mu.outputs[2], b.inputs['Base Color'])
+        else: T.links.new(mx.outputs[2], b.inputs['Base Color'])
     return M
+
+
+def _face_tint(p, sel):
+    """A face needs more than one skin colour: redder lips and darker eyelids (MakeHuman's own CC0 masks on the body's UV map), and brows in the hair's colour."""
+    import cv2, anny
+    base = os.path.join(os.path.dirname(anny.__file__), 'data', 'mpfb2', 'textures'); uv = p.uv[p.fuv[sel]].reshape(-1, 2); t = np.ones((len(uv), 3))
+    for name, col in (('lips', (.80, .52, .52)), ('eyelids', (.86, .80, .80))):
+        m = cv2.imread(os.path.join(base, f'mpfb_{name}.jpg'), cv2.IMREAD_GRAYSCALE)
+        if m is None: continue
+        m = cv2.GaussianBlur(m, (0, 0), 6).astype(np.float32) / 255; h, w = m.shape; x = np.clip((uv[:, 0] * (w - 1)).astype(int), 0, w - 1); y = np.clip(((1 - uv[:, 1]) * (h - 1)).astype(int), 0, h - 1)
+        k = m[y, x][:, None]; t = t * (1 - k) + t * np.array(col) * k
+    v = p.rest; L = p.L; corner = p.f[sel].ravel()
+    for side in ('L', 'R'):
+        if f'eye.{side}' not in L: continue
+        e = p.rest_bones[L.index(f'eye.{side}'), :3, 3]; d = v[corner] - e
+        brow = (d[:, 2] > .010) & (d[:, 2] < .026) & (np.abs(d[:, 0]) < .028) & (d[:, 1] < .006)
+        hair = .25 + .55 * (1 - float(p.look['hair'] if np.isscalar(p.look['hair']) else .8)); t[brow] *= np.array([hair, hair * .85, hair * .75])
+    return t
 
 
 def _smooth(v, f, n_iter=6, lam=.5):
@@ -44,14 +66,15 @@ class Dressed:
     def __init__(s, p, k, C):
         s.p, s.k = p, k; L = p.look; f = p.f; r = p.face_region
         s.parts = {}
-        for name, base, kw, off in (('skin', L['skin'], dict(rough=.45, sss=.25, bump=.04, scale=900, spec=.4), 0.), ('shirt', L['shirt'], dict(rough=.85, sheen=.6, bump=.25, scale=400), .016),
-                                    ('trousers', L['trousers'], dict(rough=.8, sheen=.3, bump=.3, scale=500), .011), ('shoes', L['shoes'], dict(rough=.35, spec=.7, bump=.05, scale=300), .008)):
+        for name, base, kw, off in (('skin', L['skin'], dict(rough=.45, sss=.25, bump=.04, scale=900, spec=.4, tint=True), 0.), ('shirt', L['shirt'], dict(rough=.85, sheen=.6, bump=.25, scale=400), .016),
+                                    ('trousers', L['trousers'], dict(rough=.8, sheen=.3, bump=.3, scale=500), .011), ('shoes', L['shoes'], dict(rough=.35, spec=.7, bump=.05, scale=300), .012)):
             g = p.garment.get(name); sel = np.where(g[f].all(1))[0] if g is not None else np.arange(len(f))   # the skin is the whole body; clothes are shells over it
             if not len(sel): continue
             used = np.unique(f[sel]); remap = -np.ones(len(p.rest), int); remap[used] = np.arange(len(used)); ff = remap[f[sel]]
             me = bpy.data.meshes.new(name); me.from_pydata((p.rest[used] * k).tolist(), [], ff.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(ff))
             if name == 'skin':
                 uv = me.uv_layers.new(name='uv'); uv.data.foreach_set('uv', p.uv[p.fuv[sel]].astype(np.float32).ravel())
+                tint = _face_tint(p, sel); a_ = me.color_attributes.new('tint', 'FLOAT_COLOR', 'CORNER'); a_.data.foreach_set('color', np.c_[tint, np.ones(len(tint))].astype(np.float32).ravel())
             o = bpy.data.objects.new(f'{name}', me); C.objects.link(o); me.materials.append(_mat(name, base, **kw)); s.parts[name] = (o, used, ff, off)
         s.eyes = []
         for side in ('L', 'R'):                                                         # eyes: a white ball with a dark iris, carried by the head
@@ -64,17 +87,28 @@ class Dressed:
         s.hair_obj = s._hair(C)
 
     def _hair(s, C):
-        p, k = s.p, s.k; L = p.look; v = p.rest; f = p.f; sc = set(p.scalp.tolist()); fs = np.array([t for t in f if t[0] in sc and t[1] in sc and t[2] in sc])
+        p, k = s.p, s.k; L = p.look; v = p.rest; f = p.f; sc = np.zeros(len(v), bool); sc[p.scalp] = True; fs = f[sc[f].all(1)]
         if not len(fs) or L.get('hair_length', 0) <= 0: return None
-        rng = np.random.default_rng(L.get('seed', 1)); n = 22000; ar = np.linalg.norm(np.cross(v[fs[:, 1]] - v[fs[:, 0]], v[fs[:, 2]] - v[fs[:, 0]]), axis=1); i = rng.choice(len(fs), n, p=ar / ar.sum())
-        b = rng.dirichlet((1, 1, 1), n); P0 = (v[fs[i]] * b[:, :, None]).sum(1); N = Pn.normals(v, f); Nr = (N[fs[i]] * b[:, :, None]).sum(1); Nr /= np.linalg.norm(Nr, axis=1, keepdims=True)
-        hb = p.rest_bones[p.L.index('head')]; c = hb[:3, 3] + np.array([0, .01, .06]); seg = 6; ln = L['hair_length'] * rng.uniform(.75, 1.15, n); pts = []
-        for j in range(seg):                                                            # each hair leaves the scalp, lies back over the head and falls a little: short hair hugs the skull
-            t = j / (seg - 1); d = P0 - c; d /= np.linalg.norm(d, axis=1, keepdims=True); back = np.array([0, .55, -.45]); flow = back - (back @ Nr.T).diagonal()[:, None] * Nr if False else back - np.sum(back * Nr, 1)[:, None] * Nr
-            flow /= np.linalg.norm(flow, axis=1, keepdims=True) + 1e-9; pts.append(P0 + Nr * (.004 + .006 * t) + flow * ln[:, None] * t + np.array([0, 0, -.02]) * t ** 2)
+        rng = np.random.default_rng(L.get('seed', 1)); ar = np.linalg.norm(np.cross(v[fs[:, 1]] - v[fs[:, 0]], v[fs[:, 2]] - v[fs[:, 0]]), axis=1); N = Pn.normals(v, f)
+        def roots(n):
+            i = rng.choice(len(fs), n, p=ar / ar.sum()); b = rng.dirichlet((1, 1, 1), n); P = (v[fs[i]] * b[:, :, None]).sum(1); Nr = (N[fs[i]] * b[:, :, None]).sum(1); return P, Nr / np.linalg.norm(Nr, axis=1, keepdims=True)
+        sv = v[p.scalp]; c = sv.mean(0) - np.array([0, 0, .02]); r = float(np.percentile(np.linalg.norm(sv - c, axis=1), 70)); crown = c + np.array([0, -.30, .02])                 # hair is combed back from the face, then falls behind and beside it
+        ln = float(L['hair_length']); seg = 6 if ln < .09 else 10
+        def grow(P0, Nr, lens):                                                         # away from the crown over the skull, then down as the hair gets longer; never inside the head
+            pts = [P0 + Nr * .002]; p_ = pts[0].copy()
+            for j in range(1, seg):
+                t = j / (seg - 1); away = p_ - crown; away -= Nr * np.sum(away * Nr, 1)[:, None]; away /= np.linalg.norm(away, axis=1, keepdims=True) + 1e-9
+                g = np.clip(t * (.25 + 4. * ln), 0, .95); d = away * (1 - g) + np.array([0, .25, -1.]) * g; d /= np.linalg.norm(d, axis=1, keepdims=True)
+                p_ = p_ + d * (lens / (seg - 1))[:, None]; q = p_ - c; dist = np.linalg.norm(q, axis=1); lift = r + .004 + .004 * t
+                p_ = np.where((dist < lift)[:, None], c + q / dist[:, None] * lift, p_); pts.append(p_.copy())
+            return np.stack(pts, 1)
+        G0, Gn = roots(500); G = grow(G0, Gn, ln * rng.uniform(.85, 1.1, 500))       # guides: hair falls in locks
+        n = 42000; P0, Nr = roots(n); g = np.argmin(((P0[:, None] - G0[None]) ** 2).sum(-1), 1); tt = np.linspace(0, 1, seg)[None, :, None]
+        pts = G[g] + (P0 - G0[g])[:, None] * (1 - .75 * tt) + rng.normal(0, .0015, (n, 1, 3)) * tt
+        pts = [pts[:, j] for j in range(seg)]
         s.hair_rest = np.stack(pts, 1)
         hc = bpy.data.hair_curves.new('hair'); hc.add_curves([seg] * n); hc.position_data.foreach_set('vector', (s.hair_rest * k).reshape(-1).astype(np.float32))
-        R = hc.attributes['radius'] if 'radius' in hc.attributes else hc.attributes.new('radius', 'FLOAT', 'POINT'); R.data.foreach_set('value', np.tile(np.linspace(.00045, .00015, seg) * k, n).astype(np.float32))
+        R = hc.attributes['radius'] if 'radius' in hc.attributes else hc.attributes.new('radius', 'FLOAT', 'POINT'); R.data.foreach_set('value', np.tile(np.linspace(.00055, .00018, seg) * k, n).astype(np.float32))
         M = bpy.data.materials.new('hair'); M.use_nodes = True; T = M.node_tree; T.nodes.clear(); out = T.nodes.new('ShaderNodeOutputMaterial'); hbsdf = T.nodes.new('ShaderNodeBsdfHairPrincipled')
         hbsdf.parametrization = 'MELANIN'; mel = L['hair'] if np.isscalar(L['hair']) else float(np.clip(1 - np.mean(L['hair']) * 3, .05, 1)); hbsdf.inputs['Melanin'].default_value = mel
         hbsdf.inputs['Melanin Redness'].default_value = float(L.get('hair_red', .45)); hbsdf.inputs['Roughness'].default_value = .4; T.links.new(hbsdf.outputs[0], out.inputs[0]); hc.materials.append(M)
@@ -86,7 +120,7 @@ class Dressed:
         for name, (o, used, ff, off) in s.parts.items():
             x = v[used]
             if off:
-                n = N[used]; y = _smooth(x, ff, 5, .5) + n * off; d = np.sum((y - x) * n, 1); y = y + n * np.clip(off * .6 - d, 0, None)[:, None]   # never closer to the skin than 60 % of the cloth's thickness
+                n = N[used]; y = _smooth(x, ff, 12 if name == 'shoes' else 5, .5) + n * off; d = np.sum((y - x) * n, 1); y = y + n * np.clip(off * .6 - d, 0, None)[:, None]   # never closer to the skin than 60 % of the cloth's thickness
                 x = y
             o.data.vertices.foreach_set('co', (x * k).ravel().astype(np.float32)); o.data.update()
         H = B[p.L.index('head')] @ np.linalg.inv(p.rest_bones[p.L.index('head')]); H[:3, 3] *= k                  # the head's move since rest, in world units (the hair was made at rest)

@@ -55,7 +55,8 @@ class Person:
         z = s.rest[:, 2]; head = np.array([d in ('head', 'neck03') or d.startswith('eye') or d == 'jaw' for d in dom])
         top = z[head].max(); eye = s.rest_bones[s.L.index('eye.L'), 2, 3] if 'eye.L' in s.L else top - .12
         front = s.rest[:, 1] < (s.rest_bones[s.L.index('head'), 1, 3] - .035)                        # the body faces -y: the face is the front of the head
-        s.scalp = np.where(head & (z > eye + .025) & ~(front & (z < eye + .07)))[0]
+        hy = s.rest_bones[s.L.index('head'), 1, 3]; back = s.rest[:, 1] > hy + .015                   # the hairline: over the top, down the sides and the back of the head, never the face
+        s.scalp = np.where(head & (((z > eye + .022) & ~(front & (z < eye + .065))) | (back & (z > eye - .045))))[0]
         wz = s.rest_bones[s.L.index('spine05'), 2, 3] + .05; torso = np.array([d.startswith(('spine', 'clavicle', 'shoulder', 'breast', 'root', 'pelvis')) for d in dom])
         arms = np.array([d.startswith(('upperarm',) + (('lowerarm',) if s.look['sleeves'] == 'long' else ())) for d in dom]); legs = np.array([d.startswith(('root', 'pelvis', 'upperleg', 'lowerleg')) for d in dom])
         s.garment = dict(shirt=(torso & (z > wz - .09)) | arms, trousers=legs | (torso & (z < wz + .03)), shoes=reg == 'shoes')   # the shirt hangs over the top of the trousers
