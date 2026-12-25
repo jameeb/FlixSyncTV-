@@ -1,0 +1,60 @@
+{
+ "film": "red_canyon",
+ "frames": [
+  {
+   "frame": 0,
+   "seconds": 100,
+   "people_area": 0.0059,
+   "shadow_max": 255,
+   "lanes": [
+    {
+     "D": 15.89,
+     "side": 3.64,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.4,
+     "side": -1.62,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 360,
+   "seconds": 48,
+   "people_area": 0.0054,
+   "shadow_max": 176,
+   "lanes": [
+    {
+     "D": 15.89,
+     "side": 3.64,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.4,
+     "side": -1.62,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 719,
+   "seconds": 54,
+   "people_area": 0.0051,
+   "shadow_max": 250,
+   "lanes": [
+    {
+     "D": 15.89,
+     "side": 3.64,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.4,
+     "side": -1.62,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "walkable_points": 108529
+}
