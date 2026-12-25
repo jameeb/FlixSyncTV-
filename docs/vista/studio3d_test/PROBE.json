@@ -1,5 +1,5 @@
 {
- "run": "q02",
+ "run": "q03",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 8,
@@ -268,7 +268,7 @@
       "hair": 0.85,
       "hair_length": 0.05
      },
-     "eye": 20.0
+     "eye": 6.0
     },
     {
      "kind": "tiger",
@@ -276,7 +276,7 @@
      "start": 0.5,
      "side": -0.2,
      "hairs": 120000,
-     "eye": 20.0
+     "eye": 6.0
     }
    ]
   },

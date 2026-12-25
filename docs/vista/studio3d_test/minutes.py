@@ -45,6 +45,15 @@ elif a[0] == 'probe':                                                           
         rows.append(np.hstack([im, ov])); lg = open(os.path.join(keep, 'actors', 'alog.txt')).read(); m = re.search(r'lanes (\[.*\])', lg)
         info['frames'].append(dict(frame=x, seconds=round(time.time() - t), people_area=round(float((ac > 127).mean()), 4), shadow_max=int(sh.max()), lanes=json.loads(m.group(1)) if m else None))
         subprocess.run(['rm', '-rf', keep, os.path.join(out, f'p{x}.mp4')])
+    from studio3d import world as Wd                                                      # where the walks may go: green = walkable ground, blue = the water found, yellow = flat ground that is not walkable
+    w = Wd.load(os.path.join(wdir, 'world.npz')); V = np.asarray(w['verts']); gw = len(np.unique(np.asarray(w['uv'])[:, 0])); gh = len(V) // gw; pic = cv2.imread(os.path.join(wdir, 'picture.jpg')); H_, W_ = pic.shape[:2]
+    G = Wd.walkable(w); flat = np.abs(V[:, 2]) < .12; mp = (pic * .5).astype(np.uint8)
+    if gw * gh == len(V):
+        fl = cv2.resize(flat.reshape(gh, gw).astype(np.uint8), (W_, H_), interpolation=cv2.INTER_NEAREST) > 0; mp[fl] = (mp[fl] * .5 + np.array([0, 160, 200]) * .5).astype(np.uint8)
+        P_ = V.reshape(gh, gw, 3)[..., :2].reshape(-1, 2); from scipy.spatial import cKDTree; d_, _ = cKDTree(G).query(P_, distance_upper_bound=1e-4) if len(G) else (np.full(len(P_), np.inf), 0)
+        wk = cv2.resize((np.isfinite(d_) & flat).reshape(gh, gw).astype(np.uint8), (W_, H_), interpolation=cv2.INTER_NEAREST) > 0; mp[wk] = (mp[wk] * .4 + np.array([0, 255, 0]) * .6).astype(np.uint8)
+    if 'live_water' in w: wm = cv2.resize(np.asarray(w['live_water'], np.float32), (W_, H_)) > .3; mp[wm] = (mp[wm] * .4 + np.array([255, 80, 0]) * .6).astype(np.uint8); info['water_share'] = round(float(wm.mean()), 3)
+    info['walkable_points'] = int(len(G)); cv2.imwrite(os.path.join(out, 'walkable.jpg'), cv2.resize(mp, (960, 960 * H_ // W_)), [cv2.IMWRITE_JPEG_QUALITY, 85])
     cv2.imwrite(os.path.join(out, 'probe.jpg'), cv2.resize(np.vstack(rows), None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 85])
     json.dump(info, open(os.path.join(out, 'probe.json'), 'w'), indent=1); print(json.dumps(info))
 elif a[0] == 'draw':

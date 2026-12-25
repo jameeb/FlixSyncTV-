@@ -123,14 +123,14 @@ def walkable(w):
     return P[ok][:, :2].astype(np.float32)
 
 
-def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=()):
+def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=(), body=0.):
     """Fit a walk (an oval, or a straight line across) to the ground that is really there: every step on walkable ground (walkable()), the whole walk inside the frame
-    with a margin, the feet not cut off by the bottom of the frame, and clear of the walks in keep_out ((D, y, half depth, half width) ovals of the others, with the room to spare already added; world units).
+    with a margin, the feet not cut off by the bottom of the frame (body: how far a long animal reaches past its path), and clear of the walks in keep_out ((D, y, half depth, half width) ovals of the others, with the room to spare already added; world units).
     -> D, y0, rx, ry (world units), and the share of the walk that is on ground in view."""
     from scipy.spatial import cKDTree
     G = walkable(w); t = float(np.tan(float(w["hfov"]) / 2))
     if len(G) < 200: return D, y0, rx, ry, 0.
-    tree = cKDTree(G); sp = float(np.median(tree.query(G[:: max(1, len(G) // 2000)], 2)[0][:, 1])); near = float(np.percentile(G[:, 0], 6)) * 1.12; far = float(np.percentile(G[:, 0], 92))
+    tree = cKDTree(G); sp = float(np.median(tree.query(G[:: max(1, len(G) // 2000)], 2)[0][:, 1])); near = float(np.percentile(G[:, 0], 6)) * 1.12 + body; far = float(np.percentile(G[:, 0], 92))
     th = np.linspace(0, 2 * np.pi, 96, endpoint=False)
     def pts(D, y0, rx, ry): return np.stack([D + rx * np.cos(th), y0 + ry * np.sin(th)], 1) if shape == 'loop' else np.stack([np.full(48, D), np.linspace(y0 - ry, y0 + ry, 48)], 1)
     def good(Q):
