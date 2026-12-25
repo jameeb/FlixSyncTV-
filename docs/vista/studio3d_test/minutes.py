@@ -30,6 +30,23 @@ elif a[0] == 'prep':
     from studio3d.studio import steady_world                                              # the 3D world is checked along its camera moves before any frame is drawn: no gaps, or a smaller move
     t = time.time(); log['world_check'] = steady_world(os.path.join(out, 'world.npz'), T['moves']); log['world_check_seconds'] = round(time.time() - t)
     json.dump(log, open(os.path.join(out, 'prep.json'), 'w'), indent=1); print(json.dumps(log))
+elif a[0] == 'probe':                                                                     # a quick look before a long film: three frames, small, with where the people walk and their shadows shown
+    import cv2, numpy as np, re
+    i, wdir, out = int(a[1]), a[2], a[3]; T = J['films'][i]; os.makedirs(out, exist_ok=True)
+    from vista.bridges import Studio3D
+    rows, info = [], dict(film=T['name'], frames=[])
+    for x in (0, F // 2, F - 1):
+        keep = os.path.join(out, f'k{x}'); os.environ['STUDIO3D_KEEP'] = keep; t = time.time()
+        sc = dict(world=os.path.join(wdir, 'world.npz'), move=T['moves'][0], start=x, frames=1, total=F, width=960, samples=4, cast=T['cast'], cast_samples=8, **({'live': T['live']} if T.get('live') else {}))
+        Studio3D().generate({'scene3d': sc}, os.path.join(out, f'p{x}.mp4')); im = cv2.imread(os.path.join(keep, f'{x:04d}.png'))
+        ac = cv2.imread(os.path.join(keep, 'actors', f'actor_{x:04d}.png'), -1)[..., 3]; sh = cv2.imread(os.path.join(keep, 'actors', f'shadow_{x:04d}.png'), -1)[..., 3]
+        ac, sh = [cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_AREA) for m in (ac, sh)]
+        ov = im.copy(); ov[..., 2] = np.maximum(ov[..., 2], (sh.astype(np.float32) * 3).clip(0, 255).astype(np.uint8)); ov[..., 1] = np.maximum(ov[..., 1], ac)
+        rows.append(np.hstack([im, ov])); lg = open(os.path.join(keep, 'actors', 'alog.txt')).read(); m = re.search(r'lanes (\[.*\])', lg)
+        info['frames'].append(dict(frame=x, seconds=round(time.time() - t), people_area=round(float((ac > 127).mean()), 4), shadow_max=int(sh.max()), lanes=json.loads(m.group(1)) if m else None))
+        subprocess.run(['rm', '-rf', keep, os.path.join(out, f'p{x}.mp4')])
+    cv2.imwrite(os.path.join(out, 'probe.jpg'), cv2.resize(np.vstack(rows), None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 85])
+    json.dump(info, open(os.path.join(out, 'probe.json'), 'w'), indent=1); print(json.dumps(info))
 elif a[0] == 'draw':
     i, k, wdir, out = int(a[1]), int(a[2]), a[3], a[4]; T = J['films'][i]; piece, n = k // P, F // P; start = (k % P) * n; os.makedirs(out, exist_ok=True)
     from vista.bridges import Studio3D

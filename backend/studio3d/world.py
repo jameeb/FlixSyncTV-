@@ -100,3 +100,44 @@ if __name__ == '__main__':
     if a[1].endswith('.npz'): z = np.load(a[1]); d, f = z['d'], float(z['f'])
     else: d = np.load(a[1]); f = float(a[3])
     w = build(rgb, d.astype(np.float32), f); save(w, a[2]); print(json.dumps(dict(camera_height=round(float(w['cam_loc'][2]), 2), ground_share=round(w['ground_share'], 2), fov_deg=round(np.degrees(w['hfov']), 1), faces=len(w['faces']), places={k: [round(x, 2) for x in v] if isinstance(v, tuple) else round(v, 2) for k, v in places(w).items()})))
+
+
+def walkable(w):
+    """The ground someone can walk on, as world (x, y) points: flat, at ground height, seen in the picture, and not water, sky or fire (from the life masks stored with the world)."""
+    import cv2
+    V = np.asarray(w['verts'], np.float32); UV = np.asarray(w['uv']); gw = len(np.unique(UV[:, 0])); gh = len(V) // gw if gw else 0
+    if not gw or gw * gh != len(V): return np.asarray(w['ground'], np.float32)
+    P = V.reshape(gh, gw, 3); Q = cv2.GaussianBlur(P, (0, 0), 3); n = np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)); n /= np.linalg.norm(n, axis=2, keepdims=True) + 1e-9   # depth is grainy: normals from a smoothed surface
+    ok = (np.abs(P[..., 2]) < .12) & (np.abs(n[..., 2]) > .85)
+    for kind in ('water', 'sky', 'fire'):
+        if 'live_' + kind in w: ok &= cv2.resize(np.asarray(w['live_' + kind], np.float32), (gw, gh), interpolation=cv2.INTER_AREA) < .3
+    ok = cv2.morphologyEx(ok.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+    return P[ok][:, :2].astype(np.float32)
+
+
+def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=()):
+    """Fit a walk (an oval, or a straight line across) to the ground that is really there: every step on walkable ground (walkable()), the whole walk inside the frame
+    with a margin, the feet not cut off by the bottom of the frame, and clear of the lanes in keep_out ((D, half width) of others, world units).
+    -> D, y0, rx, ry (world units), and the share of the walk that is on ground in view."""
+    from scipy.spatial import cKDTree
+    G = walkable(w); t = float(np.tan(float(w["hfov"]) / 2))
+    if len(G) < 200: return D, y0, rx, ry, 0.
+    tree = cKDTree(G); sp = float(np.median(tree.query(G[:: max(1, len(G) // 2000)], 2)[0][:, 1])); near = float(np.percentile(G[:, 0], 6)) * 1.12; far = float(np.percentile(G[:, 0], 92))
+    th = np.linspace(0, 2 * np.pi, 96, endpoint=False)
+    def pts(D, y0, rx, ry): return np.stack([D + rx * np.cos(th), y0 + ry * np.sin(th)], 1) if shape == 'loop' else np.stack([np.full(48, D), np.linspace(y0 - ry, y0 + ry, 48)], 1)
+    def good(Q):
+        on = tree.query(Q)[0] < max(4 * sp, .05 * Q[:, 0].mean()); view = (np.abs(Q[:, 1]) < .78 * Q[:, 0] * t) & (Q[:, 0] > near) & (Q[:, 0] < far)
+        clear = np.ones(len(Q), bool)
+        for d_, hw in keep_out: clear &= np.abs(Q[:, 0] - d_) > hw
+        return on & view & clear
+    best = (D, y0, rx, ry, -1., True)
+    for D_ in sorted({float(np.clip(D * f, near + rx, far - rx)) for f in (1, 1.25, .8, 1.5, .65, 1.8)}, key=lambda d: abs(d - D)):
+        band = G[np.abs(G[:, 0] - D_) < max(.15 * D_, 3 * sp)]
+        if len(band) < 30: continue
+        lo, hi = np.percentile(band[:, 1], [8, 92]); c = float(np.clip(y0, lo, hi)); a, b = rx * D_ / D, ry * D_ / D
+        for _ in range(14):
+            s = float(good(pts(D_, c, a, b)).mean()); small = b < .9 * k                     # a walk smaller than about two metres across looks like pacing on the spot
+            if s - .5 * small > best[4] - .5 * best[5]: best = (D_, c, a, b, s, small)
+            if s >= .97 and not small: return best[:5]
+            a *= .86; b *= .86; c = .8 * c + .2 * float(np.median(band[:, 1]))
+    return best[:5]

@@ -152,13 +152,19 @@ class Beast:
         v = np.array([x.co[:] for x in s.T.me.vertices])[::40]; s.pts = v @ M[:3, :3].T + M[:3, 3]; return X
 
 
-def place(w, cast):
-    """Where a walker goes in this world: an oval on the found ground at the distance where a grown-up is about a third of the frame tall, or the cast's own path."""
-    G = w['ground']; hf = float(w['hfov']); vf = 2 * math.atan(math.tan(hf / 2) * 9 / 16); k = float(w['cam_loc'][2]) / float(cast.get('eye', 1.6))   # world units per metre
-    frac = float(cast.get('size', .34)); D = (1.75 / (frac * 2 * math.tan(vf / 2)) if cast.get('kind', 'person') == 'person' else 2.6 / (frac * 2 * math.tan(hf / 2))) * k   # a person by height, the tiger by length
+def place(w, cast, keep_out=()):
+    """Where a walker goes in this world: an oval (or a line across) at the distance where a grown-up is about a third of the frame tall (the tiger by its length),
+    fitted to the ground that is really there (world.lane): not on water, not behind the sofa, not off the edge of the frame, clear of the others' lanes.
+    -> k (world units per metre), the path (metres), and the lane it took (D, half depth) in world units."""
+    hf = float(w['hfov']); vf = 2 * math.atan(math.tan(hf / 2) * 9 / 16); k = float(w['cam_loc'][2]) / float(cast.get('eye', 1.6))   # world units per metre
+    frac = float(cast.get('size', .34)); D = (1.75 / (frac * 2 * math.tan(vf / 2)) if cast.get('kind', 'person') == 'person' else 2.6 / (frac * 2 * math.tan(hf / 2))) * k
+    G = w['ground']
     if len(G) > 200: D = float(np.clip(D, np.percentile(G[:, 0], 20), np.percentile(G[:, 0], 80)))
-    wide = D * math.tan(hf / 2); y0 = float(cast.get('side', 0.)) * wide
-    return k, Pn.loop((D / k, y0 / k), .22 * D / k, .42 * wide / k) if cast.get('path', 'loop') == 'loop' else Pn.line((D / k, wide * .7 / k), (D / k, -wide * .7 / k))
+    wide = D * math.tan(hf / 2); y0 = float(cast.get('side', 0.)) * wide; line = cast.get('path', 'loop') != 'loop'
+    D, y0, rx, ry, on = W.lane(w, D, y0, .22 * D, (.7 if line else .42) * wide, k, 'line' if line else 'loop', keep_out)
+    cast['_lane'] = dict(D=round(D / k, 2), side=round(y0 / k, 2), on_ground=round(on, 2))
+    if line: return k, Pn.line((D / k, (y0 + ry) / k), (D / k, (y0 - ry) / k)), (D, max(.6 * k, .12 * D))
+    return k, Pn.loop((D / k, y0 / k), rx / k, ry / k), (D, rx + .6 * k)
 
 
 def border(cam, pts):
@@ -207,8 +213,12 @@ if __name__ == '__main__':
     total = int(os.environ.get('STUDIO3D_TOTAL', n + first)); fps = 24; os.makedirs(out, exist_ok=True)
     cam, C = stage(w, wide, sp); people = []
     beasts = []
-    for c in cast:
-        k, path = place(w, c)
+    lanes, paths = [], {}
+    for j in sorted(range(len(cast)), key=lambda j: cast[j].get('kind', 'person') != 'tiger'):   # the tiger's lane first; the people keep clear of it and of each other
+        k, path, ln = place(w, cast[j], lanes); lanes.append(ln); paths[j] = (k, path)
+    print('lanes', json.dumps([c.get('_lane') for c in cast]), flush=True)
+    for j, c in enumerate(cast):
+        k, path = paths[j]
         if c.get('kind', 'person') == 'tiger': beasts.append(Beast(k, C, path, c.get('act', 'stalk'), c.get('hairs', 120000), c.get('start', 0.) * path.length)); continue
         p = Pn.Person(c.get('look')); fr = Pn.walk_path(p, path, (first + n) / fps + .05, fps, c.get('speed', 1.2), c.get('start', 0.) * path.length)
         people.append((Dressed(p, k, C), fr, c))

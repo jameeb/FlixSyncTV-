@@ -107,6 +107,7 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
             if os.environ.get("STUDIO3D_KEEP"):
                 import shutil; k = os.path.join(os.environ["STUDIO3D_KEEP"], "actors"); os.makedirs(k, exist_ok=True)
                 for x in os.listdir(ad): shutil.copy(os.path.join(ad, x), k)
+                shutil.copy(os.path.join(d, "alog"), os.path.join(k, "alog.txt"))
         g = np.array(scene.get("ground", [66, 80, 70])[::-1], np.float32); q = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "24", "-i", "-", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", output], stdin=subprocess.PIPE)
         for f in F: im = cv2.imread(f, -1).astype(np.float32); im = cv2.resize(im, (W, H)) if im.shape[:2] != (H, W) else im; a = im[..., 3:] / 255; q.stdin.write((im[..., :3] * a + g * (1 - a)).clip(0, 255).astype(np.uint8).tobytes())
         q.stdin.close()
