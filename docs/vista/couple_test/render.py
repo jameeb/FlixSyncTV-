@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False, nod_snap=1.0, tilt_her=0.0, skin_her=0.0, skin_him=0.0, wide_grow=None, side_her=False, side_him=False, far_her=False)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False, nod_snap=1.0, tilt_her=0.0, skin_her=0.0, skin_him=0.0, wide_grow=None, side_her=False, side_him=False, far_her=False, wide_zoom=1.0)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -106,12 +106,12 @@ CEN = {w: (float(A_.k[23:91, 0].mean()), float(A_.k[23:91, 1].mean()) + 40) for 
 if os.environ.get('PROBE_HER'): shot = Shot('her', 0, SEC, 'medium', at=CEN['her'], grow=1.0)      # a still medium of her, for measuring how a pose reads (tuning only)
 ev = lambda x: round(x * FPS / 2) * 2 / FPS                                     # cuts on even frames, where the tracker reads
 if S['edit'] and TALK:          # cut like a film: open wide on the first line, then each speaker in a closer shot for their line, and a reaction to finish
-    T_ = TALK; SH = [Shot(T_[0]['who'], 0, ev(T_[1]['start'] - .2), 'wide', at=(640, 330), grow=S['wide_grow'] or 1.03, why='both of them, his first line')]
+    T_ = TALK; SH = [Shot(T_[0]['who'], 0, ev(T_[1]['start'] - .2), 'wide', at=(640, 330), grow=S['wide_grow'] or 1.03, zoom=S['wide_zoom'], why='both of them, his first line')]
     for i, l in enumerate(T_[1:], 1):
         end = ev(T_[i + 1]['start'] - .2) if i + 1 < len(T_) else ev(l['start'] + l['seconds'] + .6)
-        SH.append(Shot(l['who'], SH[-1].end, end, ((S['size_him'] or S['size']) if l['who'] == 'him' else S['size']) if i % 4 else 'wide', at=None if i % 4 else (640, 330), grow=1.04 if i % 4 else (S['wide_grow'] or 1.04), why='the speaker'))
+        SH.append(Shot(l['who'], SH[-1].end, end, ((S['size_him'] or S['size']) if l['who'] == 'him' else S['size']) if i % 4 else 'wide', at=None if i % 4 else (640, 330), grow=1.04 if i % 4 else (S['wide_grow'] or 1.04), zoom=1.0 if i % 4 else S['wide_zoom'], why='the speaker'))
     left = SEC - SH[-1].end; other = 'him' if T_[-1]['who'] == 'her' else 'her'
-    if left > 6.4: SH.append(Shot(other, SH[-1].end, ev(SH[-1].end + left / 2), S['size'], grow=1.03, why='his reaction')); SH.append(Shot(T_[-1]['who'], SH[-1].end, SEC, 'wide', at=(640, 330), grow=S['wide_grow'] or 1.02, why='the table'))
+    if left > 6.4: SH.append(Shot(other, SH[-1].end, ev(SH[-1].end + left / 2), S['size'], grow=1.03, why='his reaction')); SH.append(Shot(T_[-1]['who'], SH[-1].end, SEC, 'wide', at=(640, 330), grow=S['wide_grow'] or 1.02, zoom=S['wide_zoom'], why='the table'))
     else: SH.append(Shot(other, SH[-1].end, SEC, S['size'], grow=1.03, why='his reaction'))
     bad = story.check(SH, [dict(who=l['who'], start=l['start'], words=[(l['start'], l['start'] + l['seconds'], 'line')]) for l in T_], SEC); print('edit:', bad or 'holds', flush=True)
 else: SH = [shot]

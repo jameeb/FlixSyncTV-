@@ -17,12 +17,13 @@ class Shot:
     at: tuple = None            # what the frame is centred on, in picture pixels; None = the face
     to: tuple = None            # where the centre has moved by the end
     grow: float = 1.03          # slow push (over 1) or pull (under 1)
+    zoom: float = 1.0           # held tighter than the size's own framing, the whole shot long (1 = as the size)
     why: str = ''
 
 
 def frame(shot, u, centre, w=1280, h=720):
     """2x3 matrix from the drawn picture to the screen at u 0..1. The move is eased and never shows past the picture."""
-    e = .35 * u + .65 * u * u * (3 - 2 * u); z = SIZES[shot.size] * (1 + (shot.grow - 1) * e) if shot.grow >= 1 else SIZES[shot.size] / shot.grow * (1 + (shot.grow - 1) * e)
+    e = .35 * u + .65 * u * u * (3 - 2 * u); s0 = SIZES[shot.size] * shot.zoom; z = s0 * (1 + (shot.grow - 1) * e) if shot.grow >= 1 else s0 / shot.grow * (1 + (shot.grow - 1) * e)
     c = np.array(shot.at or centre, float); c = c + (np.array(shot.to, float) - c) * e if shot.to else c
     half = np.array([w, h]) / 2 / z; c = np.clip(c, half, np.array([w, h]) - half); return np.float32([[z, 0, w / 2 - z * c[0]], [0, z, h / 2 - z * c[1]]])
 
