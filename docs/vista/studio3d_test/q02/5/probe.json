@@ -1,0 +1,59 @@
+{
+ "film": "red_canyon",
+ "frames": [
+  {
+   "frame": 0,
+   "seconds": 96,
+   "people_area": 0.0007,
+   "shadow_max": 108,
+   "lanes": [
+    {
+     "D": 52.95,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 39.33,
+     "side": -5.41,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 360,
+   "seconds": 53,
+   "people_area": 0.0005,
+   "shadow_max": 255,
+   "lanes": [
+    {
+     "D": 52.95,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 39.33,
+     "side": -5.41,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 719,
+   "seconds": 53,
+   "people_area": 0.0007,
+   "shadow_max": 191,
+   "lanes": [
+    {
+     "D": 52.95,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 39.33,
+     "side": -5.41,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ]
+}

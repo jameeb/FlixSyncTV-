@@ -1,0 +1,44 @@
+{
+ "film": "mountain_lake",
+ "frames": [
+  {
+   "frame": 0,
+   "seconds": 44,
+   "people_area": 0.0059,
+   "shadow_max": 193,
+   "lanes": [
+    {
+     "D": 4.92,
+     "side": 0.0,
+     "on_ground": 0.96
+    }
+   ]
+  },
+  {
+   "frame": 360,
+   "seconds": 20,
+   "people_area": 0.0073,
+   "shadow_max": 203,
+   "lanes": [
+    {
+     "D": 4.92,
+     "side": 0.0,
+     "on_ground": 0.96
+    }
+   ]
+  },
+  {
+   "frame": 719,
+   "seconds": 22,
+   "people_area": 0.0077,
+   "shadow_max": 208,
+   "lanes": [
+    {
+     "D": 4.92,
+     "side": 0.0,
+     "on_ground": 0.96
+    }
+   ]
+  }
+ ]
+}
