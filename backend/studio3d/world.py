@@ -102,11 +102,11 @@ if __name__ == '__main__':
     w = build(rgb, d.astype(np.float32), f); save(w, a[2]); print(json.dumps(dict(camera_height=round(float(w['cam_loc'][2]), 2), ground_share=round(w['ground_share'], 2), fov_deg=round(np.degrees(w['hfov']), 1), faces=len(w['faces']), places={k: [round(x, 2) for x in v] if isinstance(v, tuple) else round(v, 2) for k, v in places(w).items()})))
 
 
-def walkable(w):
+def walkable(w, rows=False):
     """The ground someone can walk on, as world (x, y) points: flat, at ground height, seen in the picture, and not water, sky or fire (from the life masks stored with the world)."""
     import cv2
     V = np.asarray(w['verts'], np.float32); UV = np.asarray(w['uv']); gw = len(np.unique(UV[:, 0])); gh = len(V) // gw if gw else 0
-    if not gw or gw * gh != len(V): return np.asarray(w['ground'], np.float32)
+    if not gw or gw * gh != len(V): G = np.asarray(w['ground'], np.float32); return (G, np.full(len(G), .5, np.float32)) if rows else G
     P = V.reshape(gh, gw, 3); Q = cv2.GaussianBlur(P, (0, 0), 3); n = np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)); n /= np.linalg.norm(n, axis=2, keepdims=True) + 1e-9   # depth is grainy: normals from a smoothed surface
     ok = (np.abs(P[..., 2]) < .12) & (np.abs(n[..., 2]) > .85)
     for kind in ('water', 'sky', 'fire'):
@@ -120,7 +120,8 @@ def walkable(w):
             m = cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0                # and a step back from the water's edge
         ok &= ~m
     ok = cv2.morphologyEx(ok.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
-    return P[ok][:, :2].astype(np.float32)
+    G = P[ok][:, :2].astype(np.float32)
+    return (G, (np.nonzero(ok)[0].astype(np.float32) + .5) / gh) if rows else G           # rows: how far down the picture each point is (0 top, 1 bottom)
 
 
 def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=(), body=0.):
@@ -128,9 +129,10 @@ def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=(), body=0.):
     with a margin, the feet not cut off by the bottom of the frame (body: how far a long animal reaches past its path), and clear of the walks in keep_out ((D, y, half depth, half width) ovals of the others, with the room to spare already added; world units).
     -> D, y0, rx, ry (world units), and the share of the walk that is on ground in view."""
     from scipy.spatial import cKDTree
-    G = walkable(w); t = float(np.tan(float(w["hfov"]) / 2))
+    G, row = walkable(w, rows=True); t = float(np.tan(float(w["hfov"]) / 2))
+    G = G[row < (.8 if body else .88)]                                                   # never so low in the picture that the feet (or the tiger's paws) leave the frame
     if len(G) < 200: return D, y0, rx, ry, 0.
-    tree = cKDTree(G); sp = float(np.median(tree.query(G[:: max(1, len(G) // 2000)], 2)[0][:, 1])); near = float(np.percentile(G[:, 0], 6)) * 1.12 + body; far = float(np.percentile(G[:, 0], 92))
+    tree = cKDTree(G); sp = float(np.median(tree.query(G[:: max(1, len(G) // 2000)], 2)[0][:, 1])); near = float(np.percentile(G[:, 0], 3)) + body * .5; far = float(np.percentile(G[:, 0], 92))
     th = np.linspace(0, 2 * np.pi, 96, endpoint=False)
     def pts(D, y0, rx, ry): return np.stack([D + rx * np.cos(th), y0 + ry * np.sin(th)], 1) if shape == 'loop' else np.stack([np.full(48, D), np.linspace(y0 - ry, y0 + ry, 48)], 1)
     def good(Q):
@@ -138,7 +140,7 @@ def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=(), body=0.):
         clear = np.ones(len(Q), bool)
         for d_, yo, ax, by in keep_out: clear &= ((Q[:, 0] - d_) / ax) ** 2 + ((Q[:, 1] - yo) / by) ** 2 > 1   # outside the others' walks, with room to spare
         return on & view & clear
-    best = (D, y0, rx, ry, -1., True)
+    best = (D, y0, rx, ry, 0., True, -9.)
     for D_ in sorted({float(np.clip(D * f, near + rx, far - rx)) for f in (1, .8, 1.25, .65, 1.5, 1.8)}, key=lambda d: abs(d - D)):
         band = G[np.abs(G[:, 0] - D_) < max(.15 * D_, 3 * sp)]
         if len(band) < 30: continue
@@ -146,8 +148,9 @@ def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=(), body=0.):
         for c0 in (float(np.clip(y0, lo, hi)), .55 * lo + .45 * hi, .45 * lo + .55 * hi, .8 * lo + .2 * hi, .2 * lo + .8 * hi):   # where asked, else left or right of the others
             c, a, b = c0, rx * D_ / D, ry * D_ / D
             for _ in range(10):
-                s = float(good(pts(D_, c, a, b)).mean()); small = b < .9 * k                 # a walk smaller than about two metres across looks like pacing on the spot
-                if s - .5 * small > best[4] - .5 * best[5]: best = (D_, c, a, b, s, small)
+                s = float(good(pts(D_, c, a, b)).mean()); small = b < .6 * k                 # a walk under about a metre across looks like pacing on the spot
+                sc = s - .5 * small - .3 * (s < .9)                                          # a smaller walk on real ground beats a wide one through water
+                if sc > best[6]: best = (D_, c, a, b, s, small, sc)
                 if s >= .97 and not small: return best[:5]
                 a *= .86; b *= .86
     return best[:5]
