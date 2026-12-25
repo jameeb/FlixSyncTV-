@@ -130,7 +130,7 @@ def world_film(path, frames_dir, world_npz, move, seg=None):
     if par: o['depth_shows'] = min(float(np.clip((r - 1) / 1.0, 0, 1)) if r else 0. for r in par)
     if len(moves) > 1: o['_pieces'] = len(moves); o['_same_picture_each'] = [round(x, 3) for x in same]
     if PA is not None:                                                                  # BODY measures for the people, read from where they were drawn
-        n_ = min(len(PA), len(G)); seen = (PA[:n_] > .5).reshape(n_, -1).sum(1) >= 4; o['people_seen'] = float(seen.mean())   # in view: at least a few solid pixels at 240x135 (a walker far off on a shore is still in the film)
+        n_ = min(len(PA), len(G)); area = PA[:n_].reshape(n_, -1).mean(1); seen = (PA[:n_] > .5).reshape(n_, -1).sum(1) >= 4; o['people_seen'] = float(seen.mean())   # in view: at least a few solid pixels at 240x135 (a walker far off on a shore is still in the film)
         cen, ok_g = [], []
         for i in range(n_):
             m = PA[i] > .5
