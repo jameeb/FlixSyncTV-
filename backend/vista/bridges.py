@@ -2,7 +2,8 @@
 
   for_sacarr()      S.A.C.A.R.R. coordinates: VISTA registers as one of its agents, answers its tasks and gives work back as needs_correction
   OmniRender        a video model for VISTA's router that draws through any engine installed for OmniRender on this machine
-  Studio3D          a video model for VISTA's router that draws in real 3D with 3D Studio (Blender, no graphics card)
+  Studio3D          a video model for VISTA's router that draws in real 3D with 3D Studio (Blender, no graphics card); make_scene/film_scene: a picture to a full scene
+                    (3D world, life, people, the tiger) filmed and judged in one go
   for_cinema()      Cinema Studios is where people edit: the cut as an EDL plus a note per shot saying what is wrong and what to try
   readiness()       what stands between VISTA and the 15-minute film, from tests and records, not from opinion
 """
@@ -67,6 +68,16 @@ class Studio3D:
     def generate(self, packet, output):
         from studio3d import studio
         return studio.draw(packet["scene3d"], output)
+
+    def make_scene(self, picture, world, moves=("drift",), live=None, depth=None, focal=None, detectors=False):
+        """A whole scene, step one: the picture becomes a checked 3D world with its life found. -> log"""
+        from studio3d import scene
+        return scene.make_world(picture, world, moves, live, depth, focal, detectors)
+
+    def film_scene(self, world, output, moves=("drift",), seconds=30, live=None, must=None, cast=None, width=1920, **kw):
+        """A whole scene, step two: the world with its life, people and animals, filmed and judged by VISTA's measures. -> scores (passed at 80)"""
+        from studio3d import scene
+        return scene.film(world, output, list(moves), seconds, live, must, cast, width, **kw)
 
 
 def for_cinema(ex, project, clips, folder, fps=24):

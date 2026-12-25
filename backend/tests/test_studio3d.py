@@ -59,4 +59,8 @@ with tempfile.TemporaryDirectory() as d:
     At = [cv2.imread(p, -1) for p in sorted(__import__('glob').glob(d + '/kt/actors/actor_*.png'))]
     check("the tiger walks inside a world film too", len(Ft) == 2 and len(At) == 2 and all((a[..., 3] > 128).mean() > .005 for a in At), (len(Ft), [round((a[..., 3] > 128).mean(), 4) for a in At]))
     check("a person walks inside the world film, standing on its ground with a shadow", len(F) == 3 and len(A) == 3 and all((a[..., 3] > 128).mean() > .005 for a in A) and all((x[..., 3] > 20).mean() > .0005 for x in Sd), (len(F), [round((a[..., 3] > 128).mean(), 4) for a in A]))
+    pic_path = d + '/pic.png'; cv2.imwrite(pic_path, pic[..., ::-1]); wz = d + '/scene.npz'; lg = e.make_scene(pic_path, wz, ('drift',), ['sky'], dep, f)
+    check("VISTA makes a whole scene from a picture: world, life found, world checked", os.path.exists(wz) and lg['world_check']['ok'] and 'sky' in lg['live_found'], lg.get('world_check'))
+    sc = e.film_scene(wz, d + '/scene.mp4', ('drift',), .25, ['sky'], ['sky'], [dict(look=dict(gender=1.), size=.5), dict(kind='tiger', hairs=2000, size=.4, start=.5)], 320, cast_samples=4)
+    check("and films it with a person and the tiger in it, judged by VISTA's measures (people seen, on the ground)", sc['measures'].get('people_seen', 0) > .5 and 'people_grounded' in sc['measures'] and 'alive' in sc['measures'], sc)
 print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)
