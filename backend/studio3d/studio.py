@@ -3,7 +3,7 @@
 scene = {"actor": "tiger" | None, "act": one of SHOTS or "scene" (all of them in a row, 30 s), "start": first frame of a slice (default 0), "model": path of a .glb/.obj/.stl/.ply file | None, "move": "orbit" | "push_in" | "still" (a model) or "look" | "drift" | "crane" (a world), "world": a picture made into a 3D world by world.py (.npz) | None, "total": frames in the whole film when this is a slice, "frames": n, "width": 640, "samples": 12, "hairs": 200000, "ground": [r, g, b]}"""
 import glob, json, os, subprocess, sys, tempfile, threading, time, uuid
 
-HERE = os.path.dirname(os.path.abspath(__file__)); CAST = ("person",); LOOK = ("gender", "age", "muscle", "weight", "height", "proportions", "skin", "shirt", "trousers", "shoes", "hair", "hair_red", "sleeves", "hair_length", "seed"); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); WORLD_MOVES = ("look", "drift", "crane"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
+HERE = os.path.dirname(os.path.abspath(__file__)); CAST = ("person", "tiger"); LOOK = ("gender", "age", "muscle", "weight", "height", "proportions", "skin", "shirt", "trousers", "shoes", "hair", "hair_red", "sleeves", "hair_length", "seed"); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); WORLD_MOVES = ("look", "drift", "crane"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
 _env = lambda: dict(os.environ, PYTHONPATH=os.pathsep.join(x for x in (os.environ.get("BPY_DIR"), os.environ.get("PYTHONPATH")) if x)); _ok = None
 
 
@@ -36,7 +36,8 @@ def problem(scene):
             if not isinstance(c, dict) or c.get("kind", "person") not in CAST: return "a world's cast can hold: " + ", ".join(CAST)
             if not isinstance(c.get("look", {}), dict) or any(k not in LOOK for k in c.get("look", {})): return "a person's look can set: " + ", ".join(LOOK)
             if c.get("path", "loop") not in ("loop", "line"): return "a person walks a loop or a line"
-            for k, lo, hi in (("speed", .3, 2.), ("size", .08, .8), ("start", 0., 1.), ("side", -1., 1.), ("eye", .3, 30.)):
+            if c.get("kind") == "tiger" and c.get("act", "stalk") != "stalk": return "in a world the tiger can: stalk"
+            for k, lo, hi in (("speed", .3, 2.), ("size", .08, .8), ("start", 0., 1.), ("side", -1., 1.), ("eye", .3, 30.), ("hairs", 1000, MAX_HAIRS)):
                 if k in c and not (isinstance(c[k], (int, float)) and not isinstance(c[k], bool) and lo <= c[k] <= hi): return f"a person's {k} must be from {lo} to {hi}"
         return None
     if w: return "a world is filmed on its own for now; the tiger is not put into worlds"

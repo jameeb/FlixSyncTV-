@@ -97,10 +97,31 @@ class Dressed:
             s.hair_obj.matrix_world = Matrix(H.tolist())
 
 
+class Beast:
+    """The tiger (render3d.Tiger: our own body, skeleton and fur) walking inside a world. Its own scene gives the body at each moment; here it is set down on the
+    world's ground and carried along a path by as much as its own stride moves it."""
+    def __init__(s, k, C, path, act='stalk', hairs=120000, s0=0.):
+        import render3d, acts
+        s.k, s.path, s.act, s.s0, s.acts = k, path, act, s0, acts; before = set(bpy.data.objects)
+        render3d.ride = lambda shot, t: (lambda c, X, y, cam: (c, 0., y, cam))(*acts.act(shot, t))     # the body stays in place; the path carries it
+        s.T = render3d.Tiger(hairs); s.objs = [o for o in bpy.data.objects if o not in before]
+        s.root = bpy.data.objects.new('tiger', None); C.objects.link(s.root)
+        for o in s.objs:
+            for c_ in list(o.users_collection): c_.objects.unlink(o)
+            C.objects.link(o)
+            if o.parent is None: o.parent = s.root
+        s.pts = None
+
+    def set(s, f):
+        s.T.set(s.act, f); X = s.acts.act(s.act, f / 24)[1]; q, h = s.path(s.s0 + X); c, sn = np.cos(h), np.sin(h)
+        M = np.array([[c * s.k, -sn * s.k, 0, q[0] * s.k], [sn * s.k, c * s.k, 0, q[1] * s.k], [0, 0, s.k, 0], [0, 0, 0, 1.]]); s.root.matrix_world = Matrix(M.tolist())
+        v = np.array([x.co[:] for x in s.T.me.vertices])[::40]; s.pts = v @ M[:3, :3].T + M[:3, 3]; return X
+
+
 def place(w, cast):
     """Where a walker goes in this world: an oval on the found ground at the distance where a grown-up is about a third of the frame tall, or the cast's own path."""
     G = w['ground']; hf = float(w['hfov']); vf = 2 * math.atan(math.tan(hf / 2) * 9 / 16); k = float(w['cam_loc'][2]) / float(cast.get('eye', 1.6))   # world units per metre
-    frac = float(cast.get('size', .34)); D = 1.75 / (frac * 2 * math.tan(vf / 2)) * k
+    frac = float(cast.get('size', .34)); D = (1.75 / (frac * 2 * math.tan(vf / 2)) if cast.get('kind', 'person') == 'person' else 2.6 / (frac * 2 * math.tan(hf / 2))) * k   # a person by height, the tiger by length
     if len(G) > 200: D = float(np.clip(D, np.percentile(G[:, 0], 20), np.percentile(G[:, 0], 80)))
     wide = D * math.tan(hf / 2); y0 = float(cast.get('side', 0.)) * wide
     return k, Pn.loop((D, y0), .22 * D / k, .42 * wide / k) if cast.get('path', 'loop') == 'loop' else Pn.line((D / k, wide * .7 / k), (D / k, -wide * .7 / k))
@@ -149,14 +170,18 @@ if __name__ == '__main__':
     a = sys.argv[1:]; w = W.load(a[0]); move, n, out, wide, sp, first = a[1], int(a[2]), a[3], int(a[4]), int(a[5]), int(a[6]); cast = json.load(open(a[7]))
     total = int(os.environ.get('STUDIO3D_TOTAL', n + first)); fps = 24; os.makedirs(out, exist_ok=True)
     cam, C = stage(w, wide, sp); people = []
+    beasts = []
     for c in cast:
-        p = Pn.Person(c.get('look')); k, path = place(w, c); fr = Pn.walk_path(p, path, (first + n) / fps + .05, fps, c.get('speed', 1.2), c.get('start', 0.) * path.length)
+        k, path = place(w, c)
+        if c.get('kind', 'person') == 'tiger': beasts.append(Beast(k, C, path, c.get('act', 'stalk'), c.get('hairs', 120000), c.get('start', 0.) * path.length)); continue
+        p = Pn.Person(c.get('look')); fr = Pn.walk_path(p, path, (first + n) / fps + .05, fps, c.get('speed', 1.2), c.get('start', 0.) * path.length)
         people.append((Dressed(p, k, C), fr, c))
     hf = w['hfov']; asp = 16 / 9; pa = float(w['aspect']); meta = []
     for i in range(first, first + n):
         loc, R, zoom = W.path(w, move, i / max(total - 1, 1)); cam.data.angle = 2 * math.atan(math.tan(hf / 2) / zoom * min(1, asp / pa)); cam.matrix_world = Matrix.Translation(Vector(loc)) @ Matrix(R.tolist()).to_4x4()
         for d, fr, c in people: d.set(fr[i])
-        border(cam, [fr[i]['v'][::7] * d.k for d, fr, c in people])
+        for b in beasts: b.set(i)
+        border(cam, [fr[i]['v'][::7] * d.k for d, fr, c in people] + [b.pts for b in beasts])
         for layer, name in (('actors', 'actor'), ('shadow', 'shadow')): bpy.context.scene.render.filepath = f'{out}/{name}_{i:04d}.png'; bpy.ops.render.render(write_still=True, layer=layer)
-        meta.append(dict(frame=i, people=[dict(s=round(fr[i]['s'], 4), root=[round(x, 4) for x in (fr[i]['B'][0, :3, 3] * d.k).tolist()], feet_z=round(float(fr[i]['v'][d.p.sole][:, 2].min()), 4)) for d, fr, c in people]))
+        meta.append(dict(frame=i, beasts=[[round(float(x), 4) for x in b.root.matrix_world.translation] for b in beasts], people=[dict(s=round(fr[i]['s'], 4), root=[round(x, 4) for x in (fr[i]['B'][0, :3, 3] * d.k).tolist()], feet_z=round(float(fr[i]['v'][d.p.sole][:, 2].min()), 4)) for d, fr, c in people]))
     json.dump(meta, open(f'{out}/actors_{first:04d}.json', 'w'))

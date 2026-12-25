@@ -55,5 +55,8 @@ with tempfile.TemporaryDirectory() as d:
     check("a person walks with the planted foot holding the ground (under 1 cm slide) and covers ground at walking speed", slide < 1. and held > .8 and .7 < np.linalg.norm(rt[-1, :2] - rt[48, :2]) / 2 < 1.8, (slide, held, np.linalg.norm(rt[-1, :2] - rt[48, :2]) / 2))
     os.environ['STUDIO3D_KEEP'] = d + '/kp'; out = d + '/p.mp4'; e.generate({'scene3d': dict(world=d + '/w.npz', move='drift', frames=3, total=48, width=320, cast=[dict(look=dict(gender=0.), size=.5)], cast_samples=4)}, out); F = film(out); os.environ.pop('STUDIO3D_KEEP')
     A = [cv2.imread(p, -1) for p in sorted(__import__('glob').glob(d + '/kp/actors/actor_*.png'))]; Sd = [cv2.imread(p, -1) for p in sorted(__import__('glob').glob(d + '/kp/actors/shadow_*.png'))]
+    os.environ['STUDIO3D_KEEP'] = d + '/kt'; out = d + '/t.mp4'; e.generate({'scene3d': dict(world=d + '/w.npz', move='drift', frames=2, total=48, width=320, cast=[dict(kind='tiger', hairs=2000, size=.5)], cast_samples=4)}, out); Ft = film(out); os.environ.pop('STUDIO3D_KEEP')
+    At = [cv2.imread(p, -1) for p in sorted(__import__('glob').glob(d + '/kt/actors/actor_*.png'))]
+    check("the tiger walks inside a world film too", len(Ft) == 2 and len(At) == 2 and all((a[..., 3] > 128).mean() > .005 for a in At), (len(Ft), [round((a[..., 3] > 128).mean(), 4) for a in At]))
     check("a person walks inside the world film, standing on its ground with a shadow", len(F) == 3 and len(A) == 3 and all((a[..., 3] > 128).mean() > .005 for a in A) and all((x[..., 3] > 20).mean() > .0005 for x in Sd), (len(F), [round((a[..., 3] > 128).mean(), 4) for a in A]))
 print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)
