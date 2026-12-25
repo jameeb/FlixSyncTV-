@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False, nod_snap=1.0, tilt_her=0.0, skin_her=0.0, skin_him=0.0, wide_grow=None, side_her=False, side_him=False, far_her=False, wide_zoom=1.0, lash_her=None)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False, nod_snap=1.0, tilt_her=0.0, skin_her=0.0, skin_him=0.0, wide_grow=None, side_her=False, side_him=False, far_her=False, wide_zoom=1.0, lash_her=None, fit=False)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -43,6 +43,7 @@ if S['talk']:                   # they speak the test lines (voices/lines_timed.
     from creatorone_memory import lips, delivery
     LT = json.load(open(os.path.join(H, S['voices'], 'lines_timed.json'))); t = 1.2; TALK = []
     for l in LT:
+        if S['fit'] and TALK and t + l['seconds'] + 1.5 > SEC: break             # a longer script: as many lines, in order, as the take's length holds
         TALK.append(dict(l, start=t, path=os.path.join(H, l['file']))); t += l['seconds'] + (.75 if len(TALK) % 2 else .55)
     SEC = max(SEC, t + 1.5); N = int(FPS * SEC)
 if SEC >= 20 or os.environ.get("LONG"):                   # a long take: gestures drawn from a seeded list, so each take acts differently; nobody speaks
