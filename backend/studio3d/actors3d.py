@@ -161,10 +161,11 @@ def place(w, cast, keep_out=()):
     G = w['ground']
     if len(G) > 200: D = float(np.clip(D, np.percentile(G[:, 0], 20), np.percentile(G[:, 0], 80)))
     wide = D * math.tan(hf / 2); y0 = float(cast.get('side', 0.)) * wide; line = cast.get('path', 'loop') != 'loop'
-    D, y0, rx, ry, on = W.lane(w, D, y0, .22 * D, (.7 if line else .42) * wide, k, 'line' if line else 'loop', keep_out)
+    D, y0, rx, ry, on = W.lane(w, D, y0, (.1 if cast.get('kind') == 'tiger' else .22) * D, (.7 if line else .42) * wide, k, 'line' if line else 'loop', keep_out)
     cast['_lane'] = dict(D=round(D / k, 2), side=round(y0 / k, 2), on_ground=round(on, 2))
-    if line: return k, Pn.line((D / k, (y0 + ry) / k), (D / k, (y0 - ry) / k)), (D, max(.6 * k, .12 * D))
-    return k, Pn.loop((D / k, y0 / k), rx / k, ry / k), (D, rx + .6 * k)
+    room = (1.6 if cast.get('kind') == 'tiger' else .8) * k                               # a tiger is long: more room around its walk
+    if line: return k, Pn.line((D / k, (y0 + ry) / k), (D / k, (y0 - ry) / k)), (D, y0, room, ry + room)
+    return k, Pn.loop((D / k, y0 / k), rx / k, ry / k), (D, y0, rx + room, ry + room)
 
 
 def border(cam, pts):

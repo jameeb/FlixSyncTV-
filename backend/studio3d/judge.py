@@ -135,8 +135,11 @@ def world_film(path, frames_dir, world_npz, move, seg=None):
         for i in range(n_):
             m = PA[i] > .5
             if not m.any(): cen.append(None); continue
-            ys, xs = np.nonzero(m); cen.append((xs.mean(), ys.mean())); y1 = ys.max()
-            if y1 < m.shape[0] - 2:                                                     # feet in view: a shadow must touch them, or the person floats
+            ys, xs = np.nonzero(m); cen.append((xs.mean(), ys.mean()))
+            nl, lb = cv2.connectedComponents(m.astype(np.uint8))
+            for j in range(1, nl):                                                      # each one in view (a person, the tiger) on its own: a shadow must touch its feet, or it floats
+                ys, xs = np.nonzero(lb == j); y1 = ys.max()
+                if len(ys) < 6 or y1 >= m.shape[0] - 2: continue
                 xs_f = xs[ys > y1 - 3]; box = PS[i][max(0, y1 - 3):y1 + 5, max(0, xs_f.min() - 6):xs_f.max() + 7]; ok_g.append(float(box.mean() > .04))
         o['people_grounded'] = float(np.mean(ok_g)) if ok_g else 0.
         c_ = [(i, c) for i, c in enumerate(cen) if c is not None]; jerk = [np.linalg.norm(np.array(c_[j + 1][1]) - 2 * np.array(c_[j][1]) + np.array(c_[j - 1][1])) for j in range(1, len(c_) - 1) if c_[j + 1][0] - c_[j - 1][0] == 2 and c_[j][0] not in cuts]

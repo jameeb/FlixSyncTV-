@@ -110,14 +110,22 @@ def walkable(w):
     P = V.reshape(gh, gw, 3); Q = cv2.GaussianBlur(P, (0, 0), 3); n = np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)); n /= np.linalg.norm(n, axis=2, keepdims=True) + 1e-9   # depth is grainy: normals from a smoothed surface
     ok = (np.abs(P[..., 2]) < .12) & (np.abs(n[..., 2]) > .85)
     for kind in ('water', 'sky', 'fire'):
-        if 'live_' + kind in w: ok &= cv2.resize(np.asarray(w['live_' + kind], np.float32), (gw, gh), interpolation=cv2.INTER_AREA) < .3
+        if 'live_' + kind not in w: continue
+        m = cv2.resize(np.asarray(w['live_' + kind], np.float32), (gw, gh), interpolation=cv2.INTER_AREA) > .3
+        if kind == 'water' and m.sum() > 50:                                             # the water mask finds the water's middle, not always its edges: grow it over the flat ground
+            pic = cv2.resize(cv2.imdecode(np.frombuffer(w['picture'], np.uint8), cv2.IMREAD_COLOR), (gw, gh), interpolation=cv2.INTER_AREA)   # that looks like the same water
+            lab = cv2.cvtColor(pic, cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(np.float64); r = lab[m.ravel()]; mu = r.mean(0); C = np.cov(r.T) + np.eye(3) * 4
+            d2 = np.einsum('ij,jk,ik->i', lab - mu, np.linalg.inv(C), lab - mu).reshape(gh, gw); cand = ((d2 < 9) & ok) | m
+            nl, lb = cv2.connectedComponents(cand.astype(np.uint8)); hit = np.unique(lb[m]); m = np.isin(lb, hit[hit > 0]) | m
+            m = cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0                # and a step back from the water's edge
+        ok &= ~m
     ok = cv2.morphologyEx(ok.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
     return P[ok][:, :2].astype(np.float32)
 
 
 def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=()):
     """Fit a walk (an oval, or a straight line across) to the ground that is really there: every step on walkable ground (walkable()), the whole walk inside the frame
-    with a margin, the feet not cut off by the bottom of the frame, and clear of the lanes in keep_out ((D, half width) of others, world units).
+    with a margin, the feet not cut off by the bottom of the frame, and clear of the walks in keep_out ((D, y, half depth, half width) ovals of the others, with the room to spare already added; world units).
     -> D, y0, rx, ry (world units), and the share of the walk that is on ground in view."""
     from scipy.spatial import cKDTree
     G = walkable(w); t = float(np.tan(float(w["hfov"]) / 2))
@@ -128,16 +136,18 @@ def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=()):
     def good(Q):
         on = tree.query(Q)[0] < max(4 * sp, .05 * Q[:, 0].mean()); view = (np.abs(Q[:, 1]) < .78 * Q[:, 0] * t) & (Q[:, 0] > near) & (Q[:, 0] < far)
         clear = np.ones(len(Q), bool)
-        for d_, hw in keep_out: clear &= np.abs(Q[:, 0] - d_) > hw
+        for d_, yo, ax, by in keep_out: clear &= ((Q[:, 0] - d_) / ax) ** 2 + ((Q[:, 1] - yo) / by) ** 2 > 1   # outside the others' walks, with room to spare
         return on & view & clear
     best = (D, y0, rx, ry, -1., True)
-    for D_ in sorted({float(np.clip(D * f, near + rx, far - rx)) for f in (1, 1.25, .8, 1.5, .65, 1.8)}, key=lambda d: abs(d - D)):
+    for D_ in sorted({float(np.clip(D * f, near + rx, far - rx)) for f in (1, .8, 1.25, .65, 1.5, 1.8)}, key=lambda d: abs(d - D)):
         band = G[np.abs(G[:, 0] - D_) < max(.15 * D_, 3 * sp)]
         if len(band) < 30: continue
-        lo, hi = np.percentile(band[:, 1], [8, 92]); c = float(np.clip(y0, lo, hi)); a, b = rx * D_ / D, ry * D_ / D
-        for _ in range(14):
-            s = float(good(pts(D_, c, a, b)).mean()); small = b < .9 * k                     # a walk smaller than about two metres across looks like pacing on the spot
-            if s - .5 * small > best[4] - .5 * best[5]: best = (D_, c, a, b, s, small)
-            if s >= .97 and not small: return best[:5]
-            a *= .86; b *= .86; c = .8 * c + .2 * float(np.median(band[:, 1]))
+        lo, hi = np.percentile(band[:, 1], [8, 92])
+        for c0 in (float(np.clip(y0, lo, hi)), .55 * lo + .45 * hi, .45 * lo + .55 * hi, .8 * lo + .2 * hi, .2 * lo + .8 * hi):   # where asked, else left or right of the others
+            c, a, b = c0, rx * D_ / D, ry * D_ / D
+            for _ in range(10):
+                s = float(good(pts(D_, c, a, b)).mean()); small = b < .9 * k                 # a walk smaller than about two metres across looks like pacing on the spot
+                if s - .5 * small > best[4] - .5 * best[5]: best = (D_, c, a, b, s, small)
+                if s >= .97 and not small: return best[:5]
+                a *= .86; b *= .86
     return best[:5]
