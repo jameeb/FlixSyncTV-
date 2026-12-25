@@ -87,7 +87,11 @@
   "cpus": 2,
   "cpu_overcommit": 2,
   "disk_gb": 25,
-  "measured": false
+  "measured": true,
+  "measured_peak_ram_gb": 4.18,
+  "measured_idle_ram_gb": 4.17,
+  "measured_disk_after_install_gb": 9.1,
+  "measured_note": "GitHub workstations run 51735820790: 4 GB Windows VM peaks at 4.18 GB on the host; Windows 11 LTSC disk holds 9.1 GB after install (25 GB kept for updates and apps)"
  },
  "disk_gb": {
   "platform": 30
