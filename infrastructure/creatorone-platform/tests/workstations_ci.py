@@ -86,7 +86,7 @@ def lat(tok):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--reserve-gb", type=float, default=6)
-    ap.add_argument("--install-minutes", type=float, default=150)
+    ap.add_argument("--install-minutes", type=float, default=110)
     a = ap.parse_args()
     os.chdir(P.ROOT)
     META["started"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -247,15 +247,18 @@ def main():
 GUEST_LOOK = r"""
 set +e
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq >/dev/null && apt-get install -y -qq ntfs-3g fdisk >/dev/null
+apt-get update -qq >/dev/null && apt-get install -y -qq ntfs-3g fdisk >/dev/null 2>&1
 ls -la /s
 img=$(ls -S /s/*.img /s/*.qcow2 2>/dev/null | head -1); echo "disk: $img"
-dev=$(losetup -fP --show "$img"); sleep 1
-for p in ${dev}p*; do
-  mkdir -p /m; mount -o ro -t ntfs-3g "$p" /m 2>/dev/null || continue
+sfdisk -d "$img"
+# no udev in this container, so partitions are opened by their byte offset
+for start in $(sfdisk -d "$img" | sed -n 's/.*start= *\([0-9]*\).*/\1/p'); do
+  off=$((start * 512)); p="offset $off"
+  mkdir -p /m; dev=$(losetup -f --show -r -o $off "$img") || continue
+  ntfs-3g -o ro "$dev" /m 2>/dev/null || { losetup -d "$dev"; continue; }
   if [ -d /m/Windows ]; then
     echo "== C: is $p"; echo "== C:/OEM"; ls -la /m/OEM
-    echo "== c1-setup.log"; cat /m/OEM/c1-setup.log 2>&1 | iconv -f utf-16 -t utf-8 2>/dev/null || cat /m/OEM/c1-setup.log
+    echo "== c1-setup.log"; tr -d '\000' < /m/OEM/c1-setup.log 2>&1
     echo "== rustdesk-id.txt"; cat /m/OEM/rustdesk-id.txt 2>&1
     echo "== Program Files/RustDesk"; ls "/m/Program Files/RustDesk" 2>&1 | head
     echo "== RustDesk service config"; cat /m/Windows/ServiceProfiles/LocalService/AppData/Roaming/RustDesk/config/RustDesk2.toml 2>&1 | head -20
@@ -263,10 +266,11 @@ for p in ${dev}p*; do
     echo "== setupact.log tail"; tail -n 15 /m/Windows/Panther/setupact.log 2>&1
     echo "== SetupComplete / FirstLogon"; ls -la /m/Windows/Setup/Scripts 2>&1; cat /m/Windows/Setup/Scripts/*.cmd 2>&1 | head -20
     echo "== users"; ls /m/Users
+    echo "== Windows/Temp"; ls -la /m/Windows/Temp 2>&1 | tail -15
+    echo "== unattend"; ls /m/Windows/Panther 2>&1; grep -io '<CommandLine>[^<]*' /m/Windows/Panther/unattend.xml 2>/dev/null | head
   fi
-  umount /m
+  umount /m; losetup -d "$dev"
 done
-losetup -d "$dev"
 """
 
 
