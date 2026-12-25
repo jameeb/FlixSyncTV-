@@ -1,0 +1,37 @@
+# Jamee's couple test (Dec 23 2026): the 30-second scored takes, rendered side by side on GitHub's free CPU machines, then read by the tracker.
+# 60 s takes on the round 19 settings (passed 8 of 10 at 30 s) (Dec 25). Round 11 (Dec 25): as round 10, with snappier nods (0.3, was 0.65) so a nod never reads as an even slide. Round 10 (Dec 25): as round 9, but the wide table shots are held at 1.18 the whole shot (no push-in, which cost his brows) and her closing lid has a darker lash line (0.65). Round 9 (Dec 25): her turned 18 degrees (was 26), tilt 16, and the wide table shots push in to 1.2 so his blinks read; head shape as round 8. Round 8 (Dec 24): her tilt 16, between round 7 (14: sweater fine, light lower) and round 6 (18: light better, sweater hidden). Round 7: tilt 14. Round 6: tilt 18 and quick-drop nods. Round 5: her head turned 26 degrees to camera and tilted 14 down. Round 4: as round 3, plus each actor turned a little toward the camera (him 10, her 18 degrees). Round 3 (Dec 24): Kokoro voices, wider mouth shapes, longer blinks, his shots closer, her eyes dropped less. Was round 2 (talking, cut to the speaker, lid fixes). Same rig, settings and code as the takes rendered elsewhere; only the seed differs. Deploys nothing; main untouched.
+name: couple-takes-long
+on:
+  push:
+    branches: [claude/project-thread-ipzlto]
+    paths: [.github/workflows/couple-takes-long.yml]
+permissions:
+  contents: write
+jobs:
+  take:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: { seed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with: { path: "~/.cache/pip\n~/.cache/rtmlib", key: couple-takes-v1 }
+      - run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          python3 -m pip install -q opencv-python-headless numpy scipy rtmlib onnxruntime
+      - name: render the take
+        run: |
+          n=$(printf %02d ${{ matrix.seed }})
+          echo "{\"hold\": 0.18, \"brow\": 3.0, \"brow_lift\": 12, \"keep_lid\": \"anchor\", \"seed\": ${{ matrix.seed }}, \"talk\": true, \"edit\": true, \"size\": \"medium\", \"lash\": 0.25, \"lid_pad_him\": 6, \"down_her\": 0.4, \"turn_her\": 1.5, \"size_him\": \"close\", \"voices\": \"voices_long\", \"fit\": true, \"mouth\": 1.3, \"cheat_him\": -14, \"cheat_her\": 21, \"tilt_her\": 15, \"nod_snap\": 0.3, \"wide_zoom\": 1.18, \"lash_her\": 0.65, \"lid_bright_her\": 1.15}" > /tmp/s.json
+          SEC=60 python3 docs/vista/couple_test/render.py $PWD/docs/vista/couple_test/long60_$n.mp4 /tmp/s.json
+      - name: tracker
+        run: python3 docs/vista/couple_test/track.py
+      - name: save to this branch
+        run: |
+          git config user.name "couple-takes"; git config user.email "couple-takes@users.noreply.github.com"
+          n=$(printf %02d ${{ matrix.seed }}); git add docs/vista/couple_test/long60_$n.*; git commit -qm "couple test: 60 s take $n"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
