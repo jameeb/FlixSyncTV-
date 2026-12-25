@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False, nod_snap=1.0, tilt_her=0.0, skin_her=0.0, skin_him=0.0, wide_grow=None, side_her=False, side_him=False, far_her=False, wide_zoom=1.0, lash_her=None, fit=False)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False, nod_snap=1.0, tilt_her=0.0, skin_her=0.0, skin_him=0.0, wide_grow=None, side_her=False, side_him=False, far_her=False, wide_zoom=1.0, lash_her=None, fit=False, parts=False, body=0.0, seated_side=0.25, hands_up=0.0, glass=0.0)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -22,8 +22,9 @@ def box(k, pad=.12):
     q = k[k[:, 2] > .3, :2]; x0, y0 = q.min(0); x1, y1 = q.max(0); w, h = x1 - x0, y1 - y0
     return [max(0, (x0 - pad * w) / im.shape[1]), max(0, (y0 - .35 * h) / im.shape[0]), min(1, (x1 + pad * w) / im.shape[1]), min(1, (y1 + pad * h) / im.shape[0])]
 t0 = time.time()
-HER = Actor(im, d, f, K['her'], mask=MK['her'], behind=S['behind_her'], melt=S['melt_her'], side_view='far' if S['far_her'] else S['side_her'])
-HIM = Actor(im, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him'], side_view=S['side_him'])
+PT = np.load(os.path.join(H, 'parts.npz')) if S['parts'] else None          # bodies: each hand with what it holds is its own layer (parts/parts.py), so a hand carries her glass and his clasped hands lift as one
+HER = Actor(im, d, f, K['her'], mask=MK['her'], behind=S['behind_her'], melt=S['melt_her'], side_view='far' if S['far_her'] else S['side_her'], front=None if PT is None else [PT['her_r']])
+HIM = Actor(im, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him'], side_view=S['side_him'], front=None if PT is None else [PT['him_hands']])
 EMPTY = Actor(HER.plate.rgb, d, f, K['him'], mask=MK['him'], behind=S['behind_him'], melt=S['melt_him']).plate.rgb                 # the room with both of them taken out
 HER.brow_lift = HIM.brow_lift = S['brow_lift']; HER.mouth_size = HIM.mouth_size = S['mouth']; HER.lash = HIM.lash = S['lash']; HIM.lid_pad = (0, S['lid_pad_him']); HIM.lash = S['lash'] if S['lash_him'] is None else S['lash_him']; HER.lash = S['lash'] if S['lash_her'] is None else S['lash_her']; HER.brow_keep_lid = HIM.brow_keep_lid = S['keep_lid']; HIM.lid_bright = S['lid_bright_him'] or 1.0; HER.lid_bright = S['lid_bright_her'] or 1.0
 print('rig built', round(time.time() - t0, 1), 's', flush=True)
@@ -87,6 +88,16 @@ if TALK:
             ACT[who] += delivery.act(W_, l['start'], weight=.9 if who == 'him' else .75, to=(.3, 0) if who == 'him' else (-.3, 0), away=(.1, .5) if who == 'him' else (-.1, .6 * S['down_her']))
             i0, i1 = int(l['start'] * FPS), min(int((l['start'] + l['seconds']) * FPS) + 1, N); op[i0:i1] = tr[i0:i1, 0]
         MOUTH[who] = (tr, op)
+if S['body'] and TALK:          # bodies: the speaker leans in over the table for their line and the other sits back a little; both are seen side-on, so leaning in is the sideways roll (him +, her -)
+    r_ = np.random.default_rng(400 + S['seed'])
+    for l in TALK:
+        who = l['who']; oth = 'her' if who == 'him' else 'him'; sg = 1 if who == 'him' else -1; s_, e_ = l['start'], l['start'] + l['seconds']
+        ACT[who].append(dict(do='lean', at=s_ - .25, to=e_ + .35, deg=0, side=sg * S['body'] * float(r_.uniform(.8, 1.2)), fade=.7))
+        ACT[oth].append(dict(do='lean', at=s_ + .2, to=e_ + .2, deg=0, side=sg * S['body'] * .3, fade=.8))
+        if who == 'him' and S['hands_up']:      # his clasped hands come up off the table as he presses his point, and go back down
+            for q in ('l', 'r'): ACT['him'].append(dict(do='reach', at=s_, to=e_, hand=q, by=(0, -S['hands_up'], .03), fade=.6))
+        if who == 'him' and S['glass'] and r_.uniform() < .6:      # she holds her glass closer while she listens
+            ACT['her'].append(dict(do='reach', at=s_ + .4, to=e_, hand='r', by=(.02, -S['glass'], .02), fade=.7))
 t_, b_ = S['turn'], S['brow']
 for a in ACT['him'] + ACT['her']:
     for q in ('yaw', 'pitch', 'deg'):
@@ -101,7 +112,7 @@ if os.environ.get('PROBE_HER'):            # tuning only: hold her in one pose f
     _pz = json.loads(os.environ['PROBE_HER']); ACT['her'] = [dict(do='rest', hand='l'), dict(do='rest', hand='r'), dict(do='eyes', at=0, x=-.3, y=0), dict(do='look', at=0, yaw=_pz['yaw'], pitch=_pz['pitch'])]
 MOVES = {w: [('head', int(a['at'] * FPS), int((a['at'] + (BEAT * a.get('times', 1) if a['do'] in ('nod', 'shake') else 1.0)) * FPS)) for a in ACT[w] if a['do'] in ('look', 'nod', 'shake') and a['at'] > 0] for w in ACT}
 json.dump(MOVES, open(OUT[:-4] + '.moves.json', 'w')); json.dump(S, open(OUT[:-4] + '.settings.json', 'w'))
-F = {w: perform(A_, ACT[w], N, FPS, seed=sd + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold'], lips=MOUTH[w][0] if w in MOUTH else None, look=S['look'], nod_snap=S['nod_snap']) for w, A_, sd in (('him', HIM, 3), ('her', HER, 5))}
+F = {w: perform(A_, ACT[w], N, FPS, seed=sd + (S['seed'] if (SEC >= 20 or os.environ.get('LONG')) else 0), hold=S['hold'], lips=MOUTH[w][0] if w in MOUTH else None, look=S['look'], nod_snap=S['nod_snap'], seated_side=S['seated_side']) for w, A_, sd in (('him', HIM, 3), ('her', HER, 5))}
 shot = Shot('both', 0, SEC, 'wide', at=(640, 330), grow=S['grow'])
 CEN = {w: (float(A_.k[23:91, 0].mean()), float(A_.k[23:91, 1].mean()) + 40) for w, A_ in (('him', HIM), ('her', HER))}
 if os.environ.get('PROBE_HER'): shot = Shot('her', 0, SEC, 'medium', at=CEN['her'], grow=1.0)      # a still medium of her, for measuring how a pose reads (tuning only)

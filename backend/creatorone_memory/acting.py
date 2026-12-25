@@ -85,11 +85,13 @@ def _hand(x, size, span, ink, seed, begin=0.):
     along[x >= t] = pos; return along, (np.zeros_like(x), wrist * size / .35 * 57.3 * .5), lift
 
 
-def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02, look=1.7, nod_snap=1.0):
+def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02, look=1.7, nod_snap=1.0, seated_side=0.25):
     """-> list of (bone matrices, face amounts), one per frame. speak: how wide the mouth opens on speech.
     lips: lips.track(), sound by sound from the words themselves; it replaces mouth, the coarser shapes heard from the recording.
     nod_snap: under 1 makes each nod drop faster than it rises (1.0 = even, as before).
-    look: how quickly a head turn settles (spring rate; 1.7 takes about three seconds, 3.5 settles within the second it is planned for)."""
+    look: how quickly a head turn settles (spring rate; 1.7 takes about three seconds, 3.5 settles within the second it is planned for).
+    seated_side: how much of a lean's turn and sideways roll is kept while a hand rests on the table (.25 as before). For someone seen side-on,
+    leaning in toward the person opposite is the sideways roll, so a value near 1 lets a seated person lean in and back."""
     t = np.arange(n) / fps; r = np.random.default_rng(seed); S = np.linalg.norm(actor.p3(actor.k[5, :2]) - actor.p3(actor.k[6, :2]))
     head, lean, hands = np.zeros((n, 3)), np.zeros((n, 3)), {'l': np.zeros((n, 3)), 'r': np.zeros((n, 3))}
     quick = np.zeros((n, 3))                                                     # nods and shakes: too fast for the slow easing of a look
@@ -142,7 +144,7 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, l
         else:
             raise ValueError('unknown action: %s' % do)
     seated = any(a['do'] == 'rest' for a in actions)                              # arms on a table hold the shoulders: only a small slow lean is left
-    if seated: lean[:, 1:] *= .25; lean[:, 0] *= .5
+    if seated: lean[:, 1:] *= seated_side; lean[:, 0] *= .5
     # life under everything: slow drift of the head and shoulders, breathing, and small stresses on loud words
     nz = lambda hz: sum(np.sin(2 * np.pi * hz * m * t + r.uniform(0, 6.28)) / m for m in (.61, 1., 1.73)) / 2.2
     want = head + quick; head = _spring(head, fps, look) + _spring(quick, fps, 6.0, .9); lead = np.stack([(want[:, 1] - head[:, 1]) / 9, (want[:, 0] - head[:, 0]) / 9], 1)      # eyes get there first
