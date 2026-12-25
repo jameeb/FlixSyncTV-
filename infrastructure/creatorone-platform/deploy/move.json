@@ -1,0 +1,17 @@
+{
+ "about": "What moves into CreatorOne Git. GitHub is only read. Each run copies what is new; nothing on GitHub is changed or deleted.",
+ "sources": {
+  "flixsynctv": "https://github.com/jameeb/FlixSyncTV-.git"
+ },
+ "repos": {
+  "c1-platform": {"from": "flixsynctv", "branches": "all", "tags": true, "default": "main",
+                  "about": "everything: every branch and tag of FlixSyncTV-"},
+  "cvision": {"from": "flixsynctv", "branches": ["cvision", "c1-ship", "claude/project-thread-mf93o9", "claude/project-thread-qhofa2"],
+              "default": "cvision", "about": "CVision image engine: main line, encrypted C1 weights ship branch, self-eval, phase 2"},
+  "vista-agi": {"from": "flixsynctv", "branches": ["vista-agi", "preview-jan7", "claude/project-thread-69pfya", "claude/project-thread-ipzlto"],
+                "default": "vista-agi", "about": "VISTA: main line, OmniRender preview, 3D Studio tests, couple test"},
+  "c1-rv32i": {"from": "flixsynctv", "snapshot_of": "claude/project-thread-a1l7y3", "path": "infrastructure/creatorone-platform/riscv/cores/c1-rv32i",
+               "to": "main", "about": "our own RISC-V core, its tests and tools, as its own repo (a new commit each time the core changes)"}
+ },
+ "sync_minutes": 15
+}

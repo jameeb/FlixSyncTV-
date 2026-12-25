@@ -36,7 +36,9 @@ async function overview() {
 }
 async function git() {
   const g = await api("/api/git");
-  $("#view").innerHTML = `<h3>Repositories</h3>${table(["Repo", "Private", "Size", "Branches", "Protected", "Latest commits"],
+  const mv = g.move ? `<h3>Moved from GitHub</h3><p>${g.move.finished ? "Switch-over done: CreatorOne Git is the main copy." : "Catching up with GitHub every 15 minutes until the switch-over (GitHub is only read)."} Last run ${esc(g.move.at)}: ${g.move.all_match ? '<span class="ok">every moved branch is the same as GitHub</span>' : '<span class="bad">some branches differ</span>'}.</p>
+    ${table(["Repo", "Branches", "Tags", "Same as GitHub", "Changed only here"], g.move.repos.map((r) => [esc(r.repo), esc(r.branches), esc(r.tags), esc(r.same) + " of " + esc(r.of), esc(r.kept_here.join(", "))]))}` : "";
+  $("#view").innerHTML = `${mv}<h3>Repositories</h3>${table(["Repo", "Private", "Size", "Branches", "Protected", "Latest commits"],
     g.repos.map((r) => [esc(r.repo), r.private ? "yes" : "public", esc(r.size_mb) + " MB", esc(r.branches), esc(r.protected_rules.join(", ")),
       r.recent.map((c) => `${esc(c.sha)} ${esc(c.msg)}`).join("<br>")]))}
     <h3>People</h3>${table(["Account", "Admin", "Active"], g.users.map((u) => [esc(u.login), u.admin ? "yes" : "", u.active ? "yes" : "no"]))}

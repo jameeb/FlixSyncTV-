@@ -92,6 +92,7 @@ services:
       - ${C1_BACKUP_DIR:-./data/backups}:/backups
       - ${C1_ASSET_DIR:-./data/assets}:/assets
       - ./docs:/docs:ro
+      - ./data/move:/move:ro             # result of deploy/move.py (code moved in from GitHub)
       - /proc:/host/proc:ro
       - remote-policy:/remote-policy
       - remote-data:/remote-data:ro

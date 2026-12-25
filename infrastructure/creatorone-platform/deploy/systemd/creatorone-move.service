@@ -1,0 +1,10 @@
+[Unit]
+Description=CreatorOne Git: catch up with GitHub until the switch-over (GitHub is only read)
+After=creatorone.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@C1_HOME@
+ExecStart=/usr/bin/python3 @C1_HOME@/deploy/move.py
+TimeoutStartSec=4h

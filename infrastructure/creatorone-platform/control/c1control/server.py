@@ -235,7 +235,14 @@ def git_view():
                                for c in ((commits or []) if sc == 200 and isinstance(commits, list) else [])]})
     su, users, _ = gitea("GET", "/admin/users?limit=50")
     st2, teams, _ = gitea("GET", "/orgs/%s/teams" % ORG)
-    return {"repos": out, "users": [{"login": u["login"], "admin": u.get("is_admin"), "active": u.get("active")} for u in ((users or []) if su == 200 else [])],
+    try:
+        mv = json.load(open("/move/status.json"))
+        move = {"at": mv.get("started"), "all_match": mv.get("all_match"), "finished": mv.get("finished"),
+                "repos": [{"repo": k, "branches": v.get("branches"), "tags": v.get("tags"), "same": v.get("same_as_github"), "of": v.get("of"),
+                           "kept_here": [x.get("ref") for x in v.get("rejected", [])]} for k, v in mv.get("repos", {}).items()]}
+    except (OSError, ValueError):
+        move = None
+    return {"move": move, "repos": out, "users": [{"login": u["login"], "admin": u.get("is_admin"), "active": u.get("active")} for u in ((users or []) if su == 200 else [])],
             "teams": [{"name": t["name"], "permission": t.get("permission")} for t in ((teams or []) if st2 == 200 else [])]}
 
 
