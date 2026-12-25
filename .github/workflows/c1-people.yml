@@ -24,12 +24,13 @@ jobs:
       base_version: ${{ steps.r.outputs.base_version }}
       version: ${{ steps.r.outputs.version }}
       stage_minutes: ${{ steps.r.outputs.stage_minutes }}
+      resume_run: ${{ steps.r.outputs.resume_run }}
     steps:
       - uses: actions/checkout@v4
       - id: r
         run: |
           f=backend/cvision/c1model/people_request.json
-          for k in data_run base_run base_data_run base_version version stage_minutes; do
+          for k in data_run base_run base_data_run base_version version stage_minutes resume_run; do
             v=$(jq -r "if has(\"$k\") then .$k else \"\" end" $f); echo "$k=$v" >> "$GITHUB_OUTPUT"; echo "$k=$v"; done
 
   data:
@@ -56,7 +57,7 @@ jobs:
 
   stages-1:
     needs: [setup, data]
-    if: ${{ always() && needs.setup.outputs.base_run != '' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    if: ${{ always() && needs.setup.outputs.base_run != '' && needs.setup.outputs.resume_run == '' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
@@ -95,11 +96,13 @@ jobs:
             rm -rf /mnt/c1/work-$P/owner_latents.pt
           done
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: "c1-body-1", path: /mnt/c1/models, retention-days: 90 }
 
   stages-2:
     needs: [setup, stages-1]
     if: ${{ always() && needs.setup.outputs.base_run != '' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    # resume_run: take faces/hands/arms (artifact c1-body-1) from an earlier run and do only legs, body, full body.
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
@@ -110,7 +113,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.data_run || github.run_id }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
-        with: { name: c1-body-1, path: /mnt/c1/models }
+        with: { name: c1-body-1, path: /mnt/c1/models, run-id: "${{ needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
       - name: Stages legs, body, fullbody (each adds one part and keeps the ones before)
         working-directory: backend
         run: |
@@ -134,4 +137,5 @@ jobs:
           python -m cvision.c1model.results_sheet --models /mnt/c1/models/base "$V" --out /mnt/c1/models/sheet.jpg --per 4
           echo "CVIMG sheet.jpg $(base64 -w0 /mnt/c1/models/sheet.jpg)"
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: "c1-model-${{ needs.setup.outputs.version }}", path: /mnt/c1/models, retention-days: 90 }
