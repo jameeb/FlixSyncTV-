@@ -1,10 +1,10 @@
 {
   "version": "c1-v0.5-body",
   "base_version": "c1-v0.4",
-  "base_run": "",
+  "base_run": "51646078914",
   "base_data_run": "51302975070",
-  "data_run": "",
+  "data_run": "51681684332",
   "stage_minutes": 55,
-  "attempt": 2,
+  "attempt": 3,
   "note": "Jamee Dec 24: 'Face hands arms legs body then full body'. Step 1 (now): gather the six open-licence sets. Step 2 (after c1-fix): base_run = the c1-fix run, data_run = this run."
 }
