@@ -216,8 +216,10 @@ def main():
             return box["b"] > 25
         rd_ok = wait(seen, 180, 5) is not None
         bright = box.get("b")
+    devs = [(d.get("id"), d.get("ip"), d.get("workstation")) for d in (https("GET", "control", "/api/remote", cookie=cookie)[1] or {}).get("devices", [])]
+    ips = {n: (w.get(n) or {}).get("ip") for n in ("w1", "w2")}
     check("W7", "RustDesk inside Windows: the workstation registers by itself, an owner approves it, and a remote session shows the Windows desktop",
-          rd_ok, "device %s; screen brightness %s" % (rid, bright))
+          rd_ok, "device %s; screen brightness %s; all registered devices (id, address, workstation) %s; workstation addresses %s" % (rid, bright, devs, ips))
     # stop / start / restart: the disk is kept and Windows is not installed again
     used_before = (w.get("w2") or {}).get("storage_used_gb")
     id2 = ((w.get("w2") or {}).get("remote") or {}).get("id")
