@@ -1,5 +1,5 @@
 {
- "run": "p01",
+ "run": "p02",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 8,
@@ -41,6 +41,13 @@
       "hair": 0.85,
       "hair_length": 0.05
      }
+    },
+    {
+     "kind": "tiger",
+     "size": 0.32,
+     "start": 0.5,
+     "side": -0.2,
+     "hairs": 120000
     }
    ]
   },
@@ -219,6 +226,13 @@
        0.28
       ]
      }
+    },
+    {
+     "kind": "tiger",
+     "size": 0.32,
+     "start": 0.5,
+     "side": -0.2,
+     "hairs": 120000
     }
    ]
   },
@@ -254,6 +268,13 @@
       "hair": 0.85,
       "hair_length": 0.05
      }
+    },
+    {
+     "kind": "tiger",
+     "size": 0.32,
+     "start": 0.5,
+     "side": -0.2,
+     "hairs": 120000
     }
    ]
   },
@@ -332,6 +353,13 @@
       "hair": 0.85,
       "hair_length": 0.05
      }
+    },
+    {
+     "kind": "tiger",
+     "size": 0.32,
+     "start": 0.5,
+     "side": -0.2,
+     "hairs": 120000
     }
    ]
   },

@@ -158,7 +158,7 @@ def place(w, cast):
     frac = float(cast.get('size', .34)); D = (1.75 / (frac * 2 * math.tan(vf / 2)) if cast.get('kind', 'person') == 'person' else 2.6 / (frac * 2 * math.tan(hf / 2))) * k   # a person by height, the tiger by length
     if len(G) > 200: D = float(np.clip(D, np.percentile(G[:, 0], 20), np.percentile(G[:, 0], 80)))
     wide = D * math.tan(hf / 2); y0 = float(cast.get('side', 0.)) * wide
-    return k, Pn.loop((D, y0), .22 * D / k, .42 * wide / k) if cast.get('path', 'loop') == 'loop' else Pn.line((D / k, wide * .7 / k), (D / k, -wide * .7 / k))
+    return k, Pn.loop((D / k, y0 / k), .22 * D / k, .42 * wide / k) if cast.get('path', 'loop') == 'loop' else Pn.line((D / k, wide * .7 / k), (D / k, -wide * .7 / k))
 
 
 def border(cam, pts):
