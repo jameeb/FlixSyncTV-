@@ -1,0 +1,114 @@
+{
+ "film": {
+  "name": "night_alley",
+  "prompt": "wide photograph of a rainy city alley at night with neon signs, wet pavement reflections, crates and pipes, cinematic, realistic",
+  "seed": 13,
+  "moves": [
+   "look"
+  ],
+  "live": [
+   "street",
+   "lights",
+   "rain"
+  ],
+  "must": [
+   "street"
+  ],
+  "picture": "l06/6/picture.jpg",
+  "cast": [
+   {
+    "look": {
+     "gender": 1.0,
+     "age": 0.45,
+     "shirt": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "trousers": [
+      0.07,
+      0.07,
+      0.08
+     ],
+     "hair": 0.85,
+     "hair_length": 0.05,
+     "skin": [
+      0.45,
+      0.3,
+      0.22
+     ]
+    }
+   }
+  ]
+ },
+ "run": "p02",
+ "picture_from": "l06/6/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 177,
+ "world_seconds": 3,
+ "live_found": {
+  "lights": 0.0232,
+  "street": 0.6151
+ },
+ "live_seconds": 83,
+ "world": {
+  "ground_share": 0.78,
+  "fov_deg": 57.5,
+  "surfaces": 986464,
+  "behind": 219314
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 1.0,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0,
+    "each": {
+     "look": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 7,
+ "draw_machine_minutes": 319,
+ "score": 85,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 4.84,
+  "same_picture": 0.852,
+  "steady_light": 0.995,
+  "moves_smoothly": 1.0,
+  "people_seen": 1.0,
+  "people_grounded": 0.981,
+  "people_move_smoothly": 0.925,
+  "_people_area": 0.009,
+  "_not_in_picture": [],
+  "alive": 1.0,
+  "_alive_each": {
+   "street": 11.03,
+   "lights": 5.71
+  },
+  "_found_share": {
+   "street": 0.1973,
+   "lights": 0.0232
+  },
+  "still_where_still": 1.0
+ }
+}

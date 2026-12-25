@@ -1,0 +1,113 @@
+{
+ "film": {
+  "name": "snow_village",
+  "prompt": "wide photograph of a snowy mountain village with wooden cabins and pine trees, blue evening light, warm windows, realistic, high detail",
+  "seed": 15,
+  "moves": [
+   "drift"
+  ],
+  "live": [
+   "snow",
+   "lights",
+   "sky"
+  ],
+  "must": [
+   "sky"
+  ],
+  "picture": "l06/8/picture.jpg",
+  "cast": [
+   {
+    "look": {
+     "gender": 0.0,
+     "age": 0.4,
+     "shirt": [
+      0.12,
+      0.25,
+      0.45
+     ],
+     "trousers": [
+      0.08,
+      0.08,
+      0.1
+     ],
+     "hair": 0.55,
+     "hair_length": 0.14,
+     "seed": 2
+    }
+   }
+  ]
+ },
+ "run": "p02",
+ "picture_from": "l06/8/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 368,
+ "world_seconds": 4,
+ "live_found": {
+  "lights": 0.0017,
+  "sky": 0.0952
+ },
+ "live_seconds": 1,
+ "world": {
+  "ground_share": 0.63,
+  "fov_deg": 70.4,
+  "surfaces": 975900,
+  "behind": 263617
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 1.0,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0002,
+    "each": {
+     "drift": [
+      0.0,
+      0.0001,
+      0.0002,
+      0.0001,
+      0.0002,
+      0.0002,
+      0.0002,
+      0.0002
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 10,
+ "draw_machine_minutes": 305,
+ "score": 83,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 6.99,
+  "same_picture": 0.829,
+  "steady_light": 0.996,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0,
+  "people_seen": 1.0,
+  "people_grounded": 0.863,
+  "people_move_smoothly": 0.869,
+  "_people_area": 0.008,
+  "_not_in_picture": [
+   "lights"
+  ],
+  "alive": 1.0,
+  "_alive_each": {
+   "lights": 3.88,
+   "sky": 4.39
+  },
+  "_found_share": {
+   "lights": 0.0017,
+   "sky": 0.0864
+  },
+  "still_where_still": 1.0
+ }
+}
