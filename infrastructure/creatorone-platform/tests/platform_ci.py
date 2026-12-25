@@ -13,6 +13,7 @@ import hmac
 import http.cookiejar
 import json
 import os
+import re
 import shutil
 import ssl
 import subprocess
@@ -288,13 +289,15 @@ def run_all(a, ca):
         for m in MODELS:
             st, r, _ = https("POST", "control", "/api/models/test", {"name": m}, headers=H, cookie=cookie, timeout=900)
             per[m] = r
-    ps = ollama("/api/ps")
-    vram = sum(x.get("size_vram", 0) for x in ps.get("models", []))
-    if vram:   # show what the runtime says it found, for the record
-        print(dc("logs --no-color ollama 2>&1 | grep -iE 'inference compute|library|vulkan|gpu' | tail -20", check_=False).stdout, flush=True)
+    # which devices the runtime computes on, from its own start-up report: CPU must be the only one.
+    # (its /api/ps "size_vram" counts memory on the inference device, which is the CPU here, so it
+    # is not a GPU reading)
+    devs = re.findall(r'msg="inference compute".*?library=(\S+)', dc("logs --no-color ollama 2>&1", check_=False).stdout)
+    gpu = [d for d in devs if d.strip('"') != "cpu"]
     check("A2", "Local inference on CPU only: each model answers; speed measured",
-          all(per[m].get("ok") for m in MODELS) and vram == 0,
-          "; ".join("%s %s tok/s, load %ss" % (m, per[m].get("tokens_per_s"), per[m].get("load_s")) for m in MODELS) + "; GPU memory used=%d" % vram,
+          all(per[m].get("ok") for m in MODELS) and devs and not gpu,
+          "; ".join("%s %s tok/s, load %ss" % (m, per[m].get("tokens_per_s"), per[m].get("load_s")) for m in MODELS) +
+          "; compute devices: %s" % (", ".join(sorted(set(d.strip('"') for d in devs))) or "none reported"),
           speeds={m: per[m].get("tokens_per_s") for m in MODELS})
     st, r, _ = https("POST", "control", "/api/models/default", {"name": [n for n in names if n.startswith(MODELS[0])][0]}, headers=H, cookie=cookie)
     # switching
