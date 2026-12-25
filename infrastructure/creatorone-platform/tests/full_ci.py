@@ -144,7 +144,7 @@ class Sampler:
 
     def loop(self):
         while not self.stop_:
-            p = sh("docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}'", check=False, timeout=120)
+            p = sh("docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}'", check=False, timeout=120, cwd="/")
             mi = open("/proc/meminfo").read()
             row = {"t": round(time.time()), "avail_gb": round(int(mi.split("MemAvailable:")[1].split()[0]) / 2**20, 2), "c": {}}
             for line in p.stdout.splitlines():
@@ -174,7 +174,7 @@ def main():
         f.write("\n127.0.0.1 git.%s control.%s w1.ws.%s\n" % (DOMAIN, DOMAIN, DOMAIN))
     gh_before = ls(GH)
     META["github_before"] = {"branches": sum(1 for r in gh_before if r.startswith("refs/heads/")), "tags": sum(1 for r in gh_before if r.startswith("refs/tags/"))}
-    env = dict(os.environ, C1_DOMAIN=DOMAIN, C1_DOCKER_ROOT=DATA, C1_BACKUP_DIR=BACK, C1_REMOTE_BIND="172.31.250.12")
+    env = dict(os.environ, C1_DOMAIN=DOMAIN, C1_DOCKER_ROOT=DATA, C1_BACKUP_DIR=BACK)
     smp = Sampler().__enter__()
     try:
         return body(env, gh_before, smp)
