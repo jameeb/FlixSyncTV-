@@ -26,6 +26,35 @@ forest 85, old street 62 FAIL (depth shows .62), living room 91, mountain lake 9
 5-minute film (living room; look, drift, crane, look, drift, cut together): 91 pass, 300.0 s, every piece's first frame matches the picture (.91-.93).
 Joins inside a minute: frame difference .88 of 255 at a join vs .10-.25 between frames inside a part (not visible).
 
+## Old street retake (Dec 24)
+The rising camera tilted as it rose, and a tilt moves far things as much as near ones, so the depth didn't show. Now it rises, pushes in and slides a little sideways without turning.
+30 seconds: 85 pass (w12/1). 1 minute: 85 pass (m03/1). Near/far motion ratio 5.16 (was 1.6). With these, the 30-second set and the 1-minute set both pass 10 of 10.
+
+## Live motion inside the picture (Dec 24)
+Same route, plus life laid onto the picture through a picture-coordinate pass: fire (heat shimmer, flicker, room glow), water and wet streets (flowing loops), sea swells and foam, drifting clouds, swaying leaves, flickering lamps and neon, rain and snow over the frame.
+Where: colour finds fire and lamps; depth finds sky; open detectors (OWLv2 + SAM, Apache-2.0) find water, sea, leaves and streets on the GitHub machine.
+Two more measures: alive (each thing the film is about is found and moves at least 2 levels) and still_where_still (everything else holds still).
+Every 3D world is now checked along its camera move before any frame is drawn (a small one-sample test pass); a move that opens gaps is made smaller until the world holds (studio.check_world / steady_world).
+
+### Live 30-second set (10 films, 1920x1080, 30.0 s each)
+| # | picture | camera | what moves | score | where |
+|---|---|---|---|---|---|
+| 1 | forest stream | drift | stream, leaves | 82 pass | l09/0 |
+| 2 | old street | crane | wet cobbles, lanterns, clouds | 84 pass | l06/1 |
+| 3 | living room | drift | two fires, candles | 91 pass | l06/2 |
+| 4 | mountain lake | look | lake, clouds, trees | 92 pass | l06/3 |
+| 5 | tropical beach | crane | swells and foam, palms, clouds | 88 pass | l06/4 |
+| 6 | red canyon | drift | clouds | 88 pass | l06/5 |
+| 7 | night alley | look | rain, wet street, neon | 85 pass | l06/6 |
+| 8 | jungle temple | crane (made smaller by the world check, 55%) | leaves | 80 pass | l10/7 |
+| 9 | snow village | drift | snow, clouds | 83 pass | l06/8 |
+| 10 | ship corridor | look | lights | 92 pass | l06/9 |
+10 of 10 pass. The weakest measure in every film is same_picture (the moving camera's first frame against the picture, .80-.92); alive and still_where_still are 1.0 everywhere.
+Forest and jungle temple were filmed again on their own because their GitHub machines ran out of time making the picture (l06); jungle temple at the full rising move showed 2% gaps at the top (72 in l03); the world check found that and cut the move to 55% (0.1%).
+Snow is drawn over the frame and isn't scored by alive; the snow village's few window lights are too small to count.
+
+Faults found by watching the films, not by the scores, and fixed: shop shutters rippled with the wet street (now only flat ground shimmers), mossy stones flowed like water (green moss stays still), roof tops smeared into the moving sky (sky moves only inside its own edge), far walls flickered with the firelight (glow fades out before them). Faults found by runs: the detector boxes were on the wrong scale in the newer library (fire missed), the scorer stopped on a number type, and some GitHub machines take over an hour on the picture (a film can now reuse an earlier run's picture).
+
 ## What failed and why
 - Old street (crane) fails in both sets: the rising, pushing camera shows too little depth difference in a long straight street (near/far motion ratio 1.6).
 - Jungle temple first try: torn edges of the 3D surface showed as blocks on leaves and pillars; fixed by the finer surface.
@@ -34,6 +63,6 @@ Joins inside a minute: frame difference .88 of 255 at a join vs .10-.25 between 
 ## Limits, honestly
 - The 3D world is exact only from the picture's own viewpoint, so cameras turn, zoom and move a little; they do not travel through the place.
 - MoGe v1 gives depth up to an unknown scale, so "metres" in world.py are not true metres.
-- Nothing moves inside the picture (water, leaves, people); only the camera moves.
+- Water, waves, fire, clouds, leaves, lamps, wet streets, rain and snow move inside the picture (see "Live motion" below). People and cars do not walk: that needs a video model, and none fits the free CPU machines.
 - Drawing time: about 1 machine-minute per second of film at 1920x1080 on GitHub's free 4-processor machines (the 5-minute film took 300 machine-minutes on 20 machines). A 90-minute film would be about 90 machine-hours.
 - v5a and the 57 gates were not touched or used.
