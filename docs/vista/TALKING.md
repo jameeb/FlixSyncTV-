@@ -18,3 +18,12 @@ This shows the method works. It does not show real people talking.
 ## Did not work
 A small lips-against-voice judge learned from scratch on about 290 real talking clips (about 20 minutes) stayed at guessing level on films it had not seen, in both forms tried. The clips do carry a weak lip signal. It needs far more footage of one clear speaker on screen, or a first round on drawn faces.
 v5a's picture is 256x128 in blocks of 16: in a normal shot a mouth is about one block. Talking needs a closer crop or a larger picture.
+
+## The lip exam (`creatorone_talk/fair_exam.py`)
+
+A judge is shown one stretch of mouth and several stretches of sound. The right sound and every wrong one are cut to the
+same length and handed over separately in the same way, so clip edges, length and order carry no answer. Four traps
+(wrong voice, frozen mouth, somebody else's mouth, plain noise) must land on 50; if one does not, the score is void.
+A run with the lips covered shows how much of a score comes from the rest of the face. `tests/test_fair_exam.py` puts an
+honest judge and several cheating ones through it. Earlier lip scores measured on whole clips are withdrawn.
+Current judge: 59 of 100 (guessing is 50, the bar is 80). Not passed.
