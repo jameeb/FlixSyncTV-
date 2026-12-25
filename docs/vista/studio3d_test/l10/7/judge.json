@@ -1,0 +1,119 @@
+{
+ "film": {
+  "name": "jungle_temple",
+  "prompt": "wide photograph of ancient stone temple ruins overgrown by jungle, steps and pillars, light rays, realistic, high detail",
+  "seed": 14,
+  "moves": [
+   "crane"
+  ],
+  "live": [
+   "leaves",
+   "sky"
+  ],
+  "must": [
+   "leaves"
+  ],
+  "picture": "l06/7/picture.jpg"
+ },
+ "run": "l10",
+ "picture_from": "l06/7/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 379,
+ "world_seconds": 5,
+ "live_found": {
+  "sky": 0.0,
+  "leaves": 0.2707
+ },
+ "live_seconds": 85,
+ "world": {
+  "ground_share": 0.37,
+  "fov_deg": 68.5,
+  "surfaces": 960460,
+  "behind": 375890
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 0.55,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0201,
+    "each": {
+     "crane": [
+      0.0,
+      0.0002,
+      0.0003,
+      0.0004,
+      0.0035,
+      0.0132,
+      0.0189,
+      0.0201
+     ]
+    }
+   },
+   {
+    "scale": 0.75,
+    "worst_empty": 0.0104,
+    "each": {
+     "crane": [
+      0.0,
+      0.0001,
+      0.0002,
+      0.0003,
+      0.0004,
+      0.0033,
+      0.0086,
+      0.0104
+     ]
+    }
+   },
+   {
+    "scale": 0.55,
+    "worst_empty": 0.001,
+    "each": {
+     "crane": [
+      0.0,
+      0.0001,
+      0.0001,
+      0.0003,
+      0.0004,
+      0.0004,
+      0.0006,
+      0.001
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 31,
+ "draw_machine_minutes": 52,
+ "score": 80,
+ "weakest": "same_picture",
+ "passed": true,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.001,
+  "_parallax_ratio": 5.53,
+  "same_picture": 0.802,
+  "steady_light": 0.996,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0,
+  "_not_in_picture": [
+   "sky"
+  ],
+  "alive": 1.0,
+  "_alive_each": {
+   "leaves": 7.96,
+   "sky": 0.0
+  },
+  "_found_share": {
+   "leaves": 0.2707,
+   "sky": 0.0
+  },
+  "still_where_still": 1.0
+ }
+}
