@@ -1,5 +1,5 @@
 {
- "run": "q04",
+ "run": "q05",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 8,
@@ -441,7 +441,9 @@
  ],
  "only": [
   0,
+  2,
   3,
+  5,
   7
  ]
 }

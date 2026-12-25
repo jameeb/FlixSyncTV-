@@ -152,7 +152,7 @@ class Beast:
         v = np.array([x.co[:] for x in s.T.me.vertices])[::40]; s.pts = v @ M[:3, :3].T + M[:3, 3]; return X
 
 
-def place(w, cast, keep_out=()):
+def place(w, cast, keep_out=(), move='drift'):
     """Where a walker goes in this world: an oval (or a line across) at the distance where a grown-up is about a third of the frame tall (the tiger by its length),
     fitted to the ground that is really there (world.lane): not on water, not behind the sofa, not off the edge of the frame, clear of the others' lanes.
     -> k (world units per metre), the path (metres), and the lane it took (D, half depth) in world units."""
@@ -161,7 +161,7 @@ def place(w, cast, keep_out=()):
     G = w['ground']
     if len(G) > 200: D = float(np.clip(D, np.percentile(G[:, 0], 20), np.percentile(G[:, 0], 80)))
     wide = D * math.tan(hf / 2); y0 = float(cast.get('side', 0.)) * wide; line = cast.get('path', 'loop') != 'loop'
-    D, y0, rx, ry, on = W.lane(w, D, y0, (.1 if cast.get('kind') == 'tiger' else .22) * D, (.7 if line else .42) * wide, k, 'line' if line else 'loop', keep_out, (1.6 * k if cast.get('kind') == 'tiger' else 0.))
+    D, y0, rx, ry, on = W.lane(w, D, y0, (.1 if cast.get('kind') == 'tiger' else .22) * D, (.7 if line else .42) * wide, k, 'line' if line else 'loop', keep_out, (1.6 * k if cast.get('kind') == 'tiger' else 0.), move, (1.1 if cast.get('kind') == 'tiger' else 1.85) * k)
     cast['_lane'] = dict(D=round(D / k, 2), side=round(y0 / k, 2), on_ground=round(on, 2))
     room = (1.6 if cast.get('kind') == 'tiger' else .8) * k                               # a tiger is long: more room around its walk
     if line: return k, Pn.line((D / k, (y0 + ry) / k), (D / k, (y0 - ry) / k)), (D, y0, room, ry + room)
@@ -216,7 +216,7 @@ if __name__ == '__main__':
     beasts = []
     lanes, paths = [], {}
     for j in sorted(range(len(cast)), key=lambda j: cast[j].get('kind', 'person') != 'tiger'):   # the tiger's lane first; the people keep clear of it and of each other
-        k, path, ln = place(w, cast[j], lanes); lanes.append(ln); paths[j] = (k, path)
+        k, path, ln = place(w, cast[j], lanes, move); lanes.append(ln); paths[j] = (k, path)
     print('lanes', json.dumps([c.get('_lane') for c in cast]), flush=True)
     for j, c in enumerate(cast):
         k, path = paths[j]

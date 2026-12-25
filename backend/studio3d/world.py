@@ -124,19 +124,29 @@ def walkable(w, rows=False):
     return (G, (np.nonzero(ok)[0].astype(np.float32) + .5) / gh) if rows else G           # rows: how far down the picture each point is (0 top, 1 bottom)
 
 
-def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=(), body=0.):
+def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=(), body=0., move=None, height=1.8):
     """Fit a walk (an oval, or a straight line across) to the ground that is really there: every step on walkable ground (walkable()), the whole walk inside the frame
-    with a margin, the feet not cut off by the bottom of the frame (body: how far a long animal reaches past its path), and clear of the walks in keep_out ((D, y, half depth, half width) ovals of the others, with the room to spare already added; world units).
+    with a margin, from head (height, world units) to feet, all through the camera move (body: how far a long animal reaches past its path), and clear of the walks in keep_out ((D, y, half depth, half width) ovals of the others, with the room to spare already added; world units).
     -> D, y0, rx, ry (world units), and the share of the walk that is on ground in view."""
     from scipy.spatial import cKDTree
     G, row = walkable(w, rows=True); t = float(np.tan(float(w["hfov"]) / 2))
-    G = G[row < (.8 if body else .88)]                                                   # never so low in the picture that the feet (or the tiger's paws) leave the frame
+    G = G[row < .95]
+    hf = float(w['hfov']); pa = float(w['aspect']); cams = []
+    for tt in np.linspace(0, 1, 9):                                                      # the camera along its move: a walk must stay in view all the way, not only in the first frame
+        loc, R, zoom = path(w, move or 'drift', float(tt)); th_ = np.tan(hf / 2) / zoom * min(1, 16 / 9 / pa); cams.append((loc, R, th_ * .9, th_ * 9 / 16 * .9))
+    def seen(Q):
+        ok = np.ones(len(Q), bool)
+        for z in (0., height):
+            P3 = np.c_[Q, np.full(len(Q), z)]
+            for loc, R, tx, ty in cams:
+                c_ = (P3 - loc) @ R; dz = np.maximum(-c_[:, 2], 1e-6); ok &= (c_[:, 2] < 0) & (np.abs(c_[:, 0] / dz) < tx - body / dz * .5) & (np.abs(c_[:, 1] / dz) < ty)
+        return ok
     if len(G) < 200: return D, y0, rx, ry, 0.
     tree = cKDTree(G); sp = float(np.median(tree.query(G[:: max(1, len(G) // 2000)], 2)[0][:, 1])); near = float(np.percentile(G[:, 0], 3)) + body * .5; far = float(np.percentile(G[:, 0], 92))
     th = np.linspace(0, 2 * np.pi, 96, endpoint=False)
     def pts(D, y0, rx, ry): return np.stack([D + rx * np.cos(th), y0 + ry * np.sin(th)], 1) if shape == 'loop' else np.stack([np.full(48, D), np.linspace(y0 - ry, y0 + ry, 48)], 1)
     def good(Q):
-        on = tree.query(Q)[0] < max(4 * sp, .05 * Q[:, 0].mean()); view = (np.abs(Q[:, 1]) < .78 * Q[:, 0] * t) & (Q[:, 0] > near) & (Q[:, 0] < far)
+        on = tree.query(Q)[0] < max(4 * sp, .05 * Q[:, 0].mean()); view = seen(Q) & (Q[:, 0] > near) & (Q[:, 0] < far)
         clear = np.ones(len(Q), bool)
         for d_, yo, ax, by in keep_out: clear &= ((Q[:, 0] - d_) / ax) ** 2 + ((Q[:, 1] - yo) / by) ** 2 > 1   # outside the others' walks, with room to spare
         return on & view & clear
@@ -148,7 +158,7 @@ def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=(), body=0.):
         for c0 in (float(np.clip(y0, lo, hi)), .55 * lo + .45 * hi, .45 * lo + .55 * hi, .8 * lo + .2 * hi, .2 * lo + .8 * hi):   # where asked, else left or right of the others
             c, a, b = c0, rx * D_ / D, ry * D_ / D
             for _ in range(10):
-                s = float(good(pts(D_, c, a, b)).mean()); small = b < .6 * k                 # a walk under about a metre across looks like pacing on the spot
+                s = float(good(pts(D_, c, a, b)).mean()); small = b < .6 * k + body          # a walk under about a metre across (more for a tiger) looks like pacing on the spot
                 sc = s - .5 * small - .3 * (s < .9)                                          # a smaller walk on real ground beats a wide one through water
                 if sc > best[6]: best = (D_, c, a, b, s, small, sc)
                 if s >= .97 and not small: return best[:5]
