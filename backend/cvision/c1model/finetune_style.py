@@ -97,6 +97,9 @@ def main():
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--val-every", type=int, default=1000)
+    ap.add_argument("--holdout-frac", type=float, default=0.0,
+                    help="hold out this share of source pictures, picked by name (stable across stages)")
+    ap.add_argument("--per-part", action="store_true", help="also report held-out loss per data shard (body part)")
     ap.add_argument("--select", choices=["best", "last"], default="best",
                     help="best = keep the step where the owner styles' held-out loss (each style weighted equally) "
                          "was lowest, as long as base-data loss did not get worse; stops small sets over-fitting")
@@ -121,8 +124,15 @@ def main():
     styles = list(cfg["styles"])
     res = int(cfg.get("resolution", 128))
     lat_shape = tuple(cfg.get("latent", [4, res // 8, res // 8]))
+    shift = float(cfg["unet"].get("noise_shift", 1.0))
 
     imgs, metas = load_shards(a.data)
+    shard_of = []
+    for d in a.data:   # which shard (body-part stage, owner set) each image came from, for per-part scores
+        nm = os.path.basename(os.path.normpath(d))
+        if nm.startswith("shard"):
+            nm = os.path.basename(os.path.dirname(os.path.normpath(d)))
+        shard_of += [nm] * sum(1 for _ in open(os.path.join(d, "meta.jsonl")))
     if res_for(imgs.shape[1]) != res:
         raise SystemExit(f"owner shards are {imgs.shape[1]}px (for a {res_for(imgs.shape[1])}px model) but the base "
                          f"model is {res}px: rebuild them with C1_STORE={res + res // 16}")
@@ -161,6 +171,9 @@ def main():
         ks = sorted(ks)
         pick = rng.choice(len(ks), min(a.holdout_files, max(0, len(ks) - 1)), replace=False)
         held_keys += [ks[j] for j in pick]
+    if a.holdout_frac > 0:   # same held-out pictures in every stage of a staged run (chosen by name, not at random)
+        import zlib
+        held_keys = [k for k in files if zlib.crc32(str(k[1]).encode()) % 1000 < a.holdout_frac * 1000]
     held_idx = sorted(i for k in held_keys for i in files[k])
     train_idx = sorted(set(range(len(metas))) - set(held_idx))
     print(f"owner set: {len(metas)} crops from {len(files)} source images; training on {len(train_idx)} crops, "
@@ -177,8 +190,11 @@ def main():
                 vs = np.stack([augment(imgs[i], rng, res) for _ in range(a.views)])
                 aug_lat.append(ae.encode(to_t(vs)).half())
                 aug_src += [i] * a.views
-            held_lat = ae.encode(to_t(center_crop(imgs[held_idx], res))).half() if held_idx else None
-            train_center = ae.encode(to_t(center_crop(imgs[train_idx], res))).half()
+            def enc(idx):   # in small batches: a whole set at 256 px in one go runs out of memory
+                return torch.cat([ae.encode(to_t(center_crop(imgs[idx[i:i + 32]], res))).half()
+                                  for i in range(0, len(idx), 32)])
+            held_lat = enc(held_idx) if held_idx else None
+            train_center = enc(train_idx)
         ow = {"lat": torch.cat(aug_lat), "src": torch.tensor(aug_src), "held": held_lat, "train_center": train_center}
         torch.save(ow, lat_path)
         print(f"encoded {len(ow['lat'])} augmented owner views in {time.time() - t:.0f}s", flush=True)
@@ -208,7 +224,7 @@ def main():
             sty[torch.from_numpy(rng.random(len(z0)) < a.p_drop)] = 0
         tt = t_mod(ids, msk)
         ctx, cm = u_mod.build_context(tt, msk)
-        return training_loss(lambda z, t: u_mod(z, t, sty, ctx, cm), z0)
+        return training_loss(lambda z, t: u_mod(z, t, sty, ctx, cm), z0, shift=shift)
 
     held_ids, held_msk = ow_ids[held_idx], ow_msk[held_idx]
     held_sty = ow_sty[held_idx]
@@ -230,6 +246,16 @@ def main():
                 ps = [loss_on(t_mod, u_mod, ow["held"][sel].float(), held_ids[sel].clone(), held_msk[sel].clone(),
                               held_sty[sel].clone(), train=False)[1].mean().item() for _ in range(8)]
                 out[f"heldout_loss_{sty_name}"] = float(np.mean(ps))
+            parts = sorted({shard_of[i] for i in held_idx})
+            if len(parts) > 1 and a.per_part:
+                for part in parts:
+                    sel = torch.tensor([shard_of[i] == part for i in held_idx])
+                    if int(sel.sum()) < 3:
+                        continue
+                    torch.manual_seed(4321)
+                    ps = [loss_on(t_mod, u_mod, ow["held"][sel].float(), held_ids[sel].clone(), held_msk[sel].clone(),
+                                  held_sty[sel].clone(), train=False)[1].mean().item() for _ in range(8)]
+                    out[f"part_loss_{part}"] = float(np.mean(ps))
         torch.manual_seed(4321)
         per = [loss_on(t_mod, u_mod, rp_lat[rp_val, 0].float(), rp_ids[rp_val].clone(), rp_msk[rp_val].clone(),
                        rp_sty[rp_val].clone(), train=False)[1].mean().item() for _ in range(4)]
@@ -248,7 +274,7 @@ def main():
 
     def score(v):
         """Mean held-out loss over the owner style labels; None if base-data loss got worse than before (+0.005)."""
-        ks = [k for k in v if k.startswith("heldout_loss_")]
+        ks = [k for k in v if k.startswith("part_loss_")] or [k for k in v if k.startswith("heldout_loss_")]
         if not ks or v["base_data_loss"] > before["base_data_loss"] + 0.005:
             return None
         return float(np.mean([v[k] for k in ks]))
@@ -301,7 +327,7 @@ def main():
         uctx, um = u_mod.build_context(torch.zeros_like(tt), torch.zeros_like(msk))
         sty = torch.full((len(prompts),), styles.index(style), dtype=torch.long)
         any_t = torch.full((len(prompts),), styles.index("any"), dtype=torch.long)
-        return ddim_sample(lambda z, t: u_mod(z, t, sty, ctx, cm), (len(prompts),) + lat_shape, steps=25,
+        return ddim_sample(lambda z, t: u_mod(z, t, sty, ctx, cm), (len(prompts),) + lat_shape, steps=25, shift=shift,
                            guidance=4.0, uncond_fn=lambda z, t: u_mod(z, t, any_t, uctx, um),
                            generator=torch.Generator().manual_seed(seed))
 
@@ -330,7 +356,7 @@ def main():
                 "samples": len(prompts)}
         with torch.no_grad():
             for tag, z in (("after", gen_after), ("before", gen_before)):
-                x = ((ae.decode(z).clamp(-1, 1) + 1) * 127.5).byte().permute(0, 2, 3, 1).numpy()
+                x = ((torch.cat([ae.decode(z[i:i + 8]) for i in range(0, len(z), 8)]).clamp(-1, 1) + 1) * 127.5).byte().permute(0, 2, 3, 1).numpy()
                 cols = 8
                 rows = math.ceil(len(x) / cols)
                 sheet = Image.new("RGB", (cols * res, rows * res))

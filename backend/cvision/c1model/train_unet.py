@@ -64,6 +64,15 @@ def main():
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--noise-shift", type=float, default=1.0,
+                    help="schedule shift (2 = signal-to-noise / 4, for latents with 4x the numbers)")
+    ap.add_argument("--attn-levels", default="1,2", help="UNet levels with self + text attention")
+    ap.add_argument("--clean-captions", action="store_true", help="drop file names, codes, dates, repeats")
+    ap.add_argument("--max-vocab", type=int, default=8000)
+    ap.add_argument("--min-count", type=int, default=2)
+    ap.add_argument("--init-unet", default=None,
+                    help="unet_state.pt of an earlier run: start the denoiser from its EMA weights (new attention "
+                         "blocks start as no-ops); the text encoder starts fresh with the new vocabulary")
     a = ap.parse_args()
     if a.threads:
         torch.set_num_threads(a.threads)
@@ -91,12 +100,19 @@ def main():
         st = torch.load(state_path, map_location="cpu", weights_only=False)
         tok = Tokenizer.from_json(st["tokenizer"])
     else:
-        tok = Tokenizer.build([metas[i]["caption"] for i in train_idx])
+        tok = Tokenizer.build([metas[i]["caption"] for i in train_idx], max_vocab=a.max_vocab,
+                              min_count=a.min_count, clean=a.clean_captions)
     ids_all, mask_all = tok.batch([m["caption"] for m in metas])
     style_all = torch.tensor([STYLES.index(m["style"]) if m["style"] in STYLES else 0 for m in metas])
     text = TextEncoder(tok.size, dim=a.text_dim, layers=a.text_layers, max_len=tok.max_len)
     unet = C1UNet(zc=ae.config["zc"], ch=tuple(int(c) for c in a.ch.split(",")), ctx_dim=a.text_dim,
-                  n_styles=len(STYLES))
+                  n_styles=len(STYLES), attn_levels=tuple(int(x) for x in a.attn_levels.split(",")),
+                  noise_shift=a.noise_shift)
+    if a.init_unet and not resume:
+        prev = torch.load(a.init_unet, map_location="cpu", weights_only=False)
+        missing, unexpected = unet.load_state_dict(prev["ema_unet"], strict=False)
+        print(f"denoiser starts from {a.init_unet} (step {prev['step']}); new blocks: {len(missing)} tensors, "
+              f"dropped: {len(unexpected)}", flush=True)
     params = list(text.parameters()) + list(unet.parameters())
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.01)
     ema_text, ema_unet = copy.deepcopy(text), copy.deepcopy(unet)
@@ -129,7 +145,7 @@ def main():
         z0, ids, msk, sty, ref, use_ref = batch(idx, train)
         tt = t_mod(ids, msk)
         ctx, cm = u_mod.build_context(tt, msk, ref, use_ref)
-        return training_loss(lambda z, t: u_mod(z, t, sty, ctx, cm), z0)
+        return training_loss(lambda z, t: u_mod(z, t, sty, ctx, cm), z0, shift=unet.config["noise_shift"])
 
     @torch.no_grad()
     def validate():

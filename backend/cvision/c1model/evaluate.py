@@ -150,6 +150,12 @@ def main():
         pulls.append(float(np.linalg.norm(no_ref - zr) - np.linalg.norm(with_ref - zr)))
     res["reference_pull_mean"] = float(np.mean(pulls))
     res["reference_pull_positive"] = int(sum(p > 0 for p in pulls))
+    # 5b. does it follow the prompt? (prompt/seed ratio > 1 and caption gain; see prompt_test.py)
+    from .prompt_test import caption_gain, prompt_seed_ratio
+    res.update(prompt_seed_ratio(m, steps=a.steps, guidance=a.guidance))
+    with torch.no_grad():
+        vz = torch.cat([m.ae.encode(center(imgs[val_idx[i:i + 32]])) for i in range(0, len(val_idx), 32)])
+    res.update(caption_gain(m, vz, [metas[i]["caption"] for i in val_idx], [metas[i]["style"] for i in val_idx]))
     sheet([[src, i2i, inp]], ["source | image-to-image 0.5 | inpaint centre"], os.path.join(a.out, "edit.jpg"))
     # 6. synthetic prompt following
     if a.synthetic:

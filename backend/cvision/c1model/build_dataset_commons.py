@@ -50,6 +50,29 @@ SETS = {
                 ("Featured pictures of objects", "photograph"), ("Featured pictures of astronomy", "scifi"),
                 ("Featured pictures of sports", "photograph"), ("Featured pictures of cities", "cinematic"),
                 ("Valued images of animals", "photograph"), ("Valued images of architecture", "photograph")],
+    # faces and hands, close up first (Jamee Dec 24: "Focus on that then work up to full image"): portraits, faces,
+    # hands and gestures, then people in whole scenes
+    "people": [("Portrait photographs", "photograph"), ("Close-up photographs of human faces", "photograph"),
+               ("Quality images of people", "photograph"), ("Featured pictures of people", "photograph"),
+               ("Valued images of people", "photograph"), ("Smiling women", "photograph"), ("Smiling men", "photograph"),
+               ("Human hands", "photograph"), ("Hand gestures", "photograph"), ("Hands in art", "drawing"),
+               ("Portrait paintings", "painting"), ("Self-portraits", "photograph"), ("Headshots", "photograph"),
+               ("Children's portraits", "photograph"), ("Elderly people", "photograph")],
+    # the body one part at a time (Jamee Dec 24: "Face hands arms legs body then full body"); each set is one stage
+    "faces": [("Close-up photographs of human faces", "photograph"), ("Portrait photographs", "photograph"),
+              ("Headshots", "photograph"), ("Human faces", "photograph"), ("Smiling women", "photograph"),
+              ("Smiling men", "photograph"), ("Portrait paintings", "painting"), ("Eyes (human)", "photograph")],
+    "hands": [("Human hands", "photograph"), ("Hand gestures", "photograph"), ("Hands in art", "drawing"),
+              ("Hands holding objects", "photograph"), ("Handshakes", "photograph"), ("Fingers", "photograph")],
+    "arms": [("Human arms", "photograph"), ("Raised arms", "photograph"), ("Arm wrestling", "photograph"),
+             ("Crossed arms", "photograph"), ("Waving", "photograph"), ("Hugging", "photograph")],
+    "legs": [("Human legs", "photograph"), ("People running", "photograph"), ("Ballet dancers", "photograph"),
+             ("Human feet", "photograph"), ("Jumping people", "photograph"), ("Kicking", "photograph")],
+    "body": [("Half-length portraits", "photograph"), ("Half-length portrait paintings", "painting"),
+             ("Seated people", "photograph"), ("People at work", "photograph"), ("Musicians performing", "photograph")],
+    "fullbody": [("Full-length portraits", "photograph"), ("Full-length portrait paintings", "painting"),
+                 ("Standing people", "photograph"), ("People walking", "photograph"), ("Dancers", "photograph"),
+                 ("Athletes in action", "photograph"), ("Street fashion", "photograph")],
     # kaiju / giant-monster look: public-domain monster films and openly licensed creature art and destruction photos
     "kaiju": [("The Lost World (1925 film)", "kaiju"), ("Gertie the Dinosaur", "kaiju"), ("Kaiju", "kaiju"),
               ("Giant monsters", "kaiju"), ("Dinosaurs in art", "kaiju"), ("Paleoart", "kaiju"),
@@ -151,10 +174,25 @@ def fetch(page):
     return None
 
 
-def caption(page, meta, style):
+# subject words put in front of each caption of a body-part set, so the prompt "close-up of a hand" means something
+SUBJECT = {"faces": "close-up of a face", "hands": "close-up of hands", "arms": "arms", "legs": "legs",
+           "body": "upper body of a person", "fullbody": "full body of a person"}
+# never train on nudity or sexual material from open sets: skip a file whose title, description or categories say so
+BLOCK = re.compile(r"\b(nude|nudes|nudity|naked|topless|bottomless|erotic|erotica|porn|pornograph\w*|sexual|sex|genital\w*|"
+                   r"penis|vagina|vulva|breasts?|nipples?|buttocks|lingerie|underwear|bikini|stripper|fetish)\b", re.I)
+
+
+def blocked(page, meta):
+    txt = " ".join([page.get("title", ""), strip_html((meta.get("ObjectName") or {}).get("value")),
+                    strip_html((meta.get("ImageDescription") or {}).get("value")),
+                    strip_html((meta.get("Categories") or {}).get("value"))])
+    return bool(BLOCK.search(txt))
+
+
+def caption(page, meta, style, subject=""):
     name = strip_html((meta.get("ObjectName") or {}).get("value")) or page["title"].split(":", 1)[1].rsplit(".", 1)[0]
     desc = strip_html((meta.get("ImageDescription") or {}).get("value"))[:160]
-    parts = [style.replace("_", " "), name.replace("_", " ")]
+    parts = [style.replace("_", " ")] + ([subject] if subject else []) + [name.replace("_", " ")]
     if desc and desc.lower() not in name.lower():
         parts.append(desc)
     return ", ".join(parts)
@@ -184,7 +222,7 @@ def main():
                 seen.add(p["title"])
                 pages.append((p, style))
         print(f"{cat}: {len(got)} files listed", flush=True)
-    rows = []
+    rows, skipped_nsfw = [], 0
     deadline = t_start + a.minutes * 60 if a.minutes else None   # counted from start, listing included
     with cf.ThreadPoolExecutor(a.workers) as ex:
         for (page, style), res in zip(pages, ex.map(lambda ps: fetch(ps[0]), pages)):
@@ -195,10 +233,13 @@ def main():
             if res is None:
                 continue
             arr, lic, meta, ii = res
+            if blocked(page, meta):
+                skipped_nsfw += 1
+                continue
             q = quality(arr)
             artist = strip_html((meta.get("Artist") or {}).get("value"))[:120] or "unknown"
             rows.append((arr, {"id": "commons-" + hashlib.sha1(page["title"].encode()).hexdigest()[:12],
-                               "caption": caption(page, meta, style), "style": style, "licence": lic,
+                               "caption": caption(page, meta, style, SUBJECT.get(a.set, "")), "style": style, "licence": lic,
                                "source": "wikimedia-commons", "source_url": ii.get("descriptionurl"),
                                "credit": f"{artist}, {lic}, via Wikimedia Commons", "quality": q,
                                "sha256": hashlib.sha256(arr.tobytes()).hexdigest()[:16]}))
@@ -220,6 +261,7 @@ def main():
             f.write(json.dumps(m) + "\n")
     metas = [m for _, m in rows]
     man = manifest(metas)
+    man["skipped_nudity_or_sexual"] = skipped_nsfw
     man["licence_note"] = "Wikimedia Commons files under CC0, public domain, CC BY 2.0-4.0 or CC BY-SA 3.0/4.0 (no NC/ND)."
     json.dump(man, open(os.path.join(a.out, "manifest.json"), "w"), indent=2)
     with open(os.path.join(a.out, "ATTRIBUTION.md"), "w") as f:
