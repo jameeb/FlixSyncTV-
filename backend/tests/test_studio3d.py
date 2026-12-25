@@ -50,4 +50,10 @@ with tempfile.TemporaryDirectory() as d:
     check("life it does not know is refused", e.can({'scene3d': dict(world=d + '/w.npz', move='drift', live=['dragons'])}))
     out = d + '/l.mp4'; e.generate({'scene3d': dict(world=d + '/w.npz', move='drift', frames=6, total=48, width=320, live=['lights', 'rain'])}, out); F = film(out)
     check("a world film with life (rain falling) comes back whole and changes frame to frame", len(F) == 6 and np.abs(F[1].astype(int) - F[0]).mean() > .3, len(F))
+    check("a cast that is not a person, or a look it does not know, is refused", e.can({'scene3d': dict(world=d + '/w.npz', move='drift', cast=[dict(kind='dragon')])}) and e.can({'scene3d': dict(world=d + '/w.npz', move='drift', cast=[dict(look=dict(wings=1))])}))
+    from studio3d import person as Pn; pw = Pn.Person(); wk = pw.walk(4, 24, 1.3); slide, held = Pn.gait_check(wk); rt = np.array([f['B'][0, :3, 3] for f in wk])
+    check("a person walks with the planted foot holding the ground (under 1 cm slide) and covers ground at walking speed", slide < 1. and held > .8 and .7 < np.linalg.norm(rt[-1, :2] - rt[48, :2]) / 2 < 1.8, (slide, held, np.linalg.norm(rt[-1, :2] - rt[48, :2]) / 2))
+    os.environ['STUDIO3D_KEEP'] = d + '/kp'; out = d + '/p.mp4'; e.generate({'scene3d': dict(world=d + '/w.npz', move='drift', frames=3, total=48, width=320, cast=[dict(look=dict(gender=0.), size=.5)], cast_samples=4)}, out); F = film(out); os.environ.pop('STUDIO3D_KEEP')
+    A = [cv2.imread(p, -1) for p in sorted(__import__('glob').glob(d + '/kp/actors/actor_*.png'))]; Sd = [cv2.imread(p, -1) for p in sorted(__import__('glob').glob(d + '/kp/actors/shadow_*.png'))]
+    check("a person walks inside the world film, standing on its ground with a shadow", len(F) == 3 and len(A) == 3 and all((a[..., 3] > 128).mean() > .005 for a in A) and all((x[..., 3] > 20).mean() > .0005 for x in Sd), (len(F), [round((a[..., 3] > 128).mean(), 4) for a in A]))
 print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

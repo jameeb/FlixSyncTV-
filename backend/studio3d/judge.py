@@ -109,12 +109,18 @@ def world_film(path, frames_dir, world_npz, move, seg=None):
         if not ok: break
         G.append(cv2.cvtColor(cv2.resize(im, (480, 270), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY))
     moves = [move] if isinstance(move, str) else list(move); seg = seg or len(G); cuts = set(range(seg, len(G), seg))
+    pp = os.environ.get('JUDGE_PEOPLE'); PA = PS = None                                  # people in the world: where they are in each frame (see-through masks at 240x135)
+    if pp and os.path.exists(pp): z_ = np.load(pp); PA, PS = z_['actor'].astype(np.float32) / 255, z_['shadow'].astype(np.float32) / 255
+    def apart(i):
+        if PA is None or i >= len(PA): return np.ones((270, 480), bool)
+        return cv2.resize(cv2.dilate((PA[i] > .05).astype(np.uint8), np.ones((5, 5), np.uint8)), (480, 270), interpolation=cv2.INTER_NEAREST) == 0
     pic = cv2.imdecode(np.frombuffer(w['picture'], np.uint8), cv2.IMREAD_GRAYSCALE); H, Wp = pic.shape; same, par = [], []
     for k, mv in enumerate(moves):
         g0, g1 = G[min(k * seg, len(G) - 1)], G[min((k + 1) * seg, len(G)) - 1]; z = Wd.path(w, mv, 0)[2]
         t = 1 / z * min(1, (16 / 9) / (Wp / H)); cw, ch = Wp * t, Wp * t * 9 / 16; x0, y0 = (Wp - cw) / 2, (H - ch) / 2
-        same.append(float(ssim(cv2.resize(pic[int(y0):int(y0 + ch), int(x0):int(x0 + cw)], (480, 270), interpolation=cv2.INTER_AREA), g0, data_range=255)))
-        f0 = cv2.goodFeaturesToTrack(g0, 400, .01, 8); f1, st, _ = cv2.calcOpticalFlowPyrLK(g0, g1, f0, None); m = st.ravel() == 1; d = np.linalg.norm((f1 - f0).reshape(-1, 2)[m], axis=1)
+        _, smap = ssim(cv2.resize(pic[int(y0):int(y0 + ch), int(x0):int(x0 + cw)], (480, 270), interpolation=cv2.INTER_AREA), g0, data_range=255, full=True); keep0 = apart(min(k * seg, len(G) - 1))
+        same.append(float(smap[keep0].mean()))                                          # the people are not in the picture, so they are left out of this comparison
+        f0 = cv2.goodFeaturesToTrack(g0, 400, .01, 8, mask=(keep0 & apart(min((k + 1) * seg, len(G)) - 1)).astype(np.uint8)); f1, st, _ = cv2.calcOpticalFlowPyrLK(g0, g1, f0, None); m = st.ravel() == 1; d = np.linalg.norm((f1 - f0).reshape(-1, 2)[m], axis=1)
         r = float(np.percentile(d, 90) / max(np.percentile(d, 10), .3)) if m.sum() > 20 else None
         if mv != 'look': par.append(r)
         if k == 0: o['_parallax_ratio'] = round(r, 2) if r else None
@@ -123,6 +129,18 @@ def world_film(path, frames_dir, world_npz, move, seg=None):
     sh = {i: np.array(cv2.phaseCorrelate(np.float32(G[i - 1]), np.float32(G[i]))[0]) for i in keep}; j = [np.linalg.norm(sh[i] - sh[i - 1]) for i in keep if i - 1 in sh]; o['moves_smoothly'] = float((np.array(j) < .5).mean())
     if par: o['depth_shows'] = min(float(np.clip((r - 1) / 1.0, 0, 1)) if r else 0. for r in par)
     if len(moves) > 1: o['_pieces'] = len(moves); o['_same_picture_each'] = [round(x, 3) for x in same]
+    if PA is not None:                                                                  # BODY measures for the people, read from where they were drawn
+        n_ = min(len(PA), len(G)); area = PA[:n_].reshape(n_, -1).mean(1); seen = area > .001; o['people_seen'] = float(seen.mean())
+        cen, ok_g = [], []
+        for i in range(n_):
+            m = PA[i] > .5
+            if not m.any(): cen.append(None); continue
+            ys, xs = np.nonzero(m); cen.append((xs.mean(), ys.mean())); y1 = ys.max()
+            if y1 < m.shape[0] - 2:                                                     # feet in view: a shadow must touch them, or the person floats
+                xs_f = xs[ys > y1 - 3]; box = PS[i][max(0, y1 - 3):y1 + 5, max(0, xs_f.min() - 6):xs_f.max() + 7]; ok_g.append(float(box.mean() > .04))
+        o['people_grounded'] = float(np.mean(ok_g)) if ok_g else 0.
+        c_ = [(i, c) for i, c in enumerate(cen) if c is not None]; jerk = [np.linalg.norm(np.array(c_[j + 1][1]) - 2 * np.array(c_[j][1]) + np.array(c_[j - 1][1])) for j in range(1, len(c_) - 1) if c_[j + 1][0] - c_[j - 1][0] == 2 and c_[j][0] not in cuts]
+        o['people_move_smoothly'] = float((np.array(jerk) < 1.5).mean()) if jerk else 0.; o['_people_area'] = round(float(area[seen].mean()) if seen.any() else 0., 4)
     kinds = [k for k in os.environ.get('JUDGE_LIVE', '').split(',') if k and k not in ('rain', 'snow')]
     if kinds:                                                                           # BODY: read from the living picture itself. Each kind asked for must be found in the picture and must move;
         import live                                                                     # everything else must stay still (no swimming walls)

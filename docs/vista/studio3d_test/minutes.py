@@ -34,9 +34,13 @@ elif a[0] == 'draw':
     i, k, wdir, out = int(a[1]), int(a[2]), a[3], a[4]; T = J['films'][i]; piece, n = k // P, F // P; start = (k % P) * n; os.makedirs(out, exist_ok=True)
     from vista.bridges import Studio3D
     from studio3d import judge
-    keep = os.path.join(out, 'png'); os.environ['STUDIO3D_KEEP'] = keep; sc = dict(world=os.path.join(wdir, 'world.npz'), move=T['moves'][piece], start=start, frames=n, total=F, width=J['width'], samples=J['samples'], **({'live': T['live']} if T.get('live') else {})); e = Studio3D(); why = e.can({'scene3d': sc})
+    keep = os.path.join(out, 'png'); os.environ['STUDIO3D_KEEP'] = keep; sc = dict(world=os.path.join(wdir, 'world.npz'), move=T['moves'][piece], start=start, frames=n, total=F, width=J['width'], samples=J['samples'], **({'live': T['live']} if T.get('live') else {}), **({'cast': T['cast'], 'cast_samples': J.get('cast_samples', 16)} if T.get('cast') else {})); e = Studio3D(); why = e.can({'scene3d': sc})
     if why: sys.exit(f"VISTA refused the shot: {why}")
     t = time.time(); r = e.generate({'scene3d': sc}, os.path.join(out, f'part{k:03d}.mp4')); json.dump(dict(part=k, vista=r, seconds=round(time.time() - t), holes=judge.holes_of(keep)), open(os.path.join(out, f'part{k:03d}.json'), 'w'))
+    if T.get('cast'):                                                                    # where the people were drawn, small, for the judge
+        import cv2, numpy as np
+        A_ = [cv2.resize(cv2.imread(os.path.join(keep, 'actors', f'{x}_{start + j:04d}.png'), -1)[..., 3], (240, 135), interpolation=cv2.INTER_AREA) for x in ('actor', 'shadow') for j in range(n)]
+        np.savez_compressed(os.path.join(out, f'part{k:03d}_people.npz'), actor=np.array(A_[:n], np.uint8), shadow=np.array(A_[n:], np.uint8))
     subprocess.run(['rm', '-rf', keep])
 elif a[0] == 'join':
     import glob
@@ -46,10 +50,14 @@ elif a[0] == 'join':
     open(os.path.join(out, 'list.txt'), 'w').write(''.join(f"file '{os.path.abspath(m)}'\n" for m in M)); full = os.path.join(out, 'full.mp4')
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', os.path.join(out, 'list.txt'), '-c', 'copy', full], check=True)
     D = [json.load(open(os.path.join(pdir, f'part{k:03d}.json'))) for k in range(n)]; json.dump(sum((d['holes'] for d in D), []), open(os.path.join(out, 'holes.json'), 'w'))
+    if T.get('cast'):
+        import numpy as np
+        Z = [np.load(os.path.join(pdir, f'part{k:03d}_people.npz')) for k in range(n)]; np.savez_compressed(os.path.join(out, 'people.npz'), actor=np.concatenate([z['actor'] for z in Z]), shadow=np.concatenate([z['shadow'] for z in Z])); os.environ['JUDGE_PEOPLE'] = os.path.join(out, 'people.npz')
     env = dict(os.environ, JUDGE_MIN_SECONDS=str(J['piece_seconds'] * len(T['moves'])), JUDGE_LIVE=','.join(T.get('live', [])), JUDGE_MUST=','.join(T.get('must', [])))
     r = subprocess.run([sys.executable, os.path.join(B, 'studio3d/judge.py'), 'world', full, os.path.join(out, 'holes.json'), os.path.join(wdir, 'world.npz'), ','.join(T['moves']) if len(T['moves']) > 1 else T['moves'][0], str(F)], capture_output=True, text=True, env=env); print(r.stderr[-3000:])
     log = json.load(open(os.path.join(wdir, 'prep.json'))); log['draw_machine_minutes'] = round(sum(d['seconds'] for d in D) / 60); log.update(json.loads(r.stdout)); json.dump(log, open(os.path.join(out, 'judge.json'), 'w'), indent=1); print(json.dumps(log, indent=1))
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', full, '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', os.path.join(out, f"{i + 1:02d}_{T['name']}.mp4")], check=True)
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', full, '-vf', f"fps=1/{J['piece_seconds'] / 5 * len(T['moves'])},scale=384:-2,tile=5x1", '-frames:v', '1', os.path.join(out, 'sheet.jpg')], check=True)
     for x in ('full.mp4', 'list.txt'): os.remove(os.path.join(out, x))
+    if os.path.exists(os.path.join(out, 'people.npz')): os.remove(os.path.join(out, 'people.npz'))
     subprocess.run(['cp', os.path.join(wdir, 'picture.jpg'), out])

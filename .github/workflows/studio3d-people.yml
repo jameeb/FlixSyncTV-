@@ -1,0 +1,97 @@
+# Jamee's 3D Studio test (Dec 23 2026): 1-minute films and one 5-minute film of 1-minute pieces cut together, 1920x1080, from AI pictures made fresh by an open model
+# (none of his pictures) -> 3D worlds -> drawn through VISTA's link, a minute split across machines and joined -> VISTA's judges. Free CPU machines only. Deploys nothing; main untouched.
+name: studio3d-people
+on:
+  push:
+    branches: [claude/project-thread-69pfya]
+    paths: ['.github/workflows/studio3d-people.yml', 'docs/vista/studio3d_test/PEOPLE.json']
+permissions:
+  contents: write
+env: { CUDA_VISIBLE_DEVICES: "", STUDIO3D_VERBOSE: "1", PYTHONUNBUFFERED: "1", STUDIO3D_JOB: "PEOPLE.json" }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { parts: '${{ steps.m.outputs.parts }}', films: '${{ steps.m.outputs.films }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: |
+          echo "parts=$(python3 -c "import json;J=json.load(open('docs/vista/studio3d_test/PEOPLE.json'));print(json.dumps([dict(film=i,part=k) for i,f in enumerate(J['films']) if i in J.get('only',range(99)) for k in range(len(f['moves'])*J['parts_per_piece'])]))")" >> $GITHUB_OUTPUT
+          echo "films=$(python3 -c "import json;J=json.load(open('docs/vista/studio3d_test/PEOPLE.json'));print(json.dumps([i for i in range(len(J['films'])) if i in J.get('only',range(99))]))")" >> $GITHUB_OUTPUT
+  prep:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { film: '${{ fromJSON(needs.plan.outputs.films) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: sudo fallocate -l 10G /swapspace && sudo chmod 600 /swapspace && sudo mkswap -q /swapspace && sudo swapon /swapspace
+      - run: |
+          pip install -q -r deploy/flixsynctv/requirements-api.txt && pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q numpy scipy scikit-image opencv-python-headless diffusers transformers accelerate huggingface_hub einops pillow safetensors bpy==5.2.6
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+          git clone -q --depth 1 https://github.com/microsoft/MoGe.git /tmp/MoGe
+      - run: |
+          (while true; do free -m | awk 'NR==2{print "memory used MB", $3}'; sleep 60; done) &
+          CREATORONE_MOGE_SRC=/tmp/MoGe CREATORONE_MOGE_WEIGHTS=Ruicheng/moge-vitl python -u docs/vista/studio3d_test/minutes.py prep ${{ matrix.film }} world
+      - uses: actions/upload-artifact@v4
+        with: {name: 'world-${{ matrix.film }}', path: world, retention-days: 3}
+  draw:
+    needs: [plan, prep]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: { include: '${{ fromJSON(needs.plan.outputs.parts) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+      - run: pip install -q -r deploy/flixsynctv/requirements-api.txt && pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install -q bpy==5.2.6 numpy scipy scikit-image opencv-python-headless httpx anny==0.6.2 roma trimesh warp-lang
+      - uses: actions/download-artifact@v4
+        with: {name: 'world-${{ matrix.film }}', path: world}
+      - run: python docs/vista/studio3d_test/minutes.py draw ${{ matrix.film }} ${{ matrix.part }} world out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ matrix.film }}-${{ matrix.part }}', path: out, retention-days: 3}
+  join:
+    needs: [plan, draw]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: { film: '${{ fromJSON(needs.plan.outputs.films) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q -r deploy/flixsynctv/requirements-api.txt && pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install -q numpy scipy scikit-image opencv-python-headless
+      - uses: actions/download-artifact@v4
+        with: {name: 'world-${{ matrix.film }}', path: world}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'part-${{ matrix.film }}-*', path: parts, merge-multiple: true}
+      - run: python docs/vista/studio3d_test/minutes.py join ${{ matrix.film }} parts world out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'film-${{ matrix.film }}', path: out, retention-days: 3}
+  save:
+    needs: join
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'film-*', path: got}
+      - run: |
+          R=$(python3 -c "import json;print(json.load(open('docs/vista/studio3d_test/PEOPLE.json'))['run'])"); mkdir -p docs/vista/studio3d_test/$R
+          for d in got/film-*; do n=${d##*-}; mkdir -p docs/vista/studio3d_test/$R/$n; cp -r $d/* docs/vista/studio3d_test/$R/$n/ || true; done
+          git config user.name "studio3d-test"; git config user.email "studio3d-test@users.noreply.github.com"
+          git add docs/vista/studio3d_test
+          git commit -qm "3D Studio live test $R: films and VISTA scores" && git pull -q --rebase origin claude/project-thread-69pfya && git push -q origin HEAD:claude/project-thread-69pfya

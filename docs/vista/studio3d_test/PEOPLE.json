@@ -1,0 +1,412 @@
+{
+ "run": "p01",
+ "piece_seconds": 30,
+ "fps": 24,
+ "parts_per_piece": 8,
+ "width": 1920,
+ "samples": 6,
+ "cast_samples": 16,
+ "films": [
+  {
+   "name": "forest_stream",
+   "prompt": "wide photograph of a misty pine forest clearing with a small stream and mossy rocks, soft morning light, realistic, high detail",
+   "seed": 7,
+   "moves": [
+    "drift"
+   ],
+   "live": [
+    "water",
+    "leaves",
+    "sky"
+   ],
+   "must": [
+    "water"
+   ],
+   "picture": "l09/0/picture.jpg",
+   "cast": [
+    {
+     "look": {
+      "gender": 1.0,
+      "age": 0.45,
+      "shirt": [
+       0.25,
+       0.3,
+       0.18
+      ],
+      "trousers": [
+       0.22,
+       0.2,
+       0.16
+      ],
+      "hair": 0.85,
+      "hair_length": 0.05
+     }
+    }
+   ]
+  },
+  {
+   "name": "old_street",
+   "prompt": "wide photograph of a narrow cobblestone street in an old european town at dusk, warm lanterns, stone houses, realistic, high detail",
+   "seed": 8,
+   "moves": [
+    "crane"
+   ],
+   "live": [
+    "street",
+    "lights",
+    "sky"
+   ],
+   "must": [
+    "street"
+   ],
+   "picture": "l06/1/picture.jpg",
+   "cast": [
+    {
+     "look": {
+      "gender": 1.0,
+      "age": 0.45,
+      "shirt": [
+       0.16,
+       0.22,
+       0.34
+      ],
+      "trousers": [
+       0.1,
+       0.11,
+       0.14
+      ],
+      "hair": 0.85,
+      "hair_length": 0.05
+     }
+    },
+    {
+     "start": 0.5,
+     "speed": 1.0,
+     "look": {
+      "gender": 0.0,
+      "age": 0.4,
+      "shirt": [
+       0.55,
+       0.16,
+       0.13
+      ],
+      "trousers": [
+       0.18,
+       0.22,
+       0.36
+      ],
+      "hair": 0.55,
+      "hair_length": 0.14,
+      "seed": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "living_room",
+   "prompt": "wide photograph of a cozy living room with a fireplace, bookshelves, armchair and rug, warm evening light, realistic interior, high detail",
+   "seed": 9,
+   "moves": [
+    "drift"
+   ],
+   "live": [
+    "fire",
+    "lights"
+   ],
+   "must": [
+    "fire"
+   ],
+   "picture": "l06/2/picture.jpg",
+   "cast": [
+    {
+     "speed": 0.8,
+     "look": {
+      "gender": 0.0,
+      "age": 0.4,
+      "shirt": [
+       0.8,
+       0.78,
+       0.72
+      ],
+      "trousers": [
+       0.15,
+       0.15,
+       0.18
+      ],
+      "hair": 0.55,
+      "hair_length": 0.14,
+      "seed": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "mountain_lake",
+   "prompt": "wide landscape photograph of a rocky mountain valley with a calm lake and pine trees, dramatic clouds, realistic, high detail",
+   "seed": 10,
+   "moves": [
+    "look"
+   ],
+   "live": [
+    "water",
+    "sky",
+    "leaves"
+   ],
+   "must": [
+    "water"
+   ],
+   "picture": "l06/3/picture.jpg",
+   "cast": [
+    {
+     "look": {
+      "gender": 1.0,
+      "age": 0.45,
+      "shirt": [
+       0.6,
+       0.35,
+       0.15
+      ],
+      "trousers": [
+       0.1,
+       0.11,
+       0.14
+      ],
+      "hair": 0.85,
+      "hair_length": 0.05,
+      "weight": 0.6
+     }
+    }
+   ]
+  },
+  {
+   "name": "tropical_beach",
+   "prompt": "wide photograph of a tropical beach with palm trees, white sand and turquoise water, sunny afternoon, realistic, high detail",
+   "seed": 11,
+   "moves": [
+    "crane"
+   ],
+   "live": [
+    "waves",
+    "leaves",
+    "sky"
+   ],
+   "must": [
+    "waves"
+   ],
+   "picture": "l06/4/picture.jpg",
+   "cast": [
+    {
+     "look": {
+      "gender": 0.0,
+      "age": 0.4,
+      "shirt": [
+       0.92,
+       0.9,
+       0.86
+      ],
+      "trousers": [
+       0.3,
+       0.45,
+       0.6
+      ],
+      "hair": 0.55,
+      "hair_length": 0.14,
+      "seed": 2,
+      "sleeves": "short",
+      "skin": [
+       0.55,
+       0.38,
+       0.28
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "red_canyon",
+   "prompt": "wide photograph of a desert canyon with red sandstone cliffs and boulders on the sandy floor, golden hour, realistic, high detail",
+   "seed": 12,
+   "moves": [
+    "drift"
+   ],
+   "live": [
+    "sky"
+   ],
+   "must": [
+    "sky"
+   ],
+   "picture": "l06/5/picture.jpg",
+   "cast": [
+    {
+     "look": {
+      "gender": 1.0,
+      "age": 0.6,
+      "shirt": [
+       0.3,
+       0.4,
+       0.45
+      ],
+      "trousers": [
+       0.1,
+       0.11,
+       0.14
+      ],
+      "hair": 0.85,
+      "hair_length": 0.05
+     }
+    }
+   ]
+  },
+  {
+   "name": "night_alley",
+   "prompt": "wide photograph of a rainy city alley at night with neon signs, wet pavement reflections, crates and pipes, cinematic, realistic",
+   "seed": 13,
+   "moves": [
+    "look"
+   ],
+   "live": [
+    "street",
+    "lights",
+    "rain"
+   ],
+   "must": [
+    "street"
+   ],
+   "picture": "l06/6/picture.jpg",
+   "cast": [
+    {
+     "look": {
+      "gender": 1.0,
+      "age": 0.45,
+      "shirt": [
+       0.08,
+       0.08,
+       0.09
+      ],
+      "trousers": [
+       0.07,
+       0.07,
+       0.08
+      ],
+      "hair": 0.85,
+      "hair_length": 0.05,
+      "skin": [
+       0.45,
+       0.3,
+       0.22
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "jungle_temple",
+   "prompt": "wide photograph of ancient stone temple ruins overgrown by jungle, steps and pillars, light rays, realistic, high detail",
+   "seed": 14,
+   "moves": [
+    "crane"
+   ],
+   "live": [
+    "leaves",
+    "sky"
+   ],
+   "must": [
+    "leaves"
+   ],
+   "picture": "l10/7/picture.jpg",
+   "cast": [
+    {
+     "look": {
+      "gender": 1.0,
+      "age": 0.45,
+      "shirt": [
+       0.45,
+       0.42,
+       0.3
+      ],
+      "trousers": [
+       0.32,
+       0.3,
+       0.22
+      ],
+      "hair": 0.85,
+      "hair_length": 0.05
+     }
+    }
+   ]
+  },
+  {
+   "name": "snow_village",
+   "prompt": "wide photograph of a snowy mountain village with wooden cabins and pine trees, blue evening light, warm windows, realistic, high detail",
+   "seed": 15,
+   "moves": [
+    "drift"
+   ],
+   "live": [
+    "snow",
+    "lights",
+    "sky"
+   ],
+   "must": [
+    "sky"
+   ],
+   "picture": "l06/8/picture.jpg",
+   "cast": [
+    {
+     "look": {
+      "gender": 0.0,
+      "age": 0.4,
+      "shirt": [
+       0.12,
+       0.25,
+       0.45
+      ],
+      "trousers": [
+       0.08,
+       0.08,
+       0.1
+      ],
+      "hair": 0.55,
+      "hair_length": 0.14,
+      "seed": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "ship_corridor",
+   "prompt": "wide photograph of a long sci-fi spaceship corridor with metal panels, pipes and glowing lights, cinematic, high detail",
+   "seed": 16,
+   "moves": [
+    "look"
+   ],
+   "live": [
+    "lights"
+   ],
+   "must": [
+    "lights"
+   ],
+   "picture": "l06/9/picture.jpg",
+   "cast": [
+    {
+     "look": {
+      "gender": 1.0,
+      "age": 0.35,
+      "shirt": [
+       0.3,
+       0.32,
+       0.36
+      ],
+      "trousers": [
+       0.3,
+       0.32,
+       0.36
+      ],
+      "hair": 0.85,
+      "hair_length": 0.05
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 scene = {"actor": "tiger" | None, "act": one of SHOTS or "scene" (all of them in a row, 30 s), "start": first frame of a slice (default 0), "model": path of a .glb/.obj/.stl/.ply file | None, "move": "orbit" | "push_in" | "still" (a model) or "look" | "drift" | "crane" (a world), "world": a picture made into a 3D world by world.py (.npz) | None, "total": frames in the whole film when this is a slice, "frames": n, "width": 640, "samples": 12, "hairs": 200000, "ground": [r, g, b]}"""
 import glob, json, os, subprocess, sys, tempfile, threading, time, uuid
 
-HERE = os.path.dirname(os.path.abspath(__file__)); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); WORLD_MOVES = ("look", "drift", "crane"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
+HERE = os.path.dirname(os.path.abspath(__file__)); CAST = ("person",); LOOK = ("gender", "age", "muscle", "weight", "height", "proportions", "skin", "shirt", "trousers", "shoes", "hair", "hair_red", "sleeves", "hair_length", "seed"); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); WORLD_MOVES = ("look", "drift", "crane"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
 _env = lambda: dict(os.environ, PYTHONPATH=os.pathsep.join(x for x in (os.environ.get("BPY_DIR"), os.environ.get("PYTHONPATH")) if x)); _ok = None
 
 
@@ -30,6 +30,14 @@ def problem(scene):
         from .live import KINDS as LIFE
         if scene.get("live") and (not isinstance(scene["live"], (list, tuple)) or any(k not in LIFE for k in scene["live"])): return "life in a world can be: " + ", ".join(LIFE)
         if scene.get("start", 0) + scene.get("frames", 48) > scene.get("total", scene.get("start", 0) + scene.get("frames", 48)): return "the slice runs past the end of the film"
+        cast = scene.get("cast", [])
+        if not isinstance(cast, (list, tuple)) or len(cast) > 6: return "a world's cast is a list of up to 6 people"
+        for c in cast:
+            if not isinstance(c, dict) or c.get("kind", "person") not in CAST: return "a world's cast can hold: " + ", ".join(CAST)
+            if not isinstance(c.get("look", {}), dict) or any(k not in LOOK for k in c.get("look", {})): return "a person's look can set: " + ", ".join(LOOK)
+            if c.get("path", "loop") not in ("loop", "line"): return "a person walks a loop or a line"
+            for k, lo, hi in (("speed", .3, 2.), ("size", .08, .8), ("start", 0., 1.), ("side", -1., 1.), ("eye", .3, 30.)):
+                if k in c and not (isinstance(c[k], (int, float)) and not isinstance(c[k], bool) and lo <= c[k] <= hi): return f"a person's {k} must be from {lo} to {hi}"
         return None
     if w: return "a world is filmed on its own for now; the tiger is not put into worlds"
     if bool(a) == bool(m): return "a scene needs either an actor, a 3D model file or a 3D world"
@@ -80,6 +88,24 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
                 t = (s0 + i) / 24; img, a = live.compose(cv2.imread(f, -1), Lf.frame(t), Lb.frame(t))
                 for x in wx: img = x.over(img, t)
                 cv2.imwrite(f, np.dstack([img, (a * 255).round().astype(np.uint8)]))
+        if scene.get("world") and scene.get("cast"):                                    # people inside the world: drawn with the same camera, then laid over it with their shadows
+            ad = os.path.join(d, "act"); cj = os.path.join(d, "cast.json"); json.dump(list(scene["cast"]), open(cj, "w")); s0 = scene.get("start", 0)
+            with open(os.path.join(d, "alog"), "w+") as log:
+                p = subprocess.Popen([sys.executable, os.path.join(HERE, "actors3d.py"), os.path.abspath(scene["world"]), scene.get("move", "drift"), str(n), ad, str(W), str(scene.get("cast_samples", 24)), str(s0), cj], env=dict(_env(), STUDIO3D_TOTAL=str(scene.get("total", s0 + n))), cwd=d, stdout=log, stderr=log)
+                while p.poll() is None:
+                    if stop(): p.kill(); p.wait(); raise RuntimeError("stopped")
+                    k = sum(os.path.exists(os.path.join(ad, f"shadow_{s0 + i:04d}.png")) for i in range(n)); time.sleep(1)
+                    if os.environ.get("STUDIO3D_VERBOSE") and k and k % 24 == 0 and k != getattr(draw, "_cast", 0): draw._cast = k; print(f"3D Studio drew the people in {k} of {n} frames", flush=True)
+                log.seek(0); atail = log.read()[-600:]
+            if p.returncode or not all(os.path.exists(os.path.join(ad, f"{x}_{s0 + i:04d}.png")) for i in range(n) for x in ("actor", "shadow")): raise RuntimeError(f"3D Studio could not draw the people: {atail}")
+            for i, f in enumerate(F):
+                im = cv2.imread(f, -1).astype(np.float32); ac = cv2.imread(os.path.join(ad, f"actor_{s0 + i:04d}.png"), -1).astype(np.float32); sh = cv2.imread(os.path.join(ad, f"shadow_{s0 + i:04d}.png"), -1).astype(np.float32)
+                ac, sh = [cv2.resize(x, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_AREA) if x.shape[:2] != im.shape[:2] else x for x in (ac, sh)]
+                aa = ac[..., 3:] / 255; rgb = im[..., :3] * (1 - sh[..., 3:] / 255); rgb = rgb * (1 - aa) + ac[..., :3] * aa; al = np.maximum(im[..., 3:], ac[..., 3:])
+                cv2.imwrite(f, np.dstack([rgb, al]).clip(0, 255).astype(np.uint8))
+            if os.environ.get("STUDIO3D_KEEP"):
+                import shutil; k = os.path.join(os.environ["STUDIO3D_KEEP"], "actors"); os.makedirs(k, exist_ok=True)
+                for x in os.listdir(ad): shutil.copy(os.path.join(ad, x), k)
         g = np.array(scene.get("ground", [66, 80, 70])[::-1], np.float32); q = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "24", "-i", "-", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", output], stdin=subprocess.PIPE)
         for f in F: im = cv2.imread(f, -1).astype(np.float32); im = cv2.resize(im, (W, H)) if im.shape[:2] != (H, W) else im; a = im[..., 3:] / 255; q.stdin.write((im[..., :3] * a + g * (1 - a)).clip(0, 255).astype(np.uint8).tobytes())
         q.stdin.close()

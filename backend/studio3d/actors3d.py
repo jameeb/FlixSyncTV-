@@ -1,0 +1,162 @@
+"""Draws people (person.py) inside a 3D world made from a picture (world.py), with the world's own camera move:
+python actors3d.py <world.npz> <move> <frames> <out> <wide> <samples> <first> <cast.json>
+Writes actor_####.png: the actors on a clear background, their shadows on the world as see-through dark, and the world hiding them where it stands in front.
+Laid over the world's own frames (world3d.py, with or without life), that is the finished picture.
+
+The world's surfaces do three jobs here: seen by the camera they only catch shadows and hide what is behind them; unseen, they glow with the picture so the actors are lit
+by the place they stand in; the sky colour comes from the picture's top. A sun gives the shadows. Sizes: the camera is taken to stand at eye height (1.6 m unless the cast says),
+which sets how many world units make a metre."""
+import sys, os, json, math, tempfile
+if os.environ.get('BPY_DIR'): sys.path.insert(0, os.environ['BPY_DIR'])
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy, numpy as np
+from mathutils import Matrix, Vector
+import world as W
+import person as Pn
+
+
+def _mat(name, base, rough=.5, sheen=0., sss=0., bump=0., scale=200., spec=.5):
+    M = bpy.data.materials.new(name); M.use_nodes = True; T = M.node_tree; b = T.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = tuple(base) + (1,); b.inputs['Roughness'].default_value = rough
+    if 'Sheen Weight' in b.inputs: b.inputs['Sheen Weight'].default_value = sheen
+    if sss and 'Subsurface Weight' in b.inputs: b.inputs['Subsurface Weight'].default_value = sss; b.inputs['Subsurface Radius'].default_value = (.010, .004, .0025)
+    if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value = spec
+    if bump:                                                                             # cloth weave and wrinkles, skin pores: fine bumps, and a little colour variation
+        n = T.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 8; bp = T.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump
+        T.links.new(n.outputs['Fac'], bp.inputs['Height']); T.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+        n2 = T.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 6; mx = T.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs['Factor'].default_value = .12
+        mx.inputs[6].default_value = tuple(base) + (1,); mx.inputs[7].default_value = tuple(np.clip(np.array(base) * .75, 0, 1)) + (1,); T.links.new(n2.outputs['Fac'], mx.inputs['Factor']); T.links.new(mx.outputs[2], b.inputs['Base Color'])
+    return M
+
+
+def _smooth(v, f, n_iter=6, lam=.5):
+    """Cloth hangs over the body, it does not follow every muscle: a few rounds of averaging each point with its neighbours."""
+    nb = [[] for _ in range(len(v))]
+    for a, b, c in f: nb[a] += (b, c); nb[b] += (a, c); nb[c] += (a, b)
+    idx = np.concatenate([np.array(x, int) for x in nb]); own = np.concatenate([[i] * len(x) for i, x in enumerate(nb)]).astype(int); cnt = np.bincount(own, minlength=len(v)).clip(1)
+    for _ in range(n_iter):
+        m = np.zeros_like(v); np.add.at(m, own, v[idx]); v = v + lam * (m / cnt[:, None] - v)
+    return v
+
+
+class Dressed:
+    """One person as Blender objects: skin, shirt, trousers, shoes (each a shell over the body), eyes, hair."""
+    def __init__(s, p, k, C):
+        s.p, s.k = p, k; L = p.look; f = p.f; r = p.face_region
+        s.parts = {}
+        for name, base, kw, off in (('skin', L['skin'], dict(rough=.45, sss=.25, bump=.04, scale=900, spec=.4), 0.), ('shirt', L['shirt'], dict(rough=.85, sheen=.6, bump=.25, scale=400), .016),
+                                    ('trousers', L['trousers'], dict(rough=.8, sheen=.3, bump=.3, scale=500), .011), ('shoes', L['shoes'], dict(rough=.35, spec=.7, bump=.05, scale=300), .008)):
+            g = p.garment.get(name); sel = np.where(g[f].all(1))[0] if g is not None else np.arange(len(f))   # the skin is the whole body; clothes are shells over it
+            if not len(sel): continue
+            used = np.unique(f[sel]); remap = -np.ones(len(p.rest), int); remap[used] = np.arange(len(used)); ff = remap[f[sel]]
+            me = bpy.data.meshes.new(name); me.from_pydata((p.rest[used] * k).tolist(), [], ff.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(ff))
+            if name == 'skin':
+                uv = me.uv_layers.new(name='uv'); uv.data.foreach_set('uv', p.uv[p.fuv[sel]].astype(np.float32).ravel())
+            o = bpy.data.objects.new(f'{name}', me); C.objects.link(o); me.materials.append(_mat(name, base, **kw)); s.parts[name] = (o, used, ff, off)
+        s.eyes = []
+        for side in ('L', 'R'):                                                         # eyes: a white ball with a dark iris, carried by the head
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=.0115 * k, segments=24, ring_count=12); e = bpy.context.object; e.data.materials.append(_mat('eye', (.85, .84, .80), rough=.15, spec=1.))
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=.0062 * k, segments=16, ring_count=8); ir = bpy.context.object; ir.data.materials.append(_mat('iris', (.07, .045, .03), rough=.1, spec=1.))
+            for ob in (e, ir):
+                for c_ in list(ob.users_collection): c_.objects.unlink(ob)
+                C.objects.link(ob)
+            s.eyes.append((side, e, ir))
+        s.hair_obj = s._hair(C)
+
+    def _hair(s, C):
+        p, k = s.p, s.k; L = p.look; v = p.rest; f = p.f; sc = set(p.scalp.tolist()); fs = np.array([t for t in f if t[0] in sc and t[1] in sc and t[2] in sc])
+        if not len(fs) or L.get('hair_length', 0) <= 0: return None
+        rng = np.random.default_rng(L.get('seed', 1)); n = 22000; ar = np.linalg.norm(np.cross(v[fs[:, 1]] - v[fs[:, 0]], v[fs[:, 2]] - v[fs[:, 0]]), axis=1); i = rng.choice(len(fs), n, p=ar / ar.sum())
+        b = rng.dirichlet((1, 1, 1), n); P0 = (v[fs[i]] * b[:, :, None]).sum(1); N = Pn.normals(v, f); Nr = (N[fs[i]] * b[:, :, None]).sum(1); Nr /= np.linalg.norm(Nr, axis=1, keepdims=True)
+        hb = p.rest_bones[p.L.index('head')]; c = hb[:3, 3] + np.array([0, .01, .06]); seg = 6; ln = L['hair_length'] * rng.uniform(.75, 1.15, n); pts = []
+        for j in range(seg):                                                            # each hair leaves the scalp, lies back over the head and falls a little: short hair hugs the skull
+            t = j / (seg - 1); d = P0 - c; d /= np.linalg.norm(d, axis=1, keepdims=True); back = np.array([0, .55, -.45]); flow = back - (back @ Nr.T).diagonal()[:, None] * Nr if False else back - np.sum(back * Nr, 1)[:, None] * Nr
+            flow /= np.linalg.norm(flow, axis=1, keepdims=True) + 1e-9; pts.append(P0 + Nr * (.004 + .006 * t) + flow * ln[:, None] * t + np.array([0, 0, -.02]) * t ** 2)
+        s.hair_rest = np.stack(pts, 1)
+        hc = bpy.data.hair_curves.new('hair'); hc.add_curves([seg] * n); hc.position_data.foreach_set('vector', (s.hair_rest * k).reshape(-1).astype(np.float32))
+        R = hc.attributes['radius'] if 'radius' in hc.attributes else hc.attributes.new('radius', 'FLOAT', 'POINT'); R.data.foreach_set('value', np.tile(np.linspace(.00045, .00015, seg) * k, n).astype(np.float32))
+        M = bpy.data.materials.new('hair'); M.use_nodes = True; T = M.node_tree; T.nodes.clear(); out = T.nodes.new('ShaderNodeOutputMaterial'); hbsdf = T.nodes.new('ShaderNodeBsdfHairPrincipled')
+        hbsdf.parametrization = 'MELANIN'; mel = L['hair'] if np.isscalar(L['hair']) else float(np.clip(1 - np.mean(L['hair']) * 3, .05, 1)); hbsdf.inputs['Melanin'].default_value = mel
+        hbsdf.inputs['Melanin Redness'].default_value = float(L.get('hair_red', .45)); hbsdf.inputs['Roughness'].default_value = .4; T.links.new(hbsdf.outputs[0], out.inputs[0]); hc.materials.append(M)
+        o = bpy.data.objects.new('hair', hc); C.objects.link(o); return o
+
+    def set(s, fr):
+        """Put the body of one frame (person.walk / walk_path output, metres) into the world (world units)."""
+        p, k = s.p, s.k; v = fr['v']; B = fr['B']; N = Pn.normals(v, p.f)
+        for name, (o, used, ff, off) in s.parts.items():
+            x = v[used]
+            if off:
+                n = N[used]; y = _smooth(x, ff, 5, .5) + n * off; d = np.sum((y - x) * n, 1); y = y + n * np.clip(off * .6 - d, 0, None)[:, None]   # never closer to the skin than 60 % of the cloth's thickness
+                x = y
+            o.data.vertices.foreach_set('co', (x * k).ravel().astype(np.float32)); o.data.update()
+        H = B[p.L.index('head')] @ np.linalg.inv(p.rest_bones[p.L.index('head')]); H[:3, 3] *= k                  # the head's move since rest, in world units (the hair was made at rest)
+        for side, e, ir in s.eyes:
+            j = p.L.index(f'eye.{side}'); c = B[j, :3, 3]; fwd = B[j, :3, :3] @ np.array([0, 0, 1.]); hd = B[p.L.index('head'), :3, :3] @ np.array([0, -1., 0])
+            fwd = hd / np.linalg.norm(hd); e.location = Vector(c * k); ir.location = Vector((c + fwd * .0075) * k)
+        if s.hair_obj is not None:
+            s.hair_obj.matrix_world = Matrix(H.tolist())
+
+
+def place(w, cast):
+    """Where a walker goes in this world: an oval on the found ground at the distance where a grown-up is about a third of the frame tall, or the cast's own path."""
+    G = w['ground']; hf = float(w['hfov']); vf = 2 * math.atan(math.tan(hf / 2) * 9 / 16); k = float(w['cam_loc'][2]) / float(cast.get('eye', 1.6))   # world units per metre
+    frac = float(cast.get('size', .34)); D = 1.75 / (frac * 2 * math.tan(vf / 2)) * k
+    if len(G) > 200: D = float(np.clip(D, np.percentile(G[:, 0], 20), np.percentile(G[:, 0], 80)))
+    wide = D * math.tan(hf / 2); y0 = float(cast.get('side', 0.)) * wide
+    return k, Pn.loop((D, y0), .22 * D / k, .42 * wide / k) if cast.get('path', 'loop') == 'loop' else Pn.line((D / k, wide * .7 / k), (D / k, -wide * .7 / k))
+
+
+def border(cam, pts):
+    """Only the part of the frame where the people (and their shadows) are is drawn: everything else stays clear, which is the same picture far sooner."""
+    from bpy_extras.object_utils import world_to_camera_view
+    S = bpy.context.scene; P = np.concatenate(pts); q = np.array([world_to_camera_view(S, cam, Vector(x))[:2] for x in P])
+    if not len(q): S.render.use_border = False; return
+    x0, y0 = q.min(0); x1, y1 = q.max(0); wd, ht = x1 - x0, y1 - y0
+    S.render.use_border = True; S.render.use_crop_to_border = False
+    S.render.border_min_x, S.render.border_max_x = float(np.clip(x0 - .6 * wd - .02, 0, 1)), float(np.clip(x1 + .6 * wd + .02, 0, 1))
+    S.render.border_min_y, S.render.border_max_y = float(np.clip(y0 - .25 * ht - .02, 0, 1)), float(np.clip(y1 + .05 * ht + .02, 0, 1))
+
+
+def stage(w, wide, samples):
+    bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; C = S.collection
+    f = tempfile.NamedTemporaryFile(suffix='.jpg', delete=False); f.write(w['picture']); f.close(); img = bpy.data.images.load(f.name)
+    V, F = w['verts'].astype(float), w['faces']; cols = {}
+    for name in ('set', 'glow', 'actors'): cols[name] = bpy.data.collections.new(name); C.children.link(cols[name])
+    for name in ('catch', 'glow'):                                                       # seen: catches shadows and hides; unseen: lights the actors with the picture
+        me = bpy.data.meshes.new(name); me.from_pydata(V.tolist(), [], F.tolist()); uv = me.uv_layers.new(name='uv'); uv.data.foreach_set('uv', w['uv'][F.ravel()].astype(np.float32).ravel())
+        o = bpy.data.objects.new(name, me); cols['set' if name == 'catch' else 'glow'].objects.link(o)
+        if name == 'catch':
+            o.is_shadow_catcher = True; o.visible_diffuse = o.visible_glossy = o.visible_transmission = o.visible_volume_scatter = False; me.materials.append(_mat('ground', (.5, .5, .5), rough=.9))
+        else:
+            o.visible_camera = o.visible_shadow = False; M = bpy.data.materials.new('glow'); M.use_nodes = True; T = M.node_tree; T.nodes.clear(); out = T.nodes.new('ShaderNodeOutputMaterial'); em = T.nodes.new('ShaderNodeEmission')
+            tx = T.nodes.new('ShaderNodeTexImage'); tx.image = img; T.links.new(tx.outputs[0], em.inputs[0]); em.inputs['Strength'].default_value = 1.; T.links.new(em.outputs[0], out.inputs[0]); me.materials.append(M)
+    import cv2
+    pic = cv2.imdecode(np.frombuffer(w['picture'], np.uint8), cv2.IMREAD_COLOR)[..., ::-1] / 255.; sky = pic[: pic.shape[0] // 6].reshape(-1, 3).mean(0); lum = float(pic.mean())
+    S.world = bpy.data.worlds.new('w'); S.world.use_nodes = True; bg = S.world.node_tree.nodes['Background']; bg.inputs[0].default_value = tuple((sky ** 2.2).tolist()) + (1,); bg.inputs[1].default_value = 1.
+    sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 5. * lum ** 2; sun.angle = .05; so = bpy.data.objects.new('sun', sun); C.objects.link(so)   # a dim picture (dusk, a room) gets a weak sun; its own glow does the rest
+    R0 = np.asarray(w['cam_rot'], float); light = -R0[:, 2] * .5 + R0[:, 0] * -.6 + np.array([0, 0, 1.2]); light /= np.linalg.norm(light)        # from behind the camera's left shoulder, high
+    so.rotation_euler = Vector(light).to_track_quat('Z', 'Y').to_euler()
+    cd = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cd); C.objects.link(cam); S.camera = cam; cd.sensor_fit = 'HORIZONTAL'
+    S.render.engine = 'CYCLES'; S.cycles.samples = samples; S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.render.film_transparent = True; S.render.resolution_x = wide; S.render.resolution_y = wide * 9 // 16
+    S.view_settings.view_transform = 'Standard'; S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'; S.render.fps = 24
+    S.render.use_persistent_data = True                                                  # the world's surfaces are prepared once; only the people change from frame to frame
+    A = S.view_layers[0]; A.name = 'actors'; A.layer_collection.children['set'].holdout = True                     # the actors, lit by the place; the world in front of them cuts them out
+    B = S.view_layers.new('shadow'); B.layer_collection.children['glow'].exclude = True; B.layer_collection.children['actors'].indirect_only = True; B.samples = max(4, samples // 4)   # only their shadows on the world
+    return cam, cols['actors']
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]; w = W.load(a[0]); move, n, out, wide, sp, first = a[1], int(a[2]), a[3], int(a[4]), int(a[5]), int(a[6]); cast = json.load(open(a[7]))
+    total = int(os.environ.get('STUDIO3D_TOTAL', n + first)); fps = 24; os.makedirs(out, exist_ok=True)
+    cam, C = stage(w, wide, sp); people = []
+    for c in cast:
+        p = Pn.Person(c.get('look')); k, path = place(w, c); fr = Pn.walk_path(p, path, (first + n) / fps + .05, fps, c.get('speed', 1.2), c.get('start', 0.) * path.length)
+        people.append((Dressed(p, k, C), fr, c))
+    hf = w['hfov']; asp = 16 / 9; pa = float(w['aspect']); meta = []
+    for i in range(first, first + n):
+        loc, R, zoom = W.path(w, move, i / max(total - 1, 1)); cam.data.angle = 2 * math.atan(math.tan(hf / 2) / zoom * min(1, asp / pa)); cam.matrix_world = Matrix.Translation(Vector(loc)) @ Matrix(R.tolist()).to_4x4()
+        for d, fr, c in people: d.set(fr[i])
+        border(cam, [fr[i]['v'][::7] * d.k for d, fr, c in people])
+        for layer, name in (('actors', 'actor'), ('shadow', 'shadow')): bpy.context.scene.render.filepath = f'{out}/{name}_{i:04d}.png'; bpy.ops.render.render(write_still=True, layer=layer)
+        meta.append(dict(frame=i, people=[dict(s=round(fr[i]['s'], 4), root=[round(x, 4) for x in (fr[i]['B'][0, :3, 3] * d.k).tolist()], feet_z=round(float(fr[i]['v'][d.p.sole][:, 2].min()), 4)) for d, fr, c in people]))
+    json.dump(meta, open(f'{out}/actors_{first:04d}.json', 'w'))
