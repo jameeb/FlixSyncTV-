@@ -58,7 +58,7 @@ def base_loss(m: C1Model, replay_path: str, n: int = 192) -> float:
             z0 = rp["latents"][ii, 0].float()
             t = torch.rand(len(ii), generator=g).clamp(0.02, 0.98)
             eps = torch.randn(z0.shape, generator=g)
-            a, s = alpha_sigma(t)
+            a, s = alpha_sigma(t, shift=float(m.unet.config.get("noise_shift", 1.0)))
             zt = a[:, None, None, None] * z0 + s[:, None, None, None] * eps
             v = a[:, None, None, None] * eps - s[:, None, None, None] * z0
             ids, mk = m.tok.batch([rp["captions"][i] for i in ii])
