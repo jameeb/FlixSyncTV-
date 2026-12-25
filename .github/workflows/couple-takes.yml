@@ -27,11 +27,11 @@ jobs:
         run: |
           n=$(printf %02d ${{ matrix.seed }})
           echo "{\"hold\": 0.18, \"brow\": 1.8, \"brow_lift\": 12, \"keep_lid\": \"anchor\", \"seed\": ${{ matrix.seed }}, \"talk\": true, \"edit\": true, \"size\": \"medium\", \"lash\": 0.25, \"lid_pad_him\": 6, \"down_her\": 0.4, \"turn_her\": 1.5, \"size_him\": \"close\", \"voices\": \"voices_v2\", \"mouth\": 1.3, \"cheat_him\": -10, \"cheat_her\": 21, \"tilt_her\": 16, \"nod_snap\": 0.3, \"wide_zoom\": 1.18, \"lash_her\": 0.65}" > /tmp/s.json
-          SEC=30 python3 docs/vista/couple_test/render.py $PWD/docs/vista/couple_test/round13_$n.mp4 /tmp/s.json
+          SEC=30 python3 docs/vista/couple_test/render.py $PWD/docs/vista/couple_test/round14_$n.mp4 /tmp/s.json
       - name: tracker
         run: python3 docs/vista/couple_test/track.py
       - name: save to this branch
         run: |
           git config user.name "couple-takes"; git config user.email "couple-takes@users.noreply.github.com"
-          n=$(printf %02d ${{ matrix.seed }}); git add docs/vista/couple_test/round13_$n.*; git commit -qm "couple test: round 13 take $n"
+          n=$(printf %02d ${{ matrix.seed }}); git add docs/vista/couple_test/round14_$n.*; git commit -qm "couple test: round 13 take $n"
           for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
