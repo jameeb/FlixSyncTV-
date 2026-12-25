@@ -250,6 +250,10 @@ def action(name, what, b=None):
                 cap = capacity(recs[name])
                 if not cap.get("fits"):
                     return 409, {"error": "not enough free RAM or cores for this workstation", "capacity": cap}
+            try:
+                fence()
+            except Exception:
+                traceback.print_exc()
             st, r = docker("POST", "/containers/%s/start" % cid)
     elif what == "stop":
         st, r = docker("POST", "/containers/%s/stop?t=120" % cid, timeout=200)
@@ -402,8 +406,46 @@ class H(BaseHTTPRequestHandler):
             return self.send(500, {"error": "internal error"})
 
 
+WS_SUBNET = ENV("C1_WS_SUBNET", "172.31.251.0/24")
+FENCE = [["-p", "tcp", "-m", "multiport", "--dports", "21114:21119"], ["-p", "udp", "--dport", "21116"]]
+
+
+def fence():
+    """Windows inside a workstation may reach the internet, but never another remote-desktop server:
+    RustDesk traffic from the workstations network goes only to CreatorOne's own server. Without
+    this, a RustDesk that lost its settings would sign up with the public servers and be reachable
+    from outside. The rule sits in the host's DOCKER-USER chain, set by a short-lived helper
+    container (this image) on the host network; it is checked again at every start."""
+    script = "I=iptables; $I -L DOCKER-USER -n >/dev/null 2>&1 || I=iptables-legacy; " + " && ".join(
+        "($I -C DOCKER-USER -s %s ! -d %s %s -j REJECT 2>/dev/null || $I -I DOCKER-USER -s %s ! -d %s %s -j REJECT)"
+        % (WS_SUBNET, WS_SUBNET, " ".join(f), WS_SUBNET, WS_SUBNET, " ".join(f)) for f in FENCE)
+    name = "c1-ws-fence"
+    docker("DELETE", "/containers/%s?force=1" % name)
+    st, me = docker("GET", "/containers/%s/json" % socket.gethostname())
+    image = (me or {}).get("Config", {}).get("Image", "creatorone/ws-manager:1") if st == 200 else "creatorone/ws-manager:1"
+    st, r = docker("POST", "/containers/create?name=" + name, {"Image": image, "Cmd": ["sh", "-c", script],
+                   "HostConfig": {"NetworkMode": "host", "CapAdd": ["NET_ADMIN", "NET_RAW"], "AutoRemove": False}})
+    if st != 201:
+        print("fence: could not create helper:", st, r, flush=True)
+        return False
+    docker("POST", "/containers/%s/start" % name)
+    st, w = docker("POST", "/containers/%s/wait" % name, timeout=60)
+    ok = st == 200 and (w or {}).get("StatusCode") == 0
+    if not ok:
+        c = UnixHTTP(timeout=20)
+        c.request("GET", "/v1.44/containers/%s/logs?stdout=1&stderr=1" % name)
+        print("fence: failed", w, c.getresponse().read()[-400:], flush=True)
+    docker("DELETE", "/containers/%s?force=1" % name)
+    print("fence: RustDesk traffic from workstations limited to CreatorOne's server:", ok, flush=True)
+    return ok
+
+
 def main():
     port = int(ENV("C1_WS_PORT", "8095"))
+    try:
+        fence()
+    except Exception:
+        traceback.print_exc()
     print("CreatorOne workstations manager on port", port, "image", IMAGE, flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
 
