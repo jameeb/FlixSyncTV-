@@ -1,8 +1,8 @@
 {
- "run": "p02",
+ "run": "p02t",
  "piece_seconds": 30,
  "fps": 24,
- "parts_per_piece": 8,
+ "parts_per_piece": 24,
  "width": 1920,
  "samples": 6,
  "cast_samples": 16,
@@ -436,5 +436,9 @@
     }
    ]
   }
+ ],
+ "only": [
+  0,
+  5
  ]
 }
