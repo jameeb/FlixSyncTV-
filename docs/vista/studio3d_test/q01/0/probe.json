@@ -1,0 +1,59 @@
+{
+ "film": "forest_stream",
+ "frames": [
+  {
+   "frame": 0,
+   "seconds": 57,
+   "people_area": 0.0194,
+   "shadow_max": 254,
+   "lanes": [
+    {
+     "D": 13.38,
+     "side": -0.12,
+     "on_ground": 1.0
+    },
+    {
+     "D": 9.9,
+     "side": -1.57,
+     "on_ground": 0.99
+    }
+   ]
+  },
+  {
+   "frame": 360,
+   "seconds": 30,
+   "people_area": 0.0127,
+   "shadow_max": 255,
+   "lanes": [
+    {
+     "D": 13.38,
+     "side": -0.12,
+     "on_ground": 1.0
+    },
+    {
+     "D": 9.9,
+     "side": -1.57,
+     "on_ground": 0.99
+    }
+   ]
+  },
+  {
+   "frame": 719,
+   "seconds": 36,
+   "people_area": 0.0156,
+   "shadow_max": 249,
+   "lanes": [
+    {
+     "D": 13.38,
+     "side": -0.12,
+     "on_ground": 1.0
+    },
+    {
+     "D": 9.9,
+     "side": -1.57,
+     "on_ground": 0.99
+    }
+   ]
+  }
+ ]
+}
