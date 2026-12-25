@@ -140,7 +140,7 @@ def main():
     with Sampler() as smp:
         # "installed" = Windows finished its own setup and our setup script inside it ran:
         # the workstation's RustDesk registered with CreatorOne's server
-        ready, booted = {}, {}
+        ready, booted, installed = {}, {}, {}
         deadline = time.time() + a.install_minutes * 60
         while time.time() < deadline and len(ready) < 2:
             w, _ = ws(cookie)
@@ -149,6 +149,12 @@ def main():
                     booted[n] = round(time.time() - t_start)
                 if n not in ready and (w.get(n) or {}).get("remote"):
                     ready[n] = round(time.time() - t_start)
+            for n in ("w1", "w2"):   # the image writes this file once Windows has installed itself
+                if n not in installed and sh("docker exec c1-ws-%s test -f /storage/windows.boot" % n, check_=False).returncode == 0:
+                    installed[n] = round(time.time() - t_start)
+            if len(installed) == 2 and len(ready) < 2 and time.time() - t_start - max(installed.values()) > 25 * 60:
+                print("  both installed %s; no RustDesk registration 25 min later, stopping the wait" % installed, flush=True)
+                break
             if int(time.time() - t_start) % 300 < 30:
                 lats.append(lat(tok))
                 print("  … %d min: %s" % ((time.time() - t_start) // 60, {n: w.get(n, {}).get("phase") for n in ("w1", "w2")}), flush=True)
@@ -161,7 +167,7 @@ def main():
         time.sleep(300)     # five minutes of both desktops sitting idle
         w, cap = ws(cookie)
     check("W2", "Both Windows desktops installed by themselves and run at the same time on CPU-only virtualization",
-          len(ready) == 2, "starts %s; first boot after %s s; installed and set up after %s s (includes downloading Windows)" % (starts, booted, ready),
+          len(ready) == 2, "starts %s; first boot after %s s; Windows installed after %s s; RustDesk registered after %s s (includes downloading Windows)" % (starts, booted, installed, ready),
           ready_s=ready, boot_s=booted)
     s1, s2 = smp.summary("c1-ws-w1"), smp.summary("c1-ws-w2")
     i1, i2 = smp.summary("c1-ws-w1", t_idle), smp.summary("c1-ws-w2", t_idle)
@@ -264,7 +270,9 @@ for start in $(sfdisk -d "$img" | sed -n 's/.*start= *\([0-9]*\).*/\1/p'); do
     echo "== rustdesk-id.txt"; cat /m/OEM/rustdesk-id.txt 2>&1
     echo "== Program Files/RustDesk"; ls "/m/Program Files/RustDesk" 2>&1 | head
     echo "== RustDesk service config"; cat /m/Windows/ServiceProfiles/LocalService/AppData/Roaming/RustDesk/config/RustDesk2.toml 2>&1 | head -20
-    echo "== RustDesk logs"; find /m/Windows/ServiceProfiles/LocalService/AppData/Roaming/RustDesk/log -type f 2>/dev/null | head -3 | xargs -r tail -n 25
+    echo "== RustDesk log folders"; ls -R /m/Windows/ServiceProfiles/LocalService/AppData/Roaming/RustDesk/log 2>&1 | head -20
+    echo "== RustDesk config files"; find /m/Windows/ServiceProfiles/LocalService/AppData/Roaming/RustDesk/config /m/Users/*/AppData/Roaming/RustDesk/config -type f 2>/dev/null | while read f; do echo "-- $f"; grep -v "^password\|^salt\|^enc_id\|^key_pair" "$f" | head -20; done
+    echo "== RustDesk server log: connection lines"; find /m/Windows/ServiceProfiles/LocalService/AppData/Roaming/RustDesk/log /m/Users/*/AppData/Roaming/RustDesk/log -type f -path '*server*' 2>/dev/null | xargs -r grep -hiE "rendezvous|register|connect|21116|172\.31|timeout|error|failed" | grep -v hwcodec | tail -n 40
     echo "== setupact.log tail"; tail -n 15 /m/Windows/Panther/setupact.log 2>&1
     echo "== SetupComplete / FirstLogon"; ls -la /m/Windows/Setup/Scripts 2>&1; cat /m/Windows/Setup/Scripts/*.cmd 2>&1 | head -20
     echo "== users"; ls /m/Users
@@ -282,7 +290,7 @@ def guest_look(name):
     https_stop = sh("docker stop -t 120 c1-ws-%s" % name, check_=False)
     p = sh(["docker", "run", "--rm", "--privileged", "-v", "c1ws-%s:/s" % name, "ubuntu:24.04", "bash", "-c", GUEST_LOOK], check_=False, timeout=1200)
     print("==== inside Windows (%s), read from its disk ====" % name, flush=True)
-    print(p.stdout[-12000:], p.stderr[-3000:], flush=True)
+    print(p.stdout[:30000], p.stderr[-3000:], flush=True)
     open(os.path.join(P.ROOT, "results", "ws-%s-inside.txt" % name), "w").write(p.stdout + "\n" + p.stderr)
 
 
