@@ -168,8 +168,10 @@ def border(cam, pts):
     if not len(q): S.render.use_border = False; return
     x0, y0 = q.min(0); x1, y1 = q.max(0); wd, ht = x1 - x0, y1 - y0
     S.render.use_border = True; S.render.use_crop_to_border = False
-    S.render.border_min_x, S.render.border_max_x = float(np.clip(x0 - .6 * wd - .02, 0, 1)), float(np.clip(x1 + .6 * wd + .02, 0, 1))
-    S.render.border_min_y, S.render.border_max_y = float(np.clip(y0 - .25 * ht - .02, 0, 1)), float(np.clip(y1 + .05 * ht + .02, 0, 1))
+    b = [np.clip(x0 - .6 * wd - .02, 0, 1), np.clip(x1 + .6 * wd + .02, 0, 1), np.clip(y0 - .25 * ht - .02, 0, 1), np.clip(y1 + .05 * ht + .02, 0, 1)]
+    for lo, hi in ((0, 1), (2, 3)):                                                     # never a border too small to draw (the people out of view, or nearly): at least a tenth of the frame
+        if b[hi] - b[lo] < .1: c_ = float(np.clip((b[lo] + b[hi]) / 2, .05, .95)); b[lo], b[hi] = c_ - .05, c_ + .05
+    S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = (float(x) for x in b)
 
 
 def stage(w, wide, samples):
