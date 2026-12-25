@@ -22,7 +22,7 @@ def hand(name, k, idx, grow_up, grow_down, neg):
     area = m.reshape(3, -1).sum(1); b = int(np.argmax(iou * (area > 200)))                 # SAM's own best guess that is not a speck
     out[name] = m[b].astype(np.uint8); info[name] = dict(iou=iou.round(3).tolist(), area=area.tolist(), picked=b, box=[round(float(v)) for v in box])
 fk, mk = K['her'], K['him']
-hand('her_r', fk, list(range(112, 133)), 2.2, 3.4, [fk[23:91, :2].mean(0), [640, 640]])         # the hand and its wine glass: bowl above the fingers, stem and foot below
+hand('her_r', fk, list(range(112, 133)), 2.2, 3.4, [fk[23:91, :2].mean(0), [640, 640], [727, 505], [722, 530]])     # not the water glass on the table behind her glass's foot         # the hand and its wine glass: bowl above the fingers, stem and foot below
 hand('her_l', fk, list(range(91, 112)), 1.0, 1.0, [[640, 640]])
 hand('him_hands', mk, list(range(91, 133)), 1.2, 1.2, [mk[23:91, :2].mean(0), [640, 640]])     # his hands are clasped: one cut-out for both
 np.savez_compressed(os.path.join(H, 'parts.npz'), **out)
