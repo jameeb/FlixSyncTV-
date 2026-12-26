@@ -10,7 +10,7 @@ from creatorone_memory import story
 from creatorone_memory.story import Shot
 P = np.load(os.path.join(H, 'prep.npz')); im, d, f = P['im'], P['d'], float(P['f'])
 FPS, SEC = 24, float(os.environ.get("SEC", 8.0)); N = int(FPS * SEC); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, 'couple_take1.mp4')
-S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False, nod_snap=1.0, tilt_her=0.0, skin_her=0.0, skin_him=0.0, wide_grow=None, side_her=False, side_him=False, far_her=False, wide_zoom=1.0, lash_her=None, fit=False, parts=False, body=0.0, seated_side=0.25, hands_up=0.0, glass=0.0, lean_hz=None, head_level=0.6, lean_her=1.0, lean_back=0.3)     # a take's settings; only what a take file names changes
+S = dict(melt_him=.115, melt_her=.115, behind_him='soft', behind_her='soft', turn=1.0, brow=1.0, grow=1.06, hold=0.02, brow_lift=6.0, brows_apart=False, seed=0, keep_lid=False, talk=False, edit=False, size='medium', grain=2.2, lash=.55, lid_pad_him=0, down_her=1.0, turn_her=1.0, size_him=None, lash_him=None, voices='voices', mouth=1.0, lid_bright_him=None, nod_her=None, cheat_him=0.0, cheat_her=0.0, look=1.7, lid_bright_her=None, keep_return=False, nod_snap=1.0, tilt_her=0.0, skin_her=0.0, skin_him=0.0, wide_grow=None, side_her=False, side_him=False, far_her=False, wide_zoom=1.0, lash_her=None, fit=False, parts=False, body=0.0, seated_side=0.25, hands_up=0.0, glass=0.0, lean_hz=None, head_level=0.6, lean_her=1.0, lean_back=0.3, hands_fwd=0.0)     # a take's settings; only what a take file names changes
 if len(sys.argv) > 2: S.update(json.load(open(sys.argv[2])))
 MK = np.load(os.path.join(H, 'masks.npz'))
 sc = P['sc']; norm = sc / max(float(np.percentile(sc, 95)), 1e-6) if sc.max() > 1.5 else sc        # some trackers score above 1
@@ -94,8 +94,8 @@ if S['body'] and TALK:          # bodies: the speaker leans in over the table fo
         who = l['who']; oth = 'her' if who == 'him' else 'him'; sg = 1 if who == 'him' else -1; s_, e_ = l['start'], l['start'] + l['seconds']
         ACT[who].append(dict(do='lean', at=s_ - .25, to=e_ + .35, deg=0, side=sg * S['body'] * float(r_.uniform(.8, 1.2)) * (S['lean_her'] if who == 'her' else 1), fade=.7))
         if S['lean_back']: ACT[oth].append(dict(do='lean', at=s_ + .2, to=e_ + .2, deg=0, side=sg * S['body'] * S['lean_back'] * (S['lean_her'] if oth == 'her' else 1), fade=.8))
-        if who == 'him' and S['hands_up']:      # his clasped hands come up off the table as he presses his point, and go back down
-            for q in ('l', 'r'): ACT['him'].append(dict(do='reach', at=s_, to=e_, hand=q, by=(0, -S['hands_up'], .03), fade=.6))
+        if who == 'him' and (S['hands_up'] or S['hands_fwd']):      # his clasped hands come up off the table and toward her as he presses his point, and go back down (kept low: up at his face they hide his mouth)
+            for q in ('l', 'r'): ACT['him'].append(dict(do='reach', at=s_, to=e_, hand=q, by=(S['hands_fwd'], -S['hands_up'], .02 if S['hands_up'] else 0), fade=.6))
         if who == 'him' and S['glass'] and r_.uniform() < .6:      # she holds her glass closer while she listens
             ACT['her'].append(dict(do='reach', at=s_ + .4, to=e_, hand='r', by=(.02, -S['glass'], .02), fade=.7))
 t_, b_ = S['turn'], S['brow']

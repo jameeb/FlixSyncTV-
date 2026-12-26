@@ -175,7 +175,7 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, l
     for i in range(n):
         m = mouth[i] if mouth is not None else (0, .9, 0, 0, 0)
         said = {k: float(v) for k, v in zip(LIPS, lips[i])} if lips is not None else dict(open_=float(min(m[0] * speak, 1.15)), wide=float(np.clip((m[1] - .88) * 5, -.3, .7)), round_=float(m[2]), teeth=float(m[3]))
-        T = {'torso': rot(*lean[i]), 'head': rot(*(head[i] - lean[i] * head_level))}
+        T = {'torso': rot(*lean[i]), 'head': rot(*lean[i]).T @ rot(*head[i]) if head_level >= 1 else rot(*(head[i] - lean[i] * head_level))}      # 1: the head keeps its own aim in the room whatever the body does (undoing the lean exactly, not angle by angle)
         T.update({q + '_hand': rot(*twist[q][i]) for q in used if np.abs(twist[q][i]).max() > 1e-3})
         out.append((actor.solve(T, {q: hands[q][i] for q in used}), dict(blink=float(lid[i]), **said, gaze=(float(look[i, 0]), float(look[i, 1])),
                                                                                               brow=float(np.clip(brow[i], -1, 1)), smile=float(np.clip(smile[i], -1, 1)))))
