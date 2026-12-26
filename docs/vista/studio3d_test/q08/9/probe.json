@@ -1,0 +1,93 @@
+{
+ "film": "ship_corridor",
+ "frames": [
+  {
+   "frame": 24,
+   "seconds": 63,
+   "people_area": 0.0052,
+   "shadow_max": 201,
+   "shadow_at_feet": [
+    0.068
+   ],
+   "lanes": [
+    {
+     "D": 7.48,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 168,
+   "seconds": 30,
+   "people_area": 0.0044,
+   "shadow_max": 201,
+   "shadow_at_feet": [
+    0.086
+   ],
+   "lanes": [
+    {
+     "D": 7.48,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "seconds": 31,
+   "people_area": 0.0058,
+   "shadow_max": 205,
+   "shadow_at_feet": [
+    0.08
+   ],
+   "lanes": [
+    {
+     "D": 7.48,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 456,
+   "seconds": 32,
+   "people_area": 0.006,
+   "shadow_max": 185,
+   "shadow_at_feet": [
+    0.073
+   ],
+   "lanes": [
+    {
+     "D": 7.48,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 600,
+   "seconds": 33,
+   "people_area": 0.007,
+   "shadow_max": 240,
+   "shadow_at_feet": [
+    0.09
+   ],
+   "lanes": [
+    {
+     "D": 7.48,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "anchors": {
+  "door": [
+   9.23,
+   -2.22,
+   0.0
+  ]
+ },
+ "walkable_points": 99696
+}

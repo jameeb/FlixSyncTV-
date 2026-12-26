@@ -1,0 +1,94 @@
+{
+ "film": "mountain_lake",
+ "frames": [
+  {
+   "frame": 24,
+   "seconds": 58,
+   "people_area": 0.0007,
+   "shadow_max": 174,
+   "shadow_at_feet": [
+    0.034
+   ],
+   "lanes": [
+    {
+     "D": 20.26,
+     "side": 6.5,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 168,
+   "seconds": 25,
+   "people_area": 0.0008,
+   "shadow_max": 140,
+   "shadow_at_feet": [
+    0.023
+   ],
+   "lanes": [
+    {
+     "D": 20.26,
+     "side": 6.5,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "seconds": 26,
+   "people_area": 0.0008,
+   "shadow_max": 172,
+   "shadow_at_feet": [
+    0.024
+   ],
+   "lanes": [
+    {
+     "D": 20.26,
+     "side": 6.5,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 456,
+   "seconds": 27,
+   "people_area": 0.0009,
+   "shadow_max": 191,
+   "shadow_at_feet": [
+    0.025
+   ],
+   "lanes": [
+    {
+     "D": 20.26,
+     "side": 6.5,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 600,
+   "seconds": 29,
+   "people_area": 0.0007,
+   "shadow_max": 173,
+   "shadow_at_feet": [
+    0.024
+   ],
+   "lanes": [
+    {
+     "D": 20.26,
+     "side": 6.5,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "water_share": 0.149,
+ "anchors": {
+  "shore": [
+   2.36,
+   0.93,
+   0.0
+  ]
+ },
+ "walkable_points": 24050
+}

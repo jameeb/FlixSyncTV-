@@ -1,0 +1,98 @@
+{
+ "film": "night_alley",
+ "frames": [
+  {
+   "frame": 24,
+   "seconds": 55,
+   "people_area": 0.0044,
+   "shadow_max": 220,
+   "shadow_at_feet": [
+    0.05
+   ],
+   "lanes": [
+    {
+     "D": 11.56,
+     "side": -0.33,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 168,
+   "seconds": 26,
+   "people_area": 0.0038,
+   "shadow_max": 208,
+   "shadow_at_feet": [
+    0.061
+   ],
+   "lanes": [
+    {
+     "D": 11.56,
+     "side": -0.33,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "seconds": 27,
+   "people_area": 0.004,
+   "shadow_max": 213,
+   "shadow_at_feet": [
+    0.06
+   ],
+   "lanes": [
+    {
+     "D": 11.56,
+     "side": -0.33,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 456,
+   "seconds": 28,
+   "people_area": 0.0061,
+   "shadow_max": 198,
+   "shadow_at_feet": [
+    0.058
+   ],
+   "lanes": [
+    {
+     "D": 11.56,
+     "side": -0.33,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 600,
+   "seconds": 28,
+   "people_area": 0.005,
+   "shadow_max": 226,
+   "shadow_at_feet": [
+    0.098
+   ],
+   "lanes": [
+    {
+     "D": 11.56,
+     "side": -0.33,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "anchors": {
+  "door": [
+   1.38,
+   0.57,
+   0.0
+  ],
+  "lamp": [
+   21.67,
+   -7.42,
+   0.0
+  ]
+ },
+ "walkable_points": 156650
+}

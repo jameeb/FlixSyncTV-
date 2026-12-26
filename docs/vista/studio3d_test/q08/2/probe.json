@@ -1,0 +1,103 @@
+{
+ "film": "living_room",
+ "frames": [
+  {
+   "frame": 24,
+   "seconds": 61,
+   "people_area": 0.0149,
+   "shadow_max": 209,
+   "shadow_at_feet": [
+    0.125
+   ],
+   "lanes": [
+    {
+     "D": 6.59,
+     "side": 0.94,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 168,
+   "seconds": 28,
+   "people_area": 0.0165,
+   "shadow_max": 203,
+   "shadow_at_feet": [
+    0.118
+   ],
+   "lanes": [
+    {
+     "D": 6.59,
+     "side": 0.94,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "seconds": 29,
+   "people_area": 0.0183,
+   "shadow_max": 253,
+   "shadow_at_feet": [
+    0.107
+   ],
+   "lanes": [
+    {
+     "D": 6.59,
+     "side": 0.94,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 456,
+   "seconds": 30,
+   "people_area": 0.0187,
+   "shadow_max": 245,
+   "shadow_at_feet": [
+    0.137
+   ],
+   "lanes": [
+    {
+     "D": 6.59,
+     "side": 0.94,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 600,
+   "seconds": 30,
+   "people_area": 0.0131,
+   "shadow_max": 241,
+   "shadow_at_feet": [
+    0.137
+   ],
+   "lanes": [
+    {
+     "D": 6.59,
+     "side": 0.94,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "anchors": {
+  "fireplace": [
+   1.92,
+   0.22,
+   0.0
+  ],
+  "sofa": [
+   1.27,
+   -0.55,
+   0.0
+  ],
+  "chair": [
+   1.37,
+   0.62,
+   0.0
+  ]
+ },
+ "walkable_points": 73730
+}

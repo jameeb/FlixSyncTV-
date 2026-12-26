@@ -1,0 +1,169 @@
+{
+ "film": {
+  "name": "old_street",
+  "prompt": "wide photograph of a narrow cobblestone street in an old european town at dusk, warm lanterns, stone houses, realistic, high detail",
+  "seed": 8,
+  "moves": [
+   "crane"
+  ],
+  "live": [
+   "street",
+   "lights",
+   "sky"
+  ],
+  "must": [
+   "street"
+  ],
+  "picture": "l06/1/picture.jpg",
+  "cast": [
+   {
+    "look": {
+     "gender": 1.0,
+     "age": 0.45,
+     "shirt": [
+      0.16,
+      0.22,
+      0.34
+     ],
+     "trousers": [
+      0.1,
+      0.11,
+      0.14
+     ],
+     "hair": 0.85,
+     "hair_length": 0.05
+    },
+    "start_at": [
+     -0.9,
+     0.3
+    ],
+    "plan": [
+     [
+      "walk_to",
+      [
+       0.1,
+       0.0
+      ]
+     ],
+     [
+      "with",
+      1,
+      "talk",
+      12
+     ],
+     [
+      "walk_to",
+      [
+       0.9,
+       -0.3
+      ]
+     ]
+    ]
+   },
+   {
+    "look": {
+     "gender": 0.0,
+     "age": 0.4,
+     "shirt": [
+      0.55,
+      0.16,
+      0.13
+     ],
+     "trousers": [
+      0.18,
+      0.22,
+      0.36
+     ],
+     "hair": 0.55,
+     "hair_length": 0.14,
+     "seed": 2
+    },
+    "near": "shop",
+    "start_at": [
+     0.4,
+     0.3
+    ],
+    "start_turn": 0.0,
+    "plan": [
+     [
+      "wait",
+      5
+     ],
+     [
+      "with",
+      0,
+      "talk",
+      12
+     ],
+     [
+      "look_around",
+      8
+     ]
+    ]
+   }
+  ],
+  "anchors": [
+   "shop",
+   "door",
+   "lamp"
+  ]
+ },
+ "run": "q08",
+ "picture_from": "l06/1/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 370,
+ "world_seconds": 4,
+ "live_found": {
+  "lights": 0.0397,
+  "sky": 0.0621,
+  "street": 0.0202
+ },
+ "live_seconds": 81,
+ "anchors": {
+  "shop": [
+   4.21,
+   1.09,
+   0.0
+  ],
+  "door": [
+   0.99,
+   0.42,
+   0.0
+  ],
+  "lamp": [
+   3.83,
+   -0.54,
+   0.0
+  ]
+ },
+ "anchor_seconds": 22,
+ "world": {
+  "ground_share": 0.66,
+  "fov_deg": 55.9,
+  "surfaces": 987916,
+  "behind": 190750
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 1.0,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0003,
+    "each": {
+     "crane": [
+      0.0,
+      0.0,
+      0.0001,
+      0.0001,
+      0.0002,
+      0.0001,
+      0.0002,
+      0.0003
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 9
+}

@@ -1,0 +1,163 @@
+{
+ "film": {
+  "name": "jungle_temple",
+  "prompt": "wide photograph of ancient stone temple ruins overgrown by jungle, steps and pillars, light rays, realistic, high detail",
+  "seed": 14,
+  "moves": [
+   "crane"
+  ],
+  "live": [
+   "leaves",
+   "sky"
+  ],
+  "must": [
+   "leaves"
+  ],
+  "picture": "l10/7/picture.jpg",
+  "cast": [
+   {
+    "look": {
+     "gender": 1.0,
+     "age": 0.45,
+     "shirt": [
+      0.45,
+      0.42,
+      0.3
+     ],
+     "trousers": [
+      0.32,
+      0.3,
+      0.22
+     ],
+     "hair": 0.85,
+     "hair_length": 0.05
+    },
+    "start_at": [
+     -0.9,
+     -0.2
+    ],
+    "plan": [
+     [
+      "walk_to",
+      [
+       0.0,
+       0.3
+      ]
+     ],
+     [
+      "look_around",
+      6
+     ],
+     [
+      "do",
+      "stand",
+      4,
+      "tiger"
+     ],
+     [
+      "walk_to",
+      [
+       -0.5,
+       -0.4
+      ],
+      "walk_slow"
+     ],
+     [
+      "wait",
+      8,
+      "tiger"
+     ]
+    ]
+   },
+   {
+    "kind": "tiger",
+    "size": 0.32,
+    "start": 0.5,
+    "side": -0.2,
+    "hairs": 120000
+   }
+  ],
+  "anchors": [
+   "door"
+  ]
+ },
+ "run": "q08",
+ "picture_from": "l10/7/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 218,
+ "world_seconds": 3,
+ "live_found": {
+  "sky": 0.0,
+  "leaves": 0.2707
+ },
+ "live_seconds": 83,
+ "anchors": {
+  "door": [
+   3.95,
+   -0.58,
+   0.0
+  ]
+ },
+ "anchor_seconds": 7,
+ "world": {
+  "ground_share": 0.37,
+  "fov_deg": 68.5,
+  "surfaces": 960480,
+  "behind": 375848
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 0.55,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0201,
+    "each": {
+     "crane": [
+      0.0,
+      0.0002,
+      0.0003,
+      0.0004,
+      0.0035,
+      0.0132,
+      0.0189,
+      0.0201
+     ]
+    }
+   },
+   {
+    "scale": 0.75,
+    "worst_empty": 0.0104,
+    "each": {
+     "crane": [
+      0.0,
+      0.0001,
+      0.0001,
+      0.0003,
+      0.0004,
+      0.0034,
+      0.0086,
+      0.0104
+     ]
+    }
+   },
+   {
+    "scale": 0.55,
+    "worst_empty": 0.001,
+    "each": {
+     "crane": [
+      0.0,
+      0.0001,
+      0.0001,
+      0.0003,
+      0.0004,
+      0.0004,
+      0.0006,
+      0.001
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 25
+}

@@ -1,0 +1,98 @@
+{
+ "film": "snow_village",
+ "frames": [
+  {
+   "frame": 24,
+   "seconds": 64,
+   "people_area": 0.008,
+   "shadow_max": 220,
+   "shadow_at_feet": [
+    0.126
+   ],
+   "lanes": [
+    {
+     "D": 6.49,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 168,
+   "seconds": 28,
+   "people_area": 0.0079,
+   "shadow_max": 242,
+   "shadow_at_feet": [
+    0.13
+   ],
+   "lanes": [
+    {
+     "D": 6.49,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "seconds": 30,
+   "people_area": 0.0082,
+   "shadow_max": 232,
+   "shadow_at_feet": [
+    0.106
+   ],
+   "lanes": [
+    {
+     "D": 6.49,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 456,
+   "seconds": 30,
+   "people_area": 0.0086,
+   "shadow_max": 183,
+   "shadow_at_feet": [
+    0.004
+   ],
+   "lanes": [
+    {
+     "D": 6.49,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 600,
+   "seconds": 31,
+   "people_area": 0.0081,
+   "shadow_max": 184,
+   "shadow_at_feet": [
+    0.005
+   ],
+   "lanes": [
+    {
+     "D": 6.49,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "anchors": {
+  "door": [
+   2.26,
+   -1.5,
+   0.0
+  ],
+  "lamp": [
+   1.46,
+   0.45,
+   0.0
+  ]
+ },
+ "walkable_points": 113868
+}

@@ -1,0 +1,131 @@
+{
+ "film": {
+  "name": "living_room",
+  "prompt": "wide photograph of a cozy living room with a fireplace, bookshelves, armchair and rug, warm evening light, realistic interior, high detail",
+  "seed": 9,
+  "moves": [
+   "drift"
+  ],
+  "live": [
+   "fire",
+   "lights"
+  ],
+  "must": [
+   "fire"
+  ],
+  "picture": "l06/2/picture.jpg",
+  "cast": [
+   {
+    "look": {
+     "gender": 0.0,
+     "age": 0.4,
+     "shirt": [
+      0.8,
+      0.78,
+      0.72
+     ],
+     "trousers": [
+      0.15,
+      0.15,
+      0.18
+     ],
+     "hair": 0.55,
+     "hair_length": 0.14,
+     "seed": 2
+    },
+    "near": "fireplace",
+    "start_at": [
+     -0.8,
+     -0.3
+    ],
+    "plan": [
+     [
+      "walk_to",
+      "anchor:fireplace",
+      "walk_slow"
+     ],
+     [
+      "face",
+      "anchor:fireplace"
+     ],
+     [
+      "do",
+      "warm_up",
+      8,
+      "anchor:fireplace"
+     ],
+     [
+      "sip",
+      7
+     ],
+     [
+      "look_around",
+      6
+     ]
+    ]
+   }
+  ],
+  "anchors": [
+   "fireplace",
+   "sofa",
+   "chair"
+  ]
+ },
+ "run": "q08",
+ "picture_from": "l06/2/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 18,
+ "world_seconds": 2,
+ "live_found": {
+  "fire": 0.0054,
+  "lights": 0.0074
+ },
+ "live_seconds": 68,
+ "anchors": {
+  "fireplace": [
+   1.92,
+   0.22,
+   0.0
+  ],
+  "sofa": [
+   1.27,
+   -0.55,
+   0.0
+  ],
+  "chair": [
+   1.37,
+   0.62,
+   0.0
+  ]
+ },
+ "anchor_seconds": 19,
+ "world": {
+  "ground_share": 0.38,
+  "fov_deg": 57.7,
+  "surfaces": 991514,
+  "behind": 53759
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 1.0,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0002,
+    "each": {
+     "drift": [
+      0.0,
+      0.0001,
+      0.0,
+      0.0,
+      0.0001,
+      0.0001,
+      0.0002,
+      0.0002
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 7
+}

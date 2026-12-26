@@ -1,0 +1,147 @@
+{
+ "film": {
+  "name": "tropical_beach",
+  "prompt": "wide photograph of a tropical beach with palm trees, white sand and turquoise water, sunny afternoon, realistic, high detail",
+  "seed": 11,
+  "moves": [
+   "crane"
+  ],
+  "live": [
+   "waves",
+   "leaves",
+   "sky"
+  ],
+  "must": [
+   "waves"
+  ],
+  "picture": "l06/4/picture.jpg",
+  "cast": [
+   {
+    "look": {
+     "gender": 0.0,
+     "age": 0.4,
+     "shirt": [
+      0.92,
+      0.9,
+      0.86
+     ],
+     "trousers": [
+      0.3,
+      0.45,
+      0.6
+     ],
+     "hair": 0.55,
+     "hair_length": 0.14,
+     "seed": 2,
+     "sleeves": "short",
+     "skin": [
+      0.55,
+      0.38,
+      0.28
+     ]
+    },
+    "near": "shore",
+    "start_at": [
+     -0.9,
+     0.2
+    ],
+    "plan": [
+     [
+      "walk_to",
+      [
+       -0.1,
+       0.3
+      ]
+     ],
+     [
+      "do",
+      "stand",
+      3,
+      "tiger"
+     ],
+     [
+      "walk_to",
+      [
+       -0.5,
+       -0.2
+      ],
+      "walk_slow"
+     ],
+     [
+      "wait",
+      8,
+      "tiger"
+     ],
+     [
+      "look_around",
+      8
+     ]
+    ]
+   },
+   {
+    "kind": "tiger",
+    "size": 0.32,
+    "start": 0.5,
+    "side": -0.2,
+    "hairs": 120000
+   }
+  ],
+  "anchors": [
+   "shore",
+   "palm"
+  ]
+ },
+ "run": "q08",
+ "picture_from": "l06/4/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 536,
+ "world_seconds": 5,
+ "live_found": {
+  "sky": 0.3254,
+  "waves": 0.1119,
+  "leaves": 0.2157
+ },
+ "live_seconds": 107,
+ "anchors": {
+  "shore": [
+   1.0,
+   0.65,
+   0.0
+  ],
+  "palm": [
+   2.67,
+   -1.92,
+   0.0
+  ]
+ },
+ "anchor_seconds": 13,
+ "world": {
+  "ground_share": 0.66,
+  "fov_deg": 96.9,
+  "surfaces": 967906,
+  "behind": 470073
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 1.0,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0003,
+    "each": {
+     "crane": [
+      0.0,
+      0.0001,
+      0.0002,
+      0.0003,
+      0.0001,
+      0.0002,
+      0.0001,
+      0.0001
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 11
+}
