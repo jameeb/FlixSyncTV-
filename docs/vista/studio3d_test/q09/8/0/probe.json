@@ -1,0 +1,129 @@
+{
+ "film": "forest_stream",
+ "frames": [
+  {
+   "frame": 24,
+   "seconds": 68,
+   "people_area": 0.0203,
+   "shadow_max": 255,
+   "shadow_at_feet": [
+    0.042,
+    0.196
+   ],
+   "lanes": [
+    {
+     "D": 7.43,
+     "side": 2.75,
+     "on_ground": 1.0
+    },
+    {
+     "D": 9.9,
+     "side": -1.02,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 168,
+   "seconds": 39,
+   "people_area": 0.0194,
+   "shadow_max": 255,
+   "shadow_at_feet": [
+    0.035,
+    0.216
+   ],
+   "lanes": [
+    {
+     "D": 7.43,
+     "side": 2.75,
+     "on_ground": 1.0
+    },
+    {
+     "D": 9.9,
+     "side": -1.02,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "seconds": 40,
+   "people_area": 0.0193,
+   "shadow_max": 253,
+   "shadow_at_feet": [
+    0.034,
+    0.204
+   ],
+   "lanes": [
+    {
+     "D": 7.43,
+     "side": 2.75,
+     "on_ground": 1.0
+    },
+    {
+     "D": 9.9,
+     "side": -1.02,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 456,
+   "seconds": 40,
+   "people_area": 0.0238,
+   "shadow_max": 255,
+   "shadow_at_feet": [
+    0.092,
+    0.192
+   ],
+   "lanes": [
+    {
+     "D": 7.43,
+     "side": 2.75,
+     "on_ground": 1.0
+    },
+    {
+     "D": 9.9,
+     "side": -1.02,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 600,
+   "seconds": 40,
+   "people_area": 0.0206,
+   "shadow_max": 255,
+   "shadow_at_feet": [
+    0.071,
+    0.182
+   ],
+   "lanes": [
+    {
+     "D": 7.43,
+     "side": 2.75,
+     "on_ground": 1.0
+    },
+    {
+     "D": 9.9,
+     "side": -1.02,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "water_share": 0.136,
+ "anchors": {
+  "rock": [
+   0.62,
+   0.21,
+   0.0
+  ],
+  "tree": [
+   1.43,
+   -0.76,
+   0.0
+  ]
+ },
+ "walkable_points": 51727
+}
