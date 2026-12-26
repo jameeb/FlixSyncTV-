@@ -1,0 +1,72 @@
+{
+ "film": "forest_stream",
+ "frames": [
+  {
+   "frame": 0,
+   "seconds": 78,
+   "people_area": 0.0186,
+   "shadow_max": 239,
+   "shadow_at_feet": [
+    0.006,
+    0.096
+   ],
+   "lanes": [
+    {
+     "D": 7.43,
+     "side": -2.83,
+     "on_ground": 0.7
+    },
+    {
+     "D": 11.88,
+     "side": -1.93,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 360,
+   "seconds": 47,
+   "people_area": 0.0179,
+   "shadow_max": 197,
+   "shadow_at_feet": [
+    0.009,
+    0.058
+   ],
+   "lanes": [
+    {
+     "D": 7.43,
+     "side": -2.83,
+     "on_ground": 0.7
+    },
+    {
+     "D": 11.88,
+     "side": -1.93,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 719,
+   "seconds": 47,
+   "people_area": 0.0167,
+   "shadow_max": 220,
+   "shadow_at_feet": [
+    0.01
+   ],
+   "lanes": [
+    {
+     "D": 7.43,
+     "side": -2.83,
+     "on_ground": 0.7
+    },
+    {
+     "D": 11.88,
+     "side": -1.93,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "water_share": 0.136,
+ "walkable_points": 51703
+}

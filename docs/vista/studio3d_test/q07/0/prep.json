@@ -1,0 +1,86 @@
+{
+ "film": {
+  "name": "forest_stream",
+  "prompt": "wide photograph of a misty pine forest clearing with a small stream and mossy rocks, soft morning light, realistic, high detail",
+  "seed": 7,
+  "moves": [
+   "drift"
+  ],
+  "live": [
+   "water",
+   "leaves",
+   "sky"
+  ],
+  "must": [
+   "water"
+  ],
+  "picture": "l09/0/picture.jpg",
+  "cast": [
+   {
+    "look": {
+     "gender": 1.0,
+     "age": 0.45,
+     "shirt": [
+      0.25,
+      0.3,
+      0.18
+     ],
+     "trousers": [
+      0.22,
+      0.2,
+      0.16
+     ],
+     "hair": 0.85,
+     "hair_length": 0.05
+    }
+   },
+   {
+    "kind": "tiger",
+    "size": 0.32,
+    "start": 0.5,
+    "side": -0.2,
+    "hairs": 120000
+   }
+  ]
+ },
+ "run": "q07",
+ "picture_from": "l09/0/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 219,
+ "world_seconds": 3,
+ "live_found": {
+  "sky": 0.0,
+  "water": 0.1361,
+  "leaves": 0.3156
+ },
+ "live_seconds": 147,
+ "world": {
+  "ground_share": 0.76,
+  "fov_deg": 63.2,
+  "surfaces": 947721,
+  "behind": 403209
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 1.0,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0004,
+    "each": {
+     "drift": [
+      0.0,
+      0.0,
+      0.0001,
+      0.0002,
+      0.0004,
+      0.0004,
+      0.0003,
+      0.0003
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 8
+}

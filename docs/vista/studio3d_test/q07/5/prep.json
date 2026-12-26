@@ -1,0 +1,84 @@
+{
+ "film": {
+  "name": "red_canyon",
+  "prompt": "wide photograph of a desert canyon with red sandstone cliffs and boulders on the sandy floor, golden hour, realistic, high detail",
+  "seed": 12,
+  "moves": [
+   "drift"
+  ],
+  "live": [
+   "sky"
+  ],
+  "must": [
+   "sky"
+  ],
+  "picture": "l06/5/picture.jpg",
+  "cast": [
+   {
+    "look": {
+     "gender": 1.0,
+     "age": 0.6,
+     "shirt": [
+      0.3,
+      0.4,
+      0.45
+     ],
+     "trousers": [
+      0.1,
+      0.11,
+      0.14
+     ],
+     "hair": 0.85,
+     "hair_length": 0.05
+    },
+    "eye": 6.0
+   },
+   {
+    "kind": "tiger",
+    "size": 0.32,
+    "start": 0.5,
+    "side": -0.2,
+    "hairs": 120000,
+    "eye": 6.0
+   }
+  ]
+ },
+ "run": "q07",
+ "picture_from": "l06/5/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 367,
+ "world_seconds": 3,
+ "live_found": {
+  "sky": 0.0967
+ },
+ "live_seconds": 1,
+ "world": {
+  "ground_share": 0.46,
+  "fov_deg": 74.9,
+  "surfaces": 984907,
+  "behind": 193275
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 1.0,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0002,
+    "each": {
+     "drift": [
+      0.0,
+      0.0,
+      0.0002,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 9
+}

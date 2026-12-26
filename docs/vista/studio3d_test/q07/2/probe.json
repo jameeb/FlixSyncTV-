@@ -1,0 +1,61 @@
+{
+ "film": "living_room",
+ "frames": [
+  {
+   "frame": 0,
+   "seconds": 59,
+   "people_area": 0.01,
+   "shadow_max": 117,
+   "shadow_at_feet": [
+    0.012,
+    0.052
+   ],
+   "lanes": [
+    {
+     "D": 6.21,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 360,
+   "seconds": 29,
+   "people_area": 0.0121,
+   "shadow_max": 188,
+   "shadow_at_feet": [
+    0.015,
+    0.012,
+    0.009,
+    0.045
+   ],
+   "lanes": [
+    {
+     "D": 6.21,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 719,
+   "seconds": 31,
+   "people_area": 0.0114,
+   "shadow_max": 176,
+   "shadow_at_feet": [
+    0.013,
+    0.012,
+    0.006,
+    0.04
+   ],
+   "lanes": [
+    {
+     "D": 6.21,
+     "side": 0.0,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "walkable_points": 73731
+}

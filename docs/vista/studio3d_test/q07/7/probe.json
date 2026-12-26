@@ -1,0 +1,73 @@
+{
+ "film": "jungle_temple",
+ "frames": [
+  {
+   "frame": 0,
+   "seconds": 99,
+   "people_area": 0.0081,
+   "shadow_max": 226,
+   "shadow_at_feet": [
+    0.006,
+    0.046,
+    0.037
+   ],
+   "lanes": [
+    {
+     "D": 15.81,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.18,
+     "side": -1.2,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 360,
+   "seconds": 51,
+   "people_area": 0.0088,
+   "shadow_max": 244,
+   "shadow_at_feet": [
+    0.007,
+    0.075
+   ],
+   "lanes": [
+    {
+     "D": 15.81,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.18,
+     "side": -1.2,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 719,
+   "seconds": 59,
+   "people_area": 0.0057,
+   "shadow_max": 254,
+   "shadow_at_feet": [
+    0.002,
+    0.022
+   ],
+   "lanes": [
+    {
+     "D": 15.81,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.18,
+     "side": -1.2,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "walkable_points": 71695
+}
