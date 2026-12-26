@@ -33,6 +33,16 @@ def _mat(name, base, rough=.5, sheen=0., sss=0., bump=0., scale=200., spec=.5, t
     return M
 
 
+def _eye_openings(p):
+    """The faces of the skin across each eye, in an almond shape: the body is made with its eyelids shut over the eyes. -> mask over faces"""
+    v = p.rest; c = v[p.f].mean(1); out = np.zeros(len(p.f), bool)
+    for side in ('L', 'R'):
+        if f'eye.{side}' not in p.L: continue
+        e = p.rest_bones[p.L.index(f'eye.{side}'), :3, 3]; d = c - e; hw, hh = .0125, .0048
+        out |= (d[:, 1] < -.006) & (d[:, 1] > -.03) & (np.abs(d[:, 0]) < hw) & (np.abs(d[:, 2] + .0005) < hh * np.clip(1 - (d[:, 0] / hw) ** 2, 0, 1) ** .5)
+    return out
+
+
 def _face_tint(p, sel):
     """A face needs more than one skin colour: redder lips and darker eyelids (MakeHuman's own CC0 masks on the body's UV map), and brows in the hair's colour."""
     import cv2, anny
@@ -49,8 +59,11 @@ def _face_tint(p, sel):
         brow = (d[:, 2] > .010) & (d[:, 2] < .026) & (np.abs(d[:, 0]) < .028) & (d[:, 1] < .006)
         hair = .25 + .55 * (1 - float(p.look['hair'] if np.isscalar(p.look['hair']) else .8)); t[brow] *= np.array([hair, hair * .85, hair * .75])
     if p.look.get('hair_length', 0) > 0 and len(getattr(p, 'scalp', [])):                # under the hair the scalp is the hair's colour, so no pale skin shows through as a bald patch
-        sc = np.zeros(len(v), bool); sc[p.scalp] = True; k = sc[corner]; h = .6 * (.25 + .55 * (1 - float(p.look['hair'] if np.isscalar(p.look['hair']) else .8)))
-        t[k] *= np.array([h, h * .8, h * .65])
+        sw = np.zeros(len(v)); sw[p.scalp] = 1.; F_ = p.f
+        for _ in range(3):                                                              # a soft hairline, not the mesh's stair steps
+            fm = sw[F_].mean(1); acc = np.zeros(len(v)); cnt = np.zeros(len(v)); np.add.at(acc, F_.ravel(), np.repeat(fm, 3)); np.add.at(cnt, F_.ravel(), 1); sw = np.where(cnt > 0, acc / np.maximum(cnt, 1), sw)
+        kk = np.clip(sw[corner] * 1.6 - .3, 0, 1)[:, None]; h = .6 * (.25 + .55 * (1 - float(p.look['hair'] if np.isscalar(p.look['hair']) else .8)))
+        t = t * (1 - kk) + t * np.array([h, h * .8, h * .65]) * kk
     return t
 
 
@@ -72,6 +85,7 @@ class Dressed:
         for name, base, kw, off in (('skin', L['skin'], dict(rough=.45, sss=.25, bump=.04, scale=900, spec=.4, tint=True), 0.), ('shirt', L['shirt'], dict(rough=.85, sheen=.6, bump=.25, scale=400), .016),
                                     ('trousers', L['trousers'], dict(rough=.8, sheen=.3, bump=.3, scale=500), .011), ('shoes', L['shoes'], dict(rough=.35, spec=.7, bump=.05, scale=300), .012)):
             g = p.garment.get(name); sel = np.where(g[f].all(1))[0] if g is not None else np.arange(len(f))   # the skin is the whole body; clothes are shells over it
+            if name == 'skin': sel = sel[~_eye_openings(p)[sel]]                         # the eyelids part, so the eyes show
             if not len(sel): continue
             used = np.unique(f[sel]); remap = -np.ones(len(p.rest), int); remap[used] = np.arange(len(used)); ff = remap[f[sel]]
             me = bpy.data.meshes.new(name); me.from_pydata((p.rest[used] * k).tolist(), [], ff.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(ff))
@@ -130,7 +144,7 @@ class Dressed:
         H = B[p.L.index('head')] @ np.linalg.inv(p.rest_bones[p.L.index('head')]); H[:3, 3] *= k; H[2, 3] += s.z                  # the head's move since rest, in world units (the hair was made at rest)
         for side, e, ir in s.eyes:
             j = p.L.index(f'eye.{side}'); c = B[j, :3, 3]; fwd = B[j, :3, :3] @ np.array([0, 0, 1.]); hd = B[p.L.index('head'), :3, :3] @ np.array([0, -1., 0])
-            fwd = hd / np.linalg.norm(hd); e.location = Vector(c * k + np.array([0, 0, s.z])); ir.location = Vector((c + fwd * .0075) * k + np.array([0, 0, s.z]))
+            fwd = hd / np.linalg.norm(hd); e.location = Vector((c + fwd * .004) * k + np.array([0, 0, s.z])); ir.location = Vector((c + fwd * .0102) * k + np.array([0, 0, s.z]))
         if s.hair_obj is not None:
             s.hair_obj.matrix_world = Matrix(H.tolist())
 
