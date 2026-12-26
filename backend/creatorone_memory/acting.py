@@ -85,13 +85,14 @@ def _hand(x, size, span, ink, seed, begin=0.):
     along[x >= t] = pos; return along, (np.zeros_like(x), wrist * size / .35 * 57.3 * .5), lift
 
 
-def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02, look=1.7, nod_snap=1.0, seated_side=0.25, lean_hz=None):
+def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02, look=1.7, nod_snap=1.0, seated_side=0.25, lean_hz=None, head_level=0.6):
     """-> list of (bone matrices, face amounts), one per frame. speak: how wide the mouth opens on speech.
     lips: lips.track(), sound by sound from the words themselves; it replaces mouth, the coarser shapes heard from the recording.
     nod_snap: under 1 makes each nod drop faster than it rises (1.0 = even, as before).
     look: how quickly a head turn settles (spring rate; 1.7 takes about three seconds, 3.5 settles within the second it is planned for).
     seated_side: how much of a lean's turn and sideways roll is kept while a hand rests on the table (.25 as before). For someone seen side-on,
     leaning in toward the person opposite is the sideways roll, so a value near 1 lets a seated person lean in and back.
+    head_level: how much of a lean the neck takes back so the head stays level (.6 as before; 1.0 keeps the head upright as the body leans).
     lean_hz: how quickly a lean settles (spring rate; None keeps .45 seated and .7 standing). A faster lean is over before the head's own moves start."""
     t = np.arange(n) / fps; r = np.random.default_rng(seed); S = np.linalg.norm(actor.p3(actor.k[5, :2]) - actor.p3(actor.k[6, :2]))
     head, lean, hands = np.zeros((n, 3)), np.zeros((n, 3)), {'l': np.zeros((n, 3)), 'r': np.zeros((n, 3))}
@@ -174,7 +175,7 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, l
     for i in range(n):
         m = mouth[i] if mouth is not None else (0, .9, 0, 0, 0)
         said = {k: float(v) for k, v in zip(LIPS, lips[i])} if lips is not None else dict(open_=float(min(m[0] * speak, 1.15)), wide=float(np.clip((m[1] - .88) * 5, -.3, .7)), round_=float(m[2]), teeth=float(m[3]))
-        T = {'torso': rot(*lean[i]), 'head': rot(*(head[i] - lean[i] * .6))}
+        T = {'torso': rot(*lean[i]), 'head': rot(*(head[i] - lean[i] * head_level))}
         T.update({q + '_hand': rot(*twist[q][i]) for q in used if np.abs(twist[q][i]).max() > 1e-3})
         out.append((actor.solve(T, {q: hands[q][i] for q in used}), dict(blink=float(lid[i]), **said, gaze=(float(look[i, 0]), float(look[i, 1])),
                                                                                               brow=float(np.clip(brow[i], -1, 1)), smile=float(np.clip(smile[i], -1, 1)))))
