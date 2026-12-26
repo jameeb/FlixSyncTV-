@@ -1,0 +1,114 @@
+{
+ "film": {
+  "name": "red_canyon",
+  "prompt": "wide photograph of a desert canyon with red sandstone cliffs and boulders on the sandy floor, golden hour, realistic, high detail",
+  "seed": 12,
+  "moves": [
+   "drift"
+  ],
+  "live": [
+   "sky"
+  ],
+  "must": [
+   "sky"
+  ],
+  "picture": "l06/5/picture.jpg",
+  "cast": [
+   {
+    "look": {
+     "gender": 1.0,
+     "age": 0.6,
+     "shirt": [
+      0.3,
+      0.4,
+      0.45
+     ],
+     "trousers": [
+      0.1,
+      0.11,
+      0.14
+     ],
+     "hair": 0.85,
+     "hair_length": 0.05
+    },
+    "eye": 6.0
+   },
+   {
+    "kind": "tiger",
+    "size": 0.32,
+    "start": 0.5,
+    "side": -0.2,
+    "hairs": 120000,
+    "eye": 6.0
+   }
+  ]
+ },
+ "run": "p03",
+ "picture_from": "l06/5/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 148,
+ "world_seconds": 2,
+ "live_found": {
+  "sky": 0.0967
+ },
+ "live_seconds": 1,
+ "world": {
+  "ground_share": 0.46,
+  "fov_deg": 74.9,
+  "surfaces": 984902,
+  "behind": 193335
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 1.0,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0002,
+    "each": {
+     "drift": [
+      0.0,
+      0.0,
+      0.0002,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 6,
+ "draw_machine_minutes": 450,
+ "score": 76,
+ "weakest": "people_move_smoothly",
+ "passed": false,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 6.13,
+  "same_picture": 0.874,
+  "steady_light": 0.998,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0,
+  "people_seen": 1.0,
+  "people_grounded": 0.902,
+  "people_move_smoothly": 0.756,
+  "_people_area": 0.005,
+  "_not_in_picture": [],
+  "alive": 1.0,
+  "_alive_each": {
+   "sky": 5.28
+  },
+  "_found_share": {
+   "sky": 0.0888
+  },
+  "still_where_still": 1.0
+ }
+}
