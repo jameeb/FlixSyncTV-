@@ -117,16 +117,17 @@ class Dressed:
     def set(s, fr):
         """Put the body of one frame (person.walk / walk_path output, metres) into the world (world units)."""
         p, k = s.p, s.k; v = fr['v']; B = fr['B']; N = Pn.normals(v, p.f)
+        zg = s.ground(B[0, :3, 3] * k) if getattr(s, 'ground', None) else 0.; s.z = zg if getattr(s, 'z', None) is None else .85 * s.z + .15 * zg   # stand on the ground's own height, eased
         for name, (o, used, ff, off) in s.parts.items():
             x = v[used]
             if off:
                 n = N[used]; y = _smooth(x, ff, 12 if name == 'shoes' else 5, .5) + n * off; d = np.sum((y - x) * n, 1); y = y + n * np.clip(off * .6 - d, 0, None)[:, None]   # never closer to the skin than 60 % of the cloth's thickness
                 x = y
-            o.data.vertices.foreach_set('co', (x * k).ravel().astype(np.float32)); o.data.update()
-        H = B[p.L.index('head')] @ np.linalg.inv(p.rest_bones[p.L.index('head')]); H[:3, 3] *= k                  # the head's move since rest, in world units (the hair was made at rest)
+            o.data.vertices.foreach_set('co', (x * k + np.array([0, 0, s.z])).ravel().astype(np.float32)); o.data.update()
+        H = B[p.L.index('head')] @ np.linalg.inv(p.rest_bones[p.L.index('head')]); H[:3, 3] *= k; H[2, 3] += s.z                  # the head's move since rest, in world units (the hair was made at rest)
         for side, e, ir in s.eyes:
             j = p.L.index(f'eye.{side}'); c = B[j, :3, 3]; fwd = B[j, :3, :3] @ np.array([0, 0, 1.]); hd = B[p.L.index('head'), :3, :3] @ np.array([0, -1., 0])
-            fwd = hd / np.linalg.norm(hd); e.location = Vector(c * k); ir.location = Vector((c + fwd * .0075) * k)
+            fwd = hd / np.linalg.norm(hd); e.location = Vector(c * k + np.array([0, 0, s.z])); ir.location = Vector((c + fwd * .0075) * k + np.array([0, 0, s.z]))
         if s.hair_obj is not None:
             s.hair_obj.matrix_world = Matrix(H.tolist())
 
@@ -148,7 +149,8 @@ class Beast:
 
     def set(s, f):
         s.T.set(s.act, f); X = s.acts.act(s.act, f / 24)[1]; q, h = s.path(s.s0 + X); c, sn = np.cos(h), np.sin(h)
-        M = np.array([[c * s.k, -sn * s.k, 0, q[0] * s.k], [sn * s.k, c * s.k, 0, q[1] * s.k], [0, 0, s.k, 0], [0, 0, 0, 1.]]); s.root.matrix_world = Matrix(M.tolist())
+        zg = s.ground(np.array([q[0], q[1]]) * s.k) if getattr(s, 'ground', None) else 0.; s.z = zg if getattr(s, 'z', None) is None else .85 * s.z + .15 * zg
+        M = np.array([[c * s.k, -sn * s.k, 0, q[0] * s.k], [sn * s.k, c * s.k, 0, q[1] * s.k], [0, 0, s.k, s.z], [0, 0, 0, 1.]]); s.root.matrix_world = Matrix(M.tolist())
         v = np.array([x.co[:] for x in s.T.me.vertices])[::40]; s.pts = v @ M[:3, :3].T + M[:3, 3]; return X
 
 
@@ -197,15 +199,18 @@ def stage(w, wide, samples):
     import cv2
     pic = cv2.imdecode(np.frombuffer(w['picture'], np.uint8), cv2.IMREAD_COLOR)[..., ::-1] / 255.; sky = pic[: pic.shape[0] // 6].reshape(-1, 3).mean(0); lum = float(pic.mean())
     S.world = bpy.data.worlds.new('w'); S.world.use_nodes = True; bg = S.world.node_tree.nodes['Background']; bg.inputs[0].default_value = tuple((sky ** 2.2).tolist()) + (1,); bg.inputs[1].default_value = 1.
-    sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 5. * lum ** 2; sun.angle = .05; so = bpy.data.objects.new('sun', sun); C.objects.link(so)   # a dim picture (dusk, a room) gets a weak sun; its own glow does the rest
     R0 = np.asarray(w['cam_rot'], float); light = -R0[:, 2] * .5 + R0[:, 0] * -.6 + np.array([0, 0, 1.2]); light /= np.linalg.norm(light)        # from behind the camera's left shoulder, high
-    so.rotation_euler = Vector(light).to_track_quat('Z', 'Y').to_euler()
+    E = 5. * lum ** 2; amb = math.pi * float(np.mean(sky ** 2.2)); cos_ = max(float(light[2]), .3)
+    for name, energy in (('sun', E), ('sun_shadow', max(E, 2. * amb / cos_))):          # a dim picture (dusk, a room) gets a weak sun on the actors; their own glow does the rest.
+        cols[name] = bpy.data.collections.new(name); C.children.link(cols[name])          # The shadows get a sun strong enough against the sky's light to read as shadows at all
+        sun = bpy.data.lights.new(name, 'SUN'); sun.energy = energy; sun.angle = .05; so = bpy.data.objects.new(name, sun); cols[name].objects.link(so); so.rotation_euler = Vector(light).to_track_quat('Z', 'Y').to_euler()
     cd = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cd); C.objects.link(cam); S.camera = cam; cd.sensor_fit = 'HORIZONTAL'
     S.render.engine = 'CYCLES'; S.cycles.samples = samples; S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.render.film_transparent = True; S.render.resolution_x = wide; S.render.resolution_y = wide * 9 // 16
     S.view_settings.view_transform = 'Standard'; S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'; S.render.fps = 24
     S.render.use_persistent_data = True                                                  # the world's surfaces are prepared once; only the people change from frame to frame
     A = S.view_layers[0]; A.name = 'actors'; A.layer_collection.children['set'].holdout = True                     # the actors, lit by the place; the world in front of them cuts them out
-    B = S.view_layers.new('shadow'); B.layer_collection.children['glow'].exclude = True; B.layer_collection.children['actors'].indirect_only = True; B.samples = max(4, samples // 4)   # only their shadows on the world
+    A.layer_collection.children['sun_shadow'].exclude = True
+    B = S.view_layers.new('shadow'); B.layer_collection.children['glow'].exclude = True; B.layer_collection.children['sun'].exclude = True; B.layer_collection.children['actors'].indirect_only = True; B.samples = max(4, samples // 4)   # only their shadows on the world
     return cam, cols['actors']
 
 
@@ -217,12 +222,12 @@ if __name__ == '__main__':
     lanes, paths = [], {}
     for j in sorted(range(len(cast)), key=lambda j: cast[j].get('kind', 'person') != 'tiger'):   # the tiger's lane first; the people keep clear of it and of each other
         k, path, ln = place(w, cast[j], lanes, move); lanes.append(ln); paths[j] = (k, path)
-    print('lanes', json.dumps([c.get('_lane') for c in cast]), flush=True)
+    print('lanes', json.dumps([c.get('_lane') for c in cast]), flush=True); gz = W.heights(w)
     for j, c in enumerate(cast):
         k, path = paths[j]
-        if c.get('kind', 'person') == 'tiger': beasts.append(Beast(k, C, path, c.get('act', 'stalk'), c.get('hairs', 120000), c.get('start', 0.) * path.length)); continue
+        if c.get('kind', 'person') == 'tiger': beasts.append(Beast(k, C, path, c.get('act', 'stalk'), c.get('hairs', 120000), c.get('start', 0.) * path.length)); beasts[-1].ground = gz; continue
         p = Pn.Person(c.get('look')); fr = Pn.walk_path(p, path, (first + n) / fps + .05, fps, c.get('speed', 1.2), c.get('start', 0.) * path.length)
-        people.append((Dressed(p, k, C), fr, c))
+        people.append((Dressed(p, k, C), fr, c)); people[-1][0].ground = gz
     hf = w['hfov']; asp = 16 / 9; pa = float(w['aspect']); meta = []
     for i in range(first, first + n):
         loc, R, zoom = W.path(w, move, i / max(total - 1, 1)); cam.data.angle = 2 * math.atan(math.tan(hf / 2) / zoom * min(1, asp / pa)); cam.matrix_world = Matrix.Translation(Vector(loc)) @ Matrix(R.tolist()).to_4x4()

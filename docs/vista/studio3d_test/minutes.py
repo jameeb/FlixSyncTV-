@@ -43,7 +43,13 @@ elif a[0] == 'probe':                                                           
         ac, sh = [cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_AREA) for m in (ac, sh)]
         ov = im.copy(); ov[..., 2] = np.maximum(ov[..., 2], (sh.astype(np.float32) * 3).clip(0, 255).astype(np.uint8)); ov[..., 1] = np.maximum(ov[..., 1], ac)
         rows.append(np.hstack([im, ov])); lg = open(os.path.join(keep, 'actors', 'alog.txt')).read(); m = re.search(r'lanes (\[.*\])', lg)
-        info['frames'].append(dict(frame=x, seconds=round(time.time() - t), people_area=round(float((ac > 127).mean()), 4), shadow_max=int(sh.max()), lanes=json.loads(m.group(1)) if m else None))
+        a_s, s_s = [cv2.resize(q, (240, 135), interpolation=cv2.INTER_AREA).astype(np.float32) / 255 for q in (ac, sh)]; mk = a_s > .5; gr = []   # the judge's own ground test, on this frame
+        nl, lb = cv2.connectedComponents(mk.astype(np.uint8))
+        for j in range(1, nl):
+            ys, xs = np.nonzero(lb == j); y1 = ys.max()
+            if len(ys) < 6 or y1 >= 133: continue
+            xs_f = xs[ys > y1 - 3]; gr.append(round(float(s_s[max(0, y1 - 3):y1 + 5, max(0, xs_f.min() - 6):xs_f.max() + 7].mean()), 3))
+        info['frames'].append(dict(frame=x, seconds=round(time.time() - t), people_area=round(float((ac > 127).mean()), 4), shadow_max=int(sh.max()), shadow_at_feet=gr, lanes=json.loads(m.group(1)) if m else None))
         subprocess.run(['rm', '-rf', keep, os.path.join(out, f'p{x}.mp4')])
     from studio3d import world as Wd                                                      # where the walks may go: green = walkable ground, blue = the water found, yellow = flat ground that is not walkable
     w = Wd.load(os.path.join(wdir, 'world.npz')); V = np.asarray(w['verts']); gw = len(np.unique(np.asarray(w['uv'])[:, 0])); gh = len(V) // gw; pic = cv2.imread(os.path.join(wdir, 'picture.jpg')); H_, W_ = pic.shape[:2]

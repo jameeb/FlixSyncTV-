@@ -165,3 +165,20 @@ def lane(w, D, y0, rx, ry, k=1., shape='loop', keep_out=(), body=0., move=None, 
                 if s >= .97 and not small: return best[:5]
                 a *= .86; b *= .86
     return best[:5]
+
+
+def heights(w):
+    """The ground's own height under any (x, y), from the world's surface where it lies near ground level: the found ground is flat only on average, and feet set on
+    the average would float above a dip or sink into a bump. -> f(xy array or one point) -> z (world units)."""
+    from scipy.spatial import cKDTree
+    import cv2
+    V = np.asarray(w['verts'], np.float32); UV = np.asarray(w['uv']); gw = len(np.unique(UV[:, 0])); gh = len(V) // gw if gw else 0
+    if not gw or gw * gh != len(V): return lambda q: np.zeros(len(np.atleast_2d(q))) if np.ndim(q) > 1 else 0.
+    P = V.reshape(gh, gw, 3); Q = cv2.GaussianBlur(P, (0, 0), 2); ok = np.abs(Q[..., 2]) < .25 * max(float(w['cam_loc'][2]), 1e-3)
+    S = Q[ok][:, :3]
+    if len(S) < 50: return lambda q: np.zeros(len(np.atleast_2d(q))) if np.ndim(q) > 1 else 0.
+    tree = cKDTree(S[:, :2])
+    def f(q):
+        q2 = np.atleast_2d(np.asarray(q, float)[..., :2]); d, i = tree.query(q2, 12); z = np.median(S[i, 2], 1); z[d.min(1) > .5 * float(w['cam_loc'][2])] = 0.   # far from any seen ground: the flat ground
+        return z if np.ndim(q) > 1 else float(z[0])
+    return f
