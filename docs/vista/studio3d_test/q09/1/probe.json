@@ -1,0 +1,131 @@
+{
+ "film": "old_street",
+ "frames": [
+  {
+   "frame": 24,
+   "seconds": 54,
+   "people_area": 0.0057,
+   "shadow_max": 186,
+   "shadow_at_feet": [
+    0.029,
+    0.06
+   ],
+   "lanes": [
+    {
+     "D": 12.92,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 22.89,
+     "side": 5.21,
+     "on_ground": 0.99
+    }
+   ]
+  },
+  {
+   "frame": 168,
+   "seconds": 28,
+   "people_area": 0.0047,
+   "shadow_max": 195,
+   "shadow_at_feet": [
+    0.026,
+    0.044
+   ],
+   "lanes": [
+    {
+     "D": 12.92,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 22.89,
+     "side": 5.21,
+     "on_ground": 0.99
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "seconds": 29,
+   "people_area": 0.0039,
+   "shadow_max": 187,
+   "shadow_at_feet": [
+    0.071
+   ],
+   "lanes": [
+    {
+     "D": 12.92,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 22.89,
+     "side": 5.21,
+     "on_ground": 0.99
+    }
+   ]
+  },
+  {
+   "frame": 456,
+   "seconds": 30,
+   "people_area": 0.0041,
+   "shadow_max": 189,
+   "shadow_at_feet": [
+    0.09
+   ],
+   "lanes": [
+    {
+     "D": 12.92,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 22.89,
+     "side": 5.21,
+     "on_ground": 0.99
+    }
+   ]
+  },
+  {
+   "frame": 600,
+   "seconds": 32,
+   "people_area": 0.0051,
+   "shadow_max": 217,
+   "shadow_at_feet": [
+    0.038,
+    0.055
+   ],
+   "lanes": [
+    {
+     "D": 12.92,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 22.89,
+     "side": 5.21,
+     "on_ground": 0.99
+    }
+   ]
+  }
+ ],
+ "anchors": {
+  "shop": [
+   4.21,
+   1.09,
+   0.0
+  ],
+  "door": [
+   0.99,
+   0.42,
+   0.0
+  ],
+  "lamp": [
+   3.83,
+   -0.54,
+   0.0
+  ]
+ },
+ "walkable_points": 124515
+}
