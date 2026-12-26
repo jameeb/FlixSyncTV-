@@ -85,13 +85,14 @@ def _hand(x, size, span, ink, seed, begin=0.):
     along[x >= t] = pos; return along, (np.zeros_like(x), wrist * size / .35 * 57.3 * .5), lift
 
 
-def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02, look=1.7, nod_snap=1.0, seated_side=0.25):
+def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, lips=None, hold=0.02, look=1.7, nod_snap=1.0, seated_side=0.25, lean_hz=None):
     """-> list of (bone matrices, face amounts), one per frame. speak: how wide the mouth opens on speech.
     lips: lips.track(), sound by sound from the words themselves; it replaces mouth, the coarser shapes heard from the recording.
     nod_snap: under 1 makes each nod drop faster than it rises (1.0 = even, as before).
     look: how quickly a head turn settles (spring rate; 1.7 takes about three seconds, 3.5 settles within the second it is planned for).
     seated_side: how much of a lean's turn and sideways roll is kept while a hand rests on the table (.25 as before). For someone seen side-on,
-    leaning in toward the person opposite is the sideways roll, so a value near 1 lets a seated person lean in and back."""
+    leaning in toward the person opposite is the sideways roll, so a value near 1 lets a seated person lean in and back.
+    lean_hz: how quickly a lean settles (spring rate; None keeps .45 seated and .7 standing). A faster lean is over before the head's own moves start."""
     t = np.arange(n) / fps; r = np.random.default_rng(seed); S = np.linalg.norm(actor.p3(actor.k[5, :2]) - actor.p3(actor.k[6, :2]))
     head, lean, hands = np.zeros((n, 3)), np.zeros((n, 3)), {'l': np.zeros((n, 3)), 'r': np.zeros((n, 3))}
     quick = np.zeros((n, 3))                                                     # nods and shakes: too fast for the slow easing of a look
@@ -153,7 +154,7 @@ def perform(actor, actions, n, fps, seed=0, mouth=None, loud=None, speak=1.15, l
     if loud is not None:
         e = np.interp(t, np.linspace(0, n / fps, len(loud)), loud); e = _spring(e[:, None], fps, 2.6)[:, 0]; slow = _spring(e[:, None], fps, .45)[:, 0]
         head[:, 0] += (e - slow) * 4.0; head[:, 1] += slow * nz(.55) * 3.2; head[:, 2] += slow * nz(.4) * 2.2; brow = brow + np.clip(e - slow, 0, 1) * .6; lean[:, 0] += slow * 1.0
-    lean = _spring(lean, fps, .45 if seated else .7, 1.); lean[:, 0] += (.18 if seated else .3) * np.sin(2 * np.pi * t / 3.9); lean[:, 2] += nz(.12) * (.08 if seated else .3)      # weight moves slowly
+    lean = _spring(lean, fps, lean_hz or (.45 if seated else .7), 1.); lean[:, 0] += (.18 if seated else .3) * np.sin(2 * np.pi * t / 3.9); lean[:, 2] += nz(.12) * (.08 if seated else .3)      # weight moves slowly
     for q in used:
         hands[q] = _spring(hands[q], fps, 6.0, .9); twist[q] = _spring(twist[q], fps, 2.2, .85) + fine[q]
     if mouth is not None: mouth = _speech(mouth, None if loud is None else np.interp(np.arange(n) / fps, np.linspace(0, n / fps, len(loud)), loud))
