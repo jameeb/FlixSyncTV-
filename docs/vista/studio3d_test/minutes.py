@@ -71,8 +71,7 @@ elif a[0] == 'draw':
     t = time.time(); r = e.generate({'scene3d': sc}, os.path.join(out, f'part{k:03d}.mp4')); json.dump(dict(part=k, vista=r, seconds=round(time.time() - t), holes=judge.holes_of(keep)), open(os.path.join(out, f'part{k:03d}.json'), 'w'))
     if T.get('cast'):                                                                    # where the people were drawn, small, for the judge
         import cv2, numpy as np
-        A_ = [cv2.resize(cv2.imread(os.path.join(keep, 'actors', f'{x}_{start + j:04d}.png'), -1)[..., 3], (240, 135), interpolation=cv2.INTER_AREA) for x in ('actor', 'shadow') for j in range(n)]
-        np.savez_compressed(os.path.join(out, f'part{k:03d}_people.npz'), actor=np.array(A_[:n], np.uint8), shadow=np.array(A_[n:], np.uint8))
+        np.savez_compressed(os.path.join(out, f'part{k:03d}_people.npz'), **judge.pack_people(os.path.join(keep, 'actors'), range(start, start + n)))
     subprocess.run(['rm', '-rf', keep])
 elif a[0] == 'join':
     import glob
@@ -84,7 +83,7 @@ elif a[0] == 'join':
     D = [json.load(open(os.path.join(pdir, f'part{k:03d}.json'))) for k in range(n)]; json.dump(sum((d['holes'] for d in D), []), open(os.path.join(out, 'holes.json'), 'w'))
     if T.get('cast'):
         import numpy as np
-        Z = [np.load(os.path.join(pdir, f'part{k:03d}_people.npz')) for k in range(n)]; np.savez_compressed(os.path.join(out, 'people.npz'), actor=np.concatenate([z['actor'] for z in Z]), shadow=np.concatenate([z['shadow'] for z in Z])); os.environ['JUDGE_PEOPLE'] = os.path.join(out, 'people.npz')
+        Z = [np.load(os.path.join(pdir, f'part{k:03d}_people.npz')) for k in range(n)]; np.savez_compressed(os.path.join(out, 'people.npz'), actor=np.concatenate([z['actor'] for z in Z]), shadow=np.concatenate([z['shadow'] for z in Z]), **({'marks': np.concatenate([z['marks'] for z in Z])} if all('marks' in z for z in Z) and len({z['marks'].shape[1] for z in Z}) == 1 else {})); os.environ['JUDGE_PEOPLE'] = os.path.join(out, 'people.npz')
     env = dict(os.environ, JUDGE_MIN_SECONDS=str(J['piece_seconds'] * len(T['moves'])), JUDGE_LIVE=','.join(T.get('live', [])), JUDGE_MUST=','.join(T.get('must', [])))
     r = subprocess.run([sys.executable, os.path.join(B, 'studio3d/judge.py'), 'world', full, os.path.join(out, 'holes.json'), os.path.join(wdir, 'world.npz'), ','.join(T['moves']) if len(T['moves']) > 1 else T['moves'][0], str(F)], capture_output=True, text=True, env=env); print(r.stderr[-3000:])
     log = json.load(open(os.path.join(wdir, 'prep.json'))); log['draw_machine_minutes'] = round(sum(d['seconds'] for d in D) / 60); log.update(json.loads(r.stdout)); json.dump(log, open(os.path.join(out, 'judge.json'), 'w'), indent=1); print(json.dumps(log, indent=1))

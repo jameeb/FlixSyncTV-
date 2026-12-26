@@ -1,5 +1,5 @@
 {
- "run": "p03",
+ "run": "p04",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 24,
@@ -442,9 +442,7 @@
  "only": [
   0,
   2,
-  3,
   5,
   7
- ],
- "note": "p03 restarted with the judge fix"
+ ]
 }

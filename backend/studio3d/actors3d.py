@@ -161,7 +161,7 @@ def place(w, cast, keep_out=(), move='drift'):
     hf = float(w['hfov']); vf = 2 * math.atan(math.tan(hf / 2) * 9 / 16); k = float(w['cam_loc'][2]) / float(cast.get('eye', 1.6))   # world units per metre
     frac = float(cast.get('size', .34)); D = (1.75 / (frac * 2 * math.tan(vf / 2)) if cast.get('kind', 'person') == 'person' else 2.6 / (frac * 2 * math.tan(hf / 2))) * k
     G = w['ground']
-    if len(G) > 200: D = float(np.clip(D, np.percentile(G[:, 0], 20), np.percentile(G[:, 0], 80)))
+    if len(G) > 200: D = float(np.clip(D, np.percentile(G[:, 0], 5), np.percentile(G[:, 0], 90)))   # the size asked for, unless the ground isn't there
     wide = D * math.tan(hf / 2); y0 = float(cast.get('side', 0.)) * wide; line = cast.get('path', 'loop') != 'loop'
     D, y0, rx, ry, on = W.lane(w, D, y0, (.1 if cast.get('kind') == 'tiger' else .22) * D, (.7 if line else .42) * wide, k, 'line' if line else 'loop', keep_out, (1.6 * k if cast.get('kind') == 'tiger' else 0.), move, (1.1 if cast.get('kind') == 'tiger' else 1.85) * k)
     cast['_lane'] = dict(D=round(D / k, 2), side=round(y0 / k, 2), on_ground=round(on, 2))
@@ -235,5 +235,15 @@ if __name__ == '__main__':
         for b in beasts: b.set(i)
         border(cam, [fr[i]['v'][::7] * d.k for d, fr, c in people] + [b.pts for b in beasts])
         for layer, name in (('actors', 'actor'), ('shadow', 'shadow')): bpy.context.scene.render.filepath = f'{out}/{name}_{i:04d}.png'; bpy.ops.render.render(write_still=True, layer=layer)
-        meta.append(dict(frame=i, beasts=[[round(float(x), 4) for x in b.root.matrix_world.translation] for b in beasts], people=[dict(s=round(fr[i]['s'], 4), root=[round(x, 4) for x in (fr[i]['B'][0, :3, 3] * d.k).tolist()], feet_z=round(float(fr[i]['v'][d.p.sole][:, 2].min()), 4)) for d, fr, c in people]))
+        from bpy_extras.object_utils import world_to_camera_view
+        S_ = bpy.context.scene; uv = lambda P: [[round(float(q.x), 4), round(1 - float(q.y), 4)] for q in (world_to_camera_view(S_, cam, Vector(x)) for x in P)]   # picture coords, 0..1 from the top left
+        marks = []                                                                       # where each figure's feet and middle are in the picture: the judge checks shadows at the feet, and the motion
+        for d, fr, c in people:
+            v = fr[i]['v']; feet = [v[k][np.argsort(v[k][:, 2])[:8]].mean(0) * d.k + np.array([0, 0, d.z]) for k in d.p.soles]
+            marks.append(dict(feet=uv(feet), root=uv([fr[i]['B'][0, :3, 3] * d.k + np.array([0, 0, d.z])])[0]))
+        for b in beasts:
+            P = b.pts; lo = P[P[:, 2] < P[:, 2].min() + .04 * b.k]; ctr = P.mean(0)
+            paws = [lo[(lo[:, :2] - ctr[:2]) @ ax > 0].mean(0) if ((lo[:, :2] - ctr[:2]) @ ax > 0).any() else lo.mean(0) for ax in (np.linalg.svd(P[:, :2] - ctr[:2], full_matrices=False)[2][0] * sg for sg in (1., -1.))] if len(lo) else []   # front and back paws, along the body
+            marks.append(dict(feet=uv(paws), root=uv([ctr])[0]))
+        meta.append(dict(frame=i, marks=marks, beasts=[[round(float(x), 4) for x in b.root.matrix_world.translation] for b in beasts], people=[dict(s=round(fr[i]['s'], 4), root=[round(x, 4) for x in (fr[i]['B'][0, :3, 3] * d.k).tolist()], feet_z=round(float(fr[i]['v'][d.p.sole][:, 2].min()), 4)) for d, fr, c in people]))
     json.dump(meta, open(f'{out}/actors_{first:04d}.json', 'w'))

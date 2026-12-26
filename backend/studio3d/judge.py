@@ -94,6 +94,23 @@ def holes_of(frames_dir):
     import cv2; return [float((cv2.imread(p, -1)[..., 3] < 128).mean()) for p in sorted(glob.glob(os.path.join(frames_dir, '*.png')))[::3]]
 
 
+def pack_people(actors_dir, frames):
+    """The people's masks (240x135) and their marks for the judge, from actors3d's output: actor / shadow alpha, and for each figure its feet and middle in the picture
+    (0..1; NaN where there is none). -> dict for np.savez_compressed."""
+    import cv2
+    A = [cv2.resize(cv2.imread(os.path.join(actors_dir, f'actor_{i:04d}.png'), -1)[..., 3], (240, 135), interpolation=cv2.INTER_AREA) for i in frames]
+    S = [cv2.resize(cv2.imread(os.path.join(actors_dir, f'shadow_{i:04d}.png'), -1)[..., 3], (240, 135), interpolation=cv2.INTER_AREA) for i in frames]
+    meta = {}
+    for f in glob.glob(os.path.join(actors_dir, 'actors_*.json')):
+        for m in json.load(open(f)): meta[m['frame']] = m.get('marks', [])
+    nf = max([len(meta.get(i, [])) for i in frames] + [0]); M = np.full((len(frames), nf, 5, 2), np.nan, np.float32)
+    for a, i in enumerate(frames):
+        for b, mk in enumerate(meta.get(i, [])):
+            for c, p in enumerate((mk.get('feet') or [])[:4]): M[a, b, c] = p
+            if mk.get('root'): M[a, b, 4] = mk['root']
+    return dict(actor=np.array(A, np.uint8), shadow=np.array(S, np.uint8), marks=M)
+
+
 def world_film(path, frames_dir, world_npz, move, seg=None):
     """A film made inside a 3D world from one picture: one move, or several one after another (move = list, seg = frames in each), cut together. FILM measures, all read from the finished pictures:
     no_holes: share of frames where under 0.5 % of the picture is empty;  same_picture: the first frame of each piece against the picture it came from (structural similarity, the lowest counts);
@@ -110,7 +127,8 @@ def world_film(path, frames_dir, world_npz, move, seg=None):
         G.append(cv2.cvtColor(cv2.resize(im, (480, 270), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY))
     moves = [move] if isinstance(move, str) else list(move); seg = seg or len(G); cuts = set(range(seg, len(G), seg))
     pp = os.environ.get('JUDGE_PEOPLE'); PA = PS = None                                  # people in the world: where they are in each frame (see-through masks at 240x135)
-    if pp and os.path.exists(pp): z_ = np.load(pp); PA, PS = z_['actor'].astype(np.float32) / 255, z_['shadow'].astype(np.float32) / 255
+    MK = None
+    if pp and os.path.exists(pp): z_ = np.load(pp); PA, PS = z_['actor'].astype(np.float32) / 255, z_['shadow'].astype(np.float32) / 255; MK = z_['marks'] if 'marks' in z_ and z_['marks'].size else None
     def apart(i):
         if PA is None or i >= len(PA): return np.ones((270, 480), bool)
         return cv2.resize(cv2.dilate((PA[i] > .05).astype(np.uint8), np.ones((5, 5), np.uint8)), (480, 270), interpolation=cv2.INTER_NEAREST) == 0
@@ -141,8 +159,26 @@ def world_film(path, frames_dir, world_npz, move, seg=None):
                 ys, xs = np.nonzero(lb == j); y1 = ys.max()
                 if len(ys) < 6 or y1 >= m.shape[0] - 2: continue
                 xs_f = xs[ys > y1 - 3]; box = PS[i][max(0, y1 - 3):y1 + 5, max(0, xs_f.min() - 6):xs_f.max() + 7]; ok_g.append(float(box.mean() > .04))
+        if MK is not None:                                                              # with the figures' own marks: each foot that is in view (not behind a table or a rock) must touch a
+            ok_g = []                                                                   # shadow, or the figure floats; a figure counts as grounded in a frame if one of its visible feet does
+            for i in range(min(n_, len(MK))):
+                for fig in MK[i]:
+                    vis = []
+                    for u, v in fig[:4]:
+                        if not np.isfinite(u): continue
+                        x, y = int(u * 240), int(v * 135)
+                        if not (6 <= x < 234 and 3 <= y < 132) or PA[i][max(0, y - 2):y + 1, max(0, x - 1):x + 2].max() < .5: continue   # off the frame, or hidden
+                        vis.append(float(PS[i][y - 3:y + 5, x - 6:x + 7].mean() > .04))
+                    if vis: ok_g.append(max(vis))
         o['people_grounded'] = float(np.mean(ok_g)) if ok_g else 0.
         c_ = [(i, c) for i, c in enumerate(cen) if c is not None]; jerk = [np.linalg.norm(np.array(c_[j + 1][1]) - 2 * np.array(c_[j][1]) + np.array(c_[j - 1][1])) for j in range(1, len(c_) - 1) if c_[j + 1][0] - c_[j - 1][0] == 2 and c_[j][0] not in cuts]
+        if MK is not None:                                                              # the motion of each figure itself (its middle), not of the patch of it that is in view
+            R = MK[:n_, :, 4] * np.array([240, 135]); jerk = []
+            for b in range(R.shape[1]):
+                for j in range(1, len(R) - 1):
+                    if j in cuts or j + 1 in cuts: continue
+                    q = R[j - 1:j + 2, b]
+                    if np.isfinite(q).all() and ((q >= 0) & (q <= [240, 135])).all(): jerk.append(float(np.linalg.norm(q[2] - 2 * q[1] + q[0])))
         o['people_move_smoothly'] = float((np.array(jerk) < 1.5).mean()) if jerk else 0.; o['_people_area'] = round(float(area[seen].mean()) if seen.any() else 0., 4)
     kinds = [k for k in os.environ.get('JUDGE_LIVE', '').split(',') if k and k not in ('rain', 'snow')]
     if kinds:                                                                           # BODY: read from the living picture itself. Each kind asked for must be found in the picture and must move;

@@ -35,7 +35,7 @@ def film(world_npz, output, moves, seconds=30, live=None, must=None, cast=None, 
     """Films the scene: each camera move in turn for `seconds`, cut together, then VISTA's judges. -> scores (judge.world_film plus score, weakest, passed)."""
     import cv2, subprocess
     from . import studio, judge
-    n = int(seconds * fps); tmp = tempfile.mkdtemp(); parts, holes, A, S = [], [], [], []
+    n = int(seconds * fps); tmp = tempfile.mkdtemp(); parts, holes, A, S, MKS = [], [], [], [], []
     for k, mv in enumerate(moves):
         kd = keep or os.path.join(tmp, f'keep{k}'); os.environ['STUDIO3D_KEEP'] = kd; sc = dict(world=world_npz, move=mv, frames=n, total=n, width=width, samples=samples)
         if live: sc['live'] = list(live)
@@ -44,13 +44,12 @@ def film(world_npz, output, moves, seconds=30, live=None, must=None, cast=None, 
         if why: raise RuntimeError(why)
         out = os.path.join(tmp, f'part{k}.mp4'); studio.draw(sc, out); parts.append(out); holes += judge.holes_of(kd)
         if cast:
-            A += [cv2.resize(cv2.imread(os.path.join(kd, 'actors', f'actor_{i:04d}.png'), -1)[..., 3], (240, 135), interpolation=cv2.INTER_AREA) for i in range(n)]
-            S += [cv2.resize(cv2.imread(os.path.join(kd, 'actors', f'shadow_{i:04d}.png'), -1)[..., 3], (240, 135), interpolation=cv2.INTER_AREA) for i in range(n)]
+            pk = judge.pack_people(os.path.join(kd, 'actors'), range(n)); A += list(pk['actor']); S += list(pk['shadow']); MKS.append(pk['marks'])
         os.environ.pop('STUDIO3D_KEEP', None)
     lst = os.path.join(tmp, 'list.txt'); open(lst, 'w').write(''.join(f"file '{p}'\n" for p in parts))
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', output], check=True)
     hj = os.path.join(tmp, 'holes.json'); json.dump(holes, open(hj, 'w')); env = {'JUDGE_LIVE': ','.join(live or []), 'JUDGE_MUST': ','.join(must or [])}
-    if cast: pz = os.path.join(tmp, 'people.npz'); np.savez_compressed(pz, actor=np.array(A, np.uint8), shadow=np.array(S, np.uint8)); env['JUDGE_PEOPLE'] = pz
+    if cast: pz = os.path.join(tmp, 'people.npz'); np.savez_compressed(pz, actor=np.array(A, np.uint8), shadow=np.array(S, np.uint8), **({'marks': np.concatenate(MKS)} if MKS and all(len(x) for x in MKS) and len({x.shape[1] for x in MKS}) == 1 else {})); env['JUDGE_PEOPLE'] = pz
     old = {k: os.environ.get(k) for k in env}; os.environ.update(env)
     try: m = judge.world_film(output, hj, world_npz, moves[0] if len(moves) == 1 else list(moves), n)
     finally:
