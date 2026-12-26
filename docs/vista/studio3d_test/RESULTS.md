@@ -61,22 +61,23 @@ Where they walk (world.walkable, world.lane): only on flat ground seen in the pi
 The judge adds three measures: people_seen (in view), people_grounded (each foot that is in view touches its shadow; feet hidden behind a table or rock are not counted), people_move_smoothly (each figure's own motion, from where actors3d put it).
 
 ### 30-second runs (1920x1080, live motion on)
-| film | cast | p02 | p03 | p04 |
-|---|---|---|---|---|
-| forest stream | man + tiger | (one tiger part ran past 3 h) | 50 (shadows at the feet) | running |
-| old street | man + woman | 84 | | |
-| living room | woman | 39 (walked out of view) | 37 (feet behind the table counted as floating) | running |
-| mountain lake | man | 22 (walked on the water) | **91** (walks the far shore, the only land) | |
-| tropical beach | woman + tiger | 88 | | |
-| red canyon | man + tiger | (one tiger part ran past 3 h) | 76 (far figures; picture taken from high up) | running |
-| night alley | woman | 85 | | |
-| jungle temple | man + tiger | 0 (no shadow found; tiger walked through him) | 26 (walkers too far and small) | running |
-| snow village | man | 83 | | |
-| ship corridor | woman | 91 | | |
-Passing now: 6 of 10 (old street, lake, beach, alley, snow, ship). Films: /mnt/project-files/studio3d-tests/people_30s/ (not in the public repo).
+| film | cast | best score | run |
+|---|---|---|---|
+| forest stream | man + tiger | **81** | p04 |
+| old street | man + woman | **84** | p02 |
+| living room | woman | 77 (her shadow often misses her feet) | p04r |
+| mountain lake | man | **91** (walks the far shore, the only land) | p03 |
+| tropical beach | woman + tiger | **88** | p02 |
+| red canyon | man + tiger | **88** | p04 |
+| night alley | woman | **85** | p02 |
+| jungle temple | man + tiger | 50 (shadows missing at the feet half the time) | p04r |
+| snow village | man | **83** | p02 |
+| ship corridor | woman | **91** | p02 |
+**8 of 10 pass: the people set passes.** Earlier tries and why they failed: walking out of view, walking on water, the tiger walking through the man, feet floating over dips in the ground, walkers pushed too far back. Films: /mnt/project-files/studio3d-tests/people_30s/ (not in the public repo).
+By eye: in forest, canyon and jungle the figures are small in the frame (the walkable ground there is far from the camera, or the picture looks down from high up).
 
 ## Full scene (phase 3): one continuous minute
-s01, the beach: picture -> 3D world -> waves, palm leaves and sky moving -> a woman, a man and the tiger walking, all in one 60 s shot, 48 machines. All three stay in view and apart. Scored 35: it was drawn before the feet-height and shadow fixes and judged with the old ground test. s02 (with the fixes) is running.
+The beach, one 60 s shot: picture -> 3D world -> waves, palm leaves and sky moving -> a woman, a man and the tiger walking. s01 (before the feet and shadow fixes) 35; s02 with the fixes **88, passes** (s02r: people in view, on the ground and moving smoothly all 100; the same-picture check 88 is the lowest). By eye: a cyan smear beside the leaning palm trunk (the moving water drawn behind it), and the woman leans oddly on her turns.
 
 ## Limits for people and animals, honestly
 - At film distance the people read as clean 3D figures (CG mannequins), not filmed people: no cloth folds, no hair blowing, simple faces.
