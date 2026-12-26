@@ -1,0 +1,111 @@
+{
+ "film": {
+  "name": "living_room",
+  "prompt": "wide photograph of a cozy living room with a fireplace, bookshelves, armchair and rug, warm evening light, realistic interior, high detail",
+  "seed": 9,
+  "moves": [
+   "drift"
+  ],
+  "live": [
+   "fire",
+   "lights"
+  ],
+  "must": [
+   "fire"
+  ],
+  "picture": "l06/2/picture.jpg",
+  "cast": [
+   {
+    "speed": 0.8,
+    "look": {
+     "gender": 0.0,
+     "age": 0.4,
+     "shirt": [
+      0.8,
+      0.78,
+      0.72
+     ],
+     "trousers": [
+      0.15,
+      0.15,
+      0.18
+     ],
+     "hair": 0.55,
+     "hair_length": 0.14,
+     "seed": 2
+    }
+   }
+  ]
+ },
+ "run": "p04",
+ "picture_from": "l06/2/picture.jpg",
+ "picture_seconds": 0,
+ "depth_seconds": 378,
+ "world_seconds": 3,
+ "live_found": {
+  "fire": 0.0054,
+  "lights": 0.0074
+ },
+ "live_seconds": 83,
+ "world": {
+  "ground_share": 0.38,
+  "fov_deg": 57.7,
+  "surfaces": 991509,
+  "behind": 53756
+ },
+ "world_check": {
+  "ok": true,
+  "move_scale": 1.0,
+  "tries": [
+   {
+    "scale": 1.0,
+    "worst_empty": 0.0002,
+    "each": {
+     "drift": [
+      0.0,
+      0.0001,
+      0.0,
+      0.0,
+      0.0001,
+      0.0001,
+      0.0002,
+      0.0002
+     ]
+    }
+   }
+  ]
+ },
+ "world_check_seconds": 8,
+ "draw_machine_minutes": 381,
+ "score": 74,
+ "weakest": "people_grounded",
+ "passed": false,
+ "measures": {
+  "_seconds": 30.0,
+  "_size": "1920x1080",
+  "_frames": 720,
+  "whole_film": 1.0,
+  "no_holes": 1.0,
+  "_worst_holes": 0.0,
+  "_parallax_ratio": 2.17,
+  "same_picture": 0.909,
+  "steady_light": 0.966,
+  "moves_smoothly": 1.0,
+  "depth_shows": 1.0,
+  "people_seen": 1.0,
+  "people_grounded": 0.743,
+  "people_move_smoothly": 0.969,
+  "_people_area": 0.013,
+  "_not_in_picture": [],
+  "alive": 1.0,
+  "_alive_each": {
+   "fire": 25.54,
+   "lights": 5.95
+  },
+  "_found_share": {
+   "fire": 0.0054,
+   "lights": 0.0074
+  },
+  "still_where_still": 0.999
+ }
+}
