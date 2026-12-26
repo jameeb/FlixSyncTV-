@@ -23,6 +23,7 @@ jobs:
           echo "data_run=$(jq -r 'if has("data_run") then .data_run else .run_id end' backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
           echo "replay_max=$(jq -r '.replay_max // 0' backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
           echo "reuse_latents=$(jq -r 'if has("reuse_latents") then .reuse_latents else false end' backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
+          echo "no_replay=$(jq -r 'if has("no_replay") then .no_replay else false end' backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
           echo "extra_kaiju=$(jq -r 'if has("extra_kaiju") then .extra_kaiju else true end' backend/cvision/c1model/ship_request.json)" >> $GITHUB_OUTPUT
           sudo mkdir -p /mnt/c1 && sudo chown -R $USER /mnt/c1
       - uses: actions/download-artifact@v4
@@ -32,6 +33,7 @@ jobs:
           run-id: ${{ steps.req.outputs.run_id }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
+        if: ${{ steps.req.outputs.no_replay != 'true' }}
         with:
           name: c1-data
           path: /mnt/c1/data
@@ -51,9 +53,12 @@ jobs:
         run: |
           V=$(find /tmp/rel -type d -name "${{ steps.req.outputs.version }}" | head -1)
           echo "model folder: $V"; ls -la "$V"
+          mkdir -p /tmp/pack && cp -r "$V" /tmp/pack/
+          # no_replay: a fine-tune of a version already shipped keeps that version's autoencoder, so its replay is reused
+          if [ "${{ steps.req.outputs.no_replay }}" = "true" ]; then exit 0; fi
           LAT=""; [ -f /mnt/c1/run/latents.pt ] && LAT="--latents /mnt/c1/run/latents.pt"
           cd backend && python -m cvision.c1model.make_replay --model "$V" --data $(for d in /mnt/c1/data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done) --out /tmp/replay.pt $LAT --max ${{ steps.req.outputs.replay_max }}
-          mkdir -p /tmp/pack && cp -r "$V" /tmp/pack/ && cp /tmp/replay.pt /tmp/pack/
+          cp /tmp/replay.pt /tmp/pack/
           cp -r /tmp/rel/*/c1eval /tmp/pack/ 2>/dev/null || cp -r /tmp/rel/c1eval /tmp/pack/ 2>/dev/null || true
       - name: Open kaiju set (public-domain monster films, openly licensed creature art)
         if: ${{ steps.req.outputs.extra_kaiju == 'true' }}
