@@ -146,10 +146,11 @@ def blend_in(bg, ac, seed=0):
     B, A, Cc = bg[Y0:Y1, X0:X1], a[Y0:Y1, X0:X1], c[Y0:Y1, X0:X1]; ring = A < .02
     if ring.sum() < 30: return c
     mb, mc = B[ring].mean(0) + 1, Cc[A > .5].mean(0) + 1
-    gain = ((mb / mb.mean()) / (mc / mc.mean())) ** .35 * float(np.clip((mb.mean() / mc.mean()) ** .15, .8, 1.25))   # the place's tint, and some of its brightness
+    gain = ((mb / mb.mean()) / (mc / mc.mean())) ** .25 * float(np.clip((mb.mean() / mc.mean()) ** .15, .8, 1.25))   # the place's tint, and some of its brightness
     Cc = Cc * gain
-    s = max(1., 10 * u); bb = cv2.GaussianBlur(B, (0, 0), s); edge = np.clip(A - cv2.GaussianBlur(A, (0, 0), max(1., 3 * u)), 0, 1)[..., None] * 2.5   # light from behind wraps the outline
-    Cc = Cc * (1 - .45 * np.clip(edge, 0, 1)) + bb * .45 * np.clip(edge, 0, 1)
+    s = max(1., 10 * u); bb = cv2.GaussianBlur(B, (0, 0), s); dist = cv2.distanceTransform((A > .5).astype(np.uint8), cv2.DIST_L2, 3)   # light from behind wraps a thin rim of the outline only,
+    edge = (.3 * np.exp(-dist / max(.8, 1.5 * u)))[..., None]                                                                       # so a small far figure never turns see-through
+    Cc = Cc * (1 - edge) + bb * edge
     sg = .6 * max(u, .5); Cc = cv2.GaussianBlur(Cc * A[..., None], (0, 0), sg) / np.maximum(cv2.GaussianBlur(A, (0, 0), sg)[..., None], 1e-3)   # as soft as the picture
     L = cv2.cvtColor(B.clip(0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32); n = float(np.clip(np.median(np.abs(L - cv2.medianBlur(L.astype(np.uint8), 3))) * 1.4, .5, 6))
     Cc = Cc + np.random.default_rng(seed).normal(0, n, Cc.shape[:2])[..., None]           # the picture's grain on them too
