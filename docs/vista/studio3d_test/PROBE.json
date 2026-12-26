@@ -1,5 +1,5 @@
 {
- "run": "q07",
+ "run": "q08",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 8,
@@ -40,7 +40,50 @@
       ],
       "hair": 0.85,
       "hair_length": 0.05
-     }
+     },
+     "start_at": [
+      -0.9,
+      0.2
+     ],
+     "plan": [
+      [
+       "walk_to",
+       [
+        -0.2,
+        0.4
+       ]
+      ],
+      [
+       "look_around",
+       5
+      ],
+      [
+       "walk_to",
+       [
+        0.6,
+        -0.1
+       ]
+      ],
+      [
+       "do",
+       "stand",
+       5,
+       "tiger"
+      ],
+      [
+       "walk_to",
+       [
+        0.0,
+        -0.5
+       ],
+       "walk_slow"
+      ],
+      [
+       "wait",
+       8,
+       "tiger"
+      ]
+     ]
     },
     {
      "kind": "tiger",
@@ -49,6 +92,10 @@
      "side": -0.2,
      "hairs": 120000
     }
+   ],
+   "anchors": [
+    "rock",
+    "tree"
    ]
   },
   {
@@ -84,11 +131,35 @@
       ],
       "hair": 0.85,
       "hair_length": 0.05
-     }
+     },
+     "start_at": [
+      -0.9,
+      0.3
+     ],
+     "plan": [
+      [
+       "walk_to",
+       [
+        0.1,
+        0.0
+       ]
+      ],
+      [
+       "with",
+       1,
+       "talk",
+       12
+      ],
+      [
+       "walk_to",
+       [
+        0.9,
+        -0.3
+       ]
+      ]
+     ]
     },
     {
-     "start": 0.5,
-     "speed": 1.0,
      "look": {
       "gender": 0.0,
       "age": 0.4,
@@ -105,8 +176,35 @@
       "hair": 0.55,
       "hair_length": 0.14,
       "seed": 2
-     }
+     },
+     "near": "shop",
+     "start_at": [
+      0.4,
+      0.3
+     ],
+     "start_turn": 0.0,
+     "plan": [
+      [
+       "wait",
+       5
+      ],
+      [
+       "with",
+       0,
+       "talk",
+       12
+      ],
+      [
+       "look_around",
+       8
+      ]
+     ]
     }
+   ],
+   "anchors": [
+    "shop",
+    "door",
+    "lamp"
    ]
   },
   {
@@ -126,7 +224,6 @@
    "picture": "l06/2/picture.jpg",
    "cast": [
     {
-     "speed": 0.8,
      "look": {
       "gender": 0.0,
       "age": 0.4,
@@ -143,8 +240,43 @@
       "hair": 0.55,
       "hair_length": 0.14,
       "seed": 2
-     }
+     },
+     "near": "fireplace",
+     "start_at": [
+      -0.8,
+      -0.3
+     ],
+     "plan": [
+      [
+       "walk_to",
+       "anchor:fireplace",
+       "walk_slow"
+      ],
+      [
+       "face",
+       "anchor:fireplace"
+      ],
+      [
+       "do",
+       "warm_up",
+       8,
+       "anchor:fireplace"
+      ],
+      [
+       "sip",
+       7
+      ],
+      [
+       "look_around",
+       6
+      ]
+     ]
     }
+   ],
+   "anchors": [
+    "fireplace",
+    "sofa",
+    "chair"
    ]
   },
   {
@@ -181,8 +313,40 @@
       "hair": 0.85,
       "hair_length": 0.05,
       "weight": 0.6
-     }
+     },
+     "near": "shore",
+     "start_at": [
+      -0.9,
+      -0.2
+     ],
+     "plan": [
+      [
+       "walk_to",
+       "anchor:shore",
+       "walk_slow"
+      ],
+      [
+       "face",
+       "anchor:shore"
+      ],
+      [
+       "stand",
+       6,
+       "anchor:shore"
+      ],
+      [
+       "sip",
+       8
+      ],
+      [
+       "look_around",
+       6
+      ]
+     ]
     }
+   ],
+   "anchors": [
+    "shore"
    ]
   },
   {
@@ -225,7 +389,44 @@
        0.38,
        0.28
       ]
-     }
+     },
+     "near": "shore",
+     "start_at": [
+      -0.9,
+      0.2
+     ],
+     "plan": [
+      [
+       "walk_to",
+       [
+        -0.1,
+        0.3
+       ]
+      ],
+      [
+       "do",
+       "stand",
+       3,
+       "tiger"
+      ],
+      [
+       "walk_to",
+       [
+        -0.5,
+        -0.2
+       ],
+       "walk_slow"
+      ],
+      [
+       "wait",
+       8,
+       "tiger"
+      ],
+      [
+       "look_around",
+       8
+      ]
+     ]
     },
     {
      "kind": "tiger",
@@ -234,6 +435,10 @@
      "side": -0.2,
      "hairs": 120000
     }
+   ],
+   "anchors": [
+    "shore",
+    "palm"
    ]
   },
   {
@@ -268,7 +473,43 @@
       "hair": 0.85,
       "hair_length": 0.05
      },
-     "eye": 6.0
+     "eye": 6.0,
+     "start_at": [
+      -0.9,
+      0.0
+     ],
+     "plan": [
+      [
+       "walk_to",
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      [
+       "look_around",
+       5
+      ],
+      [
+       "do",
+       "stand",
+       4,
+       "tiger"
+      ],
+      [
+       "walk_to",
+       [
+        -0.6,
+        -0.3
+       ],
+       "walk_slow"
+      ],
+      [
+       "wait",
+       10,
+       "tiger"
+      ]
+     ]
     },
     {
      "kind": "tiger",
@@ -278,6 +519,9 @@
      "hairs": 120000,
      "eye": 6.0
     }
+   ],
+   "anchors": [
+    "rock"
    ]
   },
   {
@@ -318,8 +562,38 @@
        0.3,
        0.22
       ]
-     }
+     },
+     "near": "door",
+     "start_at": [
+      0.6,
+      0.4
+     ],
+     "plan": [
+      [
+       "wait",
+       6
+      ],
+      [
+       "warm_up",
+       7
+      ],
+      [
+       "look_around",
+       5
+      ],
+      [
+       "walk_to",
+       [
+        -0.9,
+        -0.2
+       ]
+      ]
+     ]
     }
+   ],
+   "anchors": [
+    "door",
+    "lamp"
    ]
   },
   {
@@ -354,7 +628,43 @@
       ],
       "hair": 0.85,
       "hair_length": 0.05
-     }
+     },
+     "start_at": [
+      -0.9,
+      -0.2
+     ],
+     "plan": [
+      [
+       "walk_to",
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      [
+       "look_around",
+       6
+      ],
+      [
+       "do",
+       "stand",
+       4,
+       "tiger"
+      ],
+      [
+       "walk_to",
+       [
+        -0.5,
+        -0.4
+       ],
+       "walk_slow"
+      ],
+      [
+       "wait",
+       8,
+       "tiger"
+      ]
+     ]
     },
     {
      "kind": "tiger",
@@ -363,6 +673,9 @@
      "side": -0.2,
      "hairs": 120000
     }
+   ],
+   "anchors": [
+    "door"
    ]
   },
   {
@@ -399,8 +712,41 @@
       "hair": 0.55,
       "hair_length": 0.14,
       "seed": 2
-     }
+     },
+     "start_at": [
+      -0.9,
+      0.1
+     ],
+     "plan": [
+      [
+       "walk_to",
+       [
+        0.0,
+        0.2
+       ]
+      ],
+      [
+       "warm_up",
+       8
+      ],
+      [
+       "sip",
+       6
+      ],
+      [
+       "walk_to",
+       [
+        0.9,
+        -0.2
+       ],
+       "walk_slow"
+      ]
+     ]
     }
+   ],
+   "anchors": [
+    "door",
+    "lamp"
    ]
   },
   {
@@ -434,15 +780,49 @@
       ],
       "hair": 0.85,
       "hair_length": 0.05
-     }
+     },
+     "start_at": [
+      0.0,
+      0.9
+     ],
+     "start_turn": 3.14,
+     "plan": [
+      [
+       "walk_to",
+       [
+        0.0,
+        0.0
+       ],
+       "walk_slow"
+      ],
+      [
+       "look_around",
+       6
+      ],
+      [
+       "wait",
+       5
+      ],
+      [
+       "walk_to",
+       [
+        0.0,
+        -0.8
+       ]
+      ]
+     ]
     }
+   ],
+   "anchors": [
+    "door"
    ]
   }
  ],
- "only": [
-  0,
-  2,
-  5,
-  7
+ "probe_at": [
+  1,
+  7,
+  13,
+  19,
+  25
  ]
 }

@@ -3,7 +3,11 @@
 scene = {"actor": "tiger" | None, "act": one of SHOTS or "scene" (all of them in a row, 30 s), "start": first frame of a slice (default 0), "model": path of a .glb/.obj/.stl/.ply file | None, "move": "orbit" | "push_in" | "still" (a model) or "look" | "drift" | "crane" (a world), "world": a picture made into a 3D world by world.py (.npz) | None, "total": frames in the whole film when this is a slice, "frames": n, "width": 640, "samples": 12, "hairs": 200000, "ground": [r, g, b]}"""
 import glob, json, os, subprocess, sys, tempfile, threading, time, uuid
 
-HERE = os.path.dirname(os.path.abspath(__file__)); CAST = ("person", "tiger"); LOOK = ("gender", "age", "muscle", "weight", "height", "proportions", "skin", "shirt", "trousers", "shoes", "hair", "hair_red", "sleeves", "hair_length", "seed"); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); WORLD_MOVES = ("look", "drift", "crane"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
+HERE = os.path.dirname(os.path.abspath(__file__)); CAST = ("person", "tiger")
+DOINGS = ("stand", "look_around", "wait", "warm_up", "sip")              # behave.LIB, what one person can do
+PAIRS = ("talk",)
+from .live import THINGS
+STEPS = ("walk_to", "face", "do", "with") + DOINGS; LOOK = ("gender", "age", "muscle", "weight", "height", "proportions", "skin", "shirt", "trousers", "shoes", "hair", "hair_red", "sleeves", "hair_length", "seed"); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); WORLD_MOVES = ("look", "drift", "crane"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
 _env = lambda: dict(os.environ, PYTHONPATH=os.pathsep.join(x for x in (os.environ.get("BPY_DIR"), os.environ.get("PYTHONPATH")) if x)); _ok = None
 
 
@@ -39,6 +43,19 @@ def problem(scene):
             if c.get("kind") == "tiger" and c.get("act", "stalk") != "stalk": return "in a world the tiger can: stalk"
             for k, lo, hi in (("speed", .3, 2.), ("size", .08, .8), ("start", 0., 1.), ("side", -1., 1.), ("eye", .3, 30.), ("hairs", 1000, MAX_HAIRS)):
                 if k in c and not (isinstance(c[k], (int, float)) and not isinstance(c[k], bool) and lo <= c[k] <= hi): return f"a person's {k} must be from {lo} to {hi}"
+        for i, c in enumerate(cast):                                                    # what a person does: steps from behave.py, in order
+            pl = c.get("plan")
+            if "start_turn" in c and not (isinstance(c["start_turn"], (int, float)) and abs(c["start_turn"]) <= 6.3): return "a person's start_turn is an angle from -6.3 to 6.3"
+            if "start_at" in c and not (isinstance(c["start_at"], (list, tuple)) and len(c["start_at"]) == 2 and all(isinstance(x, (int, float)) and abs(x) <= 1 for x in c["start_at"])): return "a person's start_at is [across, deep], each from -1 to 1"
+            if "near" in c and c["near"] not in THINGS: return "a person can be put near: " + ", ".join(THINGS)
+            if pl is None: continue
+            if c.get("kind", "person") != "person" or not isinstance(pl, (list, tuple)) or len(pl) > 40: return "only a person can have a plan, a list of up to 40 steps"
+            for st in pl:
+                if not isinstance(st, (list, tuple)) or not st or st[0] not in STEPS: return "a plan's steps can be: " + ", ".join(STEPS)
+                if st[0] == "with" and (len(st) != 4 or not isinstance(st[1], int) or not 0 <= st[1] < len(cast) or st[1] == i or st[2] not in PAIRS): return "a step done together is [\"with\", other person, " + "/".join(PAIRS) + ", seconds]"
+                secs = st[2] if st[0] == "do" and len(st) > 2 else (st[1] if st[0] in DOINGS and len(st) > 1 else (st[3] if st[0] == "with" else 1))
+                if not isinstance(secs, (int, float)) or not 0 < secs <= 600: return "a step lasts from a moment to 10 minutes"
+                if st[0] == "do" and (len(st) < 3 or st[1] not in DOINGS): return "a person can do: " + ", ".join(DOINGS)
         return None
     if w: return "a world is filmed on its own for now; the tiger is not put into worlds"
     if bool(a) == bool(m): return "a scene needs either an actor, a 3D model file or a 3D world"
@@ -102,7 +119,7 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
             for i, f in enumerate(F):
                 im = cv2.imread(f, -1).astype(np.float32); ac = cv2.imread(os.path.join(ad, f"actor_{s0 + i:04d}.png"), -1).astype(np.float32); sh = cv2.imread(os.path.join(ad, f"shadow_{s0 + i:04d}.png"), -1).astype(np.float32)
                 ac, sh = [cv2.resize(x, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_AREA) if x.shape[:2] != im.shape[:2] else x for x in (ac, sh)]
-                aa = ac[..., 3:] / 255; rgb = im[..., :3] * (1 - sh[..., 3:] / 255); rgb = rgb * (1 - aa) + ac[..., :3] * aa; al = np.maximum(im[..., 3:], ac[..., 3:])
+                aa = ac[..., 3:] / 255; rgb = im[..., :3] * (1 - sh[..., 3:] / 255); rgb = rgb * (1 - aa) + blend_in(rgb, ac, s0 + i) * aa; al = np.maximum(im[..., 3:], ac[..., 3:])
                 cv2.imwrite(f, np.dstack([rgb, al]).clip(0, 255).astype(np.uint8))
             if os.environ.get("STUDIO3D_KEEP"):
                 import shutil; k = os.path.join(os.environ["STUDIO3D_KEEP"], "actors"); os.makedirs(k, exist_ok=True)
@@ -115,6 +132,27 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
         if os.environ.get("STUDIO3D_KEEP"):                                             # the drawn frames, with their see-through edges, for VISTA's light check
             import shutil; k = os.environ["STUDIO3D_KEEP"]; os.makedirs(k, exist_ok=True); [shutil.copy(f, os.path.join(k, f"{scene.get('start', 0) + i:04d}.png")) for i, f in enumerate(F)]
     progress(n, n); return {"engine": "studio3d", "frames": n}
+
+
+def blend_in(bg, ac, seed=0):
+    """The drawn people made to sit in the picture rather than on it: the place's colour cast and brightness taken on in part, the background's light wrapping round their edges,
+    the picture's own softness and grain. bg: the frame under them (BGR float 0..255); ac: their layer (BGRA). -> their colour (BGR float), to be laid over with their alpha."""
+    import cv2, numpy as np
+    a = ac[..., 3] / 255.; c = ac[..., :3].copy(); on = a > .5
+    if on.sum() < 30: return c
+    u = bg.shape[1] / 1920.; ys, xs = np.nonzero(on); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; m = int(max(12, .6 * (x1 - x0), .3 * (y1 - y0)))
+    Y0, Y1, X0, X1 = max(0, y0 - m), min(bg.shape[0], y1 + m), max(0, x0 - m), min(bg.shape[1], x1 + m)
+    B, A, Cc = bg[Y0:Y1, X0:X1], a[Y0:Y1, X0:X1], c[Y0:Y1, X0:X1]; ring = A < .02
+    if ring.sum() < 30: return c
+    mb, mc = B[ring].mean(0) + 1, Cc[A > .5].mean(0) + 1
+    gain = ((mb / mb.mean()) / (mc / mc.mean())) ** .35 * float(np.clip((mb.mean() / mc.mean()) ** .15, .8, 1.25))   # the place's tint, and some of its brightness
+    Cc = Cc * gain
+    s = max(1., 10 * u); bb = cv2.GaussianBlur(B, (0, 0), s); edge = np.clip(A - cv2.GaussianBlur(A, (0, 0), max(1., 3 * u)), 0, 1)[..., None] * 2.5   # light from behind wraps the outline
+    Cc = Cc * (1 - .45 * np.clip(edge, 0, 1)) + bb * .45 * np.clip(edge, 0, 1)
+    sg = .6 * max(u, .5); Cc = cv2.GaussianBlur(Cc * A[..., None], (0, 0), sg) / np.maximum(cv2.GaussianBlur(A, (0, 0), sg)[..., None], 1e-3)   # as soft as the picture
+    L = cv2.cvtColor(B.clip(0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32); n = float(np.clip(np.median(np.abs(L - cv2.medianBlur(L.astype(np.uint8), 3))) * 1.4, .5, 6))
+    Cc = Cc + np.random.default_rng(seed).normal(0, n, Cc.shape[:2])[..., None]           # the picture's grain on them too
+    out = c; out[Y0:Y1, X0:X1] = Cc; return out
 
 
 class Queue:

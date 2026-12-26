@@ -1,7 +1,7 @@
 """A whole scene in one call, for VISTA: a picture becomes a 3D world (depth, ground, what lies behind), the world is checked along its camera moves,
 life is found in it (fire, water, waves, sky, leaves, lights, streets; rain or snow over it), people and the tiger are cast into it, and it is filmed and judged.
 
-    make_world(picture, out_npz, moves, live=None, depth=None, focal=None, detectors=False) -> log
+    make_world(picture, out_npz, moves, live=None, depth=None, focal=None, detectors=False, anchors=None) -> log (anchors: things to find for the plans, from live.THINGS)
     film(world_npz, output, moves, seconds, live=None, must=None, cast=None, width=1920, samples=6, cast_samples=16) -> scores
 
 Each part can also run on its own machine (that is how the GitHub test farm runs it: docs/vista/studio3d_test/minutes.py); this is the same route on one machine.
@@ -10,7 +10,7 @@ import json, os, tempfile, time
 import numpy as np
 
 
-def make_world(picture, out_npz, moves, live=None, depth=None, focal=None, detectors=False):
+def make_world(picture, out_npz, moves, live=None, depth=None, focal=None, detectors=False, anchors=None):
     """picture: path of a picture. depth/focal: a depth map (H,W, 0 = no surface) and focal length in pixels of that map, or None to have MoGe make them.
     -> log of what was found and how long each step took."""
     import cv2
@@ -26,6 +26,9 @@ def make_world(picture, out_npz, moves, live=None, depth=None, focal=None, detec
         t = time.time(); M = Lv.masks(im, cv2.resize(np.asarray(depth, np.float32), (w, h), interpolation=cv2.INTER_NEAREST), list(live), detectors=detectors)
         log['live_found'] = {k: round(float((v > .3).mean()), 4) for k, v in M.items()}; log['live_seconds'] = round(time.time() - t)
         for k, v in M.items(): W['live_' + k] = v.astype(np.float16)
+    if anchors:
+        from . import live as Lv
+        t = time.time(); An = Lv.anchors(im, W, list(anchors)); W.update(An); log['anchors'] = {k[7:]: [round(x, 2) for x in v] for k, v in An.items() if not k.endswith('_box')}; log['anchor_seconds'] = round(time.time() - t)
     Wd.save(W, out_npz); log['world'] = dict(ground_share=round(W['ground_share'], 2), fov_deg=round(float(np.degrees(W['hfov'])), 1), surfaces=int(len(W['faces'])), behind=int(len(W['back_faces'])))
     t = time.time(); log['world_check'] = steady_world(out_npz, list(moves)); log['world_check_seconds'] = round(time.time() - t)
     return log

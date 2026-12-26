@@ -26,6 +26,9 @@ elif a[0] == 'prep':
         from studio3d import live
         t = time.time(); Mk = live.masks(im, cv2.resize(d, (w, h), interpolation=cv2.INTER_NEAREST), T['live'], detectors=True); log['live_found'] = {k: round(float((v > .3).mean()), 4) for k, v in Mk.items()}; log['live_seconds'] = round(time.time() - t)
         for k, v in Mk.items(): wd['live_' + k] = v.astype(np.float16)
+    if T.get('anchors'):                                                                 # where the things the people's plans point at stand (the fireplace, the shore): OWLv2 boxes read off the 3D surface
+        from studio3d import live
+        t = time.time(); An = live.anchors(im, wd, T['anchors']); wd.update(An); log['anchors'] = {k[7:]: [round(x, 2) for x in v] for k, v in An.items() if not k.endswith('_box')}; log['anchor_seconds'] = round(time.time() - t)
     Wd.save(wd, os.path.join(out, 'world.npz')); log['world'] = dict(ground_share=round(wd['ground_share'], 2), fov_deg=round(float(np.degrees(wd['hfov'])), 1), surfaces=int(len(wd['faces'])), behind=int(len(wd['back_faces'])))
     from studio3d.studio import steady_world                                              # the 3D world is checked along its camera moves before any frame is drawn: no gaps, or a smaller move
     t = time.time(); log['world_check'] = steady_world(os.path.join(out, 'world.npz'), T['moves']); log['world_check_seconds'] = round(time.time() - t)
@@ -35,7 +38,7 @@ elif a[0] == 'probe':                                                           
     i, wdir, out = int(a[1]), a[2], a[3]; T = J['films'][i]; os.makedirs(out, exist_ok=True)
     from vista.bridges import Studio3D
     rows, info = [], dict(film=T['name'], frames=[])
-    for x in (0, F // 2, F - 1):
+    for x in ([min(F - 1, int(q * J['fps'])) for q in J['probe_at']] if J.get('probe_at') else (0, F // 2, F - 1)):
         keep = os.path.join(out, f'k{x}'); os.environ['STUDIO3D_KEEP'] = keep; t = time.time()
         sc = dict(world=os.path.join(wdir, 'world.npz'), move=T['moves'][0], start=x, frames=1, total=F, width=960, samples=4, cast=T['cast'], cast_samples=8, **({'live': T['live']} if T.get('live') else {}))
         Studio3D().generate({'scene3d': sc}, os.path.join(out, f'p{x}.mp4')); im = cv2.imread(os.path.join(keep, f'{x:04d}.png'))
@@ -59,6 +62,9 @@ elif a[0] == 'probe':                                                           
         P_ = V.reshape(gh, gw, 3)[..., :2].reshape(-1, 2); from scipy.spatial import cKDTree; d_, _ = cKDTree(G).query(P_, distance_upper_bound=1e-4) if len(G) else (np.full(len(P_), np.inf), 0)
         wk = cv2.resize((np.isfinite(d_) & flat).reshape(gh, gw).astype(np.uint8), (W_, H_), interpolation=cv2.INTER_NEAREST) > 0; mp[wk] = (mp[wk] * .4 + np.array([0, 255, 0]) * .6).astype(np.uint8)
     if 'live_water' in w: wm = cv2.resize(np.asarray(w['live_water'], np.float32), (W_, H_)) > .3; mp[wm] = (mp[wm] * .4 + np.array([255, 80, 0]) * .6).astype(np.uint8); info['water_share'] = round(float(wm.mean()), 3)
+    for k_ in [k_ for k_ in w if str(k_).startswith('anchor_') and str(k_).endswith('_box')]:   # the things the plans point at, boxed and named
+        x0_, y0_, x1_, y1_ = [int(v_) for v_ in w[k_]]; cv2.rectangle(mp, (x0_, y0_), (x1_, y1_), (0, 0, 255), 3); cv2.putText(mp, k_[7:-4], (x0_ + 4, y0_ + 30), 0, 1.2, (0, 0, 255), 3)
+    info['anchors'] = {str(k_)[7:]: [round(float(v_), 2) for v_ in w[k_]] for k_ in w if str(k_).startswith('anchor_') and not str(k_).endswith('_box')}
     info['walkable_points'] = int(len(G)); cv2.imwrite(os.path.join(out, 'walkable.jpg'), cv2.resize(mp, (960, 960 * H_ // W_)), [cv2.IMWRITE_JPEG_QUALITY, 85])
     cv2.imwrite(os.path.join(out, 'probe.jpg'), cv2.resize(np.vstack(rows), None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 85])
     json.dump(info, open(os.path.join(out, 'probe.json'), 'w'), indent=1); print(json.dumps(info))

@@ -93,6 +93,45 @@ def masks(rgb, depth, kinds, detectors=False):
     return M
 
 
+THINGS = dict(fireplace=['fireplace'], sofa=['sofa', 'couch'], chair=['armchair', 'chair'], table=['table', 'coffee table'], door=['door', 'doorway', 'entrance'],
+              window=['window'], bench=['bench'], shore=['shoreline', 'edge of the sea'], palm=['palm tree trunk'], tree=['tree trunk'], rock=['rock', 'boulder'],
+              car=['car'], shop=['shop front', 'store entrance'], stall=['market stall'], lamp=['street lamp', 'lamp post'], fire=['campfire', 'fire'], boat=['boat'], railing=['railing'])
+
+
+def anchors(rgb, w, names, boxes=None):
+    """Where things are in the 3D world, for plans to point at ("walk to the fireplace"): the open detector (OWLv2, Apache-2.0) finds each thing's box in the picture,
+    and the point at the foot of the box, read off the world's own surface, is where it stands. boxes ({name: [x0, y0, x1, y1]} in pixels) skips the detector.
+    -> {'anchor_<name>': [x, y, z] world units, 'anchor_<name>_box': box}"""
+    h, wd = rgb.shape[:2]; want = [n for n in names if n in THINGS]; B = dict(boxes or {})
+    if want and boxes is None:
+        import torch
+        from PIL import Image
+        from transformers import Owlv2Processor, Owlv2ForObjectDetection
+        P = Owlv2Processor.from_pretrained('google/owlv2-base-patch16-ensemble'); D = Owlv2ForObjectDetection.from_pretrained('google/owlv2-base-patch16-ensemble').eval()
+        import transformers.models.owlv2.image_processing_owlv2 as _o
+        ts = torch.tensor([[h, wd]]) if hasattr(_o, '_scale_boxes') else torch.tensor([[max(h, wd), max(h, wd)]])
+        for n in want:
+            try:
+                with torch.no_grad(): o = D(**P(text=[THINGS[n]], images=Image.fromarray(rgb), return_tensors='pt'))
+                pp = getattr(P, 'post_process_object_detection', None) or P.post_process_grounded_object_detection; r = pp(o, threshold=.1, target_sizes=ts)[0]
+            except Exception as e: print('detector failed for', n, repr(e)[:200], flush=True); continue
+            S = r['scores'].tolist()
+            if S:
+                i = int(np.argmax(S)); bx = r['boxes'][i].tolist(); B[n] = [max(0, min(wd, bx[0])), max(0, min(h, bx[1])), max(0, min(wd, bx[2])), max(0, min(h, bx[3]))]
+                print('anchor', n, round(S[i], 2), [round(x) for x in B[n]], flush=True)
+            else: print('anchor', n, 'not found', flush=True)
+    V = np.asarray(w['verts'], np.float32); UV = np.asarray(w['uv']); gw = len(np.unique(UV[:, 0])); gh = len(V) // gw if gw else 0; out = {}
+    if not gw or gw * gh != len(V): return out
+    G = V.reshape(gh, gw, 3); ch = max(float(w['cam_loc'][2]), 1e-3)
+    for n, b in B.items():
+        x0, y0, x1, y1 = [float(v) for v in b]; cx = (x0 + x1) / 2
+        for f in (.97, .9, .8, .7, .6, .5):                                              # the foot of the thing; if that cell is not ground (a rug edge, a gap), a little higher
+            q = G[min(gh - 1, int((y0 + f * (y1 - y0)) / h * gh)), min(gw - 1, int(cx / wd * gw))]
+            if abs(q[2]) < .3 * ch: break
+        out['anchor_' + n] = [float(q[0]), float(q[1]), 0.]; out['anchor_' + n + '_box'] = [x0, y0, x1, y1]
+    return out
+
+
 class Life:
     """Life(picture, masks, seed) -> frame(t) gives the living picture at time t seconds (RGB uint8, same size)."""
     def __init__(self, rgb, masks, seed=1):

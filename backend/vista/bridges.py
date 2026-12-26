@@ -69,10 +69,10 @@ class Studio3D:
         from studio3d import studio
         return studio.draw(packet["scene3d"], output)
 
-    def make_scene(self, picture, world, moves=("drift",), live=None, depth=None, focal=None, detectors=False):
+    def make_scene(self, picture, world, moves=("drift",), live=None, depth=None, focal=None, detectors=False, anchors=None):
         """A whole scene, step one: the picture becomes a checked 3D world with its life found. -> log"""
         from studio3d import scene
-        return scene.make_world(picture, world, moves, live, depth, focal, detectors)
+        return scene.make_world(picture, world, moves, live, depth, focal, detectors, anchors)
 
     def film_scene(self, world, output, moves=("drift",), seconds=30, live=None, must=None, cast=None, width=1920, **kw):
         """A whole scene, step two: the world with its life, people and animals, filmed and judged by VISTA's measures. -> scores (passed at 80)"""

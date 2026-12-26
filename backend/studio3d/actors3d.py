@@ -48,6 +48,9 @@ def _face_tint(p, sel):
         e = p.rest_bones[L.index(f'eye.{side}'), :3, 3]; d = v[corner] - e
         brow = (d[:, 2] > .010) & (d[:, 2] < .026) & (np.abs(d[:, 0]) < .028) & (d[:, 1] < .006)
         hair = .25 + .55 * (1 - float(p.look['hair'] if np.isscalar(p.look['hair']) else .8)); t[brow] *= np.array([hair, hair * .85, hair * .75])
+    if p.look.get('hair_length', 0) > 0 and len(getattr(p, 'scalp', [])):                # under the hair the scalp is the hair's colour, so no pale skin shows through as a bald patch
+        sc = np.zeros(len(v), bool); sc[p.scalp] = True; k = sc[corner]; h = .6 * (.25 + .55 * (1 - float(p.look['hair'] if np.isscalar(p.look['hair']) else .8)))
+        t[k] *= np.array([h, h * .8, h * .65])
     return t
 
 
@@ -154,17 +157,60 @@ class Beast:
         v = np.array([x.co[:] for x in s.T.me.vertices])[::40]; s.pts = v @ M[:3, :3].T + M[:3, 3]; return X
 
 
+def acting(w, cast, planned, paths, seconds, fps):
+    """The plans of the people who have one, worked out in this world (behave.play). Places in a plan:
+    [u, v]: inside that person's own walk area (u -1 left .. 1 right, v -1 near .. 1 far), which is ground that is really there and in view all through the shot;
+    "anchor:<name>": the spot in that area nearest a thing found in the picture (the fireplace, the sofa, the shore); "camera"; a person's number; "tiger".
+    -> {cast index: (person, frames)}"""
+    import behave
+    k = paths[planned[0]][0]; cam = np.asarray(w['cam_loc'], float)[:2] / k
+    def oval(j): return cast[j]['_oval']
+    def place_of(j, q):
+        D, y0, rx, ry = oval(j)
+        if isinstance(q, str) and q.startswith('anchor:') and 'anchor_' + q[7:] in w:
+            A = np.asarray(w['anchor_' + q[7:]], float)[:2] / k; d = A - np.array([D, y0]); e = np.hypot(d[0] / rx, d[1] / ry)
+            return (np.array([D, y0]) + d / max(e, 1.) * .85).tolist()                    # as close to it as the walk area allows
+        if isinstance(q, str) and q.startswith('anchor:'): return [D + .6 * rx, y0]        # the thing wasn't found in the picture: the far middle of the walk area
+        if isinstance(q, (list, tuple)) and len(q) == 2: return [D + float(q[1]) * rx, y0 - float(q[0]) * ry]   # +y is to the camera's left
+        raise ValueError(f'unknown place {q}')
+    def look_of(j, q):
+        if q is None: return None
+        if q == 'camera': return cam.tolist()
+        if isinstance(q, int): return list(cast[q].get('_now', oval(q)[:2]))
+        if q == 'tiger':
+            t = [i for i, c in enumerate(cast) if c.get('kind') == 'tiger']; return list(oval(t[0])[:2]) if t else None
+        if isinstance(q, str) and q.startswith('anchor:') and 'anchor_' + q[7:] in w: return (np.asarray(w['anchor_' + q[7:]], float)[:2] / k).tolist()
+        return place_of(j, q)
+    plans, starts, heads, people = [], [], [], []
+    for j in planned:
+        c = cast[j]; pl = []
+        for st in c['plan']:
+            st = list(st)
+            if st[0] == 'walk_to': st[1] = place_of(j, st[1])
+            if st[0] == 'face': st[1] = look_of(j, st[1])
+            if st[0] == 'with': st[1] = planned.index(int(st[1]))
+            if st[0] == 'do' and len(st) > 3: st[3] = look_of(j, st[3])
+            if st[0] in behave.LIB and len(st) > 2: st[2] = look_of(j, st[2])
+            pl.append(st)
+        plans.append(pl); starts.append(place_of(j, c.get('start_at', [0, 0]))); s0 = np.array(starts[-1])
+        heads.append(float(np.arctan2(*(cam - s0)[::-1])) + float(c.get('start_turn', 1.57)))       # by default they start side-on to the camera
+        people.append(Pn.Person(c.get('look')))
+    F = behave.play(people, plans, seconds, fps, starts, heads)
+    return {j: (people[i], F[i]) for i, j in enumerate(planned)}
+
+
 def place(w, cast, keep_out=(), move='drift'):
     """Where a walker goes in this world: an oval (or a line across) at the distance where a grown-up is about a third of the frame tall (the tiger by its length),
     fitted to the ground that is really there (world.lane): not on water, not behind the sofa, not off the edge of the frame, clear of the others' lanes.
     -> k (world units per metre), the path (metres), and the lane it took (D, half depth) in world units."""
     hf = float(w['hfov']); vf = 2 * math.atan(math.tan(hf / 2) * 9 / 16); k = float(w['cam_loc'][2]) / float(cast.get('eye', 1.6))   # world units per metre
     frac = float(cast.get('size', .34)); D = (1.75 / (frac * 2 * math.tan(vf / 2)) if cast.get('kind', 'person') == 'person' else 2.6 / (frac * 2 * math.tan(hf / 2))) * k
-    G = w['ground']
+    G = w['ground']; near = w.get('anchor_' + str(cast.get('near', ''))) if cast.get('near') else None
+    if near is not None: D = float(np.asarray(near)[0]) - .25 * D * .22 * 4                # beside the thing their plan is about (the fireplace, the shore), a step in front of it
     if len(G) > 200: D = float(np.clip(D, np.percentile(G[:, 0], 5), np.percentile(G[:, 0], 90)))   # the size asked for, unless the ground isn't there
-    wide = D * math.tan(hf / 2); y0 = float(cast.get('side', 0.)) * wide; line = cast.get('path', 'loop') != 'loop'
+    wide = D * math.tan(hf / 2); y0 = float(cast.get('side', 0.)) * wide if near is None else float(np.clip(np.asarray(near)[1], -.6 * wide, .6 * wide)); line = cast.get('path', 'loop') != 'loop'
     D, y0, rx, ry, on = W.lane(w, D, y0, (.1 if cast.get('kind') == 'tiger' else .22) * D, (.7 if line else .42) * wide, k, 'line' if line else 'loop', keep_out, (1.6 * k if cast.get('kind') == 'tiger' else 0.), move, (1.1 if cast.get('kind') == 'tiger' else 1.85) * k)
-    cast['_lane'] = dict(D=round(D / k, 2), side=round(y0 / k, 2), on_ground=round(on, 2))
+    cast['_lane'] = dict(D=round(D / k, 2), side=round(y0 / k, 2), on_ground=round(on, 2)); cast['_oval'] = (D / k, y0 / k, rx / k, ry / k)   # metres
     room = (1.6 if cast.get('kind') == 'tiger' else .8) * k                               # a tiger is long: more room around its walk
     if line: return k, Pn.line((D / k, (y0 + ry) / k), (D / k, (y0 - ry) / k)), (D, y0, room, ry + room)
     return k, Pn.loop((D / k, y0 / k), rx / k, ry / k), (D, y0, rx + room, ry + room)
@@ -223,10 +269,13 @@ if __name__ == '__main__':
     for j in sorted(range(len(cast)), key=lambda j: cast[j].get('kind', 'person') != 'tiger'):   # the tiger's lane first; the people keep clear of it and of each other
         k, path, ln = place(w, cast[j], lanes, move); lanes.append(ln); paths[j] = (k, path)
     print('lanes', json.dumps([c.get('_lane') for c in cast]), flush=True); gz = W.heights(w)
+    planned = [j for j, c in enumerate(cast) if c.get('kind', 'person') == 'person' and c.get('plan')]
+    acted = acting(w, cast, planned, paths, (first + n) / fps + .05, fps) if planned else {}   # people with a plan: real recorded motion, doing what the plan says
     for j, c in enumerate(cast):
         k, path = paths[j]
         if c.get('kind', 'person') == 'tiger': beasts.append(Beast(k, C, path, c.get('act', 'stalk'), c.get('hairs', 120000), c.get('start', 0.) * path.length)); beasts[-1].ground = gz; continue
-        p = Pn.Person(c.get('look')); fr = Pn.walk_path(p, path, (first + n) / fps + .05, fps, c.get('speed', 1.2), c.get('start', 0.) * path.length)
+        if j in acted: p, fr = acted[j]
+        else: p = Pn.Person(c.get('look')); fr = Pn.walk_path(p, path, (first + n) / fps + .05, fps, c.get('speed', 1.2), c.get('start', 0.) * path.length)
         people.append((Dressed(p, k, C), fr, c)); people[-1][0].ground = gz
     hf = w['hfov']; asp = 16 / 9; pa = float(w['aspect']); meta = []
     for i in range(first, first + n):
