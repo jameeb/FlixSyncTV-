@@ -90,5 +90,4 @@ elif a[0] == 'join':
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', full, '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', os.path.join(out, f"{i + 1:02d}_{T['name']}.mp4")], check=True)
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', full, '-vf', f"fps=1/{J['piece_seconds'] / 5 * len(T['moves'])},scale=384:-2,tile=5x1", '-frames:v', '1', os.path.join(out, 'sheet.jpg')], check=True)
     for x in ('full.mp4', 'list.txt'): os.remove(os.path.join(out, x))
-    if os.path.exists(os.path.join(out, 'people.npz')): os.remove(os.path.join(out, 'people.npz'))
     subprocess.run(['cp', os.path.join(wdir, 'picture.jpg'), out])

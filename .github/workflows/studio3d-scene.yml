@@ -91,7 +91,7 @@ jobs:
         with: {pattern: 'film-*', path: got}
       - run: |
           R=$(python3 -c "import json;print(json.load(open('docs/vista/studio3d_test/SCENE.json'))['run'])"); mkdir -p docs/vista/studio3d_test/$R
-          for d in got/film-*; do n=${d##*-}; mkdir -p docs/vista/studio3d_test/$R/$n; cp -r $d/* docs/vista/studio3d_test/$R/$n/ || true; done
+          for d in got/film-*; do n=${d##*-}; mkdir -p docs/vista/studio3d_test/$R/$n; cp -r $d/* docs/vista/studio3d_test/$R/$n/ || true; rm -f docs/vista/studio3d_test/$R/$n/people.npz; done
           git config user.name "studio3d-test"; git config user.email "studio3d-test@users.noreply.github.com"
           git add docs/vista/studio3d_test
           git commit -qm "3D Studio full scene $R: films and VISTA scores" && git pull -q --rebase origin claude/project-thread-69pfya && git push -q origin HEAD:claude/project-thread-69pfya

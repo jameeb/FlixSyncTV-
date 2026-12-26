@@ -168,7 +168,7 @@ def world_film(path, frames_dir, world_npz, move, seg=None):
                         if not np.isfinite(u): continue
                         x, y = int(u * 240), int(v * 135)
                         if not (6 <= x < 234 and 3 <= y < 132) or PA[i][max(0, y - 2):y + 1, max(0, x - 1):x + 2].max() < .5: continue   # off the frame, or hidden
-                        vis.append(float(PS[i][y - 3:y + 5, x - 6:x + 7].mean() > .04))
+                        vis.append(float(PS[i][y - 1:y + 3, x - 3:x + 4].max() > .12))   # a shadow touches the foot: a far, small figure has a small shadow, so look right at the foot
                     if vis: ok_g.append(max(vis))
         o['people_grounded'] = float(np.mean(ok_g)) if ok_g else 0.
         c_ = [(i, c) for i, c in enumerate(cen) if c is not None]; jerk = [np.linalg.norm(np.array(c_[j + 1][1]) - 2 * np.array(c_[j][1]) + np.array(c_[j - 1][1])) for j in range(1, len(c_) - 1) if c_[j + 1][0] - c_[j - 1][0] == 2 and c_[j][0] not in cuts]
