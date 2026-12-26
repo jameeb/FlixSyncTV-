@@ -55,6 +55,35 @@ Snow is drawn over the frame and isn't scored by alive; the snow village's few w
 
 Faults found by watching the films, not by the scores, and fixed: shop shutters rippled with the wet street (now only flat ground shimmers), mossy stones flowed like water (green moss stays still), roof tops smeared into the moving sky (sky moves only inside its own edge), far walls flickered with the firelight (glow fades out before them). Faults found by runs: the detector boxes were on the wrong scale in the newer library (fire missed), the scorer stopped on a number type, and some GitHub machines take over an hour on the picture (a film can now reuse an earlier run's picture).
 
+## People and the tiger inside the worlds (phase 2, Dec 25-26)
+People: Anny 0.6.2 (NAVER LABS, Apache-2.0) on the MakeHuman/MPFB2 base body (CC0), with our own walk (person.py: the foot carrying the weight stays planted, 0 cm slide, about 1.2 m/s), clothes, hair, eyes and face colour (actors3d.py). The tiger is our own furred tiger (render3d.Tiger), carried along a path on the world's ground. Both are drawn with the world's own camera: the world hides them where it stands in front, catches their shadows, and lights them with the picture.
+Where they walk (world.walkable, world.lane): only on flat ground seen in the picture, not on water (the water mask grown to its edges), never behind the frame edge at any point of the camera move (head to feet), each figure outside the others' walk. Feet stand on the ground's own height under them (world.heights).
+The judge adds three measures: people_seen (in view), people_grounded (each foot that is in view touches its shadow; feet hidden behind a table or rock are not counted), people_move_smoothly (each figure's own motion, from where actors3d put it).
+
+### 30-second runs (1920x1080, live motion on)
+| film | cast | p02 | p03 | p04 |
+|---|---|---|---|---|
+| forest stream | man + tiger | (one tiger part ran past 3 h) | 50 (shadows at the feet) | running |
+| old street | man + woman | 84 | | |
+| living room | woman | 39 (walked out of view) | 37 (feet behind the table counted as floating) | running |
+| mountain lake | man | 22 (walked on the water) | **91** (walks the far shore, the only land) | |
+| tropical beach | woman + tiger | 88 | | |
+| red canyon | man + tiger | (one tiger part ran past 3 h) | 76 (far figures; picture taken from high up) | running |
+| night alley | woman | 85 | | |
+| jungle temple | man + tiger | 0 (no shadow found; tiger walked through him) | 26 (walkers too far and small) | running |
+| snow village | man | 83 | | |
+| ship corridor | woman | 91 | | |
+Passing now: 6 of 10 (old street, lake, beach, alley, snow, ship). Films: /mnt/project-files/studio3d-tests/people_30s/ (not in the public repo).
+
+## Full scene (phase 3): one continuous minute
+s01, the beach: picture -> 3D world -> waves, palm leaves and sky moving -> a woman, a man and the tiger walking, all in one 60 s shot, 48 machines. All three stay in view and apart. Scored 35: it was drawn before the feet-height and shadow fixes and judged with the old ground test. s02 (with the fixes) is running.
+
+## Limits for people and animals, honestly
+- At film distance the people read as clean 3D figures (CG mannequins), not filmed people: no cloth folds, no hair blowing, simple faces.
+- The tiger's body is rough (stiff legs); it is not rebuilt here (that build is in another chat). No other animals yet.
+- Each figure walks a loop or a line; nobody sits, talks or picks things up yet.
+- Drawing time: about 1 minute per frame per machine for a tiger with fur at 1920x1080; a 30 s film with the tiger needs about 24 machines for 1-2 hours.
+
 ## What failed and why
 - Old street (crane) fails in both sets: the rising, pushing camera shows too little depth difference in a long straight street (near/far motion ratio 1.6).
 - Jungle temple first try: torn edges of the 3D surface showed as blocks on leaves and pillars; fixed by the finer surface.
