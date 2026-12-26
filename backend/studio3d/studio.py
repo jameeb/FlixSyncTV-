@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); CAST = ("person", "tiger")
 DOINGS = ("stand", "look_around", "wait", "warm_up", "sip")              # behave.LIB, what one person can do
 PAIRS = ("talk",)
 from .live import THINGS
-STEPS = ("walk_to", "face", "do", "with") + DOINGS; LOOK = ("gender", "age", "muscle", "weight", "height", "proportions", "skin", "shirt", "trousers", "shoes", "hair", "hair_red", "sleeves", "hair_length", "seed"); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); WORLD_MOVES = ("look", "drift", "crane"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
+STEPS = ("walk_to", "face", "do", "with", "watch") + DOINGS; LOOK = ("gender", "age", "muscle", "weight", "height", "proportions", "skin", "shirt", "trousers", "shoes", "hair", "hair_red", "sleeves", "hair_length", "seed"); KINDS = (".glb", ".gltf", ".obj", ".stl", ".ply"); MOVES = ("orbit", "push_in", "still"); WORLD_MOVES = ("look", "drift", "crane"); MAX_FRAMES, MAX_WIDTH, MAX_SAMPLES, MAX_HAIRS = 1440, 1920, 128, 1000000
 _env = lambda: dict(os.environ, PYTHONPATH=os.pathsep.join(x for x in (os.environ.get("BPY_DIR"), os.environ.get("PYTHONPATH")) if x)); _ok = None
 
 
@@ -53,7 +53,8 @@ def problem(scene):
             for st in pl:
                 if not isinstance(st, (list, tuple)) or not st or st[0] not in STEPS: return "a plan's steps can be: " + ", ".join(STEPS)
                 if st[0] == "with" and (len(st) != 4 or not isinstance(st[1], int) or not 0 <= st[1] < len(cast) or st[1] == i or st[2] not in PAIRS): return "a step done together is [\"with\", other person, " + "/".join(PAIRS) + ", seconds]"
-                secs = st[2] if st[0] == "do" and len(st) > 2 else (st[1] if st[0] in DOINGS and len(st) > 1 else (st[3] if st[0] == "with" else 1))
+                if st[0] == "watch" and (len(st) != 3 or not (st[1] == "tiger" or isinstance(st[1], int) or (isinstance(st[1], str) and st[1].startswith("anchor:")))): return "watching is [\"watch\", \"tiger\" or a person or \"anchor:<thing>\", seconds]"
+                secs = st[2] if st[0] in ("do", "watch") and len(st) > 2 else (st[1] if st[0] in DOINGS and len(st) > 1 else (st[3] if st[0] == "with" else 1))
                 if not isinstance(secs, (int, float)) or not 0 < secs <= 600: return "a step lasts from a moment to 10 minutes"
                 if st[0] == "do" and (len(st) < 3 or st[1] not in DOINGS): return "a person can do: " + ", ".join(DOINGS)
         return None

@@ -1,5 +1,5 @@
 {
- "run": "q08",
+ "run": "q09",
  "piece_seconds": 30,
  "fps": 24,
  "parts_per_piece": 8,
@@ -55,35 +55,32 @@
       ],
       [
        "look_around",
-       5
+       4
       ],
       [
-       "walk_to",
-       [
-        0.6,
-        -0.1
-       ]
-      ],
-      [
-       "do",
-       "stand",
-       5,
+       "face",
        "tiger"
       ],
       [
+       "watch",
+       "tiger",
+       10
+      ],
+      [
        "walk_to",
        [
-        0.0,
-        -0.5
+        0.5,
+        -0.3
        ],
        "walk_slow"
       ],
       [
-       "wait",
-       8,
-       "tiger"
+       "watch",
+       "tiger",
+       10
       ]
-     ]
+     ],
+     "side": 0.6
     },
     {
      "kind": "tiger",
@@ -314,7 +311,6 @@
       "hair_length": 0.05,
       "weight": 0.6
      },
-     "near": "shore",
      "start_at": [
       -0.9,
       -0.2
@@ -322,17 +318,20 @@
      "plan": [
       [
        "walk_to",
-       "anchor:shore",
+       [
+        0.3,
+        0.0
+       ],
        "walk_slow"
       ],
       [
        "face",
-       "anchor:shore"
+       "camera"
       ],
       [
        "stand",
        6,
-       "anchor:shore"
+       "camera"
       ],
       [
        "sip",
@@ -340,14 +339,20 @@
       ],
       [
        "look_around",
-       6
+       5
+      ],
+      [
+       "walk_to",
+       [
+        -0.8,
+        0.0
+       ],
+       "walk_slow"
       ]
      ]
     }
    ],
-   "anchors": [
-    "shore"
-   ]
+   "anchors": []
   },
   {
    "name": "tropical_beach",
@@ -404,10 +409,13 @@
        ]
       ],
       [
-       "do",
-       "stand",
-       3,
+       "face",
        "tiger"
+      ],
+      [
+       "watch",
+       "tiger",
+       12
       ],
       [
        "walk_to",
@@ -418,13 +426,9 @@
        "walk_slow"
       ],
       [
-       "wait",
-       8,
-       "tiger"
-      ],
-      [
-       "look_around",
-       8
+       "watch",
+       "tiger",
+       12
       ]
      ]
     },
@@ -488,13 +492,16 @@
       ],
       [
        "look_around",
-       5
+       4
       ],
       [
-       "do",
-       "stand",
-       4,
+       "face",
        "tiger"
+      ],
+      [
+       "watch",
+       "tiger",
+       10
       ],
       [
        "walk_to",
@@ -505,9 +512,9 @@
        "walk_slow"
       ],
       [
-       "wait",
-       10,
-       "tiger"
+       "watch",
+       "tiger",
+       10
       ]
      ]
     },
@@ -643,13 +650,16 @@
       ],
       [
        "look_around",
-       6
+       4
       ],
       [
-       "do",
-       "stand",
-       4,
+       "face",
        "tiger"
+      ],
+      [
+       "watch",
+       "tiger",
+       10
       ],
       [
        "walk_to",
@@ -660,9 +670,9 @@
        "walk_slow"
       ],
       [
-       "wait",
-       8,
-       "tiger"
+       "watch",
+       "tiger",
+       10
       ]
      ]
     },
@@ -741,7 +751,8 @@
        ],
        "walk_slow"
       ]
-     ]
+     ],
+     "eye": 8.0
     }
    ],
    "anchors": [
@@ -824,5 +835,13 @@
   13,
   19,
   25
+ ],
+ "only": [
+  0,
+  1,
+  3,
+  4,
+  7,
+  8
  ]
 }

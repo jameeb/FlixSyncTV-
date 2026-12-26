@@ -177,10 +177,16 @@ def acting(w, cast, planned, paths, seconds, fps):
         if q is None: return None
         if q == 'camera': return cam.tolist()
         if isinstance(q, int): return list(cast[q].get('_now', oval(q)[:2]))
+        if q == 'tiger' and 'tiger' in movers: return movers['tiger']                   # follows it as it walks
         if q == 'tiger':
             t = [i for i, c in enumerate(cast) if c.get('kind') == 'tiger']; return list(oval(t[0])[:2]) if t else None
         if isinstance(q, str) and q.startswith('anchor:') and 'anchor_' + q[7:] in w: return (np.asarray(w['anchor_' + q[7:]], float)[:2] / k).tolist()
         return place_of(j, q)
+    movers = {}
+    for t_, c_ in enumerate(cast):                                                     # the tiger walks its own path: where it is at any moment, for people who watch it
+        if c_.get('kind') == 'tiger':
+            import acts; pth = paths[t_][1]; s0 = c_.get('start', 0.) * pth.length; act_ = c_.get('act', 'stalk')
+            movers['tiger'] = lambda t, pth=pth, s0=s0, act_=act_: np.asarray(pth(s0 + acts.act(act_, t)[1])[0], float)[:2]; break
     plans, starts, heads, people = [], [], [], []
     for j in planned:
         c = cast[j]; pl = []
@@ -189,13 +195,19 @@ def acting(w, cast, planned, paths, seconds, fps):
             if st[0] == 'walk_to': st[1] = place_of(j, st[1])
             if st[0] == 'face': st[1] = look_of(j, st[1])
             if st[0] == 'with': st[1] = planned.index(int(st[1]))
+            if st[0] == 'watch' and not (isinstance(st[1], str) and st[1] == 'tiger'): st[1] = planned.index(int(st[1])) if isinstance(st[1], int) else look_of(j, st[1])
             if st[0] == 'do' and len(st) > 3: st[3] = look_of(j, st[3])
             if st[0] in behave.LIB and len(st) > 2: st[2] = look_of(j, st[2])
             pl.append(st)
         plans.append(pl); starts.append(place_of(j, c.get('start_at', [0, 0]))); s0 = np.array(starts[-1])
         heads.append(float(np.arctan2(*(cam - s0)[::-1])) + float(c.get('start_turn', 1.57)))       # by default they start side-on to the camera
         people.append(Pn.Person(c.get('look')))
-    F = behave.play(people, plans, seconds, fps, starts, heads)
+    def keeper(j):
+        D, y0, rx, ry = oval(j)
+        def keep(q):
+            d = np.asarray(q, float) - np.array([D, y0]); e = np.hypot(d[0] / rx, d[1] / ry); return (np.array([D, y0]) + d / max(e / .9, 1.)).tolist()
+        return keep
+    F = behave.play(people, plans, seconds, fps, starts, heads, movers=movers, keep=[keeper(j) for j in planned], camera=cam.tolist())
     return {j: (people[i], F[i]) for i, j in enumerate(planned)}
 
 

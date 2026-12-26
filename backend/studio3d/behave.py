@@ -1,7 +1,8 @@
 """What people do in a scene, played with real recorded motion (mocap.py, CMU Motion Capture Database).
 
 A plan is a list of steps for each person, for example
-    [["walk_to", [3.0, 1.2]], ["do", "warm_up", 8], ["look_around", 4], ["walk_to", [1.0, -2.0]], ["stand", 3]]
+    [["walk_to", [3.0, 1.2]], ["do", "warm_up", 8], ["look_around", 4], ["walk_to", [1.0, -2.0]], ["stand", 3], ["watch", "tiger", 6]]
+("watch": stand watching something, turning to keep it in view, and backing off if it comes close)
 and two people can do something together:
     [["walk_to", [2, 0]], ["with", 1, "talk", 12]]      (person 1 has the same "with" step back to person 0)
 Steps run in order; a step done together waits until both people have arrived, the one who is early stands and waits.
@@ -74,7 +75,7 @@ def _blend_rot(a, b, w):
 class Actor:
     """One person's frames as they are built: local rotations, root turn, position (x, y), hip height."""
     def __init__(s, person, pos, heading, fps):
-        s.p, s.fps, s.pos, s.h = person, fps, np.array(pos, float), heading; s.out = []; s.cache = {}; s.walked = 0.
+        s.p, s.fps, s.pos, s.h = person, fps, np.array(pos, float), heading; s.out = []; s.cache = {}; s.walked = 0.; s.left = {}; s.last = None
 
     def m(s, name):
         if name not in s.cache: s.cache[name] = Motion(s.p, name, s.fps)
@@ -90,21 +91,35 @@ class Actor:
         s._fresh = BLEND if s.out else 0
         if s.out: o = s.out[-1]; s._last = (o['rot'], o['R'], o['z'])
 
-    def stay(s, name, seconds, face=None, look=None):
-        """Do a motion in place, facing 'face' (radians) at its start; small shifts of weight are kept."""
-        M = s.m(name); n = int(round(seconds * s.fps)); face = s.h if face is None else face; s.begin()
-        base = s.pos.copy(); k = 0; i = 0; off = _wrap(face - M.face[0]); p0 = M.p[0, :2]
+    def stay(s, name, seconds, face=None, look=None, resume=False):
+        """Do a motion in place, facing 'face' (radians) at its start; small shifts of weight are kept. look: a point, or a function of time giving one (something that moves).
+        resume: carry on the same motion from where it was left, rather than from its start."""
+        M = s.m(name); n = int(round(seconds * s.fps)); i = s.left.get(name, 0) if resume and s.last == name else 0; i = 0 if i >= M.n else i
+        face = s.h if face is None else face; s.begin(); base = s.pos.copy(); k = 0; off = _wrap(face - M.face[i]); p0 = M.p[i, :2]
         while k < n:
-            if i >= M.n: i = 0; base = s.pos.copy(); p0 = M.p[0, :2]; s.begin()    # the motion ran out: play it again from here, eased in
+            if i >= M.n: i = 0; base = s.pos.copy(); p0 = M.p[0, :2]; off = _wrap(s.h - M.face[0]); s.begin()    # the motion ran out: play it again from here, eased in
             d = _rz(off)[:2, :2] @ (M.p[i, :2] - p0); s.pos = base + d
-            rot = dict(M.rot[i])
-            if look is not None: rot = _look(rot, _wrap(np.arctan2(look[1] - s.pos[1], look[0] - s.pos[0]) - (off + M.face[i])))
-            s._emit(rot, _rz(off) @ M.R[i], M.p[i, 2]); i += 1; k += 1
-        s.h = _wrap(off + M.face[min(i, M.n) - 1])
+            rot = dict(M.rot[i]); q = look(s.t) if callable(look) else look
+            if q is not None: rot = _look(rot, _wrap(np.arctan2(q[1] - s.pos[1], q[0] - s.pos[0]) - (off + M.face[i])))
+            s._emit(rot, _rz(off) @ M.R[i], M.p[i, 2]); s.h = _wrap(off + M.face[i]); i += 1; k += 1
+        s.left[name] = i; s.last = name
+
+    def watch(s, where, seconds, safe=4., keep=None):
+        """Stand watching something that moves (where(t) -> x, y), turning to keep it in view; if it comes closer than 'safe' metres, back off away from it
+        (keep(x, y) -> the nearest spot in their own area) and watch on."""
+        end = s.t + seconds; tries = 0
+        while s.t < end - .5 / s.fps:
+            q = np.asarray(where(s.t), float); d = s.pos - q; dist = float(np.linalg.norm(d))
+            if dist < safe and tries < 6:
+                tgt = s.pos + d / max(dist, 1e-6) * (safe + 1.5 - dist); tgt = np.asarray(keep(tgt) if keep else tgt, float); tries += 1
+                if np.linalg.norm(tgt - s.pos) > .5: s.walk_to(tgt, 'walk'); continue
+            ang = float(np.arctan2(q[1] - s.pos[1], q[0] - s.pos[0]))
+            if abs(_wrap(ang - s.h)) > 1.0: s.turn(ang)
+            s.stay('stand', min(1., end - s.t), look=where, resume=True)
 
     def walk_to(s, target, name='walk', arrive_face=None):
         """Walk to a point along a straight line, turning smoothly, stepping as recorded."""
-        M = s.m(name); a, b = M.cycle; i = a; s.begin(); target = np.array(target, float)
+        M = s.m(name); a, b = M.cycle; i = a; s.begin(); target = np.array(target, float); s.last = name
         while True:
             d = target - s.pos; dist = float(np.linalg.norm(d))
             if dist < max(M.speed * 1.5, .05) or len(s.out) > 24 * 600: break
@@ -117,7 +132,7 @@ class Actor:
     def turn(s, face):
         """Turn on the spot to face a direction, stepping (a slow walk cycle, barely moving)."""
         if abs(_wrap(face - s.h)) < .35: s.h = face; return
-        M = s.m('walk_slow'); a, b = M.cycle; i = a; s.begin()
+        M = s.m('walk_slow'); a, b = M.cycle; i = a; s.begin(); s.last = 'turn'
         while abs(_wrap(face - s.h)) > .05:
             s.h += float(np.clip(_wrap(face - s.h), -1.6 / s.fps, 1.6 / s.fps)); s._emit(dict(M.rot[i]), _rz(_wrap(s.h - M.dir)) @ M.R[i], M.p[i, 2]); i = i + 1 if i + 1 < b else a
 
@@ -132,16 +147,24 @@ def _look(rot, ang):
     return out
 
 
-def play(people, plans, seconds, fps=24, starts=None, headings=None):
-    """people: person.Person each; plans: list of steps each (see the top of this file). -> frames per person."""
+def play(people, plans, seconds, fps=24, starts=None, headings=None, movers=None, keep=None, camera=None):
+    """people: person.Person each; plans: list of steps each (see the top of this file); movers: {name: function of time -> x, y} for things that move (the tiger);
+    keep: a function per person that brings a point into their own area; camera: where the camera stands (x, y), so two people talking stand side-on to it. -> frames per person."""
     A = [Actor(p, (starts or [(0., 0.)] * len(people))[i], (headings or [0.] * len(people))[i], fps) for i, p in enumerate(people)]
     todo = [list(pl) for pl in plans]; total = int(round(seconds * fps))
+    def lk(q): return (movers or {}).get(q) if isinstance(q, str) else (np.asarray(A[q].pos, float) if isinstance(q, int) else q)   # a name of something moving, a person, or a point
     def run(i, st):
         a = A[i]; kind = st[0]
         if kind == 'walk_to': a.walk_to(st[1], st[2] if len(st) > 2 else 'walk')
-        elif kind == 'face': a.turn(float(np.arctan2(st[1][1] - a.pos[1], st[1][0] - a.pos[0])) if isinstance(st[1], (list, tuple)) else float(st[1]))
-        elif kind in LIB and LIB[kind][3] == 'stay': a.stay(kind, float(st[1]), look=st[2] if len(st) > 2 else None)
-        elif kind == 'do': a.stay(st[1], float(st[2]), look=st[3] if len(st) > 3 else None)
+        elif kind == 'face':
+            q = st[1](a.t) if callable(st[1]) else st[1]; a.turn(float(np.arctan2(q[1] - a.pos[1], q[0] - a.pos[0])) if isinstance(q, (list, tuple, np.ndarray)) else float(q))
+        elif kind in LIB and LIB[kind][3] == 'stay': a.stay(kind, float(st[1]), look=lk(st[2]) if len(st) > 2 else None)
+        elif kind == 'do': a.stay(st[1], float(st[2]), look=lk(st[3]) if len(st) > 3 else None)
+        elif kind == 'watch':
+            tg = st[1]; f = (movers or {}).get(tg) if isinstance(tg, str) else None
+            if f is None and isinstance(tg, str): a.stay('stand', float(st[2])); return      # nothing of that name here: they just stand
+            if f is None: f = (lambda t, q=np.asarray(A[tg].pos if isinstance(tg, int) else tg, float): q)
+            a.watch(f, float(st[2]), keep=(keep or [None] * len(A))[i])
         else: raise ValueError(f'unknown step {st}')
     while any(todo):
         for i in range(len(A)):                                                         # everyone runs up to their next step done together
@@ -153,7 +176,10 @@ def play(people, plans, seconds, fps=24, starts=None, headings=None):
         todo[i].pop(0); todo[j].pop(0)
         a, b = PAIR[what]
         # each recording is centred on its own speaker, so the two are stood at talking distance, facing each other, between where they were; each walks over
-        now = A[j].pos - A[i].pos; u = now / max(np.linalg.norm(now), 1e-6); mid = (A[i].pos + A[j].pos) / 2; spot = {i: mid - u * TALK_GAP / 2, j: mid + u * TALK_GAP / 2}
+        now = A[j].pos - A[i].pos; u = now / max(np.linalg.norm(now), 1e-6); mid = (A[i].pos + A[j].pos) / 2
+        if camera is not None:                                                          # side-on to the camera, so neither hides the other
+            c = mid - np.asarray(camera, float); pp = np.array([-c[1], c[0]]) / max(np.linalg.norm(c), 1e-6); u = pp if pp @ u >= 0 else -pp
+        spot = {i: mid - u * TALK_GAP / 2, j: mid + u * TALK_GAP / 2}
         fc = {i: float(np.arctan2(u[1], u[0])), j: float(np.arctan2(-u[1], -u[0]))}
         for k in (i, j):
             if np.linalg.norm(spot[k] - A[k].pos) > .25: A[k].walk_to(spot[k], 'walk_slow' if np.linalg.norm(spot[k] - A[k].pos) < 1.5 else 'walk')
