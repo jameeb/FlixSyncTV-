@@ -151,8 +151,12 @@ log "7/8 Accounts, org, repos, rules"
 NEW_PW=""
 if ! G admin user list 2>/dev/null | awk '{print $2}' | grep -qx "$OWNER"; then
   NEW_PW="$(head -c 24 /dev/urandom | base64 | tr -d '/+=' | cut -c1-20)"
-  G admin user create --admin --username "$OWNER" --email "$OWNER_EMAIL" --password "$NEW_PW" --must-change-password=true >/dev/null
+  G admin user create --admin --username "$OWNER" --email "$OWNER_EMAIL" --password "$NEW_PW" --must-change-password=false >/dev/null
 fi
+# set-up calls run as the Owner, and Gitea refuses them while a new password is pending; so a pending change is
+# lifted for this run and put back at its end. Once the Owner has changed the first password, nothing is touched.
+PENDING=$(python3 -c "import sqlite3,sys; r=sqlite3.connect('file:$WORK/data/gitea.db?mode=ro',uri=True).execute('select must_change_password from user where lower_name=?',(sys.argv[1].lower(),)).fetchone(); print(r[0] if r else 0)" "$OWNER")
+[ "$PENDING" = 1 ] && G admin user must-change-password --unset "$OWNER" >/dev/null
 if [ ! -s $SEC/owner-setup-token ]; then
   G admin user generate-access-token --username "$OWNER" --token-name "c1-setup-$(date +%s)" --scopes all --raw | tail -1 | tr -d '\r\n' > $SEC/owner-setup-token
   chmod 600 $SEC/owner-setup-token
@@ -177,6 +181,8 @@ if [ "$(api GET /repos/creatorone/handoff)" != 200 ]; then
 fi
 ( cd /opt/c1git && sudo -u git -H python3 -m c1git hooks --work $WORK ) >/dev/null
 echo "  Owner $OWNER (two-factor sign-in at first sign-in), claude-bot (branches and pull requests only), private repo creatorone/handoff"
+
+if [ -n "$NEW_PW" ] || [ "$PENDING" = 1 ]; then G admin user must-change-password "$OWNER" >/dev/null; fi
 
 log "8/8 Check"
 curl -fsS "http://$HTTP_ADDR:3000/api/healthz" >/dev/null && echo "  Git healthy"
