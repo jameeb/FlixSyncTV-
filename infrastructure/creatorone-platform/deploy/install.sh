@@ -34,7 +34,7 @@ command -v rsync >/dev/null || { apt-get update -qq; apt-get install -y -qq rsyn
 
 log "2/9 Docker settings: data folder, log limits, start at boot"
 mkdir -p /etc/docker
-python3 - "$C1_DOCKER_ROOT" <<'PY'
+python3 - "${C1_DOCKER_ROOT:-}" <<'PY'
 import json, os, sys
 p = "/etc/docker/daemon.json"
 d = json.load(open(p)) if os.path.exists(p) and os.path.getsize(p) else {}
