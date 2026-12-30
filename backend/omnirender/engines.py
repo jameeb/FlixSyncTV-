@@ -74,5 +74,64 @@ class MemoryShot:
             emit(i, cv2.resize(out, (W, H), interpolation=cv2.INTER_AREA) if ss > 1 else out)
 
 
+@register
+class ModelShot:
+    """A user's 3D model (.glb) filmed by 3D Studio's own renderer (Blender, CPU): orbit, push_in or still.
+    Each render machine draws only its own frames of the same camera move."""
+    name = 'model_shot'
+    MOVES = ('orbit', 'push_in', 'still')
+
+    def _script(self):
+        return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'studio3d', 'model3d.py')
+
+    def check(self):
+        import subprocess
+        import sys
+        if not os.path.isfile(self._script()):
+            return '3D Studio is not on this machine'
+        code = "import os,sys; d=os.environ.get('BPY_DIR'); d and sys.path.insert(0,d); import bpy"
+        if subprocess.run([sys.executable, '-c', code], capture_output=True).returncode:
+            return 'needs Blender as a Python module (pip install bpy, or BPY_DIR)'
+        return ''
+
+    def render(self, scene, settings, assets, wanted, emit, stop):
+        import subprocess
+        import sys
+        import tempfile
+        import cv2
+        import numpy as np
+        W, H, n = settings['width'], settings['height'], scene['frames']
+        move = scene.get('move', 'orbit')
+        if move not in self.MOVES:
+            raise ValueError('model_shot moves: ' + ', '.join(self.MOVES))
+        samples = int(settings.get('samples', 8))
+        runs, a = [], None                                   # contiguous runs of wanted frames
+        for i in sorted(wanted):
+            if a is None or i != runs[-1][1] + 1:
+                runs.append([i, i])
+            else:
+                runs[-1][1] = i
+            a = i
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, 'model.glb')
+            with open(src, 'wb') as f:
+                f.write(assets[scene['model']])
+            for first, last in runs:
+                if stop():
+                    return
+                p = subprocess.run([sys.executable, self._script(), src, move, str(n), d, str(W), str(samples), '%d:%d' % (first, last)],
+                                   capture_output=True, text=True, timeout=max(600, 120 * (last - first + 1)))
+                g = np.array(scene.get('ground', [66, 80, 70]), np.float32)      # same backdrop as 3D Studio's own films
+                for i in range(first, last + 1):
+                    im = cv2.imread(os.path.join(d, 'model_%04d.png' % i), cv2.IMREAD_UNCHANGED)
+                    if im is None:
+                        raise RuntimeError('3D Studio did not draw frame %d: %s' % (i, (p.stderr or p.stdout)[-300:]))
+                    if im.shape[:2] != (H, W):
+                        im = cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA)
+                    rgb = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2RGB).astype(np.float32)
+                    a_ = im[..., 3:].astype(np.float32) / 255 if im.shape[2] == 4 else 1.0
+                    emit(i, (rgb * a_ + g * (1 - a_)).clip(0, 255).astype(np.uint8))
+
+
 def ffmpeg():
     return os.environ.get('CREATORONE_FFMPEG', 'ffmpeg')

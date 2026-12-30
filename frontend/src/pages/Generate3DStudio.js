@@ -31,6 +31,7 @@ export default function Generate3DStudio() {
   const [error, setError] = useState('');
   const [jobs, setJobs] = useState([]);
   const [films, setFilms] = useState({});
+  const [omni, setOmni] = useState({});
   const timer = useRef(null);
 
   const say = (e) => setError(e?.response?.data?.detail || e?.message || String(e));
@@ -112,6 +113,13 @@ export default function Generate3DStudio() {
       const url = URL.createObjectURL(r.data);
       const a = document.createElement('a'); a.href = url; a.download = `film_${f.id}.mp4`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { say(e); }
+  }
+
+  async function sendToOmni(job) {
+    try {
+      const r = await api.post(`${BASE}/jobs/${job.job_id}/omnirender`, { move: 'orbit', frames: 96, preset: 'draft', width: 1280, height: 720, fps: 24 });
+      setOmni({ ...omni, [job.job_id]: r.data.omnirender_job });
     } catch (e) { say(e); }
   }
 
@@ -204,6 +212,12 @@ export default function Generate3DStudio() {
                     {j.artifacts.some((a) => a.type === 'glb') && (
                       <button onClick={() => film(j)} disabled={!!f && f.status !== 'failed'} data-testid="film-job"
                         className="text-xs rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-40 px-2 py-1">Film it in 3D Studio</button>
+                    )}
+                    {j.artifacts.some((a) => a.type === 'glb') && (
+                      omni[j.job_id]
+                        ? <a href="/creator/video-gen" className="text-xs text-fuchsia-300 underline" data-testid="omni-sent">Sent to OmniRender ({omni[j.job_id].state})</a>
+                        : <button onClick={() => sendToOmni(j)} data-testid="omni-job"
+                            className="text-xs rounded bg-slate-700 hover:bg-slate-600 px-2 py-1">Render with OmniRender</button>
                     )}
                     {j.metadata?.mesh && (
                       <span className="text-xs text-slate-500">

@@ -56,10 +56,12 @@ class Manager:
     # ------------------------------------------------------------------ people
     async def add_asset(self, user, mode, data, kind):
         m = await allow(self.db, user, mode)
-        if kind not in ('image', 'depth', 'audio', 'scene'):
+        if kind not in ('image', 'depth', 'audio', 'scene', 'model'):
             raise Denied('Unknown asset kind', 422)
         if not data or len(data) > m.asset_bytes:
             raise Denied('The file is empty or too large for this mode', 413)
+        if kind == 'model' and data[:4] != b'glTF':
+            raise Denied('A 3D model must be a .glb file', 422)
         a = {'id': 'ast_' + uuid.uuid4().hex, 'mode': mode, 'owner': user['id'], 'kind': kind, 'bytes': len(data),
              'sha256': hashlib.sha256(data).hexdigest(), 'created': self.now()}
         self.store.scope(mode, 'assets').put(data, a['id'])
@@ -105,11 +107,13 @@ class Manager:
             if not isinstance(sc, dict) or not _ID.match(str(sc.get('id', ''))) or sc['id'] in [c['id'] for c in clean]:
                 raise Denied('Every scene needs its own simple id', 422)
             c = {'id': sc['id'], 'frames': int(_num(sc.get('frames'), 1, m.max_frames_per_job, 'frames'))}
-            for k in ('image', 'depth'):
+            for k in ('image', 'depth', 'model'):
                 if sc.get(k):
                     c[k] = await self._asset(user, mode, sc[k], k); assets.add(c[k])
             if spec['engine'] == 'memory_shot' and not ('image' in c and 'depth' in c):
                 raise Denied('Each scene needs a start frame and its depth', 422)
+            if spec['engine'] == 'model_shot' and 'model' not in c:
+                raise Denied('Each scene needs a 3D model (.glb)', 422)
             if sc.get('move') is not None:
                 c['move'] = str(sc['move'])[:40]
             c['seed'] = int(_num(sc.get('seed', 0), 0, 2 ** 31, 'seed'))
@@ -121,7 +125,12 @@ class Manager:
                 if b[2] - b[0] < .02 or b[3] - b[1] < .02:
                     raise Denied('subject box is too small', 422)
                 c['subject'] = b
-            extra = set(sc) - {'id', 'frames', 'image', 'depth', 'move', 'seed', 'subject'}
+            if sc.get('ground') is not None:
+                gr = sc['ground']
+                if not isinstance(gr, list) or len(gr) != 3:
+                    raise Denied('ground must be three numbers 0-255', 422)
+                c['ground'] = [int(_num(x, 0, 255, 'ground')) for x in gr]
+            extra = set(sc) - {'id', 'frames', 'image', 'depth', 'model', 'move', 'seed', 'subject', 'ground'}
             if extra:
                 raise Denied('Unknown scene setting: ' + ', '.join(sorted(map(str, extra)))[:200], 422)
             clean.append(c); total += c['frames']
@@ -305,7 +314,7 @@ class Manager:
         out = {'task': x['id'], 'lease': lease, 'lease_seconds': self.lease, 'kind': x['kind'], 'engine': x['engine'], 'job': j['id'], 'settings': j['settings']}
         if x['kind'] == 'frames':
             sc = next(s for s in j['scenes'] if s['id'] == x['scene']); have = self._stored(j, x)
-            out.update(scene=sc, wanted=[i for i in range(x['first'], x['last'] + 1) if i not in have], assets=[sc[k] for k in ('image', 'depth') if k in sc])
+            out.update(scene=sc, wanted=[i for i in range(x['first'], x['last'] + 1) if i not in have], assets=[sc[k] for k in ('image', 'depth', 'model') if k in sc])
         elif x['kind'] == 'scene':
             out.update(scenes=[{'id': s['id'], 'frames': s['frames']} for s in j['scenes'] if s['id'] == x['scene']], assets=[])
         else:

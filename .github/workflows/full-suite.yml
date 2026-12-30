@@ -47,7 +47,7 @@ jobs:
         env: { MONGO_URL: "mongodb://127.0.0.1:1", DB_NAME: unit }
         run: |
           sudo mkdir -p /mnt/encrypted_data && sudo chmod 777 /mnt/encrypted_data   # the app's data folder, as on the site
-          python3 -m pytest -q -p no:cacheprovider tests/test_session_auth.py tests/test_route_guards.py tests/test_route_policy.py tests/test_private_media.py tests/test_owner_checks.py tests/test_creatorone_3d.py
+          python3 -m pytest -q -p no:cacheprovider tests/test_session_auth.py tests/test_route_guards.py tests/test_route_policy.py tests/test_private_media.py tests/test_owner_checks.py tests/test_3d_to_omnirender.py tests/test_creatorone_3d.py
       - name: Payment pages in a browser (stand-in Stripe, no money)
         if: always() && matrix.name == 'updated'
         run: |

@@ -38,6 +38,17 @@ class JobBody(BaseModel):
     options: dict[str, Any] = Field(default_factory=dict)
 
 
+class OmniBody(BaseModel):
+    frames: int = Field(96, ge=1, le=3600)
+    move: str = Field("orbit", pattern="^(orbit|push_in|still)$")
+    preset: str = "draft"
+    width: int = 1280
+    height: int = 720
+    fps: int = 24
+    textured: bool = True
+    title: Optional[str] = Field(None, max_length=120)
+
+
 class FilmBody(BaseModel):
     move: str = Field(default="orbit", pattern="^(orbit|push_in|still)$")
     frames: int = Field(default=96, ge=24, le=720)
@@ -196,5 +207,35 @@ def create_router(current_creator, db, data_dir: Optional[str] = None, film_queu
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
         return {"film_job": out, "follow": f"/api/blender/render/{out['id']}"}
+
+    @r.post("/jobs/{job_id}/omnirender")
+    async def omnirender_from_job(job_id: str, body: OmniBody, user=Depends(current_creator)):
+        """Send the finished model to OmniRender Lite as a render job. Render machines split the film between them."""
+        from omnirender.engines import ENGINES
+        from omnirender.manager import Manager
+        from omnirender.policy import Denied
+        from omnirender.store import LocalStore
+        rt = get_runtime()
+        j = rt.view(uid(user), job_id)
+        if not j:
+            raise HTTPException(status_code=404, detail="Job not found")
+        names = [a["name"] for a in j["artifacts"] if a["type"] == "glb"]
+        pick = "asset_textured.glb" if body.textured and "asset_textured.glb" in names else (names[0] if names else None)
+        path = rt.artifact_path(uid(user), job_id, pick) if pick else None
+        if not path:
+            raise HTTPException(status_code=409, detail="this job has no finished 3D model to render")
+        m = Manager(db, LocalStore(), ENGINES)
+        role = user.get("role") if isinstance(user, dict) else getattr(user, "role", None)
+        who = {"id": uid(user), "role": getattr(role, "value", role)}     # OmniRender's own rules decide from these
+        try:
+            with open(path, "rb") as f:
+                asset = await m.add_asset(who, "lite", f.read(), "model")
+            job = await m.submit(who, "lite", {
+                "title": body.title or f"3D model {job_id[:8]}", "engine": "model_shot", "preset": body.preset,
+                "width": body.width, "height": body.height, "fps": body.fps,
+                "scenes": [{"id": "model", "frames": body.frames, "model": asset["id"], "move": body.move}]})
+        except Denied as e:
+            raise HTTPException(status_code=e.status, detail=e.message)
+        return {"omnirender_job": job, "follow": f"/api/omnirender/lite/jobs/{job['id']}", "model_file": pick}
 
     return r
