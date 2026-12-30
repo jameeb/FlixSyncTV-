@@ -13,6 +13,11 @@ if [ ! -s secrets/gitea_admin_token ]; then
   $G admin user generate-access-token --username "$C1_ADMIN" --token-name "c1-control" --scopes all --raw | tail -1 | tr -d '\r\n' > secrets/gitea_admin_token
 fi
 $G admin user list | awk '{print $2}' | grep -qx claude-bot || $G admin user create --username claude-bot --email claude-bot@c1.lan --user-type bot
+# Claude's own account: branches and pull requests on every repo; main and release branches only through a merge by an owner
+if [ ! -s secrets/claude_bot_token ]; then
+  $G admin user generate-access-token --username claude-bot --token-name "claude" --scopes write:repository,write:issue,read:user,read:organization --raw | tail -1 | tr -d '\r\n' > secrets/claude_bot_token
+  chmod 600 secrets/claude_bot_token
+fi
 # read-only account the RISC-V lab uses to clone code (only the RISC-V repos, see bootstrap.py)
 $G admin user list | awk '{print $2}' | grep -qx riscv-lab || $G admin user create --username riscv-lab --email riscv-lab@c1.lan --user-type bot
 if [ ! -s secrets/riscv_lab_git_token ]; then

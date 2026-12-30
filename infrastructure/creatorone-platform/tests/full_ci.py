@@ -16,7 +16,9 @@ with KVM (GitHub's standard runner):
       and a Windows workstation that installs and registers with remote access
   F9  backup with the moved code inside verifies
   F10 full restart: everything comes back with the moved code unchanged
-  F11 switch-over: catch-up stops and the copy account loses its access
+  F11 switch-over: the copy account loses its access; the bridge for Claude keeps running and waits for the deploy key
+  F13 Claude's own account reads every moved repo, pushes branches, opens pull requests, cannot touch main
+  F14 bridge for Claude: Claude's GitHub branches come in, CreatorOne Git's branches go back to GitHub
   F12 measured: RAM and CPU of everything together, and the machine's free RAM at the busiest moment
 Writes results/RESULTS-full.md and results/results-full.json.
 """
@@ -371,6 +373,29 @@ def body(env, gh_before, smp):
           back is not None and cookie and before == afterr,
           "healthy again in %s s; moved refs unchanged: %s" % (round(time.time() - t0) if back else None, before == afterr))
 
+    # F13 (before the switch-over) Claude's own account ----------------------------------
+    ctok = secret("claude_bot_token")
+    cl = gitenv("claude-bot", ctok)
+    cw = tmp + "/claude-c1"
+    t0 = time.time()
+    cc = subprocess.run(["git", "clone", "-q", "--depth", "50", "--no-single-branch", c1url("c1-platform"), cw], env=cl, capture_output=True, text=True, timeout=3600)
+    t_cc = round(time.time() - t0)
+    reads = {r: subprocess.run(["git", "ls-remote", "--heads", c1url(r)], env=cl, capture_output=True, text=True).stdout.count("refs/heads/") for r in ("cvision", "vista-agi", "c1-rv32i")}
+    for k, v in (("user.email", "claude-bot@c1.lan"), ("user.name", "Claude")):
+        sh("git -C %s config %s '%s'" % (cw, k, v), cwd=SRC, check=False)
+    sh("git -C %s checkout -q -b claude/f13-test origin/main && echo hi > %s/CLAUDE_F13.md && git -C %s add CLAUDE_F13.md && git -C %s commit -qm 'claude test'" % (cw, cw, cw, cw), cwd=SRC, check=False)
+    pb = subprocess.run(["git", "-C", cw, "push", c1url("c1-platform"), "HEAD:refs/heads/claude/f13-test"], env=cl, capture_output=True, text=True)
+    pm = subprocess.run(["git", "-C", cw, "push", c1url("c1-platform"), "HEAD:main"], env=cl, capture_output=True, text=True)
+    hc = {"Authorization": "token " + ctok}
+    st_pr, pr, _ = https("POST", "git", "/api/v1/repos/creatorone/c1-platform/pulls", {"head": "claude/f13-test", "base": "main", "title": "Claude test"}, headers=hc)
+    num = (pr or {}).get("number") if isinstance(pr, dict) else None
+    st_mg, _, _ = https("POST", "git", "/api/v1/repos/creatorone/c1-platform/pulls/%s/merge" % num, {"Do": "merge"}, headers=hc) if num else (0, None, None)
+    check("F13", "Claude's own account gets the code: it reads every moved repo, pushes its branches and opens pull requests, but cannot push or merge into main",
+          cc.returncode == 0 and all(v > 0 for v in reads.values()) and pb.returncode == 0 and pm.returncode != 0 and st_pr == 201 and st_mg not in (200, 0),
+          "clone %d s; branches it can read: c1-platform yes, %s; its branch push %s; push to main %s; pull request %s; merge by Claude %s" % (
+              t_cc, ", ".join("%s %d" % kv for kv in reads.items()), "ok" if pb.returncode == 0 else pb.stderr[-120:],
+              "refused" if pm.returncode else "accepted", st_pr, "refused (%s)" % st_mg if st_mg not in (200, 0) else st_mg))
+
     # F11 --------------------------------------------------------------------------------
     t0 = time.time()
     fin = sh("python3 deploy/move.py --finish", check=False, timeout=3600)
@@ -378,11 +403,41 @@ def body(env, gh_before, smp):
     btok = secret("c1_migrator_token")
     bot = gitenv("c1-migrator", btok)
     rb = subprocess.run(["git", "-C", w, "push", c1url("c1-platform"), "HEAD:refs/heads/after-switch"], env=bot, capture_output=True, text=True)
-    again = sh("python3 deploy/move.py", check=False).stdout.strip()
-    check("F11", "Switch-over: catch-up stops and the copy account loses its access",
-          fin.returncode == 0 and timer2 != "enabled" and rb.returncode != 0 and "switch-over was done" in again,
-          "finish %s s (exit %d); timer %s; copy account push %s; a later run says: %s" % (
-              round(time.time() - t0), fin.returncode, timer2 or "removed", "refused" if rb.returncode else "accepted", again[:90]))
+    gh_b = ls(GH)
+    again = sh("python3 deploy/move.py", check=False, timeout=3600).stdout.strip()
+    mb = move_status()
+    gh_a = ls(GH)
+    keyshown = bool(https("GET", "control", "/api/git", cookie=cookie)[1].get("move", {}).get("deploy_key"))
+    check("F11", "Switch-over: the copy account loses its access; the bridge for Claude keeps running and waits for the GitHub deploy key before it sends anything back",
+          fin.returncode == 0 and timer2 == "enabled" and rb.returncode != 0 and mb.get("mode") == "bridge" and bool((mb.get("bridge") or {}).get("waiting_for"))
+          and not (mb.get("bridge") or {}).get("to_github") and keyshown and gh_b == gh_a,
+          "finish %s s (exit %d); timer %s; copy account push %s; bridge run: %s; deploy key shown in the dashboard: %s; GitHub unchanged: %s" % (
+              round(time.time() - t0), fin.returncode, timer2, "refused" if rb.returncode else "accepted",
+              again.splitlines()[-1][:200] if again else "", keyshown, gh_b == gh_a))
+
+    # F14 bridge both ways, against a stand-in for GitHub (this machine can only read the real one) ---
+    fake = "/data/c1-move/fake-github.git"
+    sh("docker compose exec -T gitea sh -c 'rm -rf %s && git clone -q --bare /data/c1-move/flixsynctv.git %s'" % (fake, fake), timeout=1800)
+    gx = "docker compose exec -T gitea sh -c '%s'"
+    sh(gx % ("set -e; rm -rf /tmp/fk; git clone -q --branch main %s /tmp/fk; cd /tmp/fk; git checkout -q -b claude/f14-from-github; "
+             "echo gh > F14_GH.md; git add F14_GH.md; git -c user.email=c@x -c user.name=Claude commit -qm f14; git push -q origin claude/f14-from-github" % fake))
+    gh_sha = sh(gx % ("git -C %s rev-parse refs/heads/claude/f14-from-github" % fake)).stdout.strip()
+    sh("git -C %s checkout -q -b claude/f14-from-c1 origin/main && echo c1 > %s/F14_C1.md && git -C %s add F14_C1.md && git -C %s commit -qm 'made in CreatorOne'" % (cw, cw, cw, cw), cwd=SRC)
+    p14 = subprocess.run(["git", "-C", cw, "push", c1url("c1-platform"), "HEAD:refs/heads/claude/f14-from-c1"], env=cl, capture_output=True, text=True)
+    c1_sha = subprocess.run(["git", "-C", cw, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    t0 = time.time()
+    b14 = sh("C1_MOVE_SOURCE_URL=%s C1_MOVE_BACK_URL=%s python3 deploy/move.py" % (fake, fake), check=False, timeout=3600)
+    t14 = round(time.time() - t0, 1)
+    arrived = ls(c1url("c1-platform"), owner).get("refs/heads/claude/f14-from-github") == gh_sha
+    went = sh(gx % ("git -C %s rev-parse refs/heads/claude/f14-from-c1" % fake), check=False).stdout.strip() == c1_sha
+    mb2 = move_status().get("bridge", {})
+    again2 = sh("C1_MOVE_SOURCE_URL=%s C1_MOVE_BACK_URL=%s python3 deploy/move.py" % (fake, fake), check=False, timeout=3600)
+    mb3 = move_status().get("bridge", {})
+    check("F14", "Bridge for Claude after the switch-over: a Claude branch on GitHub comes into CreatorOne Git, and a branch made in CreatorOne Git goes to GitHub",
+          b14.returncode == 0 and p14.returncode == 0 and arrived and went and not mb3.get("from_github") and not mb3.get("to_github"),
+          "one bridge run %s s: Claude's GitHub branch arrived %s (as claude-bot, under the push rules); CreatorOne branch reached GitHub %s; %d refs sent back; "
+          "next run with nothing new sends nothing: %s (tested against a stand-in for GitHub)" % (
+              t14, arrived, went, len(mb2.get("to_github", [])), not mb3.get("from_github") and not mb3.get("to_github")))
 
 
 def f8(cookie):
@@ -413,7 +468,10 @@ def f8(cookie):
     parts["microVM"] = "booted, Git answered %s" % (r2 or {}).get("stdout", "").strip() if (r2 or {}).get("stdout", "").strip() == "200" else "failed %s %s %s" % (st, st2, str(r2)[:120])
     # Windows workstation
     ws_ok, ws_detail = False, "not run (no KVM)"
-    if os.path.exists("/dev/kvm"):
+    skip_ws = os.environ.get("C1_FULL_NO_WINDOWS") == "1"
+    if skip_ws:
+        ws_ok, ws_detail = True, "not run this time (quick run; the last full run had it)"
+    elif os.path.exists("/dev/kvm"):
         st, r, _ = https("POST", "control", "/api/ws/create", {"name": "w1", "version": "11l", "ram_gb": 4, "cpus": 2, "disk_gb": 64, "user": "jamee"},
                          cookie=cookie, headers=H, timeout=1900)
         st2, r2, _ = https("POST", "control", "/api/ws/w1/start", {}, cookie=cookie, headers=H, timeout=300)

@@ -3,7 +3,7 @@
 FROM debian:bookworm-slim
 ARG GITEA_VERSION=28.5.0
 ARG TARGETARCH=amd64
-RUN apt-get update && apt-get install -y --no-install-recommends git git-lfs python3 ca-certificates curl \
+RUN apt-get update && apt-get install -y --no-install-recommends git git-lfs python3 ca-certificates curl openssh-client \
     && rm -rf /var/lib/apt/lists/* \
     && curl -fsSL -o /usr/local/bin/gitea "https://dl.gitea.com/gitea/${GITEA_VERSION}/gitea-${GITEA_VERSION}-linux-${TARGETARCH}" \
     && curl -fsSL -o /tmp/gitea.sha256 "https://dl.gitea.com/gitea/${GITEA_VERSION}/gitea-${GITEA_VERSION}-linux-${TARGETARCH}.sha256" \

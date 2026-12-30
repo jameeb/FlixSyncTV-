@@ -5,12 +5,19 @@ name: creatorone-full
 # Nothing is deployed anywhere: the runner is thrown away at the end of the job.
 on:
   workflow_dispatch:
+    inputs:
+      windows:
+        description: "Include the Windows workstation (about 1 hour more)"
+        type: boolean
+        default: true
   push:
     branches: [claude/project-thread-a1l7y3]
     paths:
       - infrastructure/creatorone-platform/deploy/move.py
       - infrastructure/creatorone-platform/deploy/move.json
       - infrastructure/creatorone-platform/tests/full_ci.py
+      - infrastructure/creatorone-platform/scripts/bootstrap.sh
+      - infrastructure/creatorone-platform/gitea/**
       - .github/workflows/creatorone-full.yml
 
 permissions:
@@ -42,7 +49,7 @@ jobs:
           for s in nginx apache2 caddy lighttpd; do sudo systemctl stop $s 2>/dev/null || true; done
           sudo fuser -k 80/tcp 443/tcp || true
       - name: Whole-platform test
-        run: sudo python3 tests/full_ci.py
+        run: sudo C1_FULL_NO_WINDOWS=${{ github.event_name == 'workflow_dispatch' && !inputs.windows && '1' || '0' }} python3 tests/full_ci.py
       - name: Logs (only when a step failed)
         if: failure()
         working-directory: /opt/creatorone

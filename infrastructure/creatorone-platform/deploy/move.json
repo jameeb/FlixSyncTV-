@@ -13,5 +13,11 @@
   "c1-rv32i": {"from": "flixsynctv", "snapshot_of": "claude/project-thread-a1l7y3", "path": "infrastructure/creatorone-platform/riscv/cores/c1-rv32i",
                "to": "main", "about": "our own RISC-V core, its tests and tools, as its own repo (a new commit each time the core changes)"}
  },
- "sync_minutes": 15
+ "sync_minutes": 15,
+ "after_switch": {
+  "about": "After the switch-over CreatorOne Git is the main copy. Claude's GitHub branches still come in (as the claude-bot account, under the push rules), and CreatorOne Git's branches go back to GitHub, so Claude sessions that work on GitHub always see the latest code.",
+  "repo": "c1-platform",
+  "from_github": ["claude/*"],
+  "to_github": "git@github.com:jameeb/FlixSyncTV-.git"
+ }
 }

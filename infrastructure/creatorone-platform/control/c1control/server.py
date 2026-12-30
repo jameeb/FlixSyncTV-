@@ -237,7 +237,15 @@ def git_view():
     st2, teams, _ = gitea("GET", "/orgs/%s/teams" % ORG)
     try:
         mv = json.load(open("/move/status.json"))
-        move = {"at": mv.get("started"), "all_match": mv.get("all_match"), "finished": mv.get("finished"),
+        b = mv.get("bridge") or {}
+        key = None
+        try:
+            key = open("/move/github_deploy_key.pub").read().strip()
+        except OSError:
+            pass
+        move = {"at": mv.get("started"), "all_match": mv.get("all_match"), "finished": mv.get("finished"), "deploy_key": key,
+                "bridge": {"in": len(b.get("from_github", [])), "out": len(b.get("to_github", [])), "waiting_for": b.get("waiting_for"),
+                           "kept": b.get("kept_here_not_overwritten", []) + b.get("not_sent_back", [])} if b else None,
                 "repos": [{"repo": k, "branches": v.get("branches"), "tags": v.get("tags"), "same": v.get("same_as_github"), "of": v.get("of"),
                            "kept_here": [x.get("ref") for x in v.get("rejected", [])]} for k, v in mv.get("repos", {}).items()]}
     except (OSError, ValueError):

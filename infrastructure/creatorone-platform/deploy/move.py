@@ -8,14 +8,22 @@ it is reported instead.
 
   sudo python3 deploy/move.py            copy, or catch up (safe to run any time; the timer runs it)
   sudo python3 deploy/move.py --status   show the last result
-  sudo python3 deploy/move.py --finish   switch-over: stop following GitHub; CreatorOne Git is the main copy
+  sudo python3 deploy/move.py --finish   switch-over: CreatorOne Git becomes the main copy
+
+After the switch-over the same timer keeps a bridge for Claude: Claude's own GitHub branches
+(claude/*) come into CreatorOne Git as the claude-bot account, under the normal push rules, and
+CreatorOne Git's branches and tags go back to GitHub with this server's own deploy key, so Claude
+sessions that work on GitHub see the latest code. Nothing is ever force-pushed either way: a branch
+that moved on both sides is left as it is and reported. The deploy key is made by the install
+(secrets/github_deploy_key); its public half is shown in the dashboard's Git tab and has to be added
+once to the GitHub repo's deploy keys with write access before the push back can work.
 
 What moves where is in deploy/move.json. The copy is pushed by its own account, c1-migrator,
 which only this tool uses: it may write the moved branches (also the protected ones) and is the
 one account the push policy lets through, because old history is copied as it is.
 The result is written to data/move/status.json and shown in the dashboard's Git tab.
 """
-import argparse, base64, fcntl, json, os, subprocess, sys, time, urllib.parse
+import argparse, base64, fcntl, fnmatch, json, os, subprocess, sys, time, urllib.parse
 
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLAN = json.load(open(os.path.join(HOME, "deploy", "move.json")))
@@ -63,10 +71,12 @@ def api(method, path, body=None):
 
 
 def git(args, auth=False, timeout=7200, check=True, extra=None):
-    """git inside the Git service, as its own user. With auth, pushes as c1-migrator (token passed by environment)."""
+    """git inside the Git service, as its own user. auth=True pushes as c1-migrator, auth="claude" as claude-bot
+    (token passed by environment, never on a command line)."""
     env, names = dict(extra or {}), []
     if auth:
-        cred = base64.b64encode(("%s:%s" % (BOT, secret("c1_migrator_token"))).encode()).decode()
+        who, tok = ("claude-bot", secret("claude_bot_token")) if auth == "claude" else (BOT, secret("c1_migrator_token"))
+        cred = base64.b64encode(("%s:%s" % (who, tok)).encode()).decode()
         env.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.%s/.extraHeader" % GITEA,
                     "GIT_CONFIG_VALUE_0": "Authorization: Basic " + cred})
     names = sum((["-e", k] for k in env), [])
@@ -123,6 +133,7 @@ def fetch(key, url):
         git(["-C", cache, "remote", "add", "origin", url])
         git(["-C", cache, "config", "--replace-all", "remote.origin.fetch", "+refs/heads/*:refs/heads/*"])
         git(["-C", cache, "config", "--add", "remote.origin.fetch", "+refs/tags/*:refs/tags/*"])
+    git(["-C", cache, "remote", "set-url", "origin", url])
     t0 = time.time()
     git(["-C", cache, "fetch", "-q", "--prune", "origin"], timeout=7200)
     return cache, round(time.time() - t0, 1), refs(git(["-C", cache, "for-each-ref", "--format=%(objectname) %(refname)"]).stdout)
@@ -203,20 +214,116 @@ def live_check(url, src, wanted):
     return sorted(r for r in wanted if live.get(r) != src.get(r))
 
 
+def source_url(key):
+    return os.environ.get("C1_MOVE_SOURCE_URL") or PLAN["sources"][key]       # override only for tests
+
+
+def match(ref, pats):
+    name = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else None
+    return name is not None and any(fnmatch.fnmatchcase(name, p) for p in pats)
+
+
+def deploy_key():
+    """This server's own key for pushing back to GitHub; the public half is shown in the dashboard."""
+    priv = os.path.join(HOME, "secrets", "github_deploy_key")
+    if not os.path.exists(priv):
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "creatorone-git-push-back", "-f", priv], check=True)
+        os.chmod(priv, 0o600)
+    pub = open(priv + ".pub").read().strip()
+    with open(os.path.join(STATE, "github_deploy_key.pub"), "w") as f:
+        f.write(pub + "\n")
+    if dc(["exec", "-T", "gitea", "test", "-s", CACHE + "/github_deploy_key"], check=False).returncode:
+        dc(["exec", "-T", "gitea", "sh", "-c", "umask 077; cat > %s/github_deploy_key" % CACHE], stdin=open(priv).read())
+    if dc(["exec", "-T", "gitea", "test", "-s", CACHE + "/known_hosts"], check=False).returncode:
+        # GitHub's own published host keys, so the push never trusts an unknown host
+        p = dc(["exec", "-T", "gitea", "curl", "-fsS", "https://api.github.com/meta"], check=False)
+        try:
+            keys = json.loads(p.stdout).get("ssh_keys", [])
+        except ValueError:
+            keys = []
+        if keys:
+            dc(["exec", "-T", "gitea", "sh", "-c", "cat > %s/known_hosts" % CACHE], stdin="".join("github.com %s\n" % k for k in keys))
+    return pub
+
+
+def bridge(old):
+    """After the switch-over: Claude's GitHub branches in, CreatorOne Git's branches out. Never forced."""
+    a = PLAN["after_switch"]
+    repo, key = a["repo"], PLAN["repos"][a["repo"]]["from"]
+    t0 = time.time()
+    out = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "finished": old.get("finished"), "mode": "bridge",
+           "repos": old.get("repos", {}), "sources": old.get("sources", {}), "all_match": True, "github_changed_by_this_tool": None}
+    cache, fs, gh = fetch(key, source_url(key))
+    url = "%s/%s/%s.git" % (GITEA, ORG, repo)
+    here = refs(git(["ls-remote", url], auth="claude").stdout)
+    # 1. Claude's GitHub branches come in as claude-bot (the push rules apply to it like anyone)
+    want = {r: s for r, s in gh.items() if match(r, a["from_github"]) and here.get(r) != s}
+    came_in, kept_in = [], []
+    for r in sorted(want):
+        p = git(["-C", cache, "push", "--porcelain", url, "%s:%s" % (r, r)], auth="claude", check=False)
+        (came_in if p.returncode == 0 else kept_in).append(r)
+    # 2. CreatorOne Git's branches and tags go back to GitHub
+    back = os.environ.get("C1_MOVE_BACK_URL") or a.get("to_github")
+    went_out, kept_out, waiting = [], [], None
+    if back:
+        git(["-C", cache, "fetch", "-q", url, "+refs/heads/*:refs/c1/%s/heads/*" % repo, "+refs/tags/*:refs/c1/%s/tags/*" % repo], auth="claude")
+        mine = {r.replace("refs/c1/%s/" % repo, "refs/"): s for r, s in
+                refs_any(git(["-C", cache, "for-each-ref", "--format=%(objectname) %(refname)", "refs/c1/%s/" % repo]).stdout).items()}
+        extra = {}
+        if back.startswith(("git@", "ssh://")):
+            deploy_key()
+            extra = {"GIT_SSH_COMMAND": "ssh -i %s/github_deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "
+                                        "-o UserKnownHostsFile=%s/known_hosts" % (CACHE, CACHE)}
+        lr = git(["ls-remote", back], extra=extra, check=False, timeout=600)
+        gh_now = refs(lr.stdout) if lr.returncode == 0 else gh
+        todo = sorted(r for r, s in mine.items() if gh_now.get(r) != s)
+        for i in range(0, len(todo), 50):
+            part = todo[i:i + 50]
+            p = git(["-C", cache, "push", "--porcelain", back] + ["refs/c1/%s/%s:%s" % (repo, r[len("refs/"):], r) for r in part],
+                    extra=extra, check=False, timeout=3600)
+            ok = {l.split("\t")[1].split(":")[-1] for l in p.stdout.splitlines() if l[:1] in ("*", " ", "+", "=", "-") and "\t" in l}
+            went_out += [r for r in part if r in ok]
+            kept_out += [r for r in part if r not in ok]
+            if p.returncode and not ok and ("denied" in p.stderr.lower() or "publickey" in p.stderr):
+                waiting = "this server's deploy key (shown in the Git tab) added to the GitHub repo with write access"
+                break
+        out["github_changed_by_this_tool"] = bool(went_out)
+    out["bridge"] = {"github_fetch_s": fs, "from_github": came_in, "kept_here_not_overwritten": kept_in,
+                     "to_github": went_out, "not_sent_back": kept_out[:50], "waiting_for": waiting,
+                     "deploy_key": open(os.path.join(STATE, "github_deploy_key.pub")).read().strip() if os.path.exists(os.path.join(STATE, "github_deploy_key.pub")) else None}
+    out["seconds"] = round(time.time() - t0, 1)
+    tmp = STATUS + ".tmp"
+    json.dump(out, open(tmp, "w"), indent=1)
+    os.replace(tmp, STATUS)
+    print(summary(out))
+    return 0
+
+
+def refs_any(lines):
+    out = {}
+    for l in lines.splitlines():
+        parts = l.split()
+        if len(parts) >= 2:
+            out[parts[1]] = parts[0]
+    return out
+
+
 def run(finish=False):
     os.makedirs(STATE, exist_ok=True)
     lock = open(os.path.join(STATE, "move.lock"), "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
     old = json.load(open(STATUS)) if os.path.exists(STATUS) else {}
     if old.get("finished") and not finish:
-        print("The switch-over was done on %s; CreatorOne Git is the main copy and no longer follows GitHub." % old["finished"])
-        return 0
+        return bridge(old) if PLAN.get("after_switch") else 0
     t0 = time.time()
     ensure_account()
     dc(["exec", "-T", "gitea", "mkdir", "-p", CACHE])
+    if str((PLAN.get("after_switch") or {}).get("to_github", "")).startswith(("git@", "ssh://")):
+        deploy_key()          # ready ahead of the switch-over, so its public half can be added to GitHub any time
     out = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "repos": {}, "sources": {}}
     caches = {}
-    for key, url in PLAN["sources"].items():
+    for key in PLAN["sources"]:
+        url = source_url(key)
         cache, fs, src = fetch(key, url)
         caches[key] = (cache, src)
         out["sources"][key] = {"url": url, "fetch_s": fs, "branches": sum(1 for r in src if r.startswith("refs/heads/")),
@@ -228,7 +335,8 @@ def run(finish=False):
         open_for_copy(repo)
         cache, src = caches[spec["from"]]
         out["repos"][repo] = move_snapshot(repo, spec, cache, src) if spec.get("snapshot_of") else move_repo(repo, spec, cache, src)
-    for key, url in PLAN["sources"].items():
+    for key in PLAN["sources"]:
+        url = source_url(key)
         wanted = set()
         for repo, spec in PLAN["repos"].items():
             if spec["from"] == key:
@@ -245,7 +353,8 @@ def run(finish=False):
     if finish:
         for repo in PLAN["repos"]:
             close_after_copy(repo)
-        subprocess.run(["systemctl", "disable", "--now", "creatorone-move.timer"], capture_output=True)
+        if not PLAN.get("after_switch"):
+            subprocess.run(["systemctl", "disable", "--now", "creatorone-move.timer"], capture_output=True)
         out["finished"] = out["started"]
     tmp = STATUS + ".tmp"
     json.dump(out, open(tmp, "w"), indent=1)
@@ -266,7 +375,13 @@ def summary(s):
         lines.append("  GitHub %s: %d branches, %d tags; %s" % (key, x["branches"], x["tags"],
                      "could not re-check" if mv is None else ("unchanged during the copy" if not mv else "moved on during the copy: " + ", ".join(mv[:5]) + " (next run copies it)")))
     if s.get("finished"):
-        lines.append("  Switch-over done: CreatorOne Git is the main copy; c1-migrator removed from the moved repos.")
+        lines.append("  Switch-over done %s: CreatorOne Git is the main copy; c1-migrator removed from the moved repos." % s["finished"])
+    b = s.get("bridge")
+    if b:
+        lines.append("  Bridge for Claude: %d Claude branches in from GitHub%s; %d branches and tags back to GitHub%s%s" % (
+            len(b["from_github"]), (" (changed here, kept: %s)" % ", ".join(b["kept_here_not_overwritten"])) if b["kept_here_not_overwritten"] else "",
+            len(b["to_github"]), (" (moved on at GitHub, not forced: %s)" % ", ".join(b["not_sent_back"][:5])) if b["not_sent_back"] and not b["waiting_for"] else "",
+            ("; waiting: " + b["waiting_for"]) if b["waiting_for"] else ""))
     return "\n".join(lines)
 
 
