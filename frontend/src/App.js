@@ -29,6 +29,8 @@ const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 // The sign-in lives in HttpOnly cookies set by the server (see lib/session.js).
+// Pages that call axios directly (WorkflowContext, VideoGenPanel, ContentReview, ...) get it too.
+withSession(axios);
 const api = withSession(axios.create({
   baseURL: API,
 }));

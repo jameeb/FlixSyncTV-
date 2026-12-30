@@ -14,6 +14,7 @@ import {
   Scissors,
   Image
 } from 'lucide-react';
+import { sessionFetch } from '../lib/session';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -54,7 +55,7 @@ const IndieFilmUpload = ({ user }) => {
 
   const fetchDestinations = async () => {
     try {
-      const response = await fetch(`${API_URL}/api/onboarding/destinations`);
+      const response = await sessionFetch(`${API_URL}/api/onboarding/destinations`);
       const data = await response.json();
       setDestinations(data.destinations);
     } catch (error) {
@@ -67,7 +68,7 @@ const IndieFilmUpload = ({ user }) => {
     
     setUploading(true);
     try {
-      const response = await fetch(`${API_URL}/api/onboarding/film/upload`, {
+      const response = await sessionFetch(`${API_URL}/api/onboarding/film/upload`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -98,7 +99,7 @@ const IndieFilmUpload = ({ user }) => {
   const handleAnalyze = async (uploadId) => {
     setAnalyzing(true);
     try {
-      const response = await fetch(`${API_URL}/api/onboarding/film/${uploadId}/analyze`, {
+      const response = await sessionFetch(`${API_URL}/api/onboarding/film/${uploadId}/analyze`, {
         method: 'POST'
       });
       
@@ -118,7 +119,7 @@ const IndieFilmUpload = ({ user }) => {
     if (!uploadData?.upload_id) return;
     
     try {
-      const response = await fetch(`${API_URL}/api/onboarding/film/${uploadData.upload_id}/publish`, {
+      const response = await sessionFetch(`${API_URL}/api/onboarding/film/${uploadData.upload_id}/publish`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -141,7 +142,7 @@ const IndieFilmUpload = ({ user }) => {
     if (!uploadData?.upload_id) return;
     
     try {
-      await fetch(`${API_URL}/api/onboarding/film/${uploadData.upload_id}/trailer`, {
+      await sessionFetch(`${API_URL}/api/onboarding/film/${uploadData.upload_id}/trailer`, {
         method: 'POST'
       });
       alert('Trailer creation started!');
@@ -154,7 +155,7 @@ const IndieFilmUpload = ({ user }) => {
     if (!uploadData?.upload_id) return;
     
     try {
-      await fetch(`${API_URL}/api/onboarding/film/${uploadData.upload_id}/highlights?count=5`, {
+      await sessionFetch(`${API_URL}/api/onboarding/film/${uploadData.upload_id}/highlights?count=5`, {
         method: 'POST'
       });
       alert('Highlights creation started!');

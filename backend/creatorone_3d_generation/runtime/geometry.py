@@ -6,6 +6,7 @@ Nothing here needs a graphics card.
 from __future__ import annotations
 
 import json
+import os
 from typing import Optional
 
 import numpy as np
@@ -83,7 +84,18 @@ def normalize(mesh, size: float = 1.0):
     return mesh
 
 
+# glTF is y up (https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units):
+# scene (x right, y forward, z up) -> glTF (x right, y up, z toward the viewer). Blender's importer
+# turns it back, so a .glb opened in Blender or the 3D Studio stands upright.
+SCENE_TO_GLTF = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]], dtype=float)
+
+
 def export(mesh, path: str) -> str:
+    """Writes a mesh given in scene axes. .glb/.gltf files are converted to glTF's y-up axes;
+    every other format keeps the scene axes."""
+    if os.path.splitext(path)[1].lower() in (".glb", ".gltf"):
+        mesh = mesh.copy()
+        mesh.apply_transform(SCENE_TO_GLTF)
     mesh.export(path)
     return path
 

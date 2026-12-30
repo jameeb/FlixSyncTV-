@@ -23,6 +23,7 @@ import RealityShowMaker from '@/pages/RealityShowMaker';
 import WorkflowPreview from '@/pages/WorkflowPreview';
 import ContentReview from '@/pages/ContentReview';
 import SACARRToolsPage from '@/pages/SACARRToolsPage';
+import Generate3DStudio from '@/pages/Generate3DStudio';
 import CreatorOnboarding from '@/pages/CreatorOnboarding';
 import IndieFilmUpload from '@/pages/IndieFilmUpload';
 import SecurityMonitoring from '@/pages/SecurityMonitoring';
@@ -78,6 +79,7 @@ function CreatorRoutes() {
           <Route path="/enhance" element={<EnhancementStudio />} />
           <Route path="/crowd" element={<CrowdStudio />} />
           <Route path="/evolution" element={<EvolutionMemoryStudio />} />
+          <Route path="/3d-generation" element={<Generate3DStudio />} />
           <Route path="/studio" element={<StudioWorkspace />} />
           <Route path="/status" element={<StudioStatus />} />
           <Route path="/studios" element={<StudiosHome />} />

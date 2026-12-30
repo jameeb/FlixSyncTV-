@@ -4,7 +4,7 @@ import SiteBar from './SiteBar';
 const LINKS = [
   ['/creator/studios', 'Productions'], ['/creator/script-intel', 'Story Intelligence'], ['/creator/director', 'Director'],
   ['/creator/picture-me', 'PictureMe'], ['/creator/omnianime', 'OmniAnime'], ['/creator/season-maker', 'SeasonMaker'],
-  ['/creator/moviemode', 'MovieMaker'], ['/creator/reality-show', 'Reality TV Maker'], ['/creator/easyedit', 'EasyEdit'],
+  ['/creator/moviemode', 'MovieMaker'], ['/creator/reality-show', 'Reality TV Maker'], ['/creator/easyedit', 'EasyEdit'], ['/creator/3d-generation', '3D Generation'],
 ];
 
 export default function StudiosNav() {

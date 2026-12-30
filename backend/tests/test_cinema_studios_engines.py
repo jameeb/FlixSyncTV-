@@ -8,6 +8,18 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from server import app  # noqa: E402
 
+# Who may call these engines is tested in test_route_policy.py; here the central
+# "signed in for changes" check stands in a signed-in caller.
+from security import route_policy as _rp  # noqa: E402
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _signed_in_stand_in():
+    app.dependency_overrides[_rp.signed_in_for_changes] = lambda: None
+    yield
+    app.dependency_overrides.pop(_rp.signed_in_for_changes, None)
+
 client = TestClient(app)
 
 BANNED = ["seedance", "bytedance", "ltx", "musetalk", "wav2lip", "sadtalker", "rife", "gfpgan", "real-esrgan", "codeformer", "blendergpt"]

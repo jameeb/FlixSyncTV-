@@ -21,6 +21,10 @@ for perm in itertools.permutations(range(3)):
         M, _, cost = icp(A, B, initial=T0, max_iterations=40, scale=True)
         if best is None or cost < best[1]: best = (M, cost)
 Aal = trimesh.transform_points(A, best[0])
+# the same score with no turning allowed (only ICP's small refinement): a wrong up axis shows here
+Mi, _, _ = icp(A, B, initial=np.r_[np.c_[np.eye(3), B.mean(0) - A.mean(0)], [[0, 0, 0, 1]]], max_iterations=40, scale=True)
+Ai = trimesh.transform_points(A, Mi); from scipy.spatial import cKDTree as _K
+print('chamfer_pct_as_stored', round(100 * (_K(B).query(Ai)[0].mean() + _K(Ai).query(B)[0].mean()) / 2, 2), '(both files read as glTF, y up)')
 from scipy.spatial import cKDTree
 d1 = cKDTree(B).query(Aal)[0]; d2 = cKDTree(Aal).query(B)[0]
 print('chamfer_pct_of_size', round(100 * (d1.mean() + d2.mean()) / 2, 2), ' p90_pct', round(100 * np.percentile(np.r_[d1, d2], 90), 2), ' fscore@2%', round(float(2 * (d1 < .02).mean() * (d2 < .02).mean() / max((d1 < .02).mean() + (d2 < .02).mean(), 1e-9)), 3))

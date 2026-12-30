@@ -6,10 +6,25 @@ import bpy
 from mathutils import Vector
 from render3d import stage
 src, move, n, out, wide, sp = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], int(sys.argv[5]), int(sys.argv[6])
-bpy.ops.wm.read_factory_settings(use_empty=True); co, L, g = stage(wide, sp); had = set(bpy.data.objects); k = os.path.splitext(src)[1].lower()
+bpy.ops.wm.read_factory_settings(use_empty=True); co, L, g = stage(wide, sp)
+# The stage lights are set for the tiger's dark fur; on a painted model they wash colours to cream.
+# Measured on a generated orange figure (Dec 29): this view keeps the file's colours.
+V = bpy.context.scene.view_settings; V.view_transform, V.look, V.exposure = 'Standard', 'None', -2.0
+had = set(bpy.data.objects); k = os.path.splitext(src)[1].lower()
 {'.glb': bpy.ops.import_scene.gltf, '.gltf': bpy.ops.import_scene.gltf, '.obj': bpy.ops.wm.obj_import, '.stl': bpy.ops.wm.stl_import, '.ply': bpy.ops.wm.ply_import}[k](filepath=src)
 new = [o for o in bpy.data.objects if o not in had]; bpy.context.view_layer.update(); P = [o.matrix_world @ Vector(c) for o in new if o.type == 'MESH' for c in o.bound_box]
 if not P: raise SystemExit('there is no surface in this file')
+for o in new:   # a model painted per vertex (no texture) shows its own colours, not plain white
+    me = o.data if o.type == 'MESH' else None
+    if not me or not me.color_attributes: continue
+    name = me.color_attributes[0].name
+    if not me.materials:
+        me.materials.append(bpy.data.materials.new('painted'))
+    for M in me.materials:
+        if M is None: continue
+        M.use_nodes = True; b = next((x for x in M.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
+        if b is None or b.inputs['Base Color'].is_linked: continue
+        q = M.node_tree.nodes.new('ShaderNodeAttribute'); q.attribute_name = name; M.node_tree.links.new(q.outputs['Color'], b.inputs['Base Color'])
 lo, hi = [Vector([f(p[i] for p in P) for i in range(3)]) for f in (min, max)]; s = 1.2 / max((hi - lo).length, 1e-9) * 1.4; c = (lo + hi) / 2; root = bpy.data.objects.new('r', None); bpy.context.scene.collection.objects.link(root)
 for o in new:
     if o.parent is None: o.parent = root

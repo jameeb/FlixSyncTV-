@@ -12,6 +12,7 @@ import {
   Upload,
   Wand2
 } from 'lucide-react';
+import { sessionFetch } from '../lib/session';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -30,7 +31,7 @@ const CreatorOnboarding = ({ user, onComplete }) => {
 
   const fetchOptions = async () => {
     try {
-      const response = await fetch(`${API_URL}/api/onboarding/options`);
+      const response = await sessionFetch(`${API_URL}/api/onboarding/options`);
       const data = await response.json();
       setOptions(data.options);
     } catch (error) {
@@ -64,7 +65,7 @@ const CreatorOnboarding = ({ user, onComplete }) => {
     
     setCreating(true);
     try {
-      const response = await fetch(`${API_URL}/api/onboarding/profile`, {
+      const response = await sessionFetch(`${API_URL}/api/onboarding/profile`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -78,7 +79,7 @@ const CreatorOnboarding = ({ user, onComplete }) => {
       
       if (response.ok) {
         // Complete onboarding
-        await fetch(`${API_URL}/api/onboarding/profile/${user.id}/complete`, {
+        await sessionFetch(`${API_URL}/api/onboarding/profile/${user.id}/complete`, {
           method: 'POST'
         });
         

@@ -92,3 +92,24 @@ export async function signOut() {
   } catch (e) { /* already signed out */ }
   csrfToken = null;
 }
+
+// The same for pages that use fetch(): cookies, the CSRF header on changes, one renewal on 401.
+export async function sessionFetch(url, options = {}) {
+  const send = () => {
+    const method = (options.method || 'GET').toLowerCase();
+    const headers = new Headers(options.headers || {});
+    if (UNSAFE.has(method)) {
+      const t = csrfHeader();
+      if (t) headers.set('X-CSRF-Token', t);
+    }
+    return fetch(url, { ...options, headers, credentials: 'include' });
+  };
+  let response = await send();
+  if (response.status === 401 && !String(url).includes('/auth/')) {
+    try {
+      await renewSession();
+      response = await send();
+    } catch (e) { /* session really ended */ }
+  }
+  return response;
+}

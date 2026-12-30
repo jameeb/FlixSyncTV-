@@ -790,6 +790,7 @@ _include_router_module("routes.live_routes")
 _include_router_module("routes.export_routes")
 # Include Upload routes
 _include_router_module("routes.upload_routes")
+_include_router_module("routes.upload_routes", "media_router")
 # Include Monetization routes
 _include_router_module("routes.monetization_routes")
 # Include MiniMax Agent M2 routes
@@ -1026,3 +1027,8 @@ _include_router_module("routes.stream_session_routes")
 _include_router_module("routes.billing_integrity_routes")
 # Long-form episodes and films at the CreatorOne runtime standards (added Dec 21 2026)
 _include_router_module("routes.longform_routes")
+
+# Default-deny for changes: every POST/PUT/PATCH/DELETE route without its own permission check
+# now needs a signed-in session (admin for admin actions). See security/route_policy.py.
+from security import route_policy as _route_policy
+ROUTE_POLICY_REPORT = _route_policy.apply(app)

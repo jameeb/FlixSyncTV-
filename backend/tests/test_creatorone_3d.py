@@ -129,6 +129,16 @@ def test_points_to_mesh_closes_a_sphere():
     assert abs(np.median(r) - 1.0) < .12
 
 
+
+def test_glb_files_are_stored_y_up_and_other_files_keep_scene_axes(tmp_path):
+    import trimesh
+    tall = trimesh.creation.box(extents=(0.2, 0.4, 2.0))        # scene axes: 2 m tall along z
+    geometry.export(tall, str(tmp_path / "t.glb")); geometry.export(tall, str(tmp_path / "t.ply"))
+    glb = trimesh.load(str(tmp_path / "t.glb"), force="mesh"); ply = trimesh.load(str(tmp_path / "t.ply"))
+    assert np.allclose(glb.extents, (0.2, 2.0, 0.4), atol=1e-6)   # glTF: up is y
+    assert np.allclose(ply.extents, (0.2, 0.4, 2.0), atol=1e-6)
+    assert np.allclose(tall.extents, (0.2, 0.4, 2.0))              # the caller's mesh is untouched
+
 # ------------------------------------------------------------------ the runtime, end to end
 
 def test_runtime_runs_a_video_job_in_a_worker_process(walk, tmp_path):

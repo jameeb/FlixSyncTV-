@@ -57,7 +57,7 @@ def run(job: dict, work: str, progress, stop) -> dict:
     P = np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
     ply = geometry.write_ply_points(os.path.join(work, "world_points.ply"), P[::3], rgb[valid][::3])
     cam = geometry.write_json(os.path.join(work, "camera.json"), {
-        "convention": "scene: x right, y forward, z up; camera at origin looking along +y",
+        "convention": "scene: x right, y forward, z up; camera at origin looking along +y. world.glb is stored y up as glTF requires (Blender import restores these axes); world_points.ply keeps them",
         "width": w, "height": h, "fx": fx, "fy": fy, "cx": cx, "cy": cy,
         "horizontal_fov_deg": float(np.degrees(2 * np.arctan(w / 2 / fx))),
         "depth_range": [float(np.percentile(d[valid], 2)), float(np.percentile(d[valid], 98))],

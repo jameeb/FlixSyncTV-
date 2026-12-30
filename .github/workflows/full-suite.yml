@@ -29,8 +29,13 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
           python3 -m pip install -q -r deploy/flixsynctv/requirements-api.txt
-          python3 -m pip install -q pytest pytest-asyncio httpx requests pillow python-multipart scipy
+          python3 -m pip install -q pytest pytest-asyncio httpx requests pillow python-multipart scipy mongomock-motor trimesh scikit-image
           python3 -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && python3 -m pip install -q transformers opencv-python-headless
+      - name: Sign-in, permissions, private media and 3D runtime (must pass)
+        if: matrix.name == 'updated'
+        working-directory: backend
+        env: { MONGO_URL: "mongodb://127.0.0.1:1", DB_NAME: unit }
+        run: python3 -m pytest -q -p no:cacheprovider tests/test_session_auth.py tests/test_route_guards.py tests/test_route_policy.py tests/test_private_media.py tests/test_creatorone_3d.py
       - name: Start the site (API, web, MongoDB)
         env: { ECOSYSTEM_PUBLISH_SECRET: ci-shared-secret-0123456789abcdef, JWT_SECRET: ci-site-jwt, STUDIO_WORKER_TOKEN: e2e-worker }
         run: |
