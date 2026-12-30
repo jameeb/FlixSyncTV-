@@ -1,0 +1,127 @@
+{
+ "film": "tropical_beach",
+ "frames": [
+  {
+   "frame": 24,
+   "seconds": 104,
+   "people_area": 0.0077,
+   "shadow_max": 217,
+   "shadow_at_feet": [
+    0.01,
+    0.09
+   ],
+   "lanes": [
+    {
+     "D": 15.08,
+     "side": 5.68,
+     "on_ground": 1.0
+    },
+    {
+     "D": 10.16,
+     "side": -1.04,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 168,
+   "seconds": 56,
+   "people_area": 0.0053,
+   "shadow_max": 224,
+   "shadow_at_feet": [
+    0.075,
+    0.016
+   ],
+   "lanes": [
+    {
+     "D": 15.08,
+     "side": 5.68,
+     "on_ground": 1.0
+    },
+    {
+     "D": 10.16,
+     "side": -1.04,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "seconds": 56,
+   "people_area": 0.0052,
+   "shadow_max": 221,
+   "shadow_at_feet": [
+    0.017,
+    0.066
+   ],
+   "lanes": [
+    {
+     "D": 15.08,
+     "side": 5.68,
+     "on_ground": 1.0
+    },
+    {
+     "D": 10.16,
+     "side": -1.04,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 456,
+   "seconds": 54,
+   "people_area": 0.0054,
+   "shadow_max": 140,
+   "shadow_at_feet": [
+    0.012,
+    0.095
+   ],
+   "lanes": [
+    {
+     "D": 15.08,
+     "side": 5.68,
+     "on_ground": 1.0
+    },
+    {
+     "D": 10.16,
+     "side": -1.04,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 600,
+   "seconds": 52,
+   "people_area": 0.0044,
+   "shadow_max": 238,
+   "shadow_at_feet": [
+    0.152
+   ],
+   "lanes": [
+    {
+     "D": 15.08,
+     "side": 5.68,
+     "on_ground": 1.0
+    },
+    {
+     "D": 10.16,
+     "side": -1.04,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "anchors": {
+  "shore": [
+   1.0,
+   0.65,
+   0.0
+  ],
+  "palm": [
+   2.67,
+   -1.92,
+   0.0
+  ]
+ },
+ "walkable_points": 129336
+}

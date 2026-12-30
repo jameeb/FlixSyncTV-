@@ -1,0 +1,123 @@
+{
+ "film": "red_canyon",
+ "frames": [
+  {
+   "frame": 24,
+   "seconds": 60,
+   "people_area": 0.0052,
+   "shadow_max": 253,
+   "shadow_at_feet": [
+    0.027,
+    0.171
+   ],
+   "lanes": [
+    {
+     "D": 20.84,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 14.21,
+     "side": -1.45,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 168,
+   "seconds": 31,
+   "people_area": 0.0026,
+   "shadow_max": 255,
+   "shadow_at_feet": [
+    0.072,
+    0.092
+   ],
+   "lanes": [
+    {
+     "D": 20.84,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 14.21,
+     "side": -1.45,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "seconds": 32,
+   "people_area": 0.0043,
+   "shadow_max": 248,
+   "shadow_at_feet": [
+    0.081,
+    0.084
+   ],
+   "lanes": [
+    {
+     "D": 20.84,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 14.21,
+     "side": -1.45,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 456,
+   "seconds": 32,
+   "people_area": 0.0042,
+   "shadow_max": 226,
+   "shadow_at_feet": [
+    0.047,
+    0.11
+   ],
+   "lanes": [
+    {
+     "D": 20.84,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 14.21,
+     "side": -1.45,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 600,
+   "seconds": 33,
+   "people_area": 0.004,
+   "shadow_max": 236,
+   "shadow_at_feet": [
+    0.096,
+    0.267
+   ],
+   "lanes": [
+    {
+     "D": 20.84,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 14.21,
+     "side": -1.45,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "anchors": {
+  "rock": [
+   1.0,
+   0.39,
+   0.0
+  ]
+ },
+ "walkable_points": 108532
+}

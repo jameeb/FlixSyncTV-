@@ -1,0 +1,122 @@
+{
+ "film": "jungle_temple",
+ "frames": [
+  {
+   "frame": 24,
+   "seconds": 104,
+   "people_area": 0.0092,
+   "shadow_max": 212,
+   "shadow_at_feet": [
+    0.018,
+    0.086
+   ],
+   "lanes": [
+    {
+     "D": 21.14,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.59,
+     "side": -1.03,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 168,
+   "seconds": 59,
+   "people_area": 0.0064,
+   "shadow_max": 213,
+   "shadow_at_feet": [
+    0.014,
+    0.035
+   ],
+   "lanes": [
+    {
+     "D": 21.14,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.59,
+     "side": -1.03,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "seconds": 54,
+   "people_area": 0.006,
+   "shadow_max": 184,
+   "shadow_at_feet": [
+    0.02
+   ],
+   "lanes": [
+    {
+     "D": 21.14,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.59,
+     "side": -1.03,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 456,
+   "seconds": 56,
+   "people_area": 0.0068,
+   "shadow_max": 221,
+   "shadow_at_feet": [
+    0.034,
+    0.154
+   ],
+   "lanes": [
+    {
+     "D": 21.14,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.59,
+     "side": -1.03,
+     "on_ground": 1.0
+    }
+   ]
+  },
+  {
+   "frame": 600,
+   "seconds": 60,
+   "people_area": 0.0087,
+   "shadow_max": 255,
+   "shadow_at_feet": [
+    0.039,
+    0.061
+   ],
+   "lanes": [
+    {
+     "D": 21.14,
+     "side": 0.0,
+     "on_ground": 1.0
+    },
+    {
+     "D": 13.59,
+     "side": -1.03,
+     "on_ground": 1.0
+    }
+   ]
+  }
+ ],
+ "anchors": {
+  "door": [
+   3.95,
+   -0.58,
+   0.0
+  ]
+ },
+ "walkable_points": 71695
+}
