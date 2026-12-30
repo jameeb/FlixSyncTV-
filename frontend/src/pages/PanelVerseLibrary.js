@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
+import { withSession } from '@/lib/session';
 import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,15 +12,13 @@ import {
 } from 'lucide-react';
 
 const API = process.env.REACT_APP_BACKEND_URL;
-const api = axios.create({
+const api = withSession(axios.create({
   baseURL: API,
   withCredentials: true, // critical — pv_did cookie
-});
+}));
 
-// Attach Authorization if a viewer token exists (so premium users bypass quota)
+// Signed-in viewers are recognised through the session cookie (so premium users bypass quota)
 api.interceptors.request.use((cfg) => {
-  const token = localStorage.getItem('token');
-  if (token) cfg.headers.Authorization = `Bearer ${token}`;
   return cfg;
 });
 

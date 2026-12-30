@@ -126,9 +126,11 @@ const LoginPage = () => {
                 Sign In
               </Button>
               
-              <p className="text-xs text-gray-400 text-center mt-2">
-                Test account: quicktest@test.com / test123
-              </p>
+              {process.env.REACT_APP_SHOW_TEST_ACCOUNT === 'true' && process.env.REACT_APP_TEST_ACCOUNT_HINT && (
+                <p className="text-xs text-gray-400 text-center mt-2">
+                  Test account: {process.env.REACT_APP_TEST_ACCOUNT_HINT}
+                </p>
+              )}
             </form>
           </TabsContent>
 

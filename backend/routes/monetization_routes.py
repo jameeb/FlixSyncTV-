@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, Header
+from ecosystem.common import current_admin_id
 from typing import List, Optional
 from pydantic import BaseModel
 import logging
@@ -132,7 +133,7 @@ async def get_subscribers():
         raise HTTPException(status_code=500, detail="Failed to get subscribers")
 
 @router.delete("/subscribers/{subscriber_id}")
-async def remove_subscriber(subscriber_id: str):
+async def remove_subscriber(subscriber_id: str, _admin: str = Depends(current_admin_id)):
     """
     Remove a subscriber from creator's channel
     """

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, Header
+from ecosystem.common import current_user_id
 from typing import List, Optional, Literal
 from pydantic import BaseModel
 import logging
@@ -219,15 +220,13 @@ async def get_export_job(job_id: str):
         raise HTTPException(status_code=500, detail="Failed to get export job")
 
 @router.post("/purchase")
-async def purchase_export_pack(purchase: ExportPackPurchase):
+async def purchase_export_pack(purchase: ExportPackPurchase, creator_id: str = Depends(current_user_id)):
     """
     Purchase an export pack
     """
     try:
         from services.export_service import ExportService
         from db import db
-        
-        creator_id = "mock-creator-id"
         
         service = ExportService(db)
         result = await service.purchase_export_pack(creator_id, purchase.pack_id)

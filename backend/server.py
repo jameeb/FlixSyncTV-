@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, status, Header
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Response, status, Header
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -24,11 +24,14 @@ db = client[os.environ['DB_NAME']]
 
 # Security
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-SECRET_KEY = os.environ.get('JWT_SECRET_KEY', 'dev-secret-key-change-in-production')
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days
+# One signing secret, one token format, one session store: security/session_auth.py.
+from security import session_auth as sa
+SECRET_KEY = sa.jwt_secret()  # fails closed in production when weak or missing
+ALGORITHM = sa.ALGORITHM
+ACCESS_TOKEN_EXPIRE_MINUTES = int(sa.access_ttl().total_seconds() // 60)
+CORS_ALLOWED_ORIGINS = sa.cors_origins()  # exact list; "*" refused in production
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
@@ -63,6 +66,11 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: User
+    refresh_token: Optional[str] = None  # only for clients that ask with X-Auth-Mode: token
+    csrf_token: Optional[str] = None     # browsers echo this in X-CSRF-Token on changes
+
+class RefreshBody(BaseModel):
+    refresh_token: Optional[str] = None
 
 class Project(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -187,33 +195,24 @@ def verify_password(plain_password, hashed_password):
 def get_password_hash(password):
     return pwd_context.hash(password)
 
-def create_access_token(data: dict):
-    to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-    return encoded_jwt
+def create_access_token(data: dict, session_id: Optional[str] = None):
+    return sa.create_access_token(data["sub"], session_id=session_id)
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> User:
-    token = credentials.credentials
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id: str = payload.get("sub")
-        if user_id is None:
-            raise HTTPException(status_code=401, detail="Invalid authentication credentials")
-    except JWTError:
-        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
-    
-    user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
-    if user_doc is None:
-        raise HTTPException(status_code=401, detail="User not found")
-    
+def _user_from_doc(user_doc: dict) -> User:
     if isinstance(user_doc.get('created_at'), str):
         user_doc['created_at'] = datetime.fromisoformat(user_doc['created_at'])
     if user_doc.get('grace_period_start') and isinstance(user_doc['grace_period_start'], str):
         user_doc['grace_period_start'] = datetime.fromisoformat(user_doc['grace_period_start'])
-    
     return User(**user_doc)
+
+async def get_current_user(request: Request, credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)) -> User:
+    # `credentials` stays in the signature so the API docs still show the Bearer option;
+    # the shared check also accepts the HttpOnly cookie and enforces CSRF for it.
+    user_id, _ = await sa.resolve_user_id(db, request)
+    user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if user_doc is None:
+        raise HTTPException(status_code=401, detail="User not found")
+    return _user_from_doc(user_doc)
 
 async def get_current_creator(current_user: User = Depends(get_current_user)) -> User:
     if current_user.role != "creator":
@@ -222,43 +221,114 @@ async def get_current_creator(current_user: User = Depends(get_current_user)) ->
 
 # ============ Auth Routes ============
 
-@api_router.post("/auth/register", response_model=Token)
-async def register(user_create: UserCreate):
+def _wants_token_mode(request: Request) -> bool:
+    # Native clients that cannot keep cookies ask for tokens in the body instead.
+    return request.headers.get("x-auth-mode", "").strip().lower() == "token"
+
+async def _signed_in(request: Request, response: Response, user: User) -> Token:
+    family, refresh = await sa.start_session(db, user.id, request.headers.get("user-agent", ""), sa.client_ip(request))
+    access = create_access_token({"sub": user.id}, session_id=family)
+    csrf = sa.set_auth_cookies(response, access, refresh)
+    return Token(access_token=access, user=user, csrf_token=csrf,
+                 refresh_token=refresh if _wants_token_mode(request) else None)
+
+@api_router.post("/auth/register", response_model=Token, response_model_exclude_none=True)
+async def register(user_create: UserCreate, request: Request, response: Response):
+    if len(user_create.password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
     existing = await db.users.find_one({"email": user_create.email})
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
-    
+
     user = User(
         email=user_create.email,
         role=user_create.role
     )
-    
+
     user_dict = user.model_dump()
     user_dict['password_hash'] = get_password_hash(user_create.password)
     user_dict['created_at'] = user_dict['created_at'].isoformat()
-    
-    await db.users.insert_one(user_dict)
-    
-    access_token = create_access_token(data={"sub": user.id})
-    return Token(access_token=access_token, user=user)
 
-@api_router.post("/auth/login", response_model=Token)
-async def login(user_login: UserLogin):
+    await db.users.insert_one(user_dict)
+    return await _signed_in(request, response, user)
+
+@api_router.post("/auth/login", response_model=Token, response_model_exclude_none=True)
+async def login(user_login: UserLogin, request: Request, response: Response):
+    ip, email = sa.client_ip(request), str(user_login.email)
+    if sa.throttle.blocked(ip, email):
+        raise HTTPException(status_code=429, detail="Too many sign-in attempts. Try again later.")
+    if email.lower() in sa.blocked_emails():
+        sa.throttle.failed(ip, email)
+        raise HTTPException(status_code=401, detail="Invalid email or password")
     user_doc = await db.users.find_one({"email": user_login.email}, {"_id": 0})
+    if not user_doc or not verify_password(user_login.password, user_doc.get('password_hash', '')):
+        sa.throttle.failed(ip, email)
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    sa.throttle.succeeded(ip, email)
+    return await _signed_in(request, response, _user_from_doc(user_doc))
+
+@api_router.post("/auth/refresh", response_model=Token, response_model_exclude_none=True)
+async def refresh_session(request: Request, response: Response, body: Optional[RefreshBody] = None):
+    from_cookie = request.cookies.get(sa.REFRESH_COOKIE)
+    token = from_cookie or (body.refresh_token if body else None)
+    if from_cookie and not sa.csrf_ok(request):
+        raise HTTPException(status_code=403, detail="CSRF check failed")
+    try:
+        user_id, family, new_refresh = await sa.rotate(db, token or "", request.headers.get("user-agent", ""), sa.client_ip(request))
+    except sa.RefreshError:
+        from fastapi.responses import JSONResponse
+        out = JSONResponse({"detail": "Session expired. Please sign in again."}, status_code=401)
+        sa.clear_auth_cookies(out)
+        return out
+    user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not user_doc:
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    
-    if not verify_password(user_login.password, user_doc['password_hash']):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    
-    if isinstance(user_doc['created_at'], str):
-        user_doc['created_at'] = datetime.fromisoformat(user_doc['created_at'])
-    if user_doc.get('grace_period_start') and isinstance(user_doc['grace_period_start'], str):
-        user_doc['grace_period_start'] = datetime.fromisoformat(user_doc['grace_period_start'])
-    
-    user = User(**user_doc)
-    access_token = create_access_token(data={"sub": user.id})
-    return Token(access_token=access_token, user=user)
+        await sa.revoke_family(db, family, "user_missing")
+        raise HTTPException(status_code=401, detail="User not found")
+    access = create_access_token({"sub": user_id}, session_id=family)
+    csrf = sa.set_auth_cookies(response, access, new_refresh)
+    return Token(access_token=access, user=_user_from_doc(user_doc), csrf_token=csrf,
+                 refresh_token=new_refresh if (_wants_token_mode(request) or not from_cookie) else None)
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response, body: Optional[RefreshBody] = None):
+    from_cookie = request.cookies.get(sa.REFRESH_COOKIE)
+    token = from_cookie or (body.refresh_token if body else None)
+    if from_cookie and not sa.csrf_ok(request):
+        raise HTTPException(status_code=403, detail="CSRF check failed")
+    family = None
+    if token:
+        doc = await db.auth_sessions.find_one({"token_hash": sa.hash_token(token)}, {"_id": 0, "family_id": 1})
+        family = doc and doc.get("family_id")
+    if not family:
+        creds = sa.extract_credentials(request)
+        if creds:
+            try:
+                family = sa.decode_access_token(creds.token).get("sid")
+            except sa.TokenError:
+                family = None
+    if family:
+        await sa.revoke_family(db, family, "logout")
+    sa.clear_auth_cookies(response)
+    return {"ok": True}
+
+@api_router.get("/auth/csrf")
+async def csrf_token(request: Request, response: Response):
+    """The browser's CSRF token. Safe to hand out: other sites cannot read this response
+    (CORS) and cannot set cookies for this domain."""
+    tok = request.cookies.get(sa.CSRF_COOKIE)
+    if not tok:
+        import secrets as _secrets
+        tok = _secrets.token_urlsafe(32)
+        kw = sa._cookie_kwargs()
+        response.set_cookie(sa.CSRF_COOKIE, tok, max_age=int(sa.refresh_ttl().total_seconds()), httponly=False, path="/", **kw)
+    response.headers["Cache-Control"] = "no-store"
+    return {"csrf_token": tok}
+
+@api_router.post("/auth/logout-all")
+async def logout_everywhere(response: Response, current_user: User = Depends(get_current_user)):
+    await sa.revoke_user(db, current_user.id, "logout_all")
+    sa.clear_auth_cookies(response)
+    return {"ok": True}
 
 @api_router.get("/auth/me", response_model=User)
 async def get_me(current_user: User = Depends(get_current_user)):
@@ -878,9 +948,9 @@ app.state.db = db
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=CORS_ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Auth-Mode", "X-Profile-Id", "X-After-Dark-Session", "X-Requested-With"],
 )
 
 logging.basicConfig(
@@ -892,6 +962,10 @@ logger = logging.getLogger(__name__)
 @app.on_event("startup")
 async def startup_event():
     """Start video generation worker on app startup"""
+    try:
+        await sa.ensure_session_indexes(db)
+    except Exception as e:
+        logging.getLogger(__name__).error(f"auth session indexes: {e}")
     if _product.product() != "studios":
         import asyncio
         from services import stripe_billing
@@ -937,6 +1011,15 @@ async def shutdown_db_client():
     
     client.close()
 # VOD media engine (CPU HLS transcoding + playback), added Dec 21 2026
+# CreatorOne 3D generation: one runtime, signed-in creators, private references, hand-off to 3D Studio
+try:
+    from creatorone_3d_generation.router import create_router as _c1_3d_router
+    def _studio3d_queue():
+        from routes.blender_routes import studio_queue
+        return studio_queue()
+    app.include_router(_c1_3d_router(get_current_creator, db, film_queue=_studio3d_queue))
+except Exception as _e:  # the site keeps running if 3D generation cannot load
+    logging.getLogger(__name__).error(f"CreatorOne 3D generation not mounted: {_e}")
 _include_router_module("routes.vod_media_routes")
 # Multiroom screen limits + billing integrity (added Dec 21 2026)
 _include_router_module("routes.stream_session_routes")

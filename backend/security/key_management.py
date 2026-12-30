@@ -15,6 +15,33 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+def _cipher():
+    """AES-256-GCM with ENCRYPTION_MASTER_KEY. Without that key, keys are not written at all
+    in production; outside production they are written in clear and logged as such."""
+    if os.environ.get('ENCRYPTION_MASTER_KEY'):
+        from security.encryption import EncryptionService
+        return EncryptionService()
+    from security.session_auth import is_production
+    if is_production():
+        raise RuntimeError("ENCRYPTION_MASTER_KEY is required to store keys in production")
+    logger.warning("ENCRYPTION_MASTER_KEY not set: key files are NOT encrypted (development only)")
+    return None
+
+
+def _seal(key_data: dict) -> dict:
+    c = _cipher()
+    if c is None:
+        return {**key_data, 'sealed': False}
+    return {**key_data, 'key_value': c.encrypt(key_data['key_value'], key_data['key_name']), 'sealed': True}
+
+
+def _open(key_data: dict) -> dict:
+    if key_data.get('sealed'):
+        from security.encryption import EncryptionService
+        key_data = {**key_data, 'key_value': EncryptionService().decrypt(key_data['key_value'])}
+    return key_data
+
+
 class KeyManagementService:
     """
     Manages encryption keys and secrets
@@ -86,7 +113,7 @@ class KeyManagementService:
                 'rotation_count': 0
             }
             
-            # Store encrypted (in production, use proper encryption)
+            key_data = _seal(key_data)
             key_file = self.keys_dir / f"{key_name}.json"
             with open(key_file, 'w') as f:
                 json.dump(key_data, f, indent=2)
@@ -119,7 +146,7 @@ class KeyManagementService:
                 return None
             
             with open(key_file, 'r') as f:
-                key_data = json.load(f)
+                key_data = _open(json.load(f))
             
             # Check expiration
             expires_at = datetime.fromisoformat(key_data['expires_at'])
@@ -159,7 +186,8 @@ class KeyManagementService:
                 
                 old_key_data['deprecated_at'] = datetime.now(timezone.utc).isoformat()
                 with open(archive_file, 'w') as f:
-                    json.dump(old_key_data, f, indent=2)
+                    json.dump(old_key_data if old_key_data.get('sealed') else _seal(old_key_data), f, indent=2)
+                os.chmod(archive_file, 0o600)
                 
                 rotation_count = old_key_data['rotation_count'] + 1
             else:
@@ -182,7 +210,8 @@ class KeyManagementService:
             }
             
             with open(old_key_file, 'w') as f:
-                json.dump(new_key_data, f, indent=2)
+                json.dump(_seal(new_key_data), f, indent=2)
+            os.chmod(old_key_file, 0o600)
             
             logger.info(f"Rotated key: {key_name} (rotation #{rotation_count})")
             return new_key
@@ -289,13 +318,9 @@ class EnvironmentKeyProvider:
     
     @staticmethod
     def get_jwt_secret() -> str:
-        """Get JWT signing secret"""
-        secret = os.environ.get('JWT_SECRET')
-        if not secret:
-            logger.warning("JWT_SECRET not set in environment!")
-            # Generate temporary secret (DO NOT use in production)
-            secret = base64.b64encode(secrets.token_bytes(32)).decode('utf-8')
-        return secret
+        """Get JWT signing secret: the same single source the sign-in code uses."""
+        from security.session_auth import jwt_secret
+        return jwt_secret()
 
 
 # Singleton instance

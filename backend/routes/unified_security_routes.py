@@ -11,7 +11,8 @@ Combines all security services into a single API namespace:
 This is the security gateway for FlixSyncTV and CreatorOne Studios.
 """
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Depends
+from ecosystem.common import current_admin_id
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 from datetime import datetime
@@ -289,7 +290,7 @@ async def get_policy_rules():
 # =============================================================================
 
 @router.post("/enforcement/action")
-async def issue_enforcement_action(request: EnforcementActionRequest):
+async def issue_enforcement_action(request: EnforcementActionRequest, _admin: str = Depends(current_admin_id)):
     """Issue an enforcement action against a user"""
     service = get_enforcement_service()
     
@@ -399,7 +400,7 @@ async def submit_appeal(request: AppealRequest):
 
 
 @router.post("/enforcement/appeal/resolve")
-async def resolve_appeal(request: AppealResolutionRequest):
+async def resolve_appeal(request: AppealResolutionRequest, _admin: str = Depends(current_admin_id)):
     """Resolve an appeal (admin only)"""
     service = get_enforcement_service()
     
@@ -503,7 +504,7 @@ async def get_audit_log(
 
 
 @router.post("/audit-log")
-async def log_audit_action(request: AuditLogRequest):
+async def log_audit_action(request: AuditLogRequest, _admin: str = Depends(current_admin_id)):
     """Log an auditable action"""
     service = get_security_monitoring_service()
     
@@ -616,7 +617,7 @@ async def create_alert(request: AlertCreateRequest):
 
 
 @router.post("/alerts/{alert_id}/acknowledge")
-async def acknowledge_alert(alert_id: str, acknowledged_by: str):
+async def acknowledge_alert(alert_id: str, acknowledged_by: str, _admin: str = Depends(current_admin_id)):
     """Acknowledge an alert"""
     service = get_security_monitoring_service()
     
@@ -633,7 +634,7 @@ async def acknowledge_alert(alert_id: str, acknowledged_by: str):
 
 
 @router.post("/alerts/{alert_id}/resolve")
-async def resolve_alert(alert_id: str):
+async def resolve_alert(alert_id: str, _admin: str = Depends(current_admin_id)):
     """Resolve an alert"""
     service = get_security_monitoring_service()
     

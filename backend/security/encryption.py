@@ -5,7 +5,7 @@ Provides AES-256-GCM encryption for sensitive data
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC as PBKDF2  # PBKDF2 was never a name in this library
 from cryptography.hazmat.backends import default_backend
 import os
 import base64

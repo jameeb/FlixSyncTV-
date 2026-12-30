@@ -1,6 +1,7 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import axios from 'axios';
+import { withSession, primeCsrf, setCsrf, signOut } from '@/lib/session';
 import { Toaster } from '@/components/ui/sonner';
 import { toast } from 'sonner';
 import '@/App.css';
@@ -27,15 +28,12 @@ const AuthContext = createContext(null);
 
 export const useAuth = () => useContext(AuthContext);
 
-const api = axios.create({
+// The sign-in lives in HttpOnly cookies set by the server (see lib/session.js).
+const api = withSession(axios.create({
   baseURL: API,
-});
+}));
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
   // The viewing profile and the After Dark session go to the server, which enforces every age rule itself.
   try {
     const prof = JSON.parse(localStorage.getItem('selectedProfile') || 'null');
@@ -46,16 +44,6 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    // Only handle 401 for non-auth endpoints to prevent loops
-    if (error.response?.status === 401 && !error.config.url.includes('/auth/')) {
-      localStorage.removeItem('token');
-    }
-    return Promise.reject(error);
-  }
-);
 
 function App() {
   const [user, setUser] = useState(null);
@@ -66,29 +54,24 @@ function App() {
     // Only run once
     if (authChecked) return;
     
-    const token = localStorage.getItem('token');
-    if (token) {
-      api.get('/auth/me')
-        .then(res => {
-          setUser(res.data);
-        })
-        .catch(() => {
-          localStorage.removeItem('token');
-        })
-        .finally(() => {
-          setLoading(false);
-          setAuthChecked(true);
-        });
-    } else {
-      setLoading(false);
-      setAuthChecked(true);
-    }
+    primeCsrf()
+      .then(() => api.get('/auth/me'))
+      .then(res => {
+        setUser(res.data);
+      })
+      .catch(() => {
+        setUser(null);
+      })
+      .finally(() => {
+        setLoading(false);
+        setAuthChecked(true);
+      });
   }, [authChecked]);
 
   const login = async (email, password) => {
     try {
-      const res = await axios.post(`${API}/auth/login`, { email, password });
-      localStorage.setItem('token', res.data.access_token);
+      const res = await axios.post(`${API}/auth/login`, { email, password }, { withCredentials: true });
+      setCsrf(res.data.csrf_token);
       setUser(res.data.user);
       toast.success('Welcome back!');
       return res.data.user;
@@ -104,8 +87,8 @@ function App() {
 
   const register = async (email, password, role) => {
     try {
-      const res = await axios.post(`${API}/auth/register`, { email, password, role });
-      localStorage.setItem('token', res.data.access_token);
+      const res = await axios.post(`${API}/auth/register`, { email, password, role }, { withCredentials: true });
+      setCsrf(res.data.csrf_token);
       setUser(res.data.user);
       toast.success('Account created successfully!');
       return res.data.user;
@@ -119,8 +102,8 @@ function App() {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
+  const logout = async () => {
+    await signOut();
     setUser(null);
     toast.success('Logged out successfully');
   };

@@ -4,6 +4,7 @@ FS-AICCS-12.9 Implementation
 """
 
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form
+from ecosystem.common import current_user_id
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from datetime import datetime
@@ -102,7 +103,7 @@ class ComplianceCheckResponse(BaseModel):
 @router.post("/upload/register", response_model=ContentUploadResponse)
 async def register_content_upload(
     request: ContentUploadRequest,
-    user_id: str = "test_user"  # TODO: Get from auth token
+    user_id: str = Depends(current_user_id)
 ):
     """
     Register uploaded content with policy system
@@ -147,7 +148,7 @@ async def register_content_upload(
 @router.post("/request-public")
 async def request_public_visibility(
     request: PublicContentRequest,
-    user_id: str = "test_user"  # TODO: Get from auth token
+    user_id: str = Depends(current_user_id)
 ):
     """
     Request to make content public
@@ -206,7 +207,7 @@ async def request_public_visibility(
 @router.post("/compliance/check/{content_id}", response_model=ComplianceCheckResponse)
 async def run_compliance_check(
     content_id: str,
-    user_id: str = "test_user"  # TODO: Get from auth token
+    user_id: str = Depends(current_user_id)
 ):
     """
     Run AI compliance check on content
@@ -242,7 +243,7 @@ async def run_compliance_check(
 @router.post("/release/request", response_model=PublicReleaseResponse)
 async def request_public_release(
     request: PublicReleaseRequest,
-    user_id: str = "test_user"  # TODO: Get from auth token
+    user_id: str = Depends(current_user_id)
 ):
     """
     Request to move content from Private to Public mode
@@ -275,7 +276,7 @@ async def request_public_release(
 @router.put("/licensing/update", response_model=dict)
 async def update_content_licensing(
     request: LicensingUpdateRequest,
-    user_id: str = "test_user"  # TODO: Get from auth token
+    user_id: str = Depends(current_user_id)
 ):
     """
     Update licensing metadata for content
@@ -317,7 +318,7 @@ async def update_content_licensing(
 @router.post("/age-verification", response_model=dict)
 async def verify_user_age(
     request: AgeVerificationRequest,
-    user_id: str = "test_user"  # TODO: Get from auth token
+    user_id: str = Depends(current_user_id)
 ):
     """
     Verify user is 18+ for adult content access
@@ -416,7 +417,7 @@ async def list_user_content(
 @router.get("/audit-logs/{content_id}", response_model=List[AuditLog])
 async def get_audit_logs(
     content_id: str,
-    user_id: str = "test_user"  # TODO: Get from auth token
+    user_id: str = Depends(current_user_id)
 ):
     """
     Get audit log history for content

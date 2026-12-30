@@ -5,7 +5,8 @@ Asset Vault settings — self-hosted Nextcloud archiving for generated assets.
 import asyncio
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from ecosystem.common import current_admin_id
 from pydantic import BaseModel
 
 from services import nextcloud_storage
@@ -32,7 +33,7 @@ async def get_storage_config():
 
 
 @router.put("/config")
-async def put_storage_config(body: StorageConfig):
+async def put_storage_config(body: StorageConfig, _admin: str = Depends(current_admin_id)):
     url = body.url.strip()
     if url and not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=422, detail="URL must start with http:// or https:// (or be empty to disconnect)")
@@ -47,7 +48,7 @@ async def put_storage_config(body: StorageConfig):
 
 
 @router.post("/test")
-async def test_storage():
+async def test_storage(_admin: str = Depends(current_admin_id)):
     loop = asyncio.get_running_loop()
     ok, msg = await loop.run_in_executor(None, nextcloud_storage.test_connection)
     return {"connected": ok, "message": msg}

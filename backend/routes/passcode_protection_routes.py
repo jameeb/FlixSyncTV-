@@ -3,7 +3,8 @@ Passcode Protection API Routes
 Manage passcode protection for private content
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from ecosystem.common import current_user_id
 from pydantic import BaseModel, Field
 import logging
 
@@ -35,7 +36,7 @@ class RemovePasscodeRequest(BaseModel):
 @router.post("/set")
 async def set_passcode(
     request: SetPasscodeRequest,
-    user_id: str = "test_user"  # TODO: Get from auth token
+    user_id: str = Depends(current_user_id)
 ):
     """
     Set passcode protection on private content
@@ -124,7 +125,7 @@ async def verify_passcode(
 @router.post("/remove")
 async def remove_passcode(
     request: RemovePasscodeRequest,
-    user_id: str = "test_user"  # TODO: Get from auth token
+    user_id: str = Depends(current_user_id)
 ):
     """
     Remove passcode protection from content

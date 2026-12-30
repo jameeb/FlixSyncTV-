@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Depends
+from ecosystem.common import current_admin_id
 from pydantic import BaseModel
 
 from services import gpu_rotation
@@ -51,7 +52,7 @@ async def rotation_state(request: Request):
 
 
 @router.post("/session/start")
-async def start_session(body: StartSessionBody, request: Request):
+async def start_session(body: StartSessionBody, request: Request, _admin: str = Depends(current_admin_id)):
     try:
         return await gpu_rotation.start_session(_db(request), platform=body.platform, notes=body.notes)
     except ValueError as e:
@@ -61,18 +62,18 @@ async def start_session(body: StartSessionBody, request: Request):
 
 
 @router.post("/session/end")
-async def end_session(request: Request, reason: str = "manual"):
+async def end_session(request: Request, reason: str = "manual", _admin: str = Depends(current_admin_id)):
     return await gpu_rotation.end_session(_db(request), reason=reason, upload_to_vault=True)
 
 
 @router.post("/transition")
-async def transition(request: Request):
+async def transition(request: Request, _admin: str = Depends(current_admin_id)):
     """End current session and jump to next non-exhausted platform."""
     return await gpu_rotation.transition_next(_db(request), reason="manual-transition")
 
 
 @router.post("/quota/exhaust")
-async def quota_exhaust(body: ExhaustBody, request: Request):
+async def quota_exhaust(body: ExhaustBody, request: Request, _admin: str = Depends(current_admin_id)):
     try:
         return await gpu_rotation.mark_quota_exhausted(_db(request), body.platform)
     except ValueError as e:
@@ -80,7 +81,7 @@ async def quota_exhaust(body: ExhaustBody, request: Request):
 
 
 @router.post("/week/reset")
-async def week_reset(request: Request):
+async def week_reset(request: Request, _admin: str = Depends(current_admin_id)):
     return await gpu_rotation.reset_week(_db(request))
 
 
@@ -129,7 +130,7 @@ async def list_models(request: Request):
 
 
 @router.post("/models")
-async def register_model(body: ModelRegisterBody, request: Request):
+async def register_model(body: ModelRegisterBody, request: Request, _admin: str = Depends(current_admin_id)):
     try:
         return await gpu_rotation.register_model(_db(request), body.handle, body.purpose)
     except ValueError as e:
@@ -139,7 +140,7 @@ async def register_model(body: ModelRegisterBody, request: Request):
 
 
 @router.delete("/models/{owner}/{name}")
-async def unregister_model(owner: str, name: str, request: Request, framework: Optional[str] = None, version: Optional[str] = None):
+async def unregister_model(owner: str, name: str, request: Request, framework: Optional[str] = None, version: Optional[str] = None, _admin: str = Depends(current_admin_id)):
     parts = [owner, name]
     if framework and version:
         parts.extend([framework, version])
@@ -158,7 +159,7 @@ class KernelPushBody(BaseModel):
 
 
 @router.post("/kaggle/kernel/push")
-async def kernel_push(body: KernelPushBody, request: Request):
+async def kernel_push(body: KernelPushBody, request: Request, _admin: str = Depends(current_admin_id)):
     from services import kaggle_kernel, kaggle_poller
     try:
         result = await kaggle_kernel.push_kernel(

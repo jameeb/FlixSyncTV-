@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from typing import Optional, List
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
@@ -14,28 +14,25 @@ mongo_url = os.environ.get('MONGO_URL')
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ.get('DB_NAME', 'flixsync')]
 
-SECRET_KEY = os.environ.get('JWT_SECRET_KEY', 'dev-secret-key-change-in-production')
-ALGORITHM = "HS256"
-security = HTTPBearer()
+from security import session_auth as sa
+security = HTTPBearer(auto_error=False)
 
 router = APIRouter(prefix="/api/upcoming", tags=["upcoming"])
 
 async def get_db():
     return db
 
-async def get_current_user_optional(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)):
-    if not credentials:
+async def get_current_user_optional(request: Request, credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)):
+    if sa.extract_credentials(request) is None:
         return None
     try:
-        token = credentials.credentials
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = payload.get("sub")
-        if not user_id:
-            return None
-        user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
-        return user_doc
-    except:
+        user_id, _ = await sa.resolve_user_id(db, request)
+    except HTTPException:
         return None
+    user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if user_doc:
+        user_doc.pop("password_hash", None)
+    return user_doc
 
 @router.get("/featured", response_model=Optional[UpcomingContent])
 async def get_featured_upcoming(db=Depends(get_db)):

@@ -1,0 +1,71 @@
+# CreatorOne 3D generation
+
+One runtime, one contract, one site API. Code: `backend/creatorone_3d_generation/`.
+
+```
+Studio / VISTA ──> /api/creatorone/3d-generation  (signed-in creators, own projects only)
+                     │  private references (uploaded into the project)
+                     ▼
+              CreatorOne 3D Runtime  (runtime/core.py)
+                one queue · one job at a time · each job in its own worker process
+                cancel · restart-safe records · provenance on every result
+                     │
+   ┌─────────────────┼──────────────────────┐
+object_from_picture  depth_world          scene_from_video
+ picture -> GLB      picture -> set+camera  video -> camera path + points
+ (TripoSR, MIT)      (MoGe, MIT)            (own code, OpenCV)
+                     │
+                     ▼
+  POST /jobs/{id}/film  ->  3D Studio's existing Blender queue  ->  film
+```
+
+## What works today (measured on a 2-core CPU machine, 2026-12-28)
+
+| Adapter | Task | Test scene with known answer | Result | Time |
+|---|---|---|---|---|
+| `scene_from_video` | video -> camera path | Blender room, 40 frames, true path known | path error 0.9% of distance travelled (0.7% with the lens given); turn error 1.6° median, 2.5° worst; lens found within 8% | 37 s |
+| `scene_from_video` | same | synthetic walk (automated test) | path error 1.3%; turn error 2.2° worst | 3 s |
+| `object_from_picture` | picture -> object | Blender's Suzanne head on white, 3/4 view | clean, closed, one piece, coloured; outline matches the picture 0.88 (IoU); shape error 4.3% of size (hidden side is a guess) | 51 s |
+| `depth_world` | picture -> 3D set | Blender room, true depth by ray casting | depth error 1.7% (AbsRel); 99.3% of pixels within 25%; field of view 72° vs 65.5° true | 10 min at full detail |
+
+What these are **not**: `object_from_picture` sees one side; the back is the network's guess. `depth_world`
+builds only what the picture shows (no back of objects, no rooms behind walls). `scene_from_video`
+gives a sparse point cloud and relative scale; it has no bundle adjustment yet, so long videos drift.
+None of them generates from text.
+
+## Licences
+
+Local adapters use only code and weights that allow commercial use: TripoSR (code MIT, weights MIT),
+MoGe (code MIT; weights per their model card), OpenCV (Apache-2.0), trimesh (MIT), scikit-image (BSD).
+Every outside project that was looked at, with its licence and the decision, is listed in `catalog.py`
+(`EXTERNAL`) and returned by `GET /api/creatorone/3d-generation/capabilities`. Projects without a licence
+or with non-commercial/AGPL terms were not used; CreatorOne's own code covers what they would have done.
+
+## Settings
+
+| Variable | Meaning |
+|---|---|
+| `CREATORONE_3D_DATA` | where references, jobs and results are kept (private; default `/tmp/creatorone_3d`) |
+| `CREATORONE_TRIPOSR_CODE`, `CREATORONE_TRIPOSR_WEIGHTS` | TripoSR source folder; folder with `config.yaml` + `model.ckpt` |
+| `CREATORONE_MOGE_SRC`, `CREATORONE_MOGE_WEIGHTS` | MoGe source folder; `model.pt` |
+| `CREATORONE_3D_PARALLEL` | jobs at once (default 1) |
+| `CREATORONE_3D_TIMEOUT_S` | longest a job may run (default 3600) |
+| `STUDIO3D_ENABLED=1` | lets finished assets go on to 3D Studio's Blender queue |
+
+An adapter is reported ready only when its packages and files are actually present.
+
+## API (all need a signed-in creator)
+
+| Call | Does |
+|---|---|
+| `GET /capabilities` | runtime health, local adapters with readiness, external engines with licences and decisions |
+| `POST /references` (form: `project_id`, `file`) | adds a private picture or video to one of your projects; type, size and contents are checked |
+| `POST /jobs` | `{project_id, task, reference_ids, options}`; file paths are never accepted |
+| `GET /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel` | your jobs only |
+| `GET /jobs/{id}/files/{name}` | download a result |
+| `POST /jobs/{id}/film` | hand the GLB to 3D Studio to film (orbit, push-in or still) |
+
+## Re-measuring
+
+`backend/creatorone_3d_generation/eval/` draws the test scenes in Blender and scores each adapter.
+`backend/tests/test_creatorone_3d.py` runs the runtime end to end on every test run.

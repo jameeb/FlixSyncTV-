@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Dict, Optional
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 
@@ -17,7 +17,8 @@ _bearer = HTTPBearer(auto_error=False)
 
 
 def secret_key() -> str:
-    return os.environ.get("JWT_SECRET_KEY", "dev-secret-key-change-in-production")
+    from security.session_auth import jwt_secret
+    return jwt_secret()
 
 
 def now_iso() -> str:
@@ -36,15 +37,12 @@ def clean(doc: Optional[Dict]) -> Optional[Dict]:
     return doc
 
 
-async def current_user(creds: Optional[HTTPAuthorizationCredentials] = Depends(_bearer)) -> Dict:
-    if creds is None:
+async def current_user(request: Request, creds: Optional[HTTPAuthorizationCredentials] = Depends(_bearer)) -> Dict:
+    from security import session_auth as sa
+    if sa.extract_credentials(request) is None:
         raise HTTPException(status_code=401, detail="Sign in required")
-    try:
-        payload = jwt.decode(creds.credentials, secret_key(), algorithms=[ALGORITHM])
-    except JWTError:
-        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
-    uid = payload.get("sub")
-    user = clean(await db.users.find_one({"id": uid})) if uid else None
+    uid, _ = await sa.resolve_user_id(db, request)
+    user = clean(await db.users.find_one({"id": uid}))
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     user.pop("password_hash", None)
@@ -73,3 +71,12 @@ async def current_profile(user: Dict = Depends(current_user),
         if profile is None:
             raise HTTPException(status_code=403, detail="That profile does not belong to this account")
     return {"user": user, "profile": profile}
+
+
+async def current_user_id(user: Dict = Depends(current_user)) -> str:
+    """The signed-in person's id, for routes that take `user_id` as a plain value."""
+    return str(user["id"])
+
+
+async def current_admin_id(user: Dict = Depends(current_admin)) -> str:
+    return str(user["id"])

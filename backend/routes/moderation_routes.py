@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends
+from ecosystem.common import current_admin_id
 from typing import List, Optional
 from pydantic import BaseModel
 from datetime import datetime
@@ -127,7 +128,7 @@ async def get_flagged_content(status: str = "pending"):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/review-flag")
-async def review_flag(request: ReviewFlagRequest, reviewer_id: str = "admin"):
+async def review_flag(request: ReviewFlagRequest, reviewer_id: str = Depends(current_admin_id)):
     """
     Review and take action on flagged content (Admin only)
     """
