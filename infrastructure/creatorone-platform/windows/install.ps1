@@ -102,5 +102,7 @@ Step "6/6 Done"
 $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
 $line = "127.0.0.1 control.$Domain git.$Domain"
 if (-not (Select-String -Path $hosts -SimpleMatch -Quiet "control.$Domain")) { Add-Content -Path $hosts -Value "`r`n$line" }
+$pw = (Engine-Docker "cat /opt/creatorone/secrets/gitea_admin_password" 60).out.Trim()
 Write-Host "Dashboard: https://control.$Domain"
+Write-Host "Sign in as jamee with this password (it stays only on this PC): $pw"
 Write-Host "The Windows host tab in the dashboard manages Linux environments, containers, Compose, Hyper-V, resources and backups."
