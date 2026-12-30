@@ -98,5 +98,9 @@ $r.out | Select-Object -Last 15 | ForEach-Object { Write-Host $_ }
 if ($r.rc -ne 0) { Write-Host "Platform install failed:"; Write-Host $r.err; exit 1 }
 
 Step "6/6 Done"
-Write-Host "Dashboard: https://control.$Domain   (add these names to Windows' hosts file or your DNS: control.$Domain git.$Domain -> 127.0.0.1)"
+# the dashboard and Git names point at this PC, so the browser finds them without any DNS setup
+$hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
+$line = "127.0.0.1 control.$Domain git.$Domain"
+if (-not (Select-String -Path $hosts -SimpleMatch -Quiet "control.$Domain")) { Add-Content -Path $hosts -Value "`r`n$line" }
+Write-Host "Dashboard: https://control.$Domain"
 Write-Host "The Windows host tab in the dashboard manages Linux environments, containers, Compose, Hyper-V, resources and backups."
