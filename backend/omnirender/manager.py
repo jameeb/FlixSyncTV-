@@ -8,6 +8,7 @@ in the queue; frames already stored are kept, so the next worker draws only what
 must carry the current lease, so a machine that was thought dead cannot overwrite the machine that replaced it.
 
 job:  queued -> rendering -> finishing -> done | failed | cancelled        task: ready | blocked | running | done | failed | cancelled"""
+import asyncio
 import hashlib
 import hmac
 import os
@@ -37,6 +38,7 @@ class Manager:
     def __init__(self, db, store, engines, lease=LEASE, clock=time.time, verified=None):
         self.db, self.store, self.engines, self.lease, self.now = db, store, set(engines), lease, clock
         self.verified = VERIFIED if verified is None else verified
+        self._locks = {}   # (mode, owner) -> asyncio.Lock for job admission
 
     async def ensure_indexes(self):
         await self.db.omnirender_jobs.create_index('id', unique=True)
@@ -131,13 +133,20 @@ class Manager:
         lo, hi = m.priority
         pri = int(_num(spec.get('priority', lo), lo, hi, 'priority'))
         chunk = int(_num(spec.get('chunk', 48), 1, 1000, 'chunk'))
+        # One submission at a time per creator (per studio for Core) in this process, so the count below
+        # always sees every job written before it. The count-after-write check still covers several processes.
+        who = {'mode': mode} if mode == CORE else {'mode': mode, 'owner': user['id']}
+        key = (mode,) if mode == CORE else (mode, user['id'])
+        async with self._locks.setdefault(key, asyncio.Lock()):
+            return await self._admit(user, mode, who, spec, clean, audio, assets, pri, chunk, total, preset, W, H, fps, m)
+
+    async def _admit(self, user, mode, who, spec, clean, audio, assets, pri, chunk, total, preset, W, H, fps, m):
         t = self.now()
         job = {'id': 'job_' + uuid.uuid4().hex, 'mode': mode, 'owner': user['id'], 'title': str(spec.get('title', 'Untitled'))[:120],
                'engine': spec['engine'], 'preset': spec['preset'], 'settings': dict(preset, width=W, height=H, fps=fps), 'scenes': clean,
                'audio': audio, 'assets': sorted(assets), 'priority': pri, 'frames': total, 'state': 'queued', 'created': t, 'error': None}
         await self.db.omnirender_jobs.insert_one(dict(job))
         # Count after writing: when two arrive together both are seen, and the later one is taken back.
-        who = {'mode': mode} if mode == CORE else {'mode': mode, 'owner': user['id']}
         rows = await self.db.omnirender_jobs.find(who, {'_id': 0, 'id': 1, 'state': 1, 'created': 1, 'frames': 1}).to_list(100000)
         rows.sort(key=lambda r: (r['created'], r['id']))
         upto = rows[:[r['id'] for r in rows].index(job['id']) + 1]
