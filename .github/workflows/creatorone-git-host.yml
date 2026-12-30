@@ -1,0 +1,52 @@
+name: creatorone-git-host
+
+# Server install of CreatorOne Git (deploy/install-host.sh) on a clean Ubuntu 24.04 runner, two ways:
+# with nothing on 80/443 (our own Caddy), and with a Coolify-style Traefik already on 80/443 (the FlixSyncTV
+# server's case). Nothing is deployed anywhere: the runner is thrown away.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-a1l7y3]
+    paths:
+      - infrastructure/creatorone-git/deploy/**
+      - infrastructure/creatorone-git/c1git/**
+      - infrastructure/creatorone-git/tests/host_ci.py
+      - .github/workflows/creatorone-git-host.yml
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [caddy, existing]
+    defaults:
+      run:
+        working-directory: infrastructure/creatorone-git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            infrastructure/creatorone-git
+            .github
+      - name: Free ports 80 and 443
+        run: |
+          for s in nginx apache2 caddy lighttpd; do sudo systemctl stop $s 2>/dev/null || true; done
+          sudo fuser -k 80/tcp 443/tcp || true
+      - name: Server install test
+        run: sudo MODE=${{ matrix.mode }} python3 tests/host_ci.py
+      - name: Logs (only when a step failed)
+        if: failure()
+        run: |
+          sudo journalctl -u creatorone-git -u caddy --no-pager -n 60 || true
+          sudo docker logs coolify-proxy 2>&1 | tail -30 || true
+          sudo cat results/host-install-${{ matrix.mode }}.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: creatorone-git-host-${{ matrix.mode }}
+          path: infrastructure/creatorone-git/results/*host*
