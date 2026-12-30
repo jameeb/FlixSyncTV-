@@ -47,10 +47,9 @@ esac
 
 log "1/8 Ports"
 FIRST_RUN=1; [ -f $WORK/custom/conf/app.ini ] && FIRST_RUN=0
-if [ "$PROXY" = auto ]; then
-  if systemctl is-active -q caddy 2>/dev/null && grep -q "creatorone-git" /etc/caddy/Caddyfile 2>/dev/null; then PROXY=caddy
-  elif listening 80 || listening 443; then PROXY=existing
-  else PROXY=caddy; fi
+if [ "$PROXY" = auto ] && [ -s /root/creatorone-git/front-door ]; then PROXY=$(cat /root/creatorone-git/front-door)   # same as the first run
+elif [ "$PROXY" = auto ]; then
+  if listening 80 || listening 443; then PROXY=existing; else PROXY=caddy; fi
 fi
 echo "  front door: $PROXY"
 if [ $FIRST_RUN = 1 ]; then
@@ -58,7 +57,9 @@ if [ $FIRST_RUN = 1 ]; then
   listening "$SSH_PORT" && { echo "  port $SSH_PORT is already in use; run again with SSH_PORT=<a free port>"; exit 1; }
 fi
 HTTP_ADDR=127.0.0.1
-if [ "$PROXY" = existing ]; then
+if [ $FIRST_RUN = 0 ]; then
+  HTTP_ADDR=$(awk -F' = ' '/^HTTP_ADDR/{print $2; exit}' $WORK/custom/conf/app.ini)
+elif [ "$PROXY" = existing ]; then
   # a proxy in a container reaches the host through the Docker bridge (host.docker.internal); nothing else can
   BR=$(ip -4 -o addr show docker0 2>/dev/null | awk '{print $4}' | cut -d/ -f1)
   [ -n "$BR" ] && HTTP_ADDR=$BR
@@ -78,6 +79,7 @@ install -d -o root -g git -m 750 /opt/c1git
 cp -r "$HERE/c1git" "$HERE/config" "$HERE/hooks" /opt/c1git/
 chown -R root:git /opt/c1git && chmod -R g+rX /opt/c1git
 install -d -m 700 $SEC
+echo "$PROXY" > $SEC/front-door
 if [ "$(/usr/local/bin/gitea --version 2>/dev/null | awk '{print $3}')" != "$VERSION" ]; then
   URL="https://dl.gitea.com/gitea/$VERSION/gitea-$VERSION-linux-$ARCH"
   curl -fsSL -o /tmp/gitea "$URL"

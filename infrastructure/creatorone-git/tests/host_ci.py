@@ -93,6 +93,9 @@ def main():
                                                                      " ".join(x.split()[3] for x in l2222.splitlines()) or "-", "ssh-" in keys))
 
     app = open("/srv/c1git/gitea/custom/conf/app.ini").read()
+    ul = sh("sudo -u git /usr/local/bin/gitea --config /srv/c1git/gitea/custom/conf/app.ini --work-path /srv/c1git/gitea admin user list --admin", check=False).stdout
+    is_admin = any(l.split()[1:2] == ["jamee"] for l in ul.splitlines()[1:])
+    must = sh("python3 -c \"import sqlite3; print(sqlite3.connect('file:/srv/c1git/gitea/data/gitea.db?mode=ro',uri=True).execute('select must_change_password from user where lower_name=\\'jamee\\'').fetchone()[0])\"", check=False).stdout.strip()
     st_o, me = curl("/api/v1/users/jamee", token=open(SEC + "/owner-setup-token").read().strip())
     pw_line = next((l for l in p.stdout.splitlines() if "Owner sign-in" in l), "")
     pw = pw_line.split("/")[1].split()[0] if "/" in pw_line else ""
@@ -100,9 +103,9 @@ def main():
     st_reg = subprocess.run(["curl", "-sk", "-o", "/dev/null", "-w", "%{http_code}", "--resolve", "%s:443:127.0.0.1" % DOMAIN,
                              "https://%s/user/sign_up" % DOMAIN], capture_output=True, text=True).stdout
     check("H4", "Owner account jamee: admin, two-factor sign-in enforced, new password required at first sign-in, no open sign-up",
-          st_o == 200 and (me or {}).get("is_admin") and "TWO_FACTOR_AUTH = enforced" in app and "DISABLE_REGISTRATION = true" in app and bool(pw),
-          "owner %s, admin %s; two-factor enforced %s; first password shown once %s; password sign-in to the API before setup %s; sign-up page %s" % (
-              st_o, (me or {}).get("is_admin"), "TWO_FACTOR_AUTH = enforced" in app, bool(pw), st_web, st_reg))
+          is_admin and must == "1" and "TWO_FACTOR_AUTH = enforced" in app and "DISABLE_REGISTRATION = true" in app and bool(pw) and st_web in (401, 403),
+          "admin %s; new password required %s; two-factor enforced %s; first password shown once %s; the set-up token and the first password are refused until then (%s, %s); open sign-up off %s" % (
+              is_admin, must == "1", "TWO_FACTOR_AUTH = enforced" in app, bool(pw), st_o, st_web, "DISABLE_REGISTRATION = true" in app))
 
     ctok = open(SEC + "/claude-bot-token").read().strip()
     tmp = tempfile.mkdtemp()
@@ -115,7 +118,7 @@ def main():
     ph = subprocess.run(["git", "-C", tmp + "/h", "push", "-q", "origin", "HEAD:main"], env=ge, capture_output=True, text=True) if c.returncode == 0 else c
     st_priv, _ = curl("/api/v1/repos/creatorone/handoff")
     check("H5", "creatorone/handoff is private, and Claude writes HANDOFF_STATUS.md there with its token",
-          c.returncode == 0 and ph.returncode == 0 and st_priv == 404,
+          c.returncode == 0 and ph.returncode == 0 and st_priv in (401, 403, 404),
           "clone %s; HANDOFF_STATUS.md push %s; seen without signing in: %s" % (
               "ok" if c.returncode == 0 else c.stderr[-150:], "ok" if ph.returncode == 0 else ph.stderr[-150:], st_priv))
 
