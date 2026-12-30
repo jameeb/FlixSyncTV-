@@ -1,0 +1,10 @@
+{
+  "version": "c1-v0.6-body",
+  "base_version": "c1-v0.4",
+  "base_run": "51646078914",
+  "base_data_run": "51302975070",
+  "data_run": "51681684332",
+  "stage_minutes": 250,
+  "attempt": 1,
+  "note": "Jamee Dec 30: 'Rerun longer'. Same six body steps as c1-v0.5-body, about 5x the training each (55 -> 250 min), one step per job. start_at N + resume_run R restarts at step N from run R's c1-long-(N-1)."
+}

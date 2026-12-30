@@ -1,0 +1,221 @@
+# CreatorOne C1: the six body steps again, each with about 5x the training (Jamee Dec 30: "Rerun longer").
+# One step per job (each up to ~4.5 h of training), each step saved as its own artifact even if a later job fails.
+# Edit backend/cvision/c1model/people_long_request.json on the cvision branch to start it.
+name: c1-people-long
+on:
+  push:
+    branches: [cvision]
+    paths: ["backend/cvision/c1model/people_long_request.json"]
+permissions:
+  contents: read
+  actions: read
+env:
+  TORCH: "torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu"
+  C1_STORE: "272"
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      data_run: ${{ steps.r.outputs.data_run }}
+      base_run: ${{ steps.r.outputs.base_run }}
+      base_data_run: ${{ steps.r.outputs.base_data_run }}
+      base_version: ${{ steps.r.outputs.base_version }}
+      version: ${{ steps.r.outputs.version }}
+      stage_minutes: ${{ steps.r.outputs.stage_minutes }}
+      start_at: ${{ steps.r.outputs.start_at }}
+      resume_run: ${{ steps.r.outputs.resume_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          f=backend/cvision/c1model/people_long_request.json
+          for k in data_run base_run base_data_run base_version version stage_minutes start_at resume_run; do
+            v=$(jq -r "if has(\"$k\") then .$k else \"\" end" $f); echo "$k=$v" >> "$GITHUB_OUTPUT"; echo "$k=$v"; done
+
+  s1:
+    name: "step 1: faces"
+    needs: [setup]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 1) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/models /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "c1-model-${{ needs.setup.outputs.base_version }}", path: /mnt/c1/rel, run-id: "${{ needs.setup.outputs.base_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-denoiser, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.base_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.base_data_run }}", github-token: "${{ github.token }}" }
+      - name: "faces (adds this part, keeps the parts before, base data replayed)"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow "opencv-python-headless<5"
+          BASE=$(find /mnt/c1/rel -type d -name "${{ needs.setup.outputs.base_version }}" | head -1)
+          python -m cvision.c1model.make_replay --model "$BASE" --data $(for d in /mnt/c1/data/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done) \
+            --latents /mnt/c1/run/latents.pt --max 12000 --out /mnt/c1/models/replay.pt
+          rm -rf /mnt/c1/data /mnt/c1/run
+          PREV="$BASE"
+          DATA=""; for d in /mnt/c1/people/faces; do [ -f $d/images.npy ] && DATA="$DATA $d"; done
+          python -m cvision.c1model.finetune_style --base "$PREV" --replay /mnt/c1/models/replay.pt --data $DATA \
+            --version "${{ needs.setup.outputs.version }}-faces" --out /mnt/c1/models --work /mnt/c1/work --views 2 --holdout-frac 0.04 --per-part \
+            --minutes ${{ needs.setup.outputs.stage_minutes }} --p-owner 0.7 --val-every 1000 --threads 4 | grep -vE "^step "
+          rm -rf /mnt/c1/work /mnt/c1/models/registry.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "c1-long-1", path: /mnt/c1/models, retention-days: 90 }
+
+  s2:
+    name: "step 2: hands"
+    needs: [setup, s1]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 2) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/models /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "c1-long-1", path: /mnt/c1/prev, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '2') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "hands (adds this part, keeps the parts before, base data replayed)"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow "opencv-python-headless<5"
+          mv /mnt/c1/prev/replay.pt /mnt/c1/models/replay.pt
+          PREV=$(find /mnt/c1/prev -mindepth 1 -maxdepth 1 -type d | head -1); echo "previous step: $PREV"
+          DATA=""; for d in /mnt/c1/people/faces /mnt/c1/people/hands; do [ -f $d/images.npy ] && DATA="$DATA $d"; done
+          python -m cvision.c1model.finetune_style --base "$PREV" --replay /mnt/c1/models/replay.pt --data $DATA \
+            --version "${{ needs.setup.outputs.version }}-hands" --out /mnt/c1/models --work /mnt/c1/work --views 2 --holdout-frac 0.04 --per-part \
+            --minutes ${{ needs.setup.outputs.stage_minutes }} --p-owner 0.7 --val-every 1000 --threads 4 | grep -vE "^step "
+          rm -rf /mnt/c1/work /mnt/c1/models/registry.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "c1-long-2", path: /mnt/c1/models, retention-days: 90 }
+
+  s3:
+    name: "step 3: arms"
+    needs: [setup, s2]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 3) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/models /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "c1-long-2", path: /mnt/c1/prev, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '3') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "arms (adds this part, keeps the parts before, base data replayed)"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow "opencv-python-headless<5"
+          mv /mnt/c1/prev/replay.pt /mnt/c1/models/replay.pt
+          PREV=$(find /mnt/c1/prev -mindepth 1 -maxdepth 1 -type d | head -1); echo "previous step: $PREV"
+          DATA=""; for d in /mnt/c1/people/faces /mnt/c1/people/hands /mnt/c1/people/arms; do [ -f $d/images.npy ] && DATA="$DATA $d"; done
+          python -m cvision.c1model.finetune_style --base "$PREV" --replay /mnt/c1/models/replay.pt --data $DATA \
+            --version "${{ needs.setup.outputs.version }}-arms" --out /mnt/c1/models --work /mnt/c1/work --views 2 --holdout-frac 0.04 --per-part \
+            --minutes ${{ needs.setup.outputs.stage_minutes }} --p-owner 0.7 --val-every 1000 --threads 4 | grep -vE "^step "
+          rm -rf /mnt/c1/work /mnt/c1/models/registry.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "c1-long-3", path: /mnt/c1/models, retention-days: 90 }
+
+  s4:
+    name: "step 4: legs"
+    needs: [setup, s3]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 4) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/models /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "c1-long-3", path: /mnt/c1/prev, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '4') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "legs (adds this part, keeps the parts before, base data replayed)"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow "opencv-python-headless<5"
+          mv /mnt/c1/prev/replay.pt /mnt/c1/models/replay.pt
+          PREV=$(find /mnt/c1/prev -mindepth 1 -maxdepth 1 -type d | head -1); echo "previous step: $PREV"
+          DATA=""; for d in /mnt/c1/people/faces /mnt/c1/people/hands /mnt/c1/people/arms /mnt/c1/people/legs; do [ -f $d/images.npy ] && DATA="$DATA $d"; done
+          python -m cvision.c1model.finetune_style --base "$PREV" --replay /mnt/c1/models/replay.pt --data $DATA \
+            --version "${{ needs.setup.outputs.version }}-legs" --out /mnt/c1/models --work /mnt/c1/work --views 2 --holdout-frac 0.04 --per-part \
+            --minutes ${{ needs.setup.outputs.stage_minutes }} --p-owner 0.7 --val-every 1000 --threads 4 | grep -vE "^step "
+          rm -rf /mnt/c1/work /mnt/c1/models/registry.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "c1-long-4", path: /mnt/c1/models, retention-days: 90 }
+
+  s5:
+    name: "step 5: body"
+    needs: [setup, s4]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 5) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/models /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "c1-long-4", path: /mnt/c1/prev, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '5') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "body (adds this part, keeps the parts before, base data replayed)"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow "opencv-python-headless<5"
+          mv /mnt/c1/prev/replay.pt /mnt/c1/models/replay.pt
+          PREV=$(find /mnt/c1/prev -mindepth 1 -maxdepth 1 -type d | head -1); echo "previous step: $PREV"
+          DATA=""; for d in /mnt/c1/people/faces /mnt/c1/people/hands /mnt/c1/people/arms /mnt/c1/people/legs /mnt/c1/people/body; do [ -f $d/images.npy ] && DATA="$DATA $d"; done
+          python -m cvision.c1model.finetune_style --base "$PREV" --replay /mnt/c1/models/replay.pt --data $DATA \
+            --version "${{ needs.setup.outputs.version }}-body" --out /mnt/c1/models --work /mnt/c1/work --views 2 --holdout-frac 0.04 --per-part \
+            --minutes ${{ needs.setup.outputs.stage_minutes }} --p-owner 0.7 --val-every 1000 --threads 4 | grep -vE "^step "
+          rm -rf /mnt/c1/work /mnt/c1/models/registry.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "c1-long-5", path: /mnt/c1/models, retention-days: 90 }
+
+  s6:
+    name: "step 6: fullbody"
+    needs: [setup, s5]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 6) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/models /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "c1-long-5", path: /mnt/c1/prev, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '6') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "fullbody (adds this part, keeps the parts before, base data replayed)"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow "opencv-python-headless<5"
+          mv /mnt/c1/prev/replay.pt /mnt/c1/models/replay.pt
+          PREV=$(find /mnt/c1/prev -mindepth 1 -maxdepth 1 -type d | head -1); echo "previous step: $PREV"
+          DATA=""; for d in /mnt/c1/people/faces /mnt/c1/people/hands /mnt/c1/people/arms /mnt/c1/people/legs /mnt/c1/people/body /mnt/c1/people/fullbody; do [ -f $d/images.npy ] && DATA="$DATA $d"; done
+          python -m cvision.c1model.finetune_style --base "$PREV" --replay /mnt/c1/models/replay.pt --data $DATA \
+            --version "${{ needs.setup.outputs.version }}" --out /mnt/c1/models --work /mnt/c1/work --views 2 --holdout-frac 0.04 --per-part \
+            --minutes ${{ needs.setup.outputs.stage_minutes }} --p-owner 0.5 --val-every 1000 --threads 4 | grep -vE "^step "
+          rm -rf /mnt/c1/work /mnt/c1/models/registry.json
+          python -m cvision.c1model.prompt_test --models "/mnt/c1/models/${{ needs.setup.outputs.version }}" | tee /mnt/c1/models/prompt_test.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "c1-model-${{ needs.setup.outputs.version }}", path: /mnt/c1/models, retention-days: 90 }
