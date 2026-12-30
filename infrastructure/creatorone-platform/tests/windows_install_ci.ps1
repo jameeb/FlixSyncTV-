@@ -15,7 +15,7 @@ function Check($id, $name, $ok, $detail) {
   $script:Rows += [pscustomobject]@{ id = $id; name = $name; ok = [bool]$ok; detail = "$detail" }
   Write-Host ("{0} {1} {2} | {3}" -f $(if ($ok) { "PASS" } else { "FAIL" }), $id, $name, $detail)
 }
-function Web([string[]]$a) { $o = & curl.exe -s -k --max-time 30 @a 2>&1; return ($o -join "`n") }
+function Web([string[]]$a) { $o = & curl.exe -s -k --ssl-no-revoke --max-time 30 @a 2>&1; return ($o -join "`n") }
 function Code($url) { return (Web @("-o", "NUL", "-w", "%{http_code}", $url)).Trim() }
 
 # WI1 one installer, code move left to its timer so the job fits on one machine
@@ -63,9 +63,11 @@ $role = try { ($lr | ConvertFrom-Json).role } catch { "" }
 Check "WI5" "Sign-in to the dashboard with that password works" ($role -eq "owner") "role $role"
 
 # WI6 Git web in the browser
-$g = Code "https://git.$Domain/"
-$gh = Web @("https://git.$Domain/api/healthz")
-Check "WI6" "Git opens in the browser at https://git.$Domain" ($g -eq "200" -and $gh -match "pass") "page $g; health $(($gh -split "`n")[0].Substring(0, [math]::Min(60, $gh.Length)))"
+# Git's home page sends a visitor who isn't signed in on to the explore page (303), which is how Gitea works
+$g = Web @("-L", "-o", "NUL", "-w", "%{http_code}", "https://git.$Domain/")
+$hc = Web @("-o", "NUL", "-w", "%{http_code}", "https://git.$Domain/api/healthz")
+$gb = Web @("https://git.$Domain/api/healthz")
+Check "WI6" "Git opens in the browser at https://git.$Domain" ($g.Trim() -eq "200" -and $hc.Trim() -eq "200") ("page {0} (after its redirect); health {1} {2}" -f $g.Trim(), $hc.Trim(), (($gb -replace "\s+", " ").Substring(0, [math]::Min(60, $gb.Length))))
 
 # WI7 the dashboard sees this Windows PC (Windows host tab)
 $wh = Web @("-b", $jar, "https://control.$Domain/api/winhost")
@@ -76,7 +78,7 @@ Check "WI7" "The dashboard's Windows host tab reaches this PC's host agent" $who
 & wsl.exe --shutdown; Start-Sleep 5
 Start-ScheduledTask -TaskName "CreatorOne Linux engine" -ErrorAction SilentlyContinue
 $t1 = Get-Date; $back = $false
-for ($i = 0; $i -lt 120; $i++) { if ((Code "https://control.$Domain/") -eq "200" -and (Code "https://git.$Domain/") -eq "200") { $back = $true; break }; Start-Sleep 5 }
+for ($i = 0; $i -lt 120; $i++) { if ((Code "https://control.$Domain/") -eq "200" -and (Code "https://git.$Domain/api/healthz") -eq "200") { $back = $true; break }; Start-Sleep 5 }
 Check "WI8" "After Linux shuts down, the engine starts again and the dashboard and Git come back by themselves" $back ("back after {0} s" -f [math]::Round(((Get-Date) - $t1).TotalSeconds))
 
 $pass = @($Rows | Where-Object { $_.ok }).Count
