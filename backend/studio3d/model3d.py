@@ -34,6 +34,7 @@ for o in new:   # a model painted per vertex (no texture) shows its own colours,
 if SET:
     # a set made from one picture: keep its own units and place, show its captured colours without new light
     g.hide_render = True; V.exposure = 0.0       # unlit captured colours: no exposure change
+    Sc = bpy.context.scene; Sc.cycles.use_denoising = False; Sc.cycles.samples = 4; Sc.cycles.use_adaptive_sampling = False; Sc.cycles.max_bounces = 0   # unlit: no noise to clean, 4 rays a pixel only smooth the edges
     for l in L: l.hide_render = True
     for o in new:
         if o.type != 'MESH': continue
