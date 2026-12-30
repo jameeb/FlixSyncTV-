@@ -79,7 +79,7 @@ class ModelShot:
     """A user's 3D model (.glb) filmed by 3D Studio's own renderer (Blender, CPU): orbit, push_in or still.
     Each render machine draws only its own frames of the same camera move."""
     name = 'model_shot'
-    MOVES = ('orbit', 'push_in', 'still')
+    MOVES = ('orbit', 'push_in', 'still', 'set_push', 'set_pan', 'set_drift')
 
     def _script(self):
         return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'studio3d', 'model3d.py')
@@ -119,7 +119,7 @@ class ModelShot:
             for first, last in runs:
                 if stop():
                     return
-                p = subprocess.run([sys.executable, self._script(), src, move, str(n), d, str(W), str(samples), '%d:%d' % (first, last)],
+                p = subprocess.run([sys.executable, self._script(), src, move, str(n), d, str(W), str(samples), '%d:%d' % (first, last), str(float(scene.get('fov', 50)))],
                                    capture_output=True, text=True, timeout=max(600, 120 * (last - first + 1)))
                 g = np.array(scene.get('ground', [66, 80, 70]), np.float32)      # same backdrop as 3D Studio's own films
                 for i in range(first, last + 1):
@@ -130,7 +130,13 @@ class ModelShot:
                         im = cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA)
                     rgb = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2RGB).astype(np.float32)
                     a_ = im[..., 3:].astype(np.float32) / 255 if im.shape[2] == 4 else 1.0
-                    emit(i, (rgb * a_ + g * (1 - a_)).clip(0, 255).astype(np.uint8))
+                    if move.startswith('set_') and im.shape[2] == 4:
+                        # a set from one picture has gaps where the picture never saw: paint them in from around them
+                        hole = (im[..., 3] < 128).astype(np.uint8)
+                        out = (rgb * a_).clip(0, 255).astype(np.uint8)
+                        emit(i, cv2.inpaint(out, cv2.dilate(hole, np.ones((3, 3), np.uint8)), 7, cv2.INPAINT_TELEA) if hole.any() else out)
+                    else:
+                        emit(i, (rgb * a_ + g * (1 - a_)).clip(0, 255).astype(np.uint8))
 
 
 def ffmpeg():

@@ -104,3 +104,20 @@ def test_model_engine_draws_only_the_frames_asked_for(tmp_path):
     assert all(im.shape == (180, 320, 3) and im.dtype == np.uint8 for im in got.values())
     assert np.abs(got[2].astype(int) - got[7]).mean() > 1          # the camera really moved between frames
     assert (np.abs(got[2].astype(int) - [66, 80, 70]).sum(2) < 30).mean() > .2   # 3D Studio's backdrop, not black
+
+
+@pytest.mark.skipif(not _blender_ok(), reason="needs Blender (bpy, or BPY_DIR)")
+def test_set_is_filmed_from_where_the_picture_was_taken(tmp_path):
+    """A set from one picture (camera at the origin looking along +y) is filmed from inside: the first frame is the
+    picture's own view, in its own colours, and nothing is left black."""
+    import trimesh
+    from omnirender.engines import ENGINES
+    wall = trimesh.creation.box(extents=(8, 0.1, 5)); wall.apply_translation((0, 4, 0))
+    wall.visual.vertex_colors = np.tile([40, 150, 60, 255], (len(wall.vertices), 1)).astype(np.uint8)
+    geometry.export(wall, str(tmp_path / "set.glb"))
+    got = {}
+    ENGINES["model_shot"].render({"model": "m", "frames": 10, "move": "set_push", "fov": 60}, {"width": 320, "height": 180, "samples": 2},
+                                 {"m": open(tmp_path / "set.glb", "rb").read()}, [0, 9], lambda i, im: got.__setitem__(i, im), lambda: False)
+    f = got[0].reshape(-1, 3).astype(int)
+    assert (f.sum(1) < 15).mean() < 0.01                       # no black left
+    assert np.abs(np.median(f, 0) - [40, 150, 60]).max() < 25   # the wall's own colour, unlit
