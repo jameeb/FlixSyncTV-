@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form, Query
+from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form, Query, Request
 from fastapi.responses import FileResponse
 from typing import Dict, List, Optional
 from pydantic import BaseModel
@@ -69,9 +69,13 @@ async def _mine(file_id: str, user: Dict) -> dict:
     return doc
 
 
-def _serve(doc: dict) -> FileResponse:
-    return FileResponse(doc["path"], media_type=pm.TYPES.get(doc["ext"], "application/octet-stream"),
-                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+def _serve(doc: dict, request: Request):
+    """The file, with HTTP Range so video can seek (the site's Starlette FileResponse has no Range)."""
+    from routes.vod_media_routes import _range_response
+    response = _range_response(doc["path"], request, pm.TYPES.get(doc["ext"], "application/octet-stream"))
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @router.get("/files")
@@ -84,8 +88,8 @@ async def list_my_files(project_id: Optional[str] = None, user: Dict = Depends(c
 
 
 @router.get("/files/{file_id}")
-async def download_my_file(file_id: str, user: Dict = Depends(current_user)):
-    return _serve(await _mine(file_id, user))
+async def download_my_file(file_id: str, request: Request, user: Dict = Depends(current_user)):
+    return _serve(await _mine(file_id, user), request)
 
 
 @router.post("/files/{file_id}/link")
@@ -108,13 +112,13 @@ async def delete_my_file(file_id: str, user: Dict = Depends(current_user)):
 
 
 @media_router.get("/{file_id}")
-async def signed_media(file_id: str, exp: int = Query(...), sig: str = Query(..., max_length=128)):
+async def signed_media(file_id: str, request: Request, exp: int = Query(...), sig: str = Query(..., max_length=128)):
     if not pm.check_signature(file_id, exp, sig):
         raise HTTPException(status_code=403, detail="Link expired or not valid")
     doc = await db.media_files.find_one({"id": file_id}, {"_id": 0})
     if not doc or not os.path.isfile(doc["path"]):
         raise HTTPException(status_code=404, detail="File not found")
-    return _serve(doc)
+    return _serve(doc, request)
 
 @router.get("/limits")
 async def get_upload_limits():

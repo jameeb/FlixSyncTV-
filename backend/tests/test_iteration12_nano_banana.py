@@ -159,7 +159,9 @@ class TestRegression:
         assert r.status_code == 200
 
     def test_studio_projects_list(self):
-        r = requests.get(f"{BASE_URL}/api/studio/projects?owner_id=iter12_owner", timeout=15)
+        # Projects are private now: the list is your own (asking for someone else's is refused,
+        # see test_route_guards.py). The test account from conftest.py is signed in here.
+        r = requests.get(f"{BASE_URL}/api/studio/projects", timeout=15)
         assert r.status_code == 200
 
     def test_root_has_new_title(self):
