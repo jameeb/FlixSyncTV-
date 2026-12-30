@@ -104,4 +104,4 @@ echo
 echo "CreatorOne is running. Dashboard: https://control.$(grep '^C1_DOMAIN=' .env | cut -d= -f2)"
 echo "Owner account: $(grep '^C1_ADMIN=' .env | cut -d= -f2); password in $C1_HOME/secrets/gitea_admin_password"
 echo "Sizing for this machine: $C1_HOME/deploy/sizing-report.txt"
-[ -f data/move/status.json ] && python3 deploy/move.py --status
+if [ -f data/move/status.json ]; then python3 deploy/move.py --status; fi

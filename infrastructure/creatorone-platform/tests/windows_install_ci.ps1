@@ -27,7 +27,7 @@ $log = Get-Content (Join-Path $Res "windows-install-log.txt") -Raw
 Check "WI1" "One installer puts the whole platform on this Windows machine" ($rc -eq 0) ("exit {0} in {1} min" -f $rc, $mins)
 if ($rc -ne 0) {
   # show what stopped it, without the download progress lines
-  ($log -replace "\x1b\[[0-9;?]*[a-zA-Z]", "") -split "`r?`n" | Where-Object { $_ -notmatch "pulling|verifying sha256|writing manifest|^\s*success\s*$" -and $_.Trim() } | Select-Object -Last 60 | ForEach-Object { Write-Host "  | $_" }
+  ($log -replace "\x1b\[[0-9;?]*[a-zA-Z]", "") -split "`r?`n" | Where-Object { $_ -notmatch "pulling|verifying sha256|writing manifest|Deprecation| Container |^\s*success\s*$" -and $_.Trim() } | Select-Object -Last 60 | ForEach-Object { Write-Host "  | $_" }
 }
 
 # WI2 hosts entry

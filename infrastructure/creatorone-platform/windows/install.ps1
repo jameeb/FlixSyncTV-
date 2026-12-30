@@ -98,7 +98,13 @@ cd /opt/creatorone && bash deploy/winhost-ip.sh && docker compose up -d control
 "@
 $r = Engine-Docker $inner 7200
 $r.out | Select-Object -Last 15 | ForEach-Object { Write-Host $_ }
-if ($r.rc -ne 0) { Write-Host "Platform install failed:"; Write-Host $r.err; exit 1 }
+if ($r.rc -ne 0) {
+  Write-Host "Platform install failed. Last steps:"
+  ($r.out -split "`n") | Where-Object { $_.Trim() } | Select-Object -Last 25 | ForEach-Object { Write-Host "  $_" }
+  Write-Host "Last messages:"
+  ($r.err -split "`n") | Where-Object { $_.Trim() -and $_ -notmatch "Deprecation|pulling|verifying sha256|writing manifest| Container " } | Select-Object -Last 25 | ForEach-Object { Write-Host "  $_" }
+  exit 1
+}
 
 Step "6/6 Done"
 # the dashboard and Git names point at this PC, so the browser finds them without any DNS setup

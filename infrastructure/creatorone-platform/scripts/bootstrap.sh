@@ -4,7 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
-for i in $(seq 1 60); do docker compose exec -T gitea curl -fsS http://127.0.0.1:3000/api/healthz >/dev/null 2>&1 && break; sleep 3; done
+ok=0; for i in $(seq 1 200); do docker compose exec -T gitea curl -fsS http://127.0.0.1:3000/api/healthz >/dev/null 2>&1 && { ok=1; break; }; sleep 3; done
+[ $ok = 1 ] || { echo "Git did not become ready in 10 minutes"; docker compose logs --tail 30 gitea; exit 1; }
 G="docker compose exec -T gitea /usr/local/bin/gitea --config /data/gitea/conf/app.ini --work-path /data/gitea"
 $G admin user list | awk '{print $2}' | grep -qx "$C1_ADMIN" || \
   $G admin user create --admin --username "$C1_ADMIN" --email "$C1_ADMIN_EMAIL" --password "$(cat secrets/gitea_admin_password)" --must-change-password=false
