@@ -15,8 +15,8 @@ function Check($id, $name, $ok, $detail) {
   $script:Rows += [pscustomobject]@{ id = $id; name = $name; ok = [bool]$ok; detail = "$detail" }
   Write-Host ("{0} {1} {2} | {3}" -f $(if ($ok) { "PASS" } else { "FAIL" }), $id, $name, $detail)
 }
-function Curl([string[]]$a) { $o = & curl.exe -s -k --max-time 30 @a 2>&1; return ($o -join "`n") }
-function Code($url) { return (Curl @("-o", "NUL", "-w", "%{http_code}", $url)).Trim() }
+function Web([string[]]$a) { $o = & curl.exe -s -k --max-time 30 @a 2>&1; return ($o -join "`n") }
+function Code($url) { return (Web @("-o", "NUL", "-w", "%{http_code}", $url)).Trim() }
 
 # WI1 one installer, code move left to its timer so the job fits on one machine
 $t0 = Get-Date
@@ -25,6 +25,10 @@ $rc = $LASTEXITCODE
 $mins = [math]::Round(((Get-Date) - $t0).TotalMinutes, 1)
 $log = Get-Content (Join-Path $Res "windows-install-log.txt") -Raw
 Check "WI1" "One installer puts the whole platform on this Windows machine" ($rc -eq 0) ("exit {0} in {1} min" -f $rc, $mins)
+if ($rc -ne 0) {
+  # show what stopped it, without the download progress lines
+  ($log -replace "\x1b\[[0-9;?]*[a-zA-Z]", "") -split "`r?`n" | Where-Object { $_ -notmatch "pulling|verifying sha256|writing manifest|^\s*success\s*$" -and $_.Trim() } | Select-Object -Last 60 | ForEach-Object { Write-Host "  | $_" }
+}
 
 # WI2 hosts entry
 $hosts = Get-Content "$env:SystemRoot\System32\drivers\etc\hosts" -Raw
@@ -46,25 +50,25 @@ if ($edge) {
   Start-Sleep 3
 }
 $shotKB = if (Test-Path $shot) { [math]::Round((Get-Item $shot).Length / 1KB) } else { 0 }
-$page = Curl @("https://control.$Domain/")
+$page = Web @("https://control.$Domain/")
 Check "WI4" "The dashboard opens in the browser at https://control.$Domain" ($up -and $page -match "CreatorOne" -and $shotKB -gt 5) ("page 200 {0}; Edge picture {1} KB" -f $up, $shotKB)
 
 # WI5 sign in with that password
 $jar = Join-Path $env:TEMP "c1jar.txt"; Remove-Item $jar -ErrorAction SilentlyContinue
 $body = Join-Path $env:TEMP "c1login.json"
 [IO.File]::WriteAllText($body, (@{ user = "jamee"; password = $pw } | ConvertTo-Json -Compress))
-$lr = Curl @("-c", $jar, "-H", "Content-Type: application/json", "--data-binary", "@$body", "https://control.$Domain/api/login")
+$lr = Web @("-c", $jar, "-H", "Content-Type: application/json", "--data-binary", "@$body", "https://control.$Domain/api/login")
 Remove-Item $body -ErrorAction SilentlyContinue
 $role = try { ($lr | ConvertFrom-Json).role } catch { "" }
 Check "WI5" "Sign-in to the dashboard with that password works" ($role -eq "owner") "role $role"
 
 # WI6 Git web in the browser
 $g = Code "https://git.$Domain/"
-$gh = Curl @("https://git.$Domain/api/healthz")
+$gh = Web @("https://git.$Domain/api/healthz")
 Check "WI6" "Git opens in the browser at https://git.$Domain" ($g -eq "200" -and $gh -match "pass") "page $g; health $(($gh -split "`n")[0].Substring(0, [math]::Min(60, $gh.Length)))"
 
 # WI7 the dashboard sees this Windows PC (Windows host tab)
-$wh = Curl @("-b", $jar, "https://control.$Domain/api/winhost")
+$wh = Web @("-b", $jar, "https://control.$Domain/api/winhost")
 $whok = $wh -match "environments" -or $wh -match "cores"
 Check "WI7" "The dashboard's Windows host tab reaches this PC's host agent" $whok ($wh.Substring(0, [math]::Min(160, $wh.Length)) -replace "`r?`n", " ")
 
