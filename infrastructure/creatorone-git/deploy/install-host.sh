@@ -90,8 +90,8 @@ fi
 log "4/8 Configuration"
 if [ $FIRST_RUN = 1 ]; then
   sudo -u git -H bash -c "cd /opt/c1git && python3 -m c1git init --work $WORK --binary /usr/local/bin/gitea --domain '$DOMAIN' \
-    --http-port 3000 --ssh-port $SSH_PORT --http-addr $HTTP_ADDR --ssh-listen 0.0.0.0" >/dev/null
-  echo "  written; two-factor sign-in enforced"
+    --http-port 3000 --ssh-port $SSH_PORT --http-addr $HTTP_ADDR --ssh-listen 0.0.0.0 --two-factor later" >/dev/null
+  echo "  written; two-factor sign-in is switched on at the end of this run"
 else
   echo "  kept as it is"
 fi
@@ -153,36 +153,47 @@ if ! G admin user list 2>/dev/null | awk '{print $2}' | grep -qx "$OWNER"; then
   NEW_PW="$(head -c 24 /dev/urandom | base64 | tr -d '/+=' | cut -c1-20)"
   G admin user create --admin --username "$OWNER" --email "$OWNER_EMAIL" --password "$NEW_PW" --must-change-password=false >/dev/null
 fi
-# set-up calls run as the Owner, and Gitea refuses them while a new password is pending; so a pending change is
-# lifted for this run and put back at its end. Once the Owner has changed the first password, nothing is touched.
-PENDING=$(python3 -c "import sqlite3,sys; r=sqlite3.connect('file:$WORK/data/gitea.db?mode=ro',uri=True).execute('select must_change_password from user where lower_name=?',(sys.argv[1].lower(),)).fetchone(); print(r[0] if r else 0)" "$OWNER")
-[ "$PENDING" = 1 ] && G admin user must-change-password --unset "$OWNER" >/dev/null
-if [ ! -s $SEC/owner-setup-token ]; then
-  G admin user generate-access-token --username "$OWNER" --token-name "c1-setup-$(date +%s)" --scopes all --raw | tail -1 | tr -d '\r\n' > $SEC/owner-setup-token
-  chmod 600 $SEC/owner-setup-token
-fi
-OT="$(cat $SEC/owner-setup-token)"
-( cd /opt/c1git && C1TOK="$OT" sudo -u git -H --preserve-env=C1TOK python3 -c "import os,sys; from c1git.__main__ import main; sys.exit(main(['bootstrap','--url','http://$HTTP_ADDR:3000','--token',os.environ['C1TOK']]))" ) >/dev/null
-( cd /opt/c1git && sudo -u git -H python3 -m c1git hooks --work $WORK ) >/dev/null
-# the token goes to curl from a root-only file, never on a command line
-printf 'Authorization: token %s\n' "$OT" > $SEC/.auth-header; chmod 600 $SEC/.auth-header
-api() { curl -sS -o /dev/null -w '%{http_code}' -X "$1" -H @$SEC/.auth-header -H 'Content-Type: application/json' "http://$HTTP_ADDR:3000/api/v1$2" ${3:+--data "$3"} || true; }
 G admin user list | awk '{print $2}' | grep -qx claude-bot || G admin user create --username claude-bot --email "claude-bot@$DOMAIN" --user-type bot >/dev/null
-BOTS=$(curl -fsS -H @$SEC/.auth-header "http://$HTTP_ADDR:3000/api/v1/orgs/creatorone/teams" | python3 -c "import json,sys; print(next(t['id'] for t in json.load(sys.stdin) if t['name']=='bots'))")
-api PUT "/teams/$BOTS/members/claude-bot" >/dev/null
+PENDING=0
+if [ ! -f $SEC/.setup-done ]; then
+  # set-up runs as the Owner, before two-factor sign-in is on (Gitea gives a person without it no repo access)
+  # and with any pending first-password change lifted for the run (Gitea refuses calls while it is pending)
+  PENDING=$(python3 -c "import sqlite3,sys; r=sqlite3.connect('file:$WORK/data/gitea.db?mode=ro',uri=True).execute('select must_change_password from user where lower_name=?',(sys.argv[1].lower(),)).fetchone(); print(r[0] if r else 0)" "$OWNER")
+  [ "$PENDING" = 1 ] && G admin user must-change-password --unset "$OWNER" >/dev/null
+  if [ ! -s $SEC/owner-setup-token ]; then
+    G admin user generate-access-token --username "$OWNER" --token-name "c1-setup-$(date +%s)" --scopes all --raw | tail -1 | tr -d '\r\n' > $SEC/owner-setup-token
+    chmod 600 $SEC/owner-setup-token
+  fi
+  OT="$(cat $SEC/owner-setup-token)"
+  ( cd /opt/c1git && C1TOK="$OT" sudo -u git -H --preserve-env=C1TOK python3 -c "import os,sys; from c1git.__main__ import main; sys.exit(main(['bootstrap','--url','http://$HTTP_ADDR:3000','--token',os.environ['C1TOK']]))" ) >/dev/null
+  # the token goes to curl from a root-only file, never on a command line
+  printf 'Authorization: token %s\n' "$OT" > $SEC/.auth-header; chmod 600 $SEC/.auth-header
+  api() { curl -sS -o /dev/null -w '%{http_code}' -X "$1" -H @$SEC/.auth-header -H 'Content-Type: application/json' "http://$HTTP_ADDR:3000/api/v1$2" ${3:+--data "$3"} || true; }
+  BOTS=$(curl -fsS -H @$SEC/.auth-header "http://$HTTP_ADDR:3000/api/v1/orgs/creatorone/teams" | python3 -c "import json,sys; print(next(t['id'] for t in json.load(sys.stdin) if t['name']=='bots'))")
+  api PUT "/teams/$BOTS/members/claude-bot" >/dev/null
+  if [ "$(api GET /repos/creatorone/handoff)" != 200 ]; then
+    api POST /orgs/creatorone/repos '{"name":"handoff","private":true,"auto_init":true,"default_branch":"main","description":"Claude handoff notes (HANDOFF_STATUS.md)"}' >/dev/null
+  fi
+  [ "$(api GET /repos/creatorone/handoff)" = 200 ] && touch $SEC/.setup-done
+  rm -f $SEC/.auth-header
+fi
 if [ ! -s $SEC/claude-bot-token ]; then
   # branches and pull requests only: no admin, no settings (the bots team cannot merge into main or release/*)
   G admin user generate-access-token --username claude-bot --token-name "claude-sessions" \
     --scopes write:repository,write:issue,read:organization,read:user --raw | tail -1 | tr -d '\r\n' > $SEC/claude-bot-token
   chmod 600 $SEC/claude-bot-token
 fi
-if [ "$(api GET /repos/creatorone/handoff)" != 200 ]; then
-  api POST /orgs/creatorone/repos '{"name":"handoff","private":true,"auto_init":true,"default_branch":"main","description":"Claude handoff notes (HANDOFF_STATUS.md)"}' >/dev/null
-fi
 ( cd /opt/c1git && sudo -u git -H python3 -m c1git hooks --work $WORK ) >/dev/null
+[ -f $SEC/.setup-done ] || { echo "  set-up did not finish; run the install again"; exit 1; }
 echo "  Owner $OWNER (two-factor sign-in at first sign-in), claude-bot (branches and pull requests only), private repo creatorone/handoff"
 
 if [ -n "$NEW_PW" ] || [ "$PENDING" = 1 ]; then G admin user must-change-password "$OWNER" >/dev/null; fi
+# two-factor sign-in on for every person (Gitea exempts bot accounts like claude-bot, which use tokens only)
+if ! grep -q "^TWO_FACTOR_AUTH = enforced" $WORK/custom/conf/app.ini; then
+  sed -i "0,/^\[security\]/s//[security]\nTWO_FACTOR_AUTH = enforced/" $WORK/custom/conf/app.ini
+  systemctl restart creatorone-git
+  for i in $(seq 1 60); do curl -fsS "http://$HTTP_ADDR:3000/api/healthz" >/dev/null 2>&1 && break; sleep 2; done
+fi
 
 log "8/8 Check"
 curl -fsS "http://$HTTP_ADDR:3000/api/healthz" >/dev/null && echo "  Git healthy"
