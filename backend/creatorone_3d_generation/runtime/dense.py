@@ -80,7 +80,7 @@ def pair_points(K, Pa, Pb, img_a, img_b, num_disp=160, block=5, zrange=None):
     import cv2
     h, w = img_a.shape[:2]
     R = Pb[:, :3] @ Pa[:, :3].T; t = Pb[:, 3] - R @ Pa[:, 3]                  # a -> b
-    R1, R2, N1, N2, Q, _, _ = cv2.stereoRectify(K, None, K, None, (w, h), R, t, flags=cv2.CALIB_ZERO_DISPARITY, alpha=1)
+    R1, R2, N1, N2, Q, _, _ = cv2.stereoRectify(K, None, K, None, (w, h), R, t.reshape(3, 1), flags=cv2.CALIB_ZERO_DISPARITY, alpha=1)   # OpenCV 5 needs a column
     if abs(N2[1, 3]) > abs(N2[0, 3]):            # cameras one above the other: this matcher only works side by side
         return np.zeros((0, 3)), np.zeros((0, 3), np.uint8)
     if N2[0, 3] > 0:                              # b is the left camera: match from b's side
@@ -183,6 +183,9 @@ def dense_points(K, Rt, images, sparse=None, min_baseline_ratio=0.06, max_pairs=
             progress(j + 1, len(pairs))
     if not allp:
         return np.zeros((0, 3)), np.zeros((0, 3), np.uint8), {"pairs": 0}
+    if not sum(len(p) for p in allp):
+        return np.zeros((0, 3)), np.zeros((0, 3), np.uint8), {"pairs": len(pairs), "points": 0,
+                                                               "note": "no pair gave dense points (camera moving mostly forward, or too little texture)"}
     src = np.concatenate([np.full(len(p), j) for j, p in enumerate(allp)])
     P = np.concatenate(allp); C = np.concatenate(allc)
     if voxel is None:
