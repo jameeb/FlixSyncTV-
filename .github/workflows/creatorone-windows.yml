@@ -9,6 +9,7 @@ on:
     paths:
       - infrastructure/creatorone-platform/windows/**
       - infrastructure/creatorone-platform/tests/windows_ci.ps1
+      - infrastructure/creatorone-platform/tests/windows_install_ci.ps1
       - .github/workflows/creatorone-windows.yml
 
 permissions:
@@ -46,4 +47,29 @@ jobs:
         if: always()
         with:
           name: creatorone-windows-results-${{ matrix.os }}
+          path: infrastructure/creatorone-platform/results/
+
+  install:
+    # the whole platform with the one Windows installer, then used in the browser
+    runs-on: windows-2025
+    timeout-minutes: 170
+    defaults:
+      run:
+        working-directory: infrastructure/creatorone-platform
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            infrastructure/creatorone-platform
+            .github
+      - name: Whole install on Windows, used in the browser
+        run: powershell -ExecutionPolicy Bypass -File tests\windows_install_ci.ps1
+      - name: Show results
+        if: always()
+        run: Get-Content results\RESULTS-windows-install.md -ErrorAction SilentlyContinue; Get-Content results\windows-install-log.txt -Tail 60 -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: creatorone-windows-install
           path: infrastructure/creatorone-platform/results/

@@ -15,9 +15,10 @@ What it does (safe to run again; it keeps what exists):
      which sizes every service for what the engine has.
   5. Installs the Windows host agent, connects it to the dashboard ("Windows host" tab) with a token,
      and starts the agent and the engine at sign-in, so everything comes back after a restart.
-Settings: -WindowsReserveGB 4 (RAM kept for Windows), -Domain c1.lan, -SkipPlatform (engine only).
+Settings: -WindowsReserveGB 4 (RAM kept for Windows), -Domain c1.lan, -SkipPlatform (engine only),
+-SkipMove (install without copying the code in from GitHub; the move then runs on its timer).
 #>
-param([int]$WindowsReserveGB = 4, [string]$Domain = "c1.lan", [switch]$SkipPlatform, [int]$Port = 8098)
+param([int]$WindowsReserveGB = 4, [string]$Domain = "c1.lan", [switch]$SkipPlatform, [switch]$SkipMove, [int]$Port = 8098)
 $ErrorActionPreference = "Stop"
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Platform = Split-Path -Parent $Here
@@ -89,7 +90,7 @@ $inner = @"
 set -e
 mkdir -p /opt/creatorone/secrets
 rm -rf /tmp/c1src && cp -r '$src' /tmp/c1src
-C1_DOMAIN='$Domain' C1_HOME=/opt/creatorone bash /tmp/c1src/deploy/install.sh
+C1_SKIP_MOVE='$(if ($SkipMove) { 1 } else { 0 })' C1_DOMAIN='$Domain' C1_HOME=/opt/creatorone bash /tmp/c1src/deploy/install.sh
 printf '%s' '$token' > /opt/creatorone/secrets/winhost_token; chown 1000:1000 /opt/creatorone/secrets/winhost_token; chmod 600 /opt/creatorone/secrets/winhost_token
 cd /opt/creatorone && bash deploy/winhost-ip.sh && docker compose up -d control
 "@

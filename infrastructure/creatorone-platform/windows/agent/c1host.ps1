@@ -133,8 +133,12 @@ function Env-Stop($b) {
   $name = [string]$b.name
   if ($KeepAlive[$name] -and -not $KeepAlive[$name].HasExited) { try { $KeepAlive[$name].Kill() } catch {} }
   # terminate, and again until Windows reports it stopped (WSL1 can take a moment to let go)
+  # anything still running in it from Windows (an exec, a keep-alive) keeps it up on WSL1, so end those too
+  Get-CimInstance Win32_Process -Filter "Name='wsl.exe' OR Name='wslhost.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -match ("(-d|--distribution)\s+""?" + [regex]::Escape($name) + "(""|\s|$)") } |
+    ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop } catch {} }
   $r = $null; $state = ""
-  for ($i = 0; $i -lt 10; $i++) {
+  for ($i = 0; $i -lt 20; $i++) {
     $r = Run-Wsl @("--terminate", $name) 120
     Start-Sleep -Milliseconds 700
     $state = (Environments | Where-Object { $_.name -eq $name }).state
