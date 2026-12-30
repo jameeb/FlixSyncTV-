@@ -383,12 +383,13 @@ def body(env, gh_before, smp):
     cl = gitenv("claude-bot", ctok)
     cw = tmp + "/claude-c1"
     t0 = time.time()
-    cc = subprocess.run(["git", "clone", "-q", "--depth", "50", "--no-single-branch", c1url("c1-platform"), cw], env=cl, capture_output=True, text=True, timeout=3600)
+    META["disk_before_f13"] = sh("df -BG --output=used,avail / | tail -1", check=False, cwd="/").stdout.strip()
+    cc = subprocess.run(["git", "clone", "-q", "--depth", "20", "--branch", "main", c1url("c1-platform"), cw], env=cl, capture_output=True, text=True, timeout=3600)
     t_cc = round(time.time() - t0)
     reads = {r: subprocess.run(["git", "ls-remote", "--heads", c1url(r)], env=cl, capture_output=True, text=True).stdout.count("refs/heads/") for r in ("cvision", "vista-agi", "c1-rv32i")}
     for k, v in (("user.email", "claude-bot@c1.lan"), ("user.name", "Claude")):
         sh("git -C %s config %s '%s'" % (cw, k, v), cwd=SRC, check=False)
-    sh("git -C %s checkout -q -b claude/f13-test origin/main && echo hi > %s/CLAUDE_F13.md && git -C %s add CLAUDE_F13.md && git -C %s commit -qm 'claude test'" % (cw, cw, cw, cw), cwd=SRC, check=False)
+    sh("git -C %s checkout -q -b claude/f13-test && echo hi > %s/CLAUDE_F13.md && git -C %s add CLAUDE_F13.md && git -C %s commit -qm 'claude test'" % (cw, cw, cw, cw), cwd=SRC, check=False)
     pb = subprocess.run(["git", "-C", cw, "push", c1url("c1-platform"), "HEAD:refs/heads/claude/f13-test"], env=cl, capture_output=True, text=True)
     pm = subprocess.run(["git", "-C", cw, "push", c1url("c1-platform"), "HEAD:main"], env=cl, capture_output=True, text=True)
     hc = {"Authorization": "token " + ctok}
@@ -397,8 +398,8 @@ def body(env, gh_before, smp):
     st_mg, _, _ = https("POST", "git", "/api/v1/repos/creatorone/c1-platform/pulls/%s/merge" % num, {"Do": "merge"}, headers=hc) if num else (0, None, None)
     check("F13", "Claude's own account gets the code: it reads every moved repo, pushes its branches and opens pull requests, but cannot push or merge into main",
           cc.returncode == 0 and all(v > 0 for v in reads.values()) and pb.returncode == 0 and pm.returncode != 0 and st_pr == 201 and st_mg not in (200, 0),
-          "clone %d s; branches it can read: c1-platform yes, %s; its branch push %s; push to main %s; pull request %s; merge by Claude %s" % (
-              t_cc, ", ".join("%s %d" % kv for kv in reads.items()), "ok" if pb.returncode == 0 else pb.stderr[-120:],
+          "clone %d s%s; branches it can read: c1-platform yes, %s; its branch push %s; push to main %s; pull request %s; merge by Claude %s" % (
+              t_cc, "" if cc.returncode == 0 else " FAILED " + cc.stderr[-160:], ", ".join("%s %d" % kv for kv in reads.items()), "ok" if pb.returncode == 0 else pb.stderr[-120:],
               "refused" if pm.returncode else "accepted", st_pr, "refused (%s)" % st_mg if st_mg not in (200, 0) else st_mg))
 
     # F11 --------------------------------------------------------------------------------
@@ -427,7 +428,7 @@ def body(env, gh_before, smp):
     sh(gx % ("set -e; rm -rf /tmp/fk; git clone -q --branch main %s /tmp/fk; cd /tmp/fk; git checkout -q -b claude/f14-from-github; "
              "echo gh > F14_GH.md; git add F14_GH.md; git -c user.email=c@x -c user.name=Claude commit -qm f14; git push -q origin claude/f14-from-github" % fake))
     gh_sha = sh(gx % ("git -C %s rev-parse refs/heads/claude/f14-from-github" % fake)).stdout.strip()
-    sh("git -C %s checkout -q -b claude/f14-from-c1 origin/main && echo c1 > %s/F14_C1.md && git -C %s add F14_C1.md && git -C %s commit -qm 'made in CreatorOne'" % (cw, cw, cw, cw), cwd=SRC)
+    sh("git -C %s checkout -q -b claude/f14-from-c1 main && echo c1 > %s/F14_C1.md && git -C %s add F14_C1.md && git -C %s commit -qm 'made in CreatorOne'" % (cw, cw, cw, cw), cwd=SRC)
     p14 = subprocess.run(["git", "-C", cw, "push", c1url("c1-platform"), "HEAD:refs/heads/claude/f14-from-c1"], env=cl, capture_output=True, text=True)
     c1_sha = subprocess.run(["git", "-C", cw, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     t0 = time.time()
@@ -504,6 +505,8 @@ def f8(cookie):
           ok, "; ".join("%s %s" % kv for kv in parts.items()))
     https("POST", "control", "/api/microvms/full1/delete", {}, cookie=cookie, headers=H)
     https("POST", "control", "/api/ws/w1/stop", {}, cookie=cookie, headers=H, timeout=300)
+    # its 64 GB disk is not needed for the rest of the test, and this machine's disk is small
+    https("POST", "control", "/api/ws/w1/delete", {"delete_disk": True}, cookie=cookie, headers=H, timeout=300)
 
 
 def finish():
