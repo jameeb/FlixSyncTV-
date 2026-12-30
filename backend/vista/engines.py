@@ -69,6 +69,26 @@ class Acting:
     def generate(self, packet, output): self.rigs[packet["story_shot"]](packet, output); return {}
 
 
+class SceneCode:
+    """3D Studio's code-built scenes (studio3d/codescene): VISTA's shot -> scene plan -> scene script -> checked preview -> film.
+    Takes shots whose people and creatures all have 3D models, or shots of a place with no one in it."""
+    name = "scene_code"
+    knobs = {"samples": [16, 32]}
+
+    def can(self, packet):
+        from studio3d import studio
+        cast = [c for c in (packet.get("characters") or []) if isinstance(c, dict)]
+        if any(not (c.get("model") or c.get("model_file") or c.get("glb")) for c in cast): return "someone in this shot has no 3D model yet"
+        return studio.check()
+
+    def generate(self, packet, output):
+        from studio3d import studio
+        from studio3d.codescene.plan import from_shot
+        plan = packet.get("scene_plan") or from_shot(packet)
+        r = studio.draw_plan(plan, output)
+        return {"carry": {"scene_script": r["script"], "rounds": r["rounds"], "unplaced": plan.get("unplaced", [])}}
+
+
 class Router:
     """Best engine first, by how its takes have done in reviews of this production; ties keep the given order."""
     def __init__(self, engines, memory): self.engines, self.memory = list(engines), memory

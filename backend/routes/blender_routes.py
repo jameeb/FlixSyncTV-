@@ -399,6 +399,26 @@ def render_3d(b: Render3DRequest, user: Dict = Depends(current_user)):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+class Plan3DRequest(BaseModel):
+    """A scene plan made in 3D Studio's scene editor (studio3d/codescene). From the web: no file paths and no code;
+    people's own models come in through the asset library, not as paths."""
+    plan: Dict = Field(...)
+
+
+@router.post("/render-plan")
+def render_3d_plan(b: Plan3DRequest, user: Dict = Depends(current_user)):
+    plan = dict(b.plan)
+    if any(t.get("kind") == "model" or "file" in t for t in plan.get("things", []) if isinstance(t, dict)):
+        raise HTTPException(status_code=400, detail="models are added from your asset library, not by file path")
+    plan["width"] = min(int(plan.get("width", 640)), 1280); plan["samples"] = min(int(plan.get("samples", 12)), 32)
+    if plan.get("seconds", 4) * plan.get("fps", 24) > 240:
+        raise HTTPException(status_code=400, detail="a film from the site is 240 frames at most")
+    try:
+        return studio_queue().add(str(user["id"]), {"plan": plan})
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @router.get("/render/{job_id}")
 def render_3d_status(job_id: str, user: Dict = Depends(current_user)):
     j = studio_queue().seen(str(user["id"]), job_id)

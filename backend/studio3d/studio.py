@@ -21,6 +21,7 @@ def problem(scene):
     """-> None or what is wrong with this scene, before anything is spent on it"""
     from .shots import SHOTS
     if not isinstance(scene, dict): return "no scene for 3D Studio in this shot"
+    if "plan" in scene: return plan_problem(scene["plan"])
     a, m = scene.get("actor"), scene.get("model")
     if bool(a) == bool(m): return "a scene needs either an actor or a 3D model file"
     if a and a != "tiger": return f"3D Studio has no actor called {a}"
@@ -33,9 +34,42 @@ def problem(scene):
     return None
 
 
+def plan_problem(plan):
+    """a scene plan (codescene): the same limits as every other 3D Studio film"""
+    from .codescene import writer
+    bad = writer.check(plan)
+    if bad: return bad[0]
+    n = round(plan.get("seconds", 4) * plan.get("fps", 24))
+    if n > MAX_FRAMES: return f"a film is {MAX_FRAMES} frames at most"
+    if not (160 <= plan.get("width", 1280) <= MAX_WIDTH): return f"width must be from 160 to {MAX_WIDTH}"
+    if not (1 <= plan.get("samples", 16) <= MAX_SAMPLES): return f"samples must be from 1 to {MAX_SAMPLES}"
+    for t in plan.get("things", []):
+        f = t.get("file")
+        if t.get("kind") == "model" and (not str(f).lower().endswith(KINDS + (".fbx",)) or not os.path.isfile(str(f))): return f"the 3D model file for {t.get('id', 'a model')} is missing"
+    return None
+
+
+def draw_plan(plan, output, progress=lambda done, total: None, stop=lambda: False, say=lambda *_: None):
+    """plan -> scene script -> check -> preview -> fix -> film (studio3d/codescene/loop.py)"""
+    import shutil
+    from .codescene import loop
+    w = plan_problem(plan) or check()
+    if w: raise RuntimeError(w)
+    d = tempfile.mkdtemp(prefix="codescene_")
+    try:
+        r = loop.make(plan, d, say=say)
+        if not r.get("video"): raise RuntimeError("3D Studio could not draw this scene: " + "; ".join(str(i) for i in r.get("issues_left", [])[:3]))
+        shutil.copyfile(r["video"], output); script = open(r["script"]).read()
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    progress(1, 1)
+    return {"engine": "studio3d_codescene", "frames": r.get("frames"), "rounds": r["rounds"], "script": script, "issues_left": r["issues_left"]}
+
+
 def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
     """Draws every frame or raises; a film with missing frames is never handed over."""
     import cv2, numpy as np
+    if "plan" in scene: return draw_plan(scene["plan"], output, progress, stop)
     w = problem(scene) or check()
     if w: raise RuntimeError(w)
     n, W = scene.get("frames", 48), scene.get("width", 640) // 2 * 2; H = W * 9 // 16 // 2 * 2

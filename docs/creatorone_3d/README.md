@@ -96,3 +96,22 @@ Blender room with its true surfaces (`eval/eval_set.py`), lens found automatical
 Errors are % of the room's size (9.5). The closer spacing is better on the room but worse on the
 synthetic walk (7% path error), so the default stays at 0.035. Coverage is low: pairs with mostly forward
 camera movement give no dense points with this matcher.
+
+## Scene scripts (3D Studio's scene builder)
+
+`backend/studio3d/codescene/` builds whole scenes from a plan: cities, towers that fall with real rigid-body physics,
+smoke, fire, debris, suns and lamps that change, titles, people's own 3D models, CreatorOne's rigged creatures
+(the drakehorse in `studio3d/drake`), and a camera that moves, zooms, follows and shakes. CPU only (Cycles on the processor).
+
+- `plan.py`: VISTA's shot (words, camera move, cast with their models) -> a scene plan. Anything it cannot place is listed in `unplaced`.
+- `writer.py`: plan -> a plain Python scene script (one line per thing). People can edit the script and draw it again.
+- `bscene.py`: the building blocks the script calls, inside Blender. A failing block is named in the report; the rest still builds.
+- `loop.py`: check -> preview -> look -> fix -> film. The looking is measured: where every subject sits in the picture at each moment
+  (from the scene itself) and how dark, bright or empty the preview frames are. Fixes change only what was found and say what they changed.
+  A plan writer of your own (CodeBuilder, ADAM) can take the fixing step: `CREATORONE_SCENE_WRITER_CMD`.
+- Website: 3D Generation page, "Build a scene" (`POST /api/blender/render-plan`, signed in; no file paths or code from the site).
+- VISTA: engine `scene_code` in `vista/engines.py`.
+- Command line: `BPY_DIR=... python studio3d/codescene/loop.py plan.json out/` (or a scene script `.py`).
+
+The plan -> code -> render -> critic -> fix loop follows Code2Video (showlab/Code2Video, MIT licence), moved from 2D Manim
+and paid chat APIs to 3D Blender and CreatorOne's own parts. No Code2Video code is copied.

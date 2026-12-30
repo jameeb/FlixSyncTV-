@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/App';
 import StudiosNav from '@/pages/ecosystem/StudiosNav';
+import SceneBuilder from '@/pages/SceneBuilder';
 
 const TASKS = [
   { task: 'image_to_asset', label: 'Picture → 3D object', accept: 'image/png,image/jpeg,image/webp', many: false,
@@ -237,6 +238,8 @@ export default function Generate3DStudio() {
             );
           })}
         </section>
+
+        <SceneBuilder api={api} />
       </main>
     </div>
   );
