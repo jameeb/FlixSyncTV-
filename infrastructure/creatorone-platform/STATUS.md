@@ -13,23 +13,19 @@ in the Claude project; results tables in `results/` and the GitHub Actions runs 
 ## What passes (GitHub runs, measured)
 | Part | Test | Last result |
 | --- | --- | --- |
-| Whole platform with a Windows 11 workstation and all code moved in | `creatorone-full` (tests/full_ci.py) | 14/14, run 52785810154 |
+| Whole platform with a Windows 11 workstation and all code moved in | `creatorone-full` (tests/full_ci.py) | 14/14, run 52829680166 |
 | Linux install kit | `creatorone-deploy` (tests/deploy_ci.py) | green, run 52782260599 |
 | Platform services | `creatorone-platform` (tests/platform_ci.py) | green |
 | Windows host agent, Server 2022 and 2025 | `creatorone-windows`, job `windows` (tests/windows_ci.ps1) | 16/16 and 13/13 |
+| Whole install with the Windows installer, used in the browser | `creatorone-windows`, job `install` (tests/windows_install_ci.ps1) | 8/8, run 52835960431 (install 23 min, back 28 s after a Linux restart) |
 | Windows workstations (dockur/windows + RustDesk) | `creatorone-workstations` | 9/9 |
 | microVMs (Firecracker) | `creatorone-microvms` | 11/11 |
 | Git-only server install, own Caddy and behind Coolify-style Traefik | `creatorone-git-host` (creatorone-git/tests/host_ci.py) | 9/9 both ways |
 
 ## Not passing yet / next steps
-1. **Whole install with the Windows installer, used in the browser**: `creatorone-windows`, job `install`
-   (tests/windows_install_ci.ps1, checks WI1-WI8). Runs 1-4 failed and each found a real installer bug, all fixed:
-   Windows line endings in Linux scripts (.gitattributes + converted on copy), `C1_DOCKER_ROOT` unset under `set -u`,
-   install.sh ending with exit 1 when the code move is skipped, too short a wait for Git in bootstrap.sh.
-   Next: read the latest `install` job log (lines starting `  | ` and `Platform install failed. Last steps:`), fix, push, rerun.
-2. The Drive kit `creatorone-platform-2026-12-30-21e0513.zip` predates those fixes: rebuild it with
-   `git archive --format=zip --prefix=creatorone-platform/ HEAD:infrastructure/creatorone-platform` once job `install` passes,
-   and replace it in the Drive folder "CreatorOne Platform builds".
+1. Done Dec 30: the Windows whole-install job passes 8/8 after fixing 4 installer bugs (line endings, unset `C1_DOCKER_ROOT`, false exit 1 when the move is skipped, short Git wait).
+2. Drive kit rebuilt with those fixes (Drive folder "CreatorOne Platform builds"). Rebuild with
+   `git archive --format=zip --prefix=creatorone-platform/ HEAD:infrastructure/creatorone-platform` after any later change.
 3. Git server on flixsynctv.com: kit and steps are in Drive ("For Dulet: install CreatorOne Git on the FlixSyncTV server").
    DNS `git.flixsynctv.com` already points at the same address as flixsynctv.com. Not installed there yet; no Claude session here has access to that server.
 
