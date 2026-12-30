@@ -177,9 +177,23 @@ def run(job: dict, work: str, progress, stop) -> dict:
     if not report["usable"]:
         raise RuntimeError("the mesh failed its checks: " + "; ".join(report["problems"]))
     out = geometry.export(mesh, os.path.join(work, "asset.glb"))
-    return {"artifacts": [{"type": "glb", "name": "asset.glb", "path": out, "role": "asset"},
-                          {"type": "png", "name": "input_card.png", "path": os.path.join(work, "input_card.png"), "role": "input_preview"}],
-            "metadata": {"mesh": report, "cleanup": cleaned, "resolution": res, "seconds": round(time.time() - t0, 1)}}
+    arts = [{"type": "glb", "name": "asset.glb", "path": out, "role": "asset"},
+            {"type": "png", "name": "input_card.png", "path": os.path.join(work, "input_card.png"), "role": "input_preview"}]
+    meta = {"mesh": report, "cleanup": cleaned, "resolution": res}
+    # A lighter copy with a real texture image, for game engines and web viewers (needs Blender; skipped without it).
+    faces = int(job["options"].get("light_faces", 20000))
+    if faces > 0:
+        from .. import texture
+        progress(.92, "baking a textured light copy")
+        try:
+            meta["textured"] = texture.bake(out, os.path.join(work, "asset_textured.glb"), faces=faces,
+                                            size=int(job["options"].get("texture_size", 1024)))
+            arts.append({"type": "glb", "name": "asset_textured.glb", "path": os.path.join(work, "asset_textured.glb"), "role": "asset_light"})
+            arts.append({"type": "png", "name": "asset_textured_colour.png", "path": meta["textured"].pop("texture"), "role": "texture"})
+        except Exception as e:      # the dense model is still a full result
+            meta["textured"] = {"skipped": str(e)[:300]}
+    meta["seconds"] = round(time.time() - t0, 1)
+    return {"artifacts": arts, "metadata": meta}
 
 
 ADAPTER = Adapter(

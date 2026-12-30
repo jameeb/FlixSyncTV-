@@ -139,6 +139,40 @@ def test_glb_files_are_stored_y_up_and_other_files_keep_scene_axes(tmp_path):
     assert np.allclose(ply.extents, (0.2, 0.4, 2.0), atol=1e-6)
     assert np.allclose(tall.extents, (0.2, 0.4, 2.0))              # the caller's mesh is untouched
 
+
+def test_glb_colours_are_linear_light_and_come_back_exactly(tmp_path):
+    import trimesh
+    ball = trimesh.creation.icosphere(subdivisions=3)
+    ball.visual.vertex_colors = np.tile([200, 40, 40, 255], (len(ball.vertices), 1)).astype(np.uint8)
+    geometry.export(ball, str(tmp_path / "b.glb"))
+    back = trimesh.load(str(tmp_path / "b.glb"), force="mesh").visual.vertex_colors[:, :3].astype(float)
+    assert np.allclose(back.mean(0), [145, 5, 5], atol=2)                      # stored as linear light (glTF COLOR_0)
+    assert np.allclose(255 * geometry.linear_to_srgb(back / 255).mean(0), [200, 40, 40], atol=3)
+
+
+def _blender_ok():
+    import subprocess, sys
+    env = dict(os.environ)
+    return subprocess.run([sys.executable, "-c", "import os,sys; d=os.environ.get('BPY_DIR'); d and sys.path.insert(0,d); import bpy"],
+                          capture_output=True, env=env).returncode == 0
+
+
+@pytest.mark.skipif(not _blender_ok(), reason="needs Blender (bpy, or BPY_DIR)")
+def test_textured_light_copy_keeps_colour_and_shape(tmp_path):
+    import trimesh
+    from creatorone_3d_generation.runtime import texture
+    ball = trimesh.creation.icosphere(subdivisions=5)                           # 20,480 faces
+    v = ball.vertices
+    rgb = np.where(v[:, 2:3] > 0, [220, 40, 30], [30, 60, 210]).astype(np.uint8)  # red top, blue bottom
+    ball.visual.vertex_colors = np.c_[rgb, np.full(len(v), 255)].astype(np.uint8)
+    geometry.export(ball, str(tmp_path / "dense.glb"))
+    r = texture.bake(str(tmp_path / "dense.glb"), str(tmp_path / "light.glb"), faces=3000, size=512)
+    assert r["faces_after"] <= 3000 < r["faces_before"]
+    assert r["colour_error_rgb"] < 8, r            # out of 255, over 20,000 surface points
+    assert r["shape_error_pct"] < 1, r
+    light = trimesh.load(str(tmp_path / "light.glb"), force="mesh"); light.merge_vertices(merge_tex=True, merge_norm=True)
+    assert light.is_watertight
+
 # ------------------------------------------------------------------ the runtime, end to end
 
 def test_runtime_runs_a_video_job_in_a_worker_process(walk, tmp_path):

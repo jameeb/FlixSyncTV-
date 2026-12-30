@@ -7,9 +7,9 @@ from mathutils import Vector
 from render3d import stage
 src, move, n, out, wide, sp = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], int(sys.argv[5]), int(sys.argv[6])
 bpy.ops.wm.read_factory_settings(use_empty=True); co, L, g = stage(wide, sp)
-# The stage lights are set for the tiger's dark fur; on a painted model they wash colours to cream.
-# Measured on a generated orange figure (Dec 29): this view keeps the file's colours.
-V = bpy.context.scene.view_settings; V.view_transform, V.look, V.exposure = 'Standard', 'None', -2.0
+# The stage lights are set for the tiger's dark fur; a painted model needs a plain view one stop down.
+# Checked Dec 30 against the source picture, with glTF colours stored as linear light (as the format requires).
+V = bpy.context.scene.view_settings; V.view_transform, V.look, V.exposure = 'Standard', 'None', -1.0
 had = set(bpy.data.objects); k = os.path.splitext(src)[1].lower()
 {'.glb': bpy.ops.import_scene.gltf, '.gltf': bpy.ops.import_scene.gltf, '.obj': bpy.ops.wm.obj_import, '.stl': bpy.ops.wm.stl_import, '.ply': bpy.ops.wm.ply_import}[k](filepath=src)
 new = [o for o in bpy.data.objects if o not in had]; bpy.context.view_layer.update(); P = [o.matrix_world @ Vector(c) for o in new if o.type == 'MESH' for c in o.bound_box]

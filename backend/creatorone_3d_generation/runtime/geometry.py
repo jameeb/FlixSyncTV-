@@ -90,12 +90,26 @@ def normalize(mesh, size: float = 1.0):
 SCENE_TO_GLTF = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]], dtype=float)
 
 
+def srgb_to_linear(c):
+    c = np.asarray(c, dtype=float)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def linear_to_srgb(c):
+    c = np.clip(np.asarray(c, dtype=float), 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
 def export(mesh, path: str) -> str:
     """Writes a mesh given in scene axes. .glb/.gltf files are converted to glTF's y-up axes;
     every other format keeps the scene axes."""
     if os.path.splitext(path)[1].lower() in (".glb", ".gltf"):
         mesh = mesh.copy()
         mesh.apply_transform(SCENE_TO_GLTF)
+        if getattr(mesh.visual, "kind", None) == "vertex":   # glTF COLOR_0 is linear light; ours are screen (sRGB) values
+            vc = np.asarray(mesh.visual.vertex_colors).copy()
+            vc[:, :3] = np.round(255 * srgb_to_linear(vc[:, :3] / 255.0)).astype(np.uint8)
+            mesh.visual.vertex_colors = vc
     mesh.export(path)
     return path
 
