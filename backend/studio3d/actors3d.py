@@ -219,7 +219,7 @@ def acting(w, cast, planned, paths, seconds, fps):
     def keeper(j):
         D, y0, rx, ry = oval(j)
         def keep(q):
-            d = np.asarray(q, float) - np.array([D, y0]); e = np.hypot(d[0] / rx, d[1] / ry); return (np.array([D, y0]) + d / max(e / .9, 1.)).tolist()
+            d = np.asarray(q, float) - np.array([D, y0]); e = np.hypot(d[0] / rx, d[1] / ry); return (np.array([D, y0]) + d / max(e / 1.3, 1.)).tolist()
         return keep
     F = behave.play(people, plans, seconds, fps, starts, heads, movers=movers, keep=[keeper(j) for j in planned], camera=cam.tolist())
     return {j: (people[i], F[i]) for i, j in enumerate(planned)}
@@ -291,9 +291,11 @@ if __name__ == '__main__':
     total = int(os.environ.get('STUDIO3D_TOTAL', n + first)); fps = 24; os.makedirs(out, exist_ok=True)
     cam, C = stage(w, wide, sp); people = []
     beasts = []
-    lanes, paths = [], {}
+    lanes, paths, tig = [], {}, []
     for j in sorted(range(len(cast)), key=lambda j: cast[j].get('kind', 'person') != 'tiger'):   # the tiger's lane first; the people keep clear of it and of each other
-        k, path, ln = place(w, cast[j], lanes, move); lanes.append(ln); paths[j] = (k, path)
+        wary = 'tiger' in json.dumps(cast[j].get('plan', []))                           # someone who watches the tiger stands well clear of its walk: 3 m more room
+        kk = float(w['cam_loc'][2]) / float(cast[j].get('eye', 1.6)); ko = [(d_, y_, ax + 3 * kk, by + 3 * kk) if t_ else (d_, y_, ax, by) for (d_, y_, ax, by), t_ in zip(lanes, tig)] if wary else lanes
+        k, path, ln = place(w, cast[j], ko, move); lanes.append(ln); tig.append(cast[j].get('kind') == 'tiger'); paths[j] = (k, path)
     print('lanes', json.dumps([c.get('_lane') for c in cast]), flush=True); gz = W.heights(w)
     planned = [j for j, c in enumerate(cast) if c.get('kind', 'person') == 'person' and c.get('plan')]
     acted = acting(w, cast, planned, paths, (first + n) / fps + .05, fps) if planned else {}   # people with a plan: real recorded motion, doing what the plan says
