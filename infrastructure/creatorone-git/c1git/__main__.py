@@ -61,9 +61,15 @@ def main(argv=None):
     elif a.cmd == "bootstrap":
         api = Api(a.url, a.token)
         bootstrap_org(api, DEFAULT_REPOS)
+        empty = []
         for r in DEFAULT_REPOS:
+            if r.get("auto_init", True) is False:
+                st, br = api.req("GET", "/repos/%s/%s/branches" % ("creatorone", r["name"]))
+                if st != 200 or not br:
+                    empty.append(r["name"])      # no branches yet: its rules go on when code arrives
+                    continue
             protect_branches(api, r["name"])
-        print("org, teams, repos and branch rules ready")
+        print("org, teams, repos and branch rules ready" + ("; still empty, rules added once code is in: " + ", ".join(empty) if empty else ""))
     elif a.cmd == "hooks":
         inst = Instance(a.work, "gitea")
         print("policy hook installed in", install_policy_hook(inst), "repos")
