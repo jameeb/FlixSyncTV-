@@ -262,15 +262,20 @@ def body(env, gh_before, smp):
     t_clone = round(time.time() - t0)
     fsck = subprocess.run(["git", "-C", tmp + "/c1-platform", "fsck", "--connectivity-only"], capture_output=True, text=True, timeout=3600) if c.returncode == 0 else None
     head = subprocess.run(["git", "-C", tmp + "/c1-platform", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip() if c.returncode == 0 else ""
-    c2 = subprocess.run(["git", "clone", "-q", c1url("cvision"), tmp + "/cvision"], env=owner, capture_output=True, text=True, timeout=3600)
+    c2 = subprocess.run(["git", "clone", "-q", "--depth", "1", c1url("cvision"), tmp + "/cvision"], env=owner, capture_output=True, text=True, timeout=3600)
     cvb = subprocess.run(["git", "-C", tmp + "/cvision", "branch", "--show-current"], capture_output=True, text=True).stdout.strip() if c2.returncode == 0 else ""
-    c3 = subprocess.run(["git", "clone", "-q", c1url("vista-agi"), tmp + "/vista-agi"], env=owner, capture_output=True, text=True, timeout=3600)
+    c3 = subprocess.run(["git", "clone", "-q", "--depth", "1", c1url("vista-agi"), tmp + "/vista-agi"], env=owner, capture_output=True, text=True, timeout=3600)
     vb = subprocess.run(["git", "-C", tmp + "/vista-agi", "branch", "--show-current"], capture_output=True, text=True).stdout.strip() if c3.returncode == 0 else ""
     size = sh("du -sm %s/c1-platform/.git" % tmp, check=False).stdout.split()[0] if c.returncode == 0 else "?"
+    sh("rm -rf %s/cvision %s/vista-agi" % (tmp, tmp), check=False, cwd="/")
+    sh_ = ms.get("sources", {}).get("flixsynctv", {}).get("shared_with") or {}
+    META["disk_after_move"] = sh("df -BG --output=used,avail / | tail -1", check=False, cwd="/").stdout.strip()
     check("F4", "The moved code opens: the owner clones it over HTTPS and every object checks out",
           c.returncode == 0 and fsck is not None and fsck.returncode == 0 and head == gh_now.get("refs/heads/main") and cvb == "cvision" and vb == "vista-agi",
-          "c1-platform clone %d s, %s MB, main %s (same as GitHub: %s), object check %s; cvision opens on %s; vista-agi opens on %s" % (
-              t_clone, size, head[:10], head == gh_now.get("refs/heads/main"), "clean" if fsck is not None and fsck.returncode == 0 else (fsck.stderr[-200:] if fsck else c.stderr[-200:]), cvb or c2.stderr[-120:], vb or c3.stderr[-120:]))
+          "c1-platform clone %d s, %s MB, main %s (same as GitHub: %s), object check %s; cvision opens on %s; vista-agi opens on %s; "
+          "the move's own GitHub copy shares the moved files: %s MB -> %s MB" % (
+              t_clone, size, head[:10], head == gh_now.get("refs/heads/main"), "clean" if fsck is not None and fsck.returncode == 0 else (fsck.stderr[-200:] if fsck else c.stderr[-200:]), cvb or c2.stderr[-120:], vb or c3.stderr[-120:],
+              sh_.get("copy_mb_before"), sh_.get("copy_mb_after")))
 
     # F5 ---------------------------------------------------------------------------------
     G = "docker compose exec -T gitea /usr/local/bin/gitea --config /data/gitea/conf/app.ini --work-path /data/gitea "

@@ -135,7 +135,10 @@ def fetch(key, url):
         git(["-C", cache, "config", "--add", "remote.origin.fetch", "+refs/tags/*:refs/tags/*"])
     git(["-C", cache, "remote", "set-url", "origin", url])
     t0 = time.time()
-    git(["-C", cache, "fetch", "-q", "--prune", "origin"], timeout=7200)
+    if git(["-C", cache, "fetch", "-q", "--prune", "origin"], timeout=7200, check=False).returncode:
+        # a damaged copy is thrown away and fetched again; it only ever holds what GitHub has
+        dc(["exec", "-T", "gitea", "rm", "-rf", cache])
+        return fetch(key, url)
     return cache, round(time.time() - t0, 1), refs(git(["-C", cache, "for-each-ref", "--format=%(objectname) %(refname)"]).stdout)
 
 
@@ -212,6 +215,24 @@ def live_check(url, src, wanted):
         return None
     live = refs(p.stdout)
     return sorted(r for r in wanted if live.get(r) != src.get(r))
+
+
+def share(key, cache, results):
+    """The copy of GitHub that catch-ups fetch into borrows its files from the moved repo that holds every
+    branch, so the platform keeps one copy of the history, not two. Only done once that repo matches."""
+    full = next((r for r, sp in PLAN["repos"].items() if sp.get("from") == key and sp.get("branches") == "all"), None)
+    if not full or not results.get(full, {}).get("match"):
+        return None
+    objs = "/data/git/repositories/%s/%s.git/objects" % (ORG, full)
+    have = dc(["exec", "-T", "gitea", "cat", cache + "/objects/info/alternates"], check=False).stdout.strip()
+    if have != objs:
+        dc(["exec", "-T", "gitea", "sh", "-c", "echo %s > %s/objects/info/alternates" % (objs, cache)])
+    before = dc(["exec", "-T", "gitea", "du", "-sm", cache], check=False).stdout.split()[:1]
+    git(["-C", cache, "-c", "pack.threads=1", "-c", "pack.windowMemory=64m", "-c", "pack.deltaCacheSize=32m",
+         "repack", "-a", "-d", "-l", "-q"], timeout=7200, check=False)
+    git(["-C", cache, "prune-packed"], check=False)
+    after = dc(["exec", "-T", "gitea", "du", "-sm", cache], check=False).stdout.split()[:1]
+    return {"repo": full, "copy_mb_before": int(before[0]) if before else None, "copy_mb_after": int(after[0]) if after else None}
 
 
 def source_url(key):
@@ -335,6 +356,8 @@ def run(finish=False):
         open_for_copy(repo)
         cache, src = caches[spec["from"]]
         out["repos"][repo] = move_snapshot(repo, spec, cache, src) if spec.get("snapshot_of") else move_repo(repo, spec, cache, src)
+    for key in PLAN["sources"]:
+        out["sources"][key]["shared_with"] = share(key, caches[key][0], out["repos"])
     for key in PLAN["sources"]:
         url = source_url(key)
         wanted = set()
