@@ -90,6 +90,8 @@ $inner = @"
 set -e
 mkdir -p /opt/creatorone/secrets
 rm -rf /tmp/c1src && cp -r '$src' /tmp/c1src
+# a copy checked out or unzipped on Windows can have Windows line endings, which Linux scripts can't run
+grep -rIl --null `$(printf '\r') /tmp/c1src | xargs -0 -r sed -i 's/\r`$//'
 C1_SKIP_MOVE='$(if ($SkipMove) { 1 } else { 0 })' C1_DOMAIN='$Domain' C1_HOME=/opt/creatorone bash /tmp/c1src/deploy/install.sh
 printf '%s' '$token' > /opt/creatorone/secrets/winhost_token; chown 1000:1000 /opt/creatorone/secrets/winhost_token; chmod 600 /opt/creatorone/secrets/winhost_token
 cd /opt/creatorone && bash deploy/winhost-ip.sh && docker compose up -d control

@@ -33,7 +33,8 @@ Check "WI2" "The dashboard and Git names are added to this PC, so the browser fi
 # WI3 password shown at the end; it is the real one
 $m = [regex]::Match($log, "Sign in as jamee with this password \(it stays only on this PC\): (\S+)")
 $pw = if ($m.Success) { $m.Groups[1].Value } else { "" }
-$log -replace [regex]::Escape($pw), "********" | Set-Content (Join-Path $Res "windows-install-log.txt")
+if ($pw) { $log -replace [regex]::Escape($pw), "********" | Set-Content (Join-Path $Res "windows-install-log.txt") }
+# (Join-Path $Res "windows-install-log.txt")
 Check "WI3" "The installer ends by showing the dashboard address and the sign-in password" ($m.Success -and $log -match "Dashboard: https://control\.$([regex]::Escape($Domain))") ("password shown: {0}" -f $m.Success)
 
 # WI4 dashboard page in the browser (Edge, headless)
