@@ -94,7 +94,9 @@
   "measured_note": "GitHub workstations run 51735820790: 4 GB Windows VM peaks at 4.18 GB on the host; Windows 11 LTSC disk holds 9.1 GB after install (25 GB kept for updates and apps)"
  },
  "disk_gb": {
-  "platform": 30
+  "platform": 30,
+  "moved_code": 27,
+  "moved_code_note": "measured Dec 30 (GitHub run 52775621289): c1-platform 12.3 GB, vista-agi 12.3 GB, cvision 1.5 GB in CreatorOne Git; each backup of them is linked from the previous one when nothing changed, but the first needs about 26 GB on the backup disk"
  },
  "model_measured": {
   "qwen2.5:0.5b": [

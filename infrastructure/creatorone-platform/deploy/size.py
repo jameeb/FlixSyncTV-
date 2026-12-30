@@ -101,6 +101,10 @@ def plan(ram_gb, cpus, kvm, disk_free_gb, ai=None):
             out["does_not_fit"].append("Bigger models (%s) do not fit next to the rest; they need %.0f GB for the models alone." %
                                        (bigger[0]["name"], bigger[0]["ram_gb"]))
 
+    need = m["disk_gb"]["platform"] + m["disk_gb"].get("moved_code", 0) + tier_disk(tier)
+    if disk_free_gb < need:
+        out["does_not_fit"].append("Disk: the platform, the moved code and the AI models need about %d GB; this disk has %d GB free." % (need, disk_free_gb))
+
     # 5. Windows workstations get what is left, in whole workstations
     reserve = ram_gb - left              # everything above stays out of the workstations' reach
     out["env"]["C1_WS_RESERVE_RAM_GB"] = str(round(reserve, 1))
@@ -114,7 +118,7 @@ def plan(ram_gb, cpus, kvm, disk_free_gb, ai=None):
         cores_ws = max(0, cpus - int(out["env"]["C1_WS_RESERVE_CPUS"]))
         n_cpu = int(cores_ws * m["workstation"]["cpu_overcommit"] // m["workstation"]["cpus"])
         n = min(n, n_cpu)
-        disk_n = int(max(0, disk_free_gb - m["disk_gb"]["platform"] - tier_disk(tier)) // m["workstation"]["disk_gb"])
+        disk_n = int(max(0, disk_free_gb - m["disk_gb"]["platform"] - m["disk_gb"].get("moved_code", 0) - tier_disk(tier)) // m["workstation"]["disk_gb"])
         if disk_n < n:
             out["does_not_fit"].append("Disk limits workstations to %d (each installed Windows uses about %d GB)." % (disk_n, m["workstation"]["disk_gb"]))
             n = disk_n
