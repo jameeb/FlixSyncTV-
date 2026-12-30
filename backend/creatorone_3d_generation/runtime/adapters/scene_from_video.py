@@ -233,7 +233,8 @@ def reconstruct(keys, feats, K, min_parallax_deg=1.0, max_err=2.0):
             Rt[k] = np.c_[Rnew, tnew]
             stats.append({"keyframe": k, "method": "essential_scaled", "inliers": int(inl.sum())})
         add_points(k - 1, k, m)
-    return Rt, (np.array(X) if X else np.zeros((0, 3))), (np.array(colors) if colors else np.zeros((0, 3))), stats, keys
+    obs = [(k, pid, float(keys[k][2][kp][0]), float(keys[k][2][kp][1])) for k in range(len(Rt)) for kp, pid in pt3d[k].items()]
+    return Rt, (np.array(X) if X else np.zeros((0, 3))), (np.array(colors) if colors else np.zeros((0, 3))), stats, keys, obs
 
 
 def to_scene(Rt_cv):
@@ -271,10 +272,17 @@ def run(job: dict, work: str, progress, stop) -> dict:
         f, fov_scores = choose_focal(keys, feats, w, h)
     K = _K(f, w, h)
     progress(.40, "lens found")
-    Rt, X, col, stats, keys = reconstruct(keys, feats, K)
+    Rt, X, col, stats, keys, obs = reconstruct(keys, feats, K)
     if stop():
         raise RuntimeError("stopped")
-    progress(.85, f"{len(Rt)} cameras placed, {len(X)} points")
+    from .. import dense
+    ba = None
+    if job["options"].get("bundle_adjust", True) and len(Rt) >= 3 and len(X) >= 20:
+        progress(.55, "tightening cameras and points together")
+        Rt, X, ba = dense.bundle_adjust(K, Rt, X, obs)
+    if stop():
+        raise RuntimeError("stopped")
+    progress(.65, f"{len(Rt)} cameras placed, {len(X)} points")
     mats = to_scene(Rt)
     P = (C @ X.T).T if len(X) else X
     if len(P) > 50:  # drop far outliers
@@ -288,14 +296,24 @@ def run(job: dict, work: str, progress, stop) -> dict:
     arts = [{"type": "json", "name": "camera_path.json", "path": os.path.join(work, "camera_path.json"), "role": "camera_path"}]
     if len(P):
         arts.append({"type": "ply", "name": "points.ply", "path": geometry.write_ply_points(os.path.join(work, "points.ply"), P, col), "role": "point_cloud"})
+    dense_rep = None
+    if job["options"].get("dense", True) and len(Rt) >= 3:
+        progress(.70, "dense depth between keyframes")
+        D, Dc, dense_rep = dense.dense_points(K, Rt, [keys[i][1] for i in range(len(Rt))], sparse=X,
+                                              progress=lambda a, b: progress(.70 + .25 * a / b, f"dense pair {a} of {b}"))
+        if len(D):
+            D = (C @ D.T).T
+            arts.append({"type": "ply", "name": "set_points.ply", "role": "dense_point_cloud",
+                         "path": geometry.write_ply_points(os.path.join(work, "set_points.ply"), D, Dc[:, ::-1])})
     return {"artifacts": arts, "metadata": {"frames": len(frames), "keyframes": len(mats), "points": int(len(P)),
                                             "focal_px": round(f, 2), "fov_search": fov_scores, "steps": stats,
+                                            "bundle_adjustment": ba, "dense": dense_rep,
                                             "seconds": round(time.time() - t0, 1)}}
 
 
 ADAPTER = Adapter(
     id="scene_from_video", tasks=("video_to_scene", "camera_tracking", "few_view_to_scene"),
-    summary="Video or pictures of a place -> camera path (Blender-ready) and sparse 3D points.",
+    summary="Video or pictures of a place -> camera path (Blender-ready), sparse points and a dense set of coloured points.",
     code_license="CreatorOne (own code on OpenCV, Apache-2.0)", weights_license="none (no learned model)",
     hardware="CPU (seconds to a few minutes)", outputs=("json", "ply"), origin="creatorone",
     modules=("cv2", "trimesh"), run=run)

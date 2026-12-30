@@ -44,6 +44,7 @@ for loc, size in (((0, 0, -1), (6, 6, .1)), ((0, 3, 1), (6, .1, 4)), ((-3, 0, 1)
     bpy.ops.object.transform_apply(scale=True); bpy.ops.object.editmode_toggle(); bpy.ops.uv.cube_project(cube_size=1.0); bpy.ops.object.editmode_toggle(); o.data.materials.append(tm)
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 1.5
 L = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); L.data.energy = 2.5; L.rotation_euler = (.6, .3, .4); S.collection.objects.link(L)
+bpy.ops.export_scene.gltf(filepath=out + '/room_truth.glb', export_format='GLB', export_materials='NONE')   # the room's true surfaces
 S.view_layers[0].use_pass_z = True; S.use_nodes = True
 poses = []; N = 40
 for i in range(N):

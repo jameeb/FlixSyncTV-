@@ -173,6 +173,26 @@ def test_textured_light_copy_keeps_colour_and_shape(tmp_path):
     light = trimesh.load(str(tmp_path / "light.glb"), force="mesh"); light.merge_vertices(merge_tex=True, merge_norm=True)
     assert light.is_watertight
 
+
+def test_bundle_adjustment_pulls_shaken_cameras_back():
+    import cv2
+    from creatorone_3d_generation.runtime import dense
+    rng = np.random.default_rng(3)
+    K = np.array([[500., 0, 320], [0, 500, 180], [0, 0, 1]])
+    X = rng.uniform([-3, -2, 5], [3, 2, 9], (300, 3))
+    Rt = [np.c_[cv2.Rodrigues(np.array([0, .03 * k, 0]))[0], [-0.4 * k, 0, 0]] for k in range(6)]
+    obs = []
+    for k, P in enumerate(Rt):
+        q = (P[:, :3] @ X.T).T + P[:, 3]; uv = q[:, :2] / q[:, 2:] * 500 + [320, 180]
+        obs += [(k, i, *uv[i]) for i in range(len(X))]
+    bad = [Rt[0]] + [np.c_[cv2.Rodrigues(cv2.Rodrigues(P[:, :3])[0] + rng.normal(0, .01, (3, 1)))[0], P[:, 3] + rng.normal(0, .03, 3)] for P in Rt[1:]]
+    Rt2, X2, rep = dense.bundle_adjust(K, bad, X + rng.normal(0, .05, X.shape), obs)
+    assert rep["median_px_before"] > 2 and rep["median_px_after"] < 0.05, rep
+    # a scene seen only through cameras has no scale of its own: compare camera centres after matching scale
+    c2 = np.array([-P[:, :3].T @ P[:, 3] for P in Rt2]); c1 = np.array([-P[:, :3].T @ P[:, 3] for P in Rt])
+    s_ = (c2 * c1).sum() / (c2 * c2).sum()
+    assert np.abs(s_ * c2 - c1).max() < 0.01
+
 # ------------------------------------------------------------------ the runtime, end to end
 
 def test_runtime_runs_a_video_job_in_a_worker_process(walk, tmp_path):
@@ -185,7 +205,12 @@ def test_runtime_runs_a_video_job_in_a_worker_process(walk, tmp_path):
     done = rt.wait(job["job_id"], 600)
     assert done["status"] == "completed", done
     names = {a["name"] for a in done["artifacts"]}
-    assert {"camera_path.json", "points.ply"} <= names
+    assert {"camera_path.json", "points.ply", "set_points.ply"} <= names
+    meta = done["result"]["metadata"] if "result" in done else done.get("metadata", {})
+    if meta.get("bundle_adjustment"):
+        assert meta["bundle_adjustment"]["median_px_after"] < 1.0
+    if meta.get("dense"):
+        assert meta["dense"]["points"] > 0
     prov = done["metadata"]["provenance"]
     assert prov["adapter"] == "scene_from_video" and len(prov["inputs"]) == len(frames)
     cam = json.load(open(rt.artifact_path("alice", job["job_id"], "camera_path.json")))

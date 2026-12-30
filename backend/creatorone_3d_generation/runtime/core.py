@@ -188,9 +188,9 @@ class Runtime:
     def wait(self, job_id: str, timeout: float = 3600) -> dict:
         end = time.time() + timeout
         while time.time() < end:
-            j = self.jobs[job_id]
-            if j["status"] not in ("queued", "running"):
-                return self.view(None, job_id)
+            with self.lock:                      # the finished state and its saved record change together under this lock
+                if self.jobs[job_id]["status"] not in ("queued", "running"):
+                    return self.view(None, job_id)
             time.sleep(.5)
         raise TimeoutError(job_id)
 

@@ -69,3 +69,30 @@ An adapter is reported ready only when its packages and files are actually prese
 
 `backend/creatorone_3d_generation/eval/` draws the test scenes in Blender and scores each adapter.
 `backend/tests/test_creatorone_3d.py` runs the runtime end to end on every test run.
+
+## Added Dec 30, 2026 (measured on the 2-core CPU machine)
+
+**Textured light copy** (`runtime/texture.py`, Blender on CPU). Every picture-to-3D job also writes
+`asset_textured.glb`: 20,000 faces with a 1024 colour texture baked from the dense model.
+Test object: colour error 1.27 of 255, shape error 0.34% of size, closed surface, about 3 s.
+
+**glTF colours.** `.glb` vertex colours are now stored as linear light, as glTF requires. Before, they
+were written as screen values and showed washed out in Blender, 3D Studio and web viewers.
+
+**Video to set** (`runtime/dense.py`, own code on OpenCV and SciPy):
+- bundle adjustment of all cameras and points together (robust loss). Synthetic walk: path error
+  1.34% to 1.06% of the distance walked.
+- dense points between keyframe pairs (rectified semi-global matching, left-right check, inside-both-
+  pictures check, depth window from the tracked points), kept only where two different pairs agree.
+  Output `set_points.ply`.
+
+Blender room with its true surfaces (`eval/eval_set.py`), lens found automatically:
+
+| keyframe spacing (`min_move`) | camera path error | dense points | median error | 90% error | room covered |
+|---|---|---|---|---|---|
+| 0.035 (default) | 0.88% | 16,388 | 1.8% | 6.5% | 11.8% |
+| 0.02 | 0.49% | 46,478 | 2.5% | 3.3% | 20.0% |
+
+Errors are % of the room's size (9.5). The closer spacing is better on the room but worse on the
+synthetic walk (7% path error), so the default stays at 0.035. Coverage is low: pairs with mostly forward
+camera movement give no dense points with this matcher.
