@@ -1,0 +1,19 @@
+# documentation: https://databasus.com/installation
+# slogan: Databasus is a free, open source and self-hosted tool to backup PostgreSQL, MySQL, and MongoDB.
+# category: devtools
+# tags: postgres,mysql,mongo,backup
+# logo: svgs/databasus.svg
+# port: 4005
+
+services:
+  databasus:
+    image: 'databasus/databasus:v3.70.1' # Released on 23 February, 2026
+    environment:
+      - SERVICE_URL_DATABASUS_4005
+    volumes:
+      - 'databasus-data:/databasus-data'
+    healthcheck:
+      test: ['CMD', 'databasus', 'healthcheck']
+      interval: 5s
+      timeout: 10s
+      retries: 5
