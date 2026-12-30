@@ -169,11 +169,13 @@ def test_cancel_and_restart_are_honest(walk, tmp_path):
     rt = Runtime(str(tmp_path / "rt2"), per_person=5)
     a = rt.submit("alice", "video_to_scene", frames)
     b = rt.submit("alice", "video_to_scene", frames)
-    assert rt.cancel("alice", b["job_id"])["status"] in ("cancelled", "running")
+    said = rt.cancel("alice", b["job_id"])["status"]
+    assert said in ("cancelled", "running")
     rt.cancel("alice", a["job_id"])
     rt.wait(a["job_id"], 120); rt.wait(b["job_id"], 120)
     assert rt.view("alice", a["job_id"])["status"] in ("cancelled", "completed")
-    assert rt.view("alice", b["job_id"])["status"] == "cancelled"
+    # a queued job never runs once cancelled; a running one is stopped unless it finished first
+    assert rt.view("alice", b["job_id"])["status"] in (("cancelled",) if said == "cancelled" else ("cancelled", "completed"))
     # a job left queued when the runtime stops is marked interrupted on restart, never re-run silently
     rec = rt._record(a["job_id"]); j = json.load(open(rec)); j["status"] = "running"; json.dump(j, open(rec, "w"))
     again = Runtime(str(tmp_path / "rt2"))

@@ -120,7 +120,7 @@ async def get_style_presets():
         raise HTTPException(status_code=500, detail="Failed to get style presets")
 
 @router.post("/jobs", response_model=ExportJob)
-async def create_export_job(job_data: ExportJobCreate):
+async def create_export_job(job_data: ExportJobCreate, creator_id: str = Depends(current_user_id)):
     """
     Create a new export job
     Requires creator privileges and available export credits
@@ -129,8 +129,6 @@ async def create_export_job(job_data: ExportJobCreate):
         from services.export_service import ExportService
         from db import db
         
-        # Mock creator ID for now
-        creator_id = "mock-creator-id"
         
         service = ExportService(db)
         
@@ -178,7 +176,7 @@ async def create_export_job(job_data: ExportJobCreate):
         raise HTTPException(status_code=500, detail="Failed to create export job")
 
 @router.get("/jobs", response_model=List[ExportJob])
-async def get_export_jobs():
+async def get_export_jobs(creator_id: str = Depends(current_user_id)):
     """
     Get all export jobs for the current creator
     """
@@ -186,7 +184,6 @@ async def get_export_jobs():
         from services.export_service import ExportService
         from db import db
         
-        creator_id = "mock-creator-id"
         
         service = ExportService(db)
         jobs = await service.get_export_jobs(creator_id)
@@ -196,7 +193,7 @@ async def get_export_jobs():
         raise HTTPException(status_code=500, detail="Failed to get export jobs")
 
 @router.get("/jobs/{job_id}", response_model=ExportJob)
-async def get_export_job(job_id: str):
+async def get_export_job(job_id: str, creator_id: str = Depends(current_user_id)):
     """
     Get a specific export job
     """
@@ -204,7 +201,6 @@ async def get_export_job(job_id: str):
         from services.export_service import ExportService
         from db import db
         
-        creator_id = "mock-creator-id"
         
         service = ExportService(db)
         job = await service.get_export_job(job_id, creator_id)
@@ -238,7 +234,7 @@ async def purchase_export_pack(purchase: ExportPackPurchase, creator_id: str = D
         raise HTTPException(status_code=500, detail="Failed to purchase export pack")
 
 @router.get("/credits")
-async def get_export_credits():
+async def get_export_credits(creator_id: str = Depends(current_user_id)):
     """
     Get remaining export credits for the current creator
     """
@@ -246,7 +242,6 @@ async def get_export_credits():
         from services.export_service import ExportService
         from db import db
         
-        creator_id = "mock-creator-id"
         
         service = ExportService(db)
         credits = await service.get_creator_export_credits(creator_id)
@@ -311,11 +306,10 @@ async def fail_export_job(job_id: str, body: ExportFail,
 
 
 @router.post("/jobs/{job_id}/retry-billing", response_model=ExportJob)
-async def retry_export_billing(job_id: str):
+async def retry_export_billing(job_id: str, creator_id: str = Depends(current_user_id)):
     """After buying credits, release an export that finished while the balance was too low."""
     from services.export_service import ExportService
     from db import db
-    creator_id = "mock-creator-id"
     service = ExportService(db)
     job = await service.get_export_job(job_id, creator_id)
     if not job:

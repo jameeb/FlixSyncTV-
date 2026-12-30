@@ -11,7 +11,17 @@ from enum import Enum
 import logging
 import uuid
 
+from ecosystem.common import current_user, current_admin
+
 logger = logging.getLogger(__name__)
+
+
+def _mine(doc: Optional[Dict], user: Dict, what: str = "Workflow") -> Dict:
+    """The workflow or project if it belongs to the signed-in person (or they are an admin).
+    Someone else's gets the same 404 as a missing one."""
+    if not doc or (str(doc.get("creator_id")) != str(user["id"]) and user.get("role") != "admin"):
+        raise HTTPException(status_code=404, detail=f"{what} not found")
+    return doc
 
 router = APIRouter(prefix="/api/workflow", tags=["Creator Workflow"])
 
@@ -179,15 +189,13 @@ def get_stage_info(stage: WorkflowStage) -> Dict[str, str]:
 # ============ ROUTES ============
 
 @router.post("/create", response_model=WorkflowResponse)
-async def create_workflow(request: WorkflowCreate):
+async def create_workflow(request: WorkflowCreate, user: Dict = Depends(current_user)):
     """Create a new workflow for a project"""
     if _db is None:
         raise HTTPException(status_code=500, detail="Database not initialized")
     
     # Get the project to verify ownership
-    project = await _db.projects.find_one({"id": request.project_id}, {"_id": 0})
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+    project = _mine(await _db.projects.find_one({"id": request.project_id}, {"_id": 0}), user, "Project")
     
     # Check if workflow already exists
     existing = await _db.workflows.find_one({"project_id": request.project_id}, {"_id": 0})
@@ -226,6 +234,14 @@ async def create_workflow(request: WorkflowCreate):
 
 
 @router.get("/project/{project_id}", response_model=WorkflowResponse)
+async def read_workflow(project_id: str, user: Dict = Depends(current_user)):
+    """Get workflow for a project (its owner or an admin)"""
+    if _db is None:
+        raise HTTPException(status_code=500, detail="Database not initialized")
+    _mine(await _db.workflows.find_one({"project_id": project_id}, {"_id": 0}), user)
+    return await get_workflow(project_id)
+
+
 async def get_workflow(project_id: str):
     """Get workflow for a project"""
     if _db is None:
@@ -247,12 +263,14 @@ async def get_workflow(project_id: str):
 
 
 @router.get("/my-workflows", response_model=List[WorkflowResponse])
-async def get_my_workflows(creator_id: str):
+async def get_my_workflows(creator_id: Optional[str] = None, user: Dict = Depends(current_user)):
     """Get all workflows for a creator"""
     if _db is None:
         raise HTTPException(status_code=500, detail="Database not initialized")
     
-    workflows = await _db.workflows.find({"creator_id": creator_id}, {"_id": 0}).to_list(100)
+    if creator_id and creator_id != str(user["id"]) and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="You can only list your own workflows")
+    workflows = await _db.workflows.find({"creator_id": creator_id or str(user["id"])}, {"_id": 0}).to_list(100)
     
     result = []
     for w in workflows:
@@ -268,12 +286,13 @@ async def get_my_workflows(creator_id: str):
 
 
 @router.post("/{workflow_id}/next-stage", response_model=WorkflowResponse)
-async def move_to_next_stage(workflow_id: str, request: NextStageRequest):
+async def move_to_next_stage(workflow_id: str, request: NextStageRequest, user: Dict = Depends(current_user)):
     """Move workflow to the next stage"""
     if _db is None:
         raise HTTPException(status_code=500, detail="Database not initialized")
     
     workflow = await _db.workflows.find_one({"id": workflow_id}, {"_id": 0})
+    workflow = _mine(workflow, user)
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     
@@ -311,12 +330,13 @@ async def move_to_next_stage(workflow_id: str, request: NextStageRequest):
 
 
 @router.post("/{workflow_id}/go-to-stage/{stage}", response_model=WorkflowResponse)
-async def go_to_stage(workflow_id: str, stage: WorkflowStage):
+async def go_to_stage(workflow_id: str, stage: WorkflowStage, user: Dict = Depends(current_user)):
     """Skip to a specific stage (for flexibility)"""
     if _db is None:
         raise HTTPException(status_code=500, detail="Database not initialized")
     
     workflow = await _db.workflows.find_one({"id": workflow_id}, {"_id": 0})
+    workflow = _mine(workflow, user)
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     
@@ -346,12 +366,13 @@ async def go_to_stage(workflow_id: str, stage: WorkflowStage):
 
 
 @router.post("/{workflow_id}/add-asset")
-async def add_workflow_asset(workflow_id: str, asset: WorkflowAsset):
+async def add_workflow_asset(workflow_id: str, asset: WorkflowAsset, user: Dict = Depends(current_user)):
     """Add an asset to the workflow"""
     if _db is None:
         raise HTTPException(status_code=500, detail="Database not initialized")
     
     workflow = await _db.workflows.find_one({"id": workflow_id}, {"_id": 0})
+    workflow = _mine(workflow, user)
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     
@@ -377,12 +398,13 @@ async def add_workflow_asset(workflow_id: str, asset: WorkflowAsset):
 
 
 @router.get("/{workflow_id}/assets/{stage}")
-async def get_stage_assets(workflow_id: str, stage: WorkflowStage):
+async def get_stage_assets(workflow_id: str, stage: WorkflowStage, user: Dict = Depends(current_user)):
     """Get assets for a specific stage"""
     if _db is None:
         raise HTTPException(status_code=500, detail="Database not initialized")
     
     workflow = await _db.workflows.find_one({"id": workflow_id}, {"_id": 0})
+    workflow = _mine(workflow, user)
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     
@@ -391,12 +413,13 @@ async def get_stage_assets(workflow_id: str, stage: WorkflowStage):
 
 
 @router.get("/{workflow_id}/all-assets")
-async def get_all_assets(workflow_id: str):
+async def get_all_assets(workflow_id: str, user: Dict = Depends(current_user)):
     """Get all assets from all stages (for data passing between tools)"""
     if _db is None:
         raise HTTPException(status_code=500, detail="Database not initialized")
     
     workflow = await _db.workflows.find_one({"id": workflow_id}, {"_id": 0})
+    workflow = _mine(workflow, user)
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     
@@ -419,7 +442,7 @@ async def get_all_assets(workflow_id: str):
 
 
 @router.post("/{workflow_id}/submit-for-review", response_model=WorkflowResponse)
-async def submit_for_review(workflow_id: str, request: SubmitForReviewRequest):
+async def submit_for_review(workflow_id: str, request: SubmitForReviewRequest, user: Dict = Depends(current_user)):
     """Submit workflow for content review"""
     if _db is None:
         raise HTTPException(status_code=500, detail="Database not initialized")
@@ -428,6 +451,7 @@ async def submit_for_review(workflow_id: str, request: SubmitForReviewRequest):
         raise HTTPException(status_code=400, detail="Must accept content policy to submit for review")
     
     workflow = await _db.workflows.find_one({"id": workflow_id}, {"_id": 0})
+    workflow = _mine(workflow, user)
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     
@@ -543,7 +567,7 @@ async def get_stages_info():
 
 
 @router.get("/pending-reviews")
-async def get_pending_reviews():
+async def get_pending_reviews(_admin: Dict = Depends(current_admin)):
     """Get all workflows pending admin review (for admin dashboard)"""
     if _db is None:
         raise HTTPException(status_code=500, detail="Database not initialized")

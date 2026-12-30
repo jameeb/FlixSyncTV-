@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, Header
-from ecosystem.common import current_admin_id
+from ecosystem.common import current_admin_id, current_user_id
 from typing import List, Optional
 from pydantic import BaseModel
 import logging
@@ -46,7 +46,7 @@ class SubscriberManagement(BaseModel):
     status: str
 
 @router.get("/revenue", response_model=RevenueStats)
-async def get_revenue_stats():
+async def get_revenue_stats(creator_id: str = Depends(current_user_id)):
     """
     Get creator revenue statistics
     Revenue sharing unlocks after:
@@ -57,7 +57,6 @@ async def get_revenue_stats():
         from db import db
         
         # Mock creator ID
-        creator_id = "mock-creator-id"
         
         # Get subscriber count
         # TODO: Implement actual subscriber counting
@@ -94,14 +93,13 @@ async def get_revenue_stats():
         raise HTTPException(status_code=500, detail="Failed to get revenue stats")
 
 @router.get("/payouts", response_model=List[Payout])
-async def get_payouts():
+async def get_payouts(creator_id: str = Depends(current_user_id)):
     """
     Get creator payout history
     """
     try:
         from db import db
         
-        creator_id = "mock-creator-id"
         
         # TODO: Get actual payouts from database
         payouts = []
@@ -113,7 +111,7 @@ async def get_payouts():
         raise HTTPException(status_code=500, detail="Failed to get payouts")
 
 @router.get("/subscribers", response_model=List[SubscriberManagement])
-async def get_subscribers():
+async def get_subscribers(creator_id: str = Depends(current_user_id)):
     """
     Get creator's subscribers
     Creators can manage (remove) subscribers
@@ -121,7 +119,6 @@ async def get_subscribers():
     try:
         from db import db
         
-        creator_id = "mock-creator-id"
         
         # TODO: Get actual subscribers
         subscribers = []
@@ -138,15 +135,10 @@ async def remove_subscriber(subscriber_id: str, _admin: str = Depends(current_ad
     Remove a subscriber from creator's channel
     """
     try:
-        from db import db
-        
-        creator_id = "mock-creator-id"
-        
-        # TODO: Remove subscriber
-        logger.info(f"Removed subscriber {subscriber_id} from creator {creator_id}")
-        
-        return {"message": "Subscriber removed"}
-        
+        # Removing a subscriber is not built yet; say so instead of reporting a removal that did not happen.
+        raise HTTPException(status_code=501, detail="Removing subscribers is not available yet")
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to remove subscriber: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to remove subscriber")

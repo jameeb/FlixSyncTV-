@@ -38,18 +38,20 @@ PUBLIC = {
     "/api/export/worker/finished",             # export worker token
     "/api/monetization/owner/verify",          # owner email + access key
     "/api/monetization/owner/configure-revenue-share",  # owner key header
+    "/api/avatar-cast/{path}",                 # X-Cast-Token roles checked in services/avatar_cast
     # catalogue search (reads only; POST because of the request body)
     "/api/flixsync/search",
 }
 
 ADMIN = {
+    "/api/director/nodes/{stage_id}",          # points a pipeline stage at a server address (site-wide setting)
     "/api/awards/admin/update-boosts", "/api/awards/content/{content_id}/assign",
     "/api/content-aggregator/refresh-cache", "/api/iptv/refresh", "/api/premium-channels/revalidate",
     "/api/stremio/sync", "/api/stremio-local/sync",
     "/api/minimax/update-model", "/api/minimax/check-updates",
     "/api/upcoming/admin/create", "/api/videogen/queue/cleanup", "/api/orchestrator/runs",
     "/api/workflow/{workflow_id}/admin-review", "/api/security/alerts",
-    "/api/export/jobs/{job_id}/retry-billing", "/api/evolution/reset",
+    "/api/evolution/reset",
 }
 
 

@@ -181,8 +181,11 @@ async def route_tests(db_name):
     os.environ["EXPORT_OUTPUT_DIR"] = OUT
     from routes import export_routes
     app = FastAPI(); app.include_router(export_routes.router)
+    # the signed-in creator (sign-in itself is tested in test_session_auth.py)
+    from ecosystem.common import current_user_id
+    app.dependency_overrides[current_user_id] = lambda: "creator-rp"
     from db import db
-    await db.projects.insert_one({"id": "rp", "creator_id": "mock-creator-id"})
+    await db.projects.insert_one({"id": "rp", "creator_id": "creator-rp"})
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
         r = await c.post("/api/export/jobs", json={"project_id": "rp"})
         check("HTTP: final export with no credits refused (402)", r.status_code == 402, r.text)

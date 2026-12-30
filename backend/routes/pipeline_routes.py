@@ -3,13 +3,22 @@ Pipeline Routes
 API endpoints for video generation pipelines
 """
 
-from fastapi import APIRouter, HTTPException, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from typing import List, Optional, Literal, Dict, Any
 from pydantic import BaseModel, Field
 import logging
 from datetime import datetime
 
 from services.pipeline_orchestrator import get_pipeline_orchestrator, PipelineOrchestrator
+from ecosystem.common import current_user
+
+
+def _owned_pipeline(orchestrator, pipeline_id: str, user: Dict) -> Dict[str, Any]:
+    """The pipeline if it belongs to the signed-in person (or they are an admin); otherwise 404."""
+    pipeline = orchestrator.get_pipeline(pipeline_id)
+    if not pipeline or (str(pipeline.get("created_by")) != str(user["id"]) and user.get("role") != "admin"):
+        raise HTTPException(status_code=404, detail="Pipeline not found")
+    return pipeline
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +102,7 @@ class PipelineEstimateResponse(BaseModel):
 # ============ Endpoints ============
 
 @router.post("/create")
-async def create_pipeline(request: CreatePipelineRequest):
+async def create_pipeline(request: CreatePipelineRequest, user: Dict = Depends(current_user)):
     """
     Create a new video generation pipeline
     
@@ -116,7 +125,7 @@ async def create_pipeline(request: CreatePipelineRequest):
         pipeline_id = await orchestrator.create_pipeline(
             name=request.name,
             steps=steps,
-            created_by=None  # TODO: Get from auth token
+            created_by=str(user["id"])
         )
         
         logger.info(f"Pipeline created: {pipeline_id} with {len(steps)} steps")
@@ -134,7 +143,7 @@ async def create_pipeline(request: CreatePipelineRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/start/{pipeline_id}")
-async def start_pipeline(pipeline_id: str, background_tasks: BackgroundTasks):
+async def start_pipeline(pipeline_id: str, background_tasks: BackgroundTasks, user: Dict = Depends(current_user)):
     """
     Start executing a pipeline
     
@@ -142,7 +151,8 @@ async def start_pipeline(pipeline_id: str, background_tasks: BackgroundTasks):
     """
     try:
         orchestrator = get_pipeline_orchestrator()
-        
+        _owned_pipeline(orchestrator, pipeline_id, user)
+
         # Start pipeline execution
         success = await orchestrator.start_pipeline(pipeline_id)
         
@@ -162,6 +172,8 @@ async def start_pipeline(pipeline_id: str, background_tasks: BackgroundTasks):
             "total_steps": pipeline["total_steps"]
         }
         
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
@@ -169,7 +181,7 @@ async def start_pipeline(pipeline_id: str, background_tasks: BackgroundTasks):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/status/{pipeline_id}")
-async def get_pipeline_status(pipeline_id: str):
+async def get_pipeline_status(pipeline_id: str, user: Dict = Depends(current_user)):
     """
     Get current status of a pipeline
     
@@ -177,7 +189,8 @@ async def get_pipeline_status(pipeline_id: str):
     """
     try:
         orchestrator = get_pipeline_orchestrator()
-        
+        _owned_pipeline(orchestrator, pipeline_id, user)
+
         # Check progress and update
         pipeline = await orchestrator.check_pipeline_progress(pipeline_id)
         
@@ -193,7 +206,7 @@ async def get_pipeline_status(pipeline_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/list")
-async def list_pipelines(created_by: Optional[str] = None):
+async def list_pipelines(created_by: Optional[str] = None, user: Dict = Depends(current_user)):
     """
     List all pipelines
     
@@ -202,6 +215,10 @@ async def list_pipelines(created_by: Optional[str] = None):
     try:
         orchestrator = get_pipeline_orchestrator()
         
+        if user.get("role") != "admin":
+            if created_by and created_by != str(user["id"]):
+                raise HTTPException(status_code=403, detail="You can only list your own pipelines")
+            created_by = str(user["id"])
         pipelines = orchestrator.list_pipelines(created_by=created_by)
         
         return PipelineListResponse(
@@ -209,6 +226,8 @@ async def list_pipelines(created_by: Optional[str] = None):
             total_count=len(pipelines)
         )
         
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to list pipelines: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -256,7 +275,7 @@ async def estimate_pipeline_time(request: CreatePipelineRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.delete("/delete/{pipeline_id}")
-async def delete_pipeline(pipeline_id: str):
+async def delete_pipeline(pipeline_id: str, user: Dict = Depends(current_user)):
     """
     Delete a pipeline
     
@@ -265,18 +284,16 @@ async def delete_pipeline(pipeline_id: str):
     try:
         orchestrator = get_pipeline_orchestrator()
         
-        pipeline = orchestrator.get_pipeline(pipeline_id)
-        if not pipeline:
-            raise HTTPException(status_code=404, detail="Pipeline not found")
-        
+        pipeline = _owned_pipeline(orchestrator, pipeline_id, user)
+
         if pipeline["status"] in ["processing", "pending"]:
             raise HTTPException(
                 status_code=400,
                 detail="Cannot delete active pipeline. Please wait for completion or cancel first."
             )
         
-        # TODO: Implement actual deletion
-        
+        orchestrator.delete_pipeline(pipeline_id)
+
         return {
             "pipeline_id": pipeline_id,
             "message": "Pipeline deleted successfully"

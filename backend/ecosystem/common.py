@@ -49,6 +49,17 @@ async def current_user(request: Request, creds: Optional[HTTPAuthorizationCreden
     return user
 
 
+async def optional_user(request: Request, creds: Optional[HTTPAuthorizationCredentials] = Depends(_bearer)) -> Optional[Dict]:
+    """The signed-in person, or None for a visitor (and for an expired or unknown sign-in)."""
+    from security import session_auth as sa
+    if sa.extract_credentials(request) is None:
+        return None
+    try:
+        return await current_user(request, creds)
+    except HTTPException:
+        return None
+
+
 async def current_creator(user: Dict = Depends(current_user)) -> Dict:
     if user.get("role") not in ("creator", "admin"):
         raise HTTPException(status_code=403, detail="Creator access required")

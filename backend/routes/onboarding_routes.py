@@ -11,7 +11,7 @@ Onboarding choices for new creators:
 Includes Indie Film upload flow with S.A.C.A.R.R. Analysis.
 """
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 import logging
@@ -25,7 +25,24 @@ from services.onboarding_service import (
     CREATOR_FEATURES
 )
 
+from ecosystem.common import current_user
+
 logger = logging.getLogger(__name__)
+
+
+def _acting_as(user: Dict, claimed: Optional[str]) -> str:
+    """The id a change is made for. People act for themselves; an admin may act for anyone."""
+    me = str(user["id"])
+    if claimed and claimed != me and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="You can only do this for your own account")
+    return claimed or me
+
+
+def _owned_upload(upload_id: str, user: Dict):
+    upload = get_onboarding_service().get_film_upload(upload_id)
+    if not upload or (str(upload.creator_id) != str(user["id"]) and user.get("role") != "admin"):
+        raise HTTPException(status_code=404, detail="Upload not found")   # same answer whether it exists or not
+    return upload
 
 router = APIRouter(prefix="/api/onboarding", tags=["Creator Onboarding"])
 
@@ -110,13 +127,14 @@ async def get_creator_type_details(creator_type: str):
 # =============================================================================
 
 @router.post("/profile")
-async def create_creator_profile(request: CreateProfileRequest):
+async def create_creator_profile(request: CreateProfileRequest, user: Dict = Depends(current_user)):
     """
     Create a new creator profile with selected type.
     
     This is the first step in onboarding - choosing your creator type.
     """
     service = get_onboarding_service()
+    request.user_id = _acting_as(user, request.user_id)
     
     try:
         ct = CreatorType(request.creator_type)
@@ -178,9 +196,10 @@ async def get_creator_profile(user_id: str):
 
 
 @router.post("/profile/{user_id}/complete")
-async def complete_onboarding(user_id: str):
+async def complete_onboarding(user_id: str, user: Dict = Depends(current_user)):
     """Mark onboarding as complete"""
     service = get_onboarding_service()
+    user_id = _acting_as(user, user_id)
     
     try:
         profile = service.complete_onboarding(user_id)
@@ -195,13 +214,14 @@ async def complete_onboarding(user_id: str):
 
 
 @router.post("/profile/upgrade")
-async def upgrade_creator_type(request: UpdateCreatorTypeRequest):
+async def upgrade_creator_type(request: UpdateCreatorTypeRequest, user: Dict = Depends(current_user)):
     """
     Upgrade creator type (e.g., from AI Content to Hybrid).
     
     This unlocks additional features.
     """
     service = get_onboarding_service()
+    request.user_id = _acting_as(user, request.user_id)
     
     try:
         new_type = CreatorType(request.new_type)
@@ -245,7 +265,7 @@ async def check_features(user_id: str):
 # =============================================================================
 
 @router.post("/film/upload")
-async def create_film_upload(request: CreateFilmUploadRequest):
+async def create_film_upload(request: CreateFilmUploadRequest, user: Dict = Depends(current_user)):
     """
     Create a new indie film upload.
     
@@ -253,6 +273,7 @@ async def create_film_upload(request: CreateFilmUploadRequest):
     1. Upload → 2. S.A.C.A.R.R. Analysis → 3. Publish
     """
     service = get_onboarding_service()
+    request.creator_id = _acting_as(user, request.creator_id)
     
     try:
         origin = ContentOrigin(request.content_origin)
@@ -311,7 +332,7 @@ async def get_film_upload(upload_id: str):
 
 
 @router.post("/film/{upload_id}/analyze")
-async def run_sacarr_analysis(upload_id: str):
+async def run_sacarr_analysis(upload_id: str, user: Dict = Depends(current_user)):
     """
     Run S.A.C.A.R.R. Analysis on an indie film upload.
     
@@ -320,6 +341,7 @@ async def run_sacarr_analysis(upload_id: str):
     This determines if the film can be published to CineVerse or FlixSyncTV.
     """
     service = get_onboarding_service()
+    _owned_upload(upload_id, user)
     
     try:
         result = service.run_sacarr_analysis(upload_id)
@@ -355,7 +377,7 @@ async def run_sacarr_analysis(upload_id: str):
 
 
 @router.post("/film/{upload_id}/publish")
-async def publish_film(upload_id: str, request: PublishFilmRequest):
+async def publish_film(upload_id: str, request: PublishFilmRequest, user: Dict = Depends(current_user)):
     """
     Publish approved film to CineVerse or FlixSyncTV.
     
@@ -365,6 +387,7 @@ async def publish_film(upload_id: str, request: PublishFilmRequest):
     - Both: Publish to both platforms
     """
     service = get_onboarding_service()
+    _owned_upload(upload_id, user)
     
     try:
         dest = ContentDestination(request.destination)
@@ -421,9 +444,10 @@ async def get_creator_uploads(creator_id: str):
 # =============================================================================
 
 @router.post("/film/{upload_id}/trailer")
-async def create_trailer(upload_id: str):
+async def create_trailer(upload_id: str, user: Dict = Depends(current_user)):
     """Create auto-generated trailer for film"""
     service = get_onboarding_service()
+    _owned_upload(upload_id, user)
     
     try:
         result = service.create_trailer(upload_id)
@@ -433,9 +457,10 @@ async def create_trailer(upload_id: str):
 
 
 @router.post("/film/{upload_id}/highlights")
-async def create_highlights(upload_id: str, count: int = Query(default=5, le=10)):
+async def create_highlights(upload_id: str, count: int = Query(default=5, le=10), user: Dict = Depends(current_user)):
     """Create highlight clips from film"""
     service = get_onboarding_service()
+    _owned_upload(upload_id, user)
     
     try:
         result = service.create_highlights(upload_id, count)
@@ -445,9 +470,10 @@ async def create_highlights(upload_id: str, count: int = Query(default=5, le=10)
 
 
 @router.post("/film/{upload_id}/metadata")
-async def generate_metadata(upload_id: str):
+async def generate_metadata(upload_id: str, user: Dict = Depends(current_user)):
     """Auto-generate metadata for discoverability"""
     service = get_onboarding_service()
+    _owned_upload(upload_id, user)
     
     try:
         result = service.generate_metadata(upload_id)

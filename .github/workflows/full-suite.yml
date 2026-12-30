@@ -31,11 +31,6 @@ jobs:
           python3 -m pip install -q -r deploy/flixsynctv/requirements-api.txt
           python3 -m pip install -q pytest pytest-asyncio httpx requests pillow python-multipart scipy mongomock-motor trimesh scikit-image
           python3 -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && python3 -m pip install -q transformers opencv-python-headless
-      - name: Sign-in, permissions, private media and 3D runtime (must pass)
-        if: matrix.name == 'updated'
-        working-directory: backend
-        env: { MONGO_URL: "mongodb://127.0.0.1:1", DB_NAME: unit }
-        run: python3 -m pytest -q -p no:cacheprovider tests/test_session_auth.py tests/test_route_guards.py tests/test_route_policy.py tests/test_private_media.py tests/test_creatorone_3d.py
       - name: Start the site (API, web, MongoDB)
         env: { ECOSYSTEM_PUBLISH_SECRET: ci-shared-secret-0123456789abcdef, JWT_SECRET: ci-site-jwt, STUDIO_WORKER_TOKEN: e2e-worker }
         run: |
@@ -46,6 +41,13 @@ jobs:
           for i in $(seq 1 120); do curl -sf http://127.0.0.1:8080/api/product && break; sleep 3; done
       - name: Every test
         run: python3 _tools/deploy/tests/run_full_suite.py /tmp/suite.json
+      - name: Sign-in, permissions, private media and 3D runtime (must pass)
+        if: always() && matrix.name == 'updated'
+        working-directory: backend
+        env: { MONGO_URL: "mongodb://127.0.0.1:1", DB_NAME: unit }
+        run: |
+          sudo mkdir -p /mnt/encrypted_data && sudo chmod 777 /mnt/encrypted_data   # the app's data folder, as on the site
+          python3 -m pytest -q -p no:cacheprovider tests/test_session_auth.py tests/test_route_guards.py tests/test_route_policy.py tests/test_private_media.py tests/test_owner_checks.py tests/test_creatorone_3d.py
       - name: Payment pages in a browser (stand-in Stripe, no money)
         if: always() && matrix.name == 'updated'
         run: |

@@ -370,6 +370,17 @@ class PipelineOrchestrator:
         
         return [p.to_dict() for p in pipelines]
     
+    def delete_pipeline(self, pipeline_id: str) -> bool:
+        """Forgets a finished pipeline and removes its saved state. The videos it made stay where they are."""
+        pipeline = self.pipelines.pop(pipeline_id, None)
+        if pipeline is None:
+            return False
+        try:
+            (self.storage_path / f"{pipeline_id}.json").unlink()
+        except FileNotFoundError:
+            pass
+        return True
+
     def _save_pipeline(self, pipeline: Pipeline):
         """Save pipeline state to disk"""
         import json

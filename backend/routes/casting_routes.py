@@ -5,7 +5,7 @@ FlixSyncTV — Casting System API Routes
 AI-powered casting with 220 avatars, auto-casting, and evolution memory.
 """
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 import logging
@@ -19,6 +19,19 @@ from services.casting_system_core import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/casting", tags=["Casting System"])
+
+from ecosystem.common import current_user  # noqa: E402
+
+# Who made each cast (casts live in the engine's memory, so the owner is kept beside them).
+_CAST_OWNER: Dict[str, str] = {}
+
+
+def _owned_cast(engine, cast_id: str, user: Dict):
+    """The cast if the signed-in person made it (or is an admin). Others get the same 404 as a missing cast."""
+    cast = next((c for c in engine.casting_history if c.cast_id == cast_id), None)
+    if not cast or (_CAST_OWNER.get(cast_id) != str(user["id"]) and user.get("role") != "admin"):
+        raise HTTPException(status_code=404, detail="Cast not found")
+    return cast
 
 
 # =============================================================================
@@ -233,7 +246,7 @@ async def get_avatars_by_category(category: str):
 # =============================================================================
 
 @router.post("/cast-project")
-async def cast_project(request: CastProjectRequest):
+async def cast_project(request: CastProjectRequest, user: Dict = Depends(current_user)):
     """
     Full casting pipeline for a project.
     
@@ -280,7 +293,8 @@ async def cast_project(request: CastProjectRequest):
         budget_tier=budget,
         custom_characters=custom_chars
     )
-    
+    _CAST_OWNER[project_cast.cast_id] = str(user["id"])
+
     return {
         "cast_id": project_cast.cast_id,
         "project_id": project_cast.project_id,
@@ -455,18 +469,11 @@ async def generate_crowd(request: CrowdGenerateRequest):
 # =============================================================================
 
 @router.post("/director/swap")
-async def director_swap_cast(request: SwapCastRequest):
+async def director_swap_cast(request: SwapCastRequest, user: Dict = Depends(current_user)):
     """Director override: swap an avatar for a character"""
     engine = get_casting_engine()
     
-    # Find cast in history
-    project_cast = next(
-        (c for c in engine.casting_history if c.cast_id == request.cast_id),
-        None
-    )
-    
-    if not project_cast:
-        raise HTTPException(status_code=404, detail="Cast not found")
+    project_cast = _owned_cast(engine, request.cast_id, user)
     
     try:
         updated = engine.swap_cast(
@@ -480,34 +487,22 @@ async def director_swap_cast(request: SwapCastRequest):
 
 
 @router.post("/director/lock/{cast_id}/{character_id}")
-async def director_lock_role(cast_id: str, character_id: str):
+async def director_lock_role(cast_id: str, character_id: str, user: Dict = Depends(current_user)):
     """Director override: lock a casting decision"""
     engine = get_casting_engine()
     
-    project_cast = next(
-        (c for c in engine.casting_history if c.cast_id == cast_id),
-        None
-    )
-    
-    if not project_cast:
-        raise HTTPException(status_code=404, detail="Cast not found")
+    project_cast = _owned_cast(engine, cast_id, user)
     
     engine.lock_role(project_cast, character_id)
     return {"success": True, "message": "Role locked"}
 
 
 @router.post("/director/approve/{cast_id}")
-async def director_approve_cast(cast_id: str):
+async def director_approve_cast(cast_id: str, user: Dict = Depends(current_user)):
     """Director final approval of full cast"""
     engine = get_casting_engine()
     
-    project_cast = next(
-        (c for c in engine.casting_history if c.cast_id == cast_id),
-        None
-    )
-    
-    if not project_cast:
-        raise HTTPException(status_code=404, detail="Cast not found")
+    project_cast = _owned_cast(engine, cast_id, user)
     
     engine.approve_cast(project_cast)
     return {"success": True, "message": "Cast approved"}
