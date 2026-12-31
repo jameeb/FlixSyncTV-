@@ -117,3 +117,11 @@ The plan -> code -> render -> critic -> fix loop follows Code2Video (showlab/Cod
 and paid chat APIs to 3D Blender and CreatorOne's own parts. No Code2Video code is copied.
 - Browser preview: `threejs.py` turns a plan into a Three.js page that plays at once (`POST /api/blender/plan-preview`, "Play it in the browser"),
   with geometry checks first (things inside each other, under the ground, the camera below ground). Idea after img2threejs (Apache-2.0); no code copied.
+- Surround sets: adapter `panorama_world` turns a 360 panorama into one set the camera can turn around in (five MoGe pieces,
+  scaled through their overlaps). Idea after WorldGen (Apache-2.0); its FLUX and GPU depth models are not used. Measured on a
+  Blender test panorama: directions within 1 degree; distances agree to about 18% between pieces (bland synthetic scene); about 31 minutes on 2 cores.
+- Rigged creatures as standard files: `studio3d/codescene/rig_export.py` writes a CreatorOne rig as one .glb (mesh, bone weights,
+  skeleton, each move a named animation). Checked on the drakehorse: 27 bones, moves sip and stroll; posed size within 3% of the rig's own.
+  Idea after AssetFurnace (Apache-2.0); its GPU auto-rigging is not used.
+- Not taken: ThreeStudio (each model is hours of a large image model on a GPU). Hunyuan3D-2.1 and HunyuanWorld-Voyager (Tencent community
+  licence) and Make-It-3D (no licence) are covered by CreatorOne's own picture->3D and picture/video->set adapters.

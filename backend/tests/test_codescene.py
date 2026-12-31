@@ -143,3 +143,41 @@ def test_the_scene_plays_as_a_threejs_page_and_geometry_is_checked_first(tmp_pat
     if shutil.which("node"):
         js = re.findall(r"<script>(.*?)</script>", h, re.S)[0]; f = tmp_path / "s.js"; f.write_text(js)
         assert subprocess.run(["node", "--check", str(f)]).returncode == 0
+
+
+def test_a_panorama_is_cut_into_pieces_that_look_the_right_way():
+    import numpy as np
+    from creatorone_3d_generation.runtime.adapters import local_adapters, panorama_world as pw
+    assert "panorama_world" in [a.id for a in local_adapters()]
+    pano = np.zeros((90, 180, 3), np.uint8)
+    pano[:, 40:50] = (255, 0, 0); pano[:, 85:95] = (0, 255, 0); pano[:, 130:140] = (0, 0, 255)   # left, front, right (90 degrees apart)
+    d0, f = pw.rays(64)
+    for name, colour in (("front", 1), ("right", 2), ("left", 0)):
+        img = pw.sample(pano, d0 @ pw.rot(*pw.FACES[name]).T)
+        assert img[32, 32].argmax() == colour and img[32, 32].max() > 200, name     # the middle of each piece sees its own block
+    down = pw.sample(pano, d0 @ pw.rot(*pw.FACES["ground"]).T)
+    assert down.shape == (64, 64, 3)
+
+
+@needs_blender
+def test_a_rig_exports_as_a_glb_with_its_skeleton_and_moves(tmp_path):
+    """a tiny two-bone rig in the same shape as studio3d/drake; the exported glb carries both bones and the move"""
+    rd = tmp_path / "rig"; rd.mkdir()
+    (rd / "rig.py").write_text(
+        "import numpy as np\n"
+        "names=['root','tip']; par={'root':None,'tip':'root'}; end={'root':'tip','tip':'end'}\n"
+        "J={'root':np.array([0.,0.,0.]),'tip':np.array([0.,0.,1.]),'end':np.array([0.,0.,2.])}\n"
+        "g=np.mgrid[-.2:.21:.4,-.2:.21:.4,0:2.01:.25].reshape(3,-1).T; V=g\n"
+        "import scipy.spatial as sp; fF=sp.ConvexHull(V).simplices.astype(np.int32)\n"
+        "C=np.full((len(V),3),.5); W=np.stack([(V[:,2]<1).astype(float),(V[:,2]>=1).astype(float)],1)\n"
+        "def skin(X): return V\n")
+    (rd / "shots.py").write_text(
+        "import numpy as np\nSH={'bend':(12,1)}\n"
+        "def body(s,i):\n a=np.radians(4*i); R=np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]])\n"
+        " return {'root':(np.eye(3),np.zeros(3)),'tip':(R,np.array([0.,0.,1.]))}\n")
+    out = tmp_path / "r.glb"
+    p = subprocess.run([sys.executable, os.path.join(loop.HERE, "rig_export.py"), str(rd), str(out), "--moves", "bend", "--faces", "0"], env=loop._env(), capture_output=True, text=True, timeout=600)
+    assert p.returncode == 0, p.stderr[-800:]
+    import struct
+    b = out.read_bytes(); n = struct.unpack("<I", b[12:16])[0]; gl = json.loads(b[20:20 + n])
+    assert len(gl["skins"][0]["joints"]) == 2 and [a["name"] for a in gl["animations"]] == ["bend"]

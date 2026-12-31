@@ -48,5 +48,5 @@ class Adapter:
 
 
 def local_adapters() -> list[Adapter]:
-    from . import depth_world, object_from_picture, scene_from_video
-    return [object_from_picture.ADAPTER, depth_world.ADAPTER, scene_from_video.ADAPTER]
+    from . import depth_world, object_from_picture, panorama_world, scene_from_video
+    return [object_from_picture.ADAPTER, depth_world.ADAPTER, scene_from_video.ADAPTER, panorama_world.ADAPTER]
