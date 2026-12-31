@@ -17,6 +17,12 @@ jobs:
       matrix: { ref: [pre, same] }
     steps:
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            docs/vista/couple_test/lipsync.py
+            docs/vista/couple_test/long60m_01.*
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - uses: actions/cache@v4
@@ -32,7 +38,7 @@ jobs:
           [ -f $M/sd-vae/diffusion_pytorch_model.bin ] || huggingface-cli download stabilityai/sd-vae-ft-mse --local-dir $M/sd-vae --include config.json diffusion_pytorch_model.bin
           [ -f $M/whisper/pytorch_model.bin ] || huggingface-cli download openai/whisper-tiny --local-dir $M/whisper --include config.json pytorch_model.bin preprocessor_config.json
           [ -f $M/face-parse-bisent/resnet18-5c106cde.pth ] || curl -sL https://download.pytorch.org/models/resnet18-5c106cde.pth -o $M/face-parse-bisent/resnet18-5c106cde.pth
-          [ -f $M/face-parse-bisent/79999_iter.pth ] || gdown -q --id 154JgKpzCPW82qINcVieuPH3fZ2e0P812 -O $M/face-parse-bisent/79999_iter.pth
+          [ -f $M/face-parse-bisent/79999_iter.pth ] || gdown -q "https://drive.google.com/uc?id=154JgKpzCPW82qINcVieuPH3fZ2e0P812" -O $M/face-parse-bisent/79999_iter.pth
           ls -la $M/*; ln -s $M ~/MuseTalk/models
       - name: lip sync
         run: |
