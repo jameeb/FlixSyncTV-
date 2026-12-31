@@ -385,7 +385,8 @@ class Actor:
             pos = (sx - cx) * (1 + .22 * np.abs(u)) / w_; f_ = np.abs(pos - np.round(pos)); gapline = (1 - .20 * np.exp(-((.5 - f_) / .09) ** 2))[None]; rag = (.45 * np.exp(-((.5 - f_) / .12) ** 2))[None]; far = np.clip(1.18 - .95 * v ** 1.6, .12, 1)
             for edge, sg, base in ((rim, 1, (186, 169, 150)), (rim2, -1, (146, 128, 112))):
                 on = np.clip(((edge[None] - yy) * sg + .8 - rag) / 1.6, 0, 1) * np.clip((1.03 - v) / .10, 0, 1); shadow = .52 + .48 * np.clip((yy - top[None]) / 4.5, 0, 1); shadow = shadow * (1 if sg > 0 else .55 + .45 * np.clip(1 - jaw / 14, 0, 1))
-                col += (np.array(base, np.float32) * lum * (shadow * gapline * far)[..., None] - col) * (on * .90 * (1 - .85 * np.clip(round_ * 1.3 - .35 - .5 * part, 0, 1)))[..., None]
+                col += (np.array(base, np.float32) * lum * (shadow * gapline * far)[..., None] - col) * (on * .90 * getattr(self, 'teeth_dim', 1.0) * (1 - .85 * np.clip(round_ * 1.3 - .35 - .5 * part, 0, 1)))[..., None]
+            if getattr(self, 'mouth_soft', 0.0) > 0: a = cv2.GaussianBlur(a.astype(np.float32), (0, 0), self.mouth_soft)      # the lips' inner edge is soft and shaded, not cut out
             out = out * (1 - a[..., None]) + col * a[..., None]
         if round_ > .05 or press > .05:                                                 # lips pushed forward catch the light and shade the chin; pressed ones darken along the seam
             y1 = seam + down + Tl * .45; y2 = seam + down + Tl * fl + 4; m1 = np.exp(-((yy - y1[None]) / 5) ** 2) * np.exp(-((xs - cx) / (hw * .5)) ** 2)[None]; m2 = np.exp(-((yy - y2[None]) / 5) ** 2) * np.exp(-((xs - cx) / (hw * .6)) ** 2)[None]; m3 = np.exp(-((yy - seam[None]) / 2.2) ** 2) * (arch > .05)[None]
