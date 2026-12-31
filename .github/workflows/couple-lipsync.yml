@@ -43,7 +43,7 @@ jobs:
       - name: lip sync
         run: |
           cd docs/vista/couple_test
-          REF=${{ matrix.ref }} MUSETALK=$HOME/MuseTalk python3 lipsync.py $PWD/long60m_01.mp4 $PWD/lipstest_${{ matrix.ref }}.mp4 15
+          TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 REF=${{ matrix.ref }} MUSETALK=$HOME/MuseTalk python3 lipsync.py $PWD/long60m_01.mp4 $PWD/lipstest_${{ matrix.ref }}.mp4 15
       - name: save to this branch
         run: |
           git config user.name "couple-takes"; git config user.email "couple-takes@users.noreply.github.com"
