@@ -1,0 +1,45 @@
+# Couple test, AI render step 1 (Dec 31): real lip sync on the 60 s round m takes with MuseTalk 1.5 (MIT code; its README says the
+# weights are usable for any purpose, even commercially). The owner chose to save these results to this repo (Dec 31).
+# Test: the first 15 s of take 1, reference = the face just before the line (pre) and the same frame (same). Deploys nothing; main untouched.
+name: couple-lipsync
+on:
+  push:
+    branches: [claude/project-thread-ipzlto]
+    paths: [.github/workflows/couple-lipsync.yml]
+permissions:
+  contents: write
+jobs:
+  lips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: { ref: [pre, same] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with: { path: "~/mtmodels", key: musetalk-v15-models-v1 }
+      - name: MuseTalk and its models
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          python3 -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install -q "diffusers==0.30.2" "transformers==4.39.2" "accelerate==0.28.0" "huggingface_hub==0.30.2" librosa omegaconf einops soundfile opencv-python-headless gdown "numpy<2"
+          git clone -q https://github.com/TMElyralab/MuseTalk.git ~/MuseTalk && git -C ~/MuseTalk checkout -q 69963839c0cdb66f63a6530c98a329dc3015138b
+          M=~/mtmodels; mkdir -p $M/musetalkV15 $M/sd-vae $M/whisper $M/face-parse-bisent
+          [ -f $M/musetalkV15/unet.pth ] || huggingface-cli download TMElyralab/MuseTalk --local-dir $M --include "musetalkV15/musetalk.json" "musetalkV15/unet.pth"
+          [ -f $M/sd-vae/diffusion_pytorch_model.bin ] || huggingface-cli download stabilityai/sd-vae-ft-mse --local-dir $M/sd-vae --include config.json diffusion_pytorch_model.bin
+          [ -f $M/whisper/pytorch_model.bin ] || huggingface-cli download openai/whisper-tiny --local-dir $M/whisper --include config.json pytorch_model.bin preprocessor_config.json
+          [ -f $M/face-parse-bisent/resnet18-5c106cde.pth ] || curl -sL https://download.pytorch.org/models/resnet18-5c106cde.pth -o $M/face-parse-bisent/resnet18-5c106cde.pth
+          [ -f $M/face-parse-bisent/79999_iter.pth ] || gdown -q --id 154JgKpzCPW82qINcVieuPH3fZ2e0P812 -O $M/face-parse-bisent/79999_iter.pth
+          ls -la $M/*; ln -s $M ~/MuseTalk/models
+      - name: lip sync
+        run: |
+          cd docs/vista/couple_test
+          REF=${{ matrix.ref }} MUSETALK=$HOME/MuseTalk python3 lipsync.py $PWD/long60m_01.mp4 $PWD/lipstest_${{ matrix.ref }}.mp4 15
+      - name: save to this branch
+        run: |
+          git config user.name "couple-takes"; git config user.email "couple-takes@users.noreply.github.com"
+          git add docs/vista/couple_test/lipstest_${{ matrix.ref }}.mp4; git commit -qm "couple test: lip sync test (${{ matrix.ref }})"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
