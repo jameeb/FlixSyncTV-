@@ -1,0 +1,37 @@
+# Jamee's couple test (Dec 23 2026): the 30-second scored takes, rendered side by side on GitHub's free CPU machines, then read by the tracker.
+# 120 s round a (Dec 31): Jamee passed 60 s round o by eye (Dec 31). Round o settings, 120 s (as many lines of the long script as fit). Same picture, same judge, same bar (8 or 9 of 10, none under 80).
+name: couple-takes-120
+on:
+  push:
+    branches: [claude/project-thread-ipzlto]
+    paths: [.github/workflows/couple-takes-120.yml]
+permissions:
+  contents: write
+jobs:
+  take:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: { seed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with: { path: "~/.cache/pip\n~/.cache/rtmlib", key: couple-takes-v1 }
+      - run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          python3 -m pip install -q opencv-python-headless numpy scipy rtmlib onnxruntime
+      - name: render the take
+        run: |
+          n=$(printf %02d ${{ matrix.seed }})
+          echo "{\"hold\": 0.18, \"brow\": 3.0, \"brow_lift\": 12, \"keep_lid\": \"anchor\", \"seed\": ${{ matrix.seed }}, \"talk\": true, \"edit\": true, \"size\": \"medium\", \"lash\": 0.25, \"lid_pad_him\": 6, \"down_her\": 0.4, \"turn_her\": 1.5, \"size_him\": \"close\", \"voices\": \"voices_long\", \"fit\": true, \"mouth\": 1.15, \"cheat_him\": -14, \"cheat_her\": 21, \"tilt_her\": 15, \"nod_snap\": 0.3, \"wide_zoom\": 1.3, \"lash_her\": 0.65, \"lid_bright_her\": 1.15, \"parts\": true, \"seated_side\": 1.0, \"body\": 3, \"glass\": 0.0, \"lean_hz\": 1.4, \"head_level\": 1.0, \"lean_her\": 0.0, \"lean_back\": 0.0, \"hands_fwd\": 0.08, \"lean_him\": 0.0, \"fwd_him\": 2.75, \"turn_him\": 0.6, \"keep_return\": true, \"lean_mouth_him\": 0.6, \"lean_mouth_her\": -0.6, \"teeth_dim\": 0.45, \"mouth_soft\": 1.2}" > /tmp/s.json
+          SEC=120 python3 docs/vista/couple_test/render.py $PWD/docs/vista/couple_test/long120a_$n.mp4 /tmp/s.json
+      - name: tracker
+        run: python3 docs/vista/couple_test/track.py
+      - name: save to this branch
+        run: |
+          git config user.name "couple-takes"; git config user.email "couple-takes@users.noreply.github.com"
+          n=$(printf %02d ${{ matrix.seed }}); git add docs/vista/couple_test/long120a_$n.*; git commit -qm "couple test: 120 s take $n"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
