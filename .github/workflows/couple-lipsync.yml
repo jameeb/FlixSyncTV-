@@ -1,6 +1,8 @@
 # Couple test, AI render step 1 (Dec 31): real lip sync on the 60 s round m takes with MuseTalk 1.5 (MIT code; its README says the
 # weights are usable for any purpose, even commercially). The owner chose to save these results to this repo (Dec 31).
-# Now: all 10 round m takes, whole 60 s, reference = the face just before the line (pre). Earlier: a 15 s test on take 1 (pre and same). Deploys nothing; main untouched.
+# Now (lip sync round b): the redrawn face is colour-matched to the rendered one (the first full run changed her cheek colour and failed the judge,
+# 0 of 9), on takes 1 and 2, reference = the face before the line (lipsb) or the frame of the line with the mouth open widest (lipsc).
+# Earlier: all 10 round m takes (lips60m), and a 15 s test on take 1. Deploys nothing; main untouched.
 name: couple-lipsync
 on:
   push:
@@ -14,7 +16,7 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      matrix: { seed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+      matrix: { seed: [1, 2], ref: [pre, open] }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,12 +46,12 @@ jobs:
       - name: lip sync
         run: |
           cd docs/vista/couple_test
-          n=$(printf %02d ${{ matrix.seed }}); TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 REF=pre MUSETALK=$HOME/MuseTalk python3 lipsync.py $PWD/long60m_$n.mp4 $PWD/lips60m_$n.mp4
-          for x in plan.npz lines.json moves.json settings.json; do cp long60m_$n.$x lips60m_$n.$x; done
+          n=$(printf %02d ${{ matrix.seed }}); o=lips${{ matrix.ref == 'pre' && 'b' || 'c' }}60m_$n; TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 MATCH=1 REF=${{ matrix.ref }} MUSETALK=$HOME/MuseTalk python3 lipsync.py $PWD/long60m_$n.mp4 $PWD/$o.mp4
+          for x in plan.npz lines.json moves.json settings.json; do cp long60m_$n.$x $o.$x; done
       - name: tracker
         run: python3 docs/vista/couple_test/track.py
       - name: save to this branch
         run: |
           git config user.name "couple-takes"; git config user.email "couple-takes@users.noreply.github.com"
-          n=$(printf %02d ${{ matrix.seed }}); git add --sparse docs/vista/couple_test/lips60m_$n.*; git commit -qm "couple test: 60 s take $n with lip sync"
+          n=$(printf %02d ${{ matrix.seed }}); o=lips${{ matrix.ref == 'pre' && 'b' || 'c' }}60m_$n; git add --sparse docs/vista/couple_test/$o.*; git commit -qm "couple test: 60 s take $n with lip sync ($o)"
           for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
