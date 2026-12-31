@@ -1,0 +1,454 @@
+# CreatorOne C1: continue the main model (Jamee Dec 31: "Train main model").
+# Resumes the c1-v0.4 denoiser and text encoder (same tokenizer, same settings) and keeps training it on the
+# 21,936 base images plus the 11,282 open-licence people pictures (faces, hands, arms, legs, body, full body),
+# about 3 days in 12 stages of up to ~5.5 h. Each stage saves the training state, so a later failure loses nothing.
+# Start it by editing backend/cvision/c1model/main_request.json on the cvision branch.
+name: c1-main
+on:
+  push:
+    branches: [cvision]
+    paths: ["backend/cvision/c1model/main_request.json"]
+permissions:
+  contents: read
+  actions: read
+env:
+  TORCH: "torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu"
+  C1_STORE: "272"
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.r.outputs.version }}
+      data_run: ${{ steps.r.outputs.data_run }}
+      people_run: ${{ steps.r.outputs.people_run }}
+      from_run: ${{ steps.r.outputs.from_run }}
+      minutes: ${{ steps.r.outputs.minutes }}
+      args: ${{ steps.r.outputs.args }}
+      start_at: ${{ steps.r.outputs.start_at }}
+      resume_run: ${{ steps.r.outputs.resume_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          f=backend/cvision/c1model/main_request.json
+          for k in version data_run people_run from_run minutes args start_at resume_run; do
+            v=$(jq -r "if has(\"$k\") then .$k else \"\" end" $f); echo "$k=$v" >> "$GITHUB_OUTPUT"; echo "$k=$v"; done
+
+  latents:
+    needs: [setup]
+    if: ${{ needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at == '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-denoiser, path: /mnt/c1/prev, run-id: "${{ needs.setup.outputs.from_run }}", github-token: "${{ github.token }}" }
+      - name: Encode base + people pictures once (training state of c1-v0.4 carried over unchanged)
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          cp /mnt/c1/prev/unet_state.pt /mnt/c1/run/
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run --minutes 0 \
+            ${{ needs.setup.outputs.args }} --resume | grep -vE "encoded"
+      - uses: actions/upload-artifact@v4
+        with: { name: c1-main-0, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d1:
+    name: "main training 1 of 12"
+    needs: [setup, latents]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 1) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-0, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '1') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 1 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-1, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d2:
+    name: "main training 2 of 12"
+    needs: [setup, d1]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 2) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-1, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '2') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 2 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-2, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d3:
+    name: "main training 3 of 12"
+    needs: [setup, d2]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 3) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-2, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '3') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 3 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-3, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d4:
+    name: "main training 4 of 12"
+    needs: [setup, d3]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 4) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-3, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '4') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 4 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-4, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d5:
+    name: "main training 5 of 12"
+    needs: [setup, d4]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 5) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-4, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '5') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 5 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-5, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d6:
+    name: "main training 6 of 12"
+    needs: [setup, d5]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 6) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-5, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '6') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 6 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-6, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d7:
+    name: "main training 7 of 12"
+    needs: [setup, d6]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 7) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-6, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '7') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 7 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-7, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d8:
+    name: "main training 8 of 12"
+    needs: [setup, d7]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 8) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-7, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '8') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 8 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-8, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d9:
+    name: "main training 9 of 12"
+    needs: [setup, d8]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 9) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-8, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '9') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 9 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-9, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d10:
+    name: "main training 10 of 12"
+    needs: [setup, d9]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 10) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-9, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '10') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 10 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-10, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d11:
+    name: "main training 11 of 12"
+    needs: [setup, d10]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 11) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-10, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '11') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 11 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-11, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  d12:
+    name: "main training 12 of 12"
+    needs: [setup, d11]
+    if: ${{ always() && (needs.setup.outputs.start_at == '' || needs.setup.outputs.start_at <= 12) && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-11, path: /mnt/c1/run, run-id: "${{ (needs.setup.outputs.start_at != '' && needs.setup.outputs.start_at == '12') && needs.setup.outputs.resume_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: "Main training, stage 12 of 12"
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done); echo "shards: $SHARDS"
+          python -m cvision.c1model.train_unet --data $SHARDS --ae /mnt/c1/run/ae_state.pt --out /mnt/c1/run \
+            --minutes ${{ needs.setup.outputs.minutes }} ${{ needs.setup.outputs.args }} --resume | grep -vE "^step [0-9]*[1-9][0-9]00 |encoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c1-main-12, path: "/mnt/c1/run/unet_state.pt\n/mnt/c1/run/latents.pt", retention-days: 90 }
+
+  release:
+    needs: [setup, d12]
+    if: ${{ always() && needs.d12.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run /mnt/c1/prev && sudo chown -R $USER /mnt/c1
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ needs.setup.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ needs.setup.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-main-12, path: /mnt/c1/run }
+      - name: Export the version, evaluate it, face and body tests
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow "opencv-python-headless<5"
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          python -m cvision.c1model.export --run /mnt/c1/run --data $SHARDS --version "${{ needs.setup.outputs.version }}" --out /mnt/c1/models | tail -40
+          python -m cvision.c1model.evaluate --model "/mnt/c1/models/${{ needs.setup.outputs.version }}" --data $SHARDS --out /mnt/c1/models/c1eval | tail -40
+          python -m cvision.c1model.prompt_test --models "/mnt/c1/models/${{ needs.setup.outputs.version }}" | tee /mnt/c1/models/prompt_test.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "c1-model-${{ needs.setup.outputs.version }}", path: /mnt/c1/models, retention-days: 90 }

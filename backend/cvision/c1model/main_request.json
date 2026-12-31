@@ -1,0 +1,10 @@
+{
+  "version": "c1-v0.7",
+  "data_run": "51302975070",
+  "people_run": "51681684332",
+  "from_run": "51646078914",
+  "minutes": 320,
+  "args": "--ch 128,192,256 --attn-levels 0,1,2 --noise-shift 2 --clean-captions --max-vocab 6000 --min-count 3 --text-layers 6",
+  "attempt": 1,
+  "note": "Jamee Dec 31: 'Train main model'. Continues the c1-v0.4 denoiser (22,576 steps) for ~3 days on base + people pictures, 12 stages of 320 min. start_at N + resume_run R restarts at stage N from run R's c1-main-(N-1)."
+}
