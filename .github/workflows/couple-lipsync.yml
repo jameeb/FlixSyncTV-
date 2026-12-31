@@ -1,6 +1,6 @@
 # Couple test, AI render step 1 (Dec 31): real lip sync on the 60 s round m takes with MuseTalk 1.5 (MIT code; its README says the
 # weights are usable for any purpose, even commercially). The owner chose to save these results to this repo (Dec 31).
-# Test: the first 15 s of take 1, reference = the face just before the line (pre) and the same frame (same). Deploys nothing; main untouched.
+# Now: all 10 round m takes, whole 60 s, reference = the face just before the line (pre). Earlier: a 15 s test on take 1 (pre and same). Deploys nothing; main untouched.
 name: couple-lipsync
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      matrix: { ref: [pre, same] }
+      matrix: { seed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,16 +22,17 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             docs/vista/couple_test/lipsync.py
-            docs/vista/couple_test/long60m_01.*
+            docs/vista/couple_test/track.py
+            docs/vista/couple_test/long60m_${{ matrix.seed < 10 && '0' || '' }}${{ matrix.seed }}.*
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - uses: actions/cache@v4
-        with: { path: "~/mtmodels", key: musetalk-v15-models-v1 }
+        with: { path: "~/mtmodels\n~/.cache/rtmlib", key: musetalk-v15-models-v2 }
       - name: MuseTalk and its models
         run: |
           sudo apt-get install -y -qq ffmpeg > /dev/null
           python3 -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          python3 -m pip install -q "diffusers==0.30.2" "transformers==4.39.2" "accelerate==0.28.0" "huggingface_hub==0.30.2" librosa omegaconf einops soundfile opencv-python-headless gdown "numpy<2"
+          python3 -m pip install -q "diffusers==0.30.2" "transformers==4.39.2" "accelerate==0.28.0" "huggingface_hub==0.30.2" librosa omegaconf einops soundfile opencv-python-headless gdown "numpy<2" rtmlib onnxruntime scipy
           git clone -q https://github.com/TMElyralab/MuseTalk.git ~/MuseTalk && git -C ~/MuseTalk checkout -q 69963839c0cdb66f63a6530c98a329dc3015138b
           M=~/mtmodels; mkdir -p $M/musetalkV15 $M/sd-vae $M/whisper $M/face-parse-bisent
           [ -f $M/musetalkV15/unet.pth ] || huggingface-cli download TMElyralab/MuseTalk --local-dir $M --include "musetalkV15/musetalk.json" "musetalkV15/unet.pth"
@@ -43,9 +44,12 @@ jobs:
       - name: lip sync
         run: |
           cd docs/vista/couple_test
-          TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 REF=${{ matrix.ref }} MUSETALK=$HOME/MuseTalk python3 lipsync.py $PWD/long60m_01.mp4 $PWD/lipstest_${{ matrix.ref }}.mp4 15
+          n=$(printf %02d ${{ matrix.seed }}); TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 REF=pre MUSETALK=$HOME/MuseTalk python3 lipsync.py $PWD/long60m_$n.mp4 $PWD/lips60m_$n.mp4
+          for x in plan.npz lines.json moves.json settings.json; do cp long60m_$n.$x lips60m_$n.$x; done
+      - name: tracker
+        run: python3 docs/vista/couple_test/track.py
       - name: save to this branch
         run: |
           git config user.name "couple-takes"; git config user.email "couple-takes@users.noreply.github.com"
-          git add --sparse docs/vista/couple_test/lipstest_${{ matrix.ref }}.mp4; git commit -qm "couple test: lip sync test (${{ matrix.ref }})"
+          n=$(printf %02d ${{ matrix.seed }}); git add --sparse docs/vista/couple_test/lips60m_$n.*; git commit -qm "couple test: 60 s take $n with lip sync"
           for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin claude/project-thread-ipzlto && git push -q origin HEAD:claude/project-thread-ipzlto && break; sleep $((i*7)); done
