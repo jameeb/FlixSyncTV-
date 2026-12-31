@@ -125,6 +125,8 @@ def make(plan, out_dir, tries=3, preview=4, preview_scale=.25, preview_samples=4
         plan["things"] = [t for t in plan.get("things", []) if t.get("kind") in writer.KINDS]; plan["lights"] = [l for l in plan.get("lights", [{"kind": "sun"}]) if l.get("kind") in writer.LIGHTS]
         if dropped: say("left out things of a kind 3D Studio does not know: " + ", ".join(map(str, dropped)))
         bad = writer.check(plan)
+        geo = __import__("threejs").problems(plan)
+        if geo: say("geometry to look at: " + "; ".join("%s %s" % (g["what"], g.get("id", "")) for g in geo))
         if bad: return {"video": None, "script": None, "rounds": [], "issues_left": [{"what": "plan", "detail": b} for b in bad], "seconds_taken": 0}
     for r in range(1, tries + 1):
         p = script if script is not None else _script(plan, out_dir, "scene_r%d.py" % r)

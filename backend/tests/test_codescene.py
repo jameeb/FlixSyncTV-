@@ -128,3 +128,18 @@ def test_a_tower_really_falls_and_smoke_and_fire_draw(tmp_path):
     import cv2
     a, b = (cv2.imread(str(tmp_path / "f" / ("%04d.png" % k))) for k in (1, 18))
     assert a is not None and b is not None and float(abs(a.astype(int) - b.astype(int)).mean()) > 1.0   # the picture changed: things moved
+
+
+def test_the_scene_plays_as_a_threejs_page_and_geometry_is_checked_first(tmp_path):
+    import re, shutil
+    from studio3d.codescene import threejs
+    p = _plan(things=[{"kind": "tower", "id": "t", "at": [0, 5, 0], "falls_at": .5}, {"kind": "block", "id": "b", "at": [0, 5, 0], "size": [2, 2, 2]},
+                      {"kind": "smoke", "id": "s"}, {"kind": "fire", "id": "f"}, {"kind": "debris", "id": "d"}, {"kind": "city", "id": "c"}],
+              titles=[{"text": "</script><b>x"}])
+    assert {"what": "inside_each_other", "id": "t", "other": "b"} in threejs.problems(p)
+    assert threejs.problems(_plan()) == []
+    h = threejs.to_html(p)
+    assert h.count("</script>") == 2                                          # words in the plan cannot end the page's script
+    if shutil.which("node"):
+        js = re.findall(r"<script>(.*?)</script>", h, re.S)[0]; f = tmp_path / "s.js"; f.write_text(js)
+        assert subprocess.run(["node", "--check", str(f)]).returncode == 0

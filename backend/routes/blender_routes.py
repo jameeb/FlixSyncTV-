@@ -419,6 +419,15 @@ def render_3d_plan(b: Plan3DRequest, user: Dict = Depends(current_user)):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@router.post("/plan-preview")
+def plan_preview(b: Plan3DRequest, user: Dict = Depends(current_user)):
+    """the scene as a Three.js page that plays in the browser at once, plus geometry checks (nothing is drawn on the server)"""
+    from studio3d.codescene import threejs, writer
+    plan = dict(b.plan); bad = writer.check(plan)
+    if bad: raise HTTPException(status_code=400, detail=bad[0])
+    return {"html": threejs.to_html(plan), "problems": threejs.problems(plan)}
+
+
 @router.get("/render/{job_id}")
 def render_3d_status(job_id: str, user: Dict = Depends(current_user)):
     j = studio_queue().seen(str(user["id"]), job_id)

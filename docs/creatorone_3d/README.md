@@ -115,3 +115,5 @@ smoke, fire, debris, suns and lamps that change, titles, people's own 3D models,
 
 The plan -> code -> render -> critic -> fix loop follows Code2Video (showlab/Code2Video, MIT licence), moved from 2D Manim
 and paid chat APIs to 3D Blender and CreatorOne's own parts. No Code2Video code is copied.
+- Browser preview: `threejs.py` turns a plan into a Three.js page that plays at once (`POST /api/blender/plan-preview`, "Play it in the browser"),
+  with geometry checks first (things inside each other, under the ground, the camera below ground). Idea after img2threejs (Apache-2.0); no code copied.
