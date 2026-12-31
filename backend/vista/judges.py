@@ -28,7 +28,7 @@ class Judges:
     def __init__(self, cfg, magnus_dir=None): self.cfg, self.magnus_dir, self.extra = cfg, magnus_dir or os.environ.get("CREATORONE_MAGNUS_DIR"), {}      # extra: judges joined on later, such as the trained Evaluator
 
     def all(self):
-        return {"file": self.file, "magnus": self.magnus, "sharpness": self.sharpness, "subject": self.subject, "movement": self.movement, "story": self.story, "people": self.people, "acting": self.acting, "language_model": LanguageModel(self.cfg), **self.extra}
+        return {"file": self.file, "magnus": self.magnus, "sharpness": self.sharpness, "subject": self.subject, "movement": self.movement, "story": self.story, "people": self.people, "acting": self.acting, "physics": self.physics, "language_model": LanguageModel(self.cfg), **self.extra}
 
     def file(self, q):
         from creatorone_runtime import continuity
@@ -57,6 +57,11 @@ class Judges:
         if len(F) < 2: raise Unavailable("too short to judge")
         first = cv2.cvtColor(cv2.imread(q["start"]), cv2.COLOR_BGR2RGB) if q.get("start") else F[0]; e = models.clip_images([first] + F, self.cfg); s = e[1:] @ e[0]; m = float(np.percentile(s, 10))
         return _verdict(m >= SUBJECT, 2 * abs(m - SUBJECT), "stays %.2f like its start (needs %.2f)" % (m, SUBJECT), likeness=round(m, 3))
+
+    def physics(self, q):
+        """Moving subjects stay solid and keep existing: no vanishing mid-picture, no teleport, no 2x size jump (vista/physgeo/judge.py)."""
+        from .physgeo.judge import verdict
+        return verdict(q)
 
     def movement(self, q):
         """Only finds frozen or jumping pictures. It says nothing about acting: a whole-frame number cannot tell a good quiet scene from a stiff one."""

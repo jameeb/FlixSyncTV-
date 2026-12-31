@@ -22,6 +22,9 @@ Not merged, not deployed. The video model's training, its weights and the 57 gat
 Real tool, set wrong on purpose (`picture_memory`: shaken camera, frames held): first shot passed on take 3 after two corrections; the other shot and both shots of a second film passed first time.
 15-minute script: 180 shots planned and directed in 28 s. No 15-minute film has been made.
 
+## Physics (Dec 31)
+A physics judge and the MMPhysVideo tools joined VISTA: see PHYSGEO.md. Judge exam: 93% of vanishing and 68% of teleporting subjects caught, 15% false alarms.
+
 ## Not learned
 Acting and emotion, faces and body language, whether the story works, lip sync, the director's taste (too few verdicts). It found nothing wrong in a video the director turned down for its fur, mouth and side view: it cannot see those yet.
 The exam faults are ones we add to real clips; real model faults can look different. The exam was corrected once, after the first run, because it had given each film only one kind of fault; the pass marks stayed the same.
