@@ -27,4 +27,16 @@ if os.path.isfile(os.path.join(os.environ.get("ACESTEP_ROOT", "/dev/shm/ace15"),
     check("real engine: audio made and stored in the project library", r["status"] == "ok" and os.path.getsize(ms.d["tracks"]["t"]["file"]) > 100000)
     check("library survives reopening", "t" in MusicStudio(d).d["tracks"] and MusicStudio(d).d["playlists"]["p"] == ["t"])
 else: print("(real-engine checks skipped: run python3 -m creatorone_music.setup_acestep)")
+src = os.environ.get("TEST_MUSIC_FILE")
+if src and os.path.isfile(src):
+    from creatorone_music.edit import edit, remix
+    e = edit(src, os.path.join(d, "e.wav"), [["trim", 2, 12], ["fade_in", 1], ["fade_out", 2], ["gain_db", -3], ["normalize"]])
+    dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", e]).decode())
+    check("edit: trim 2-12 s gives 10 s (got %.2f)" % dur, abs(dur - 10) < .1)
+    try: edit(src, os.path.join(d, "x.wav"), [["explode"]]); check("an unknown edit is refused", False)
+    except ValueError: check("an unknown edit is refused", True)
+    if os.environ.get("DEMUCS_PATH"):
+        from creatorone_music.stems import separate
+        st = separate(src, os.path.join(d, "stems")); check("stems: vocals, drums, bass, other", sorted(st) == ["bass", "drums", "other", "vocals"])
+        inst = remix(st, os.path.join(d, "inst.wav"), {"vocals": None}); check("instrumental remix (vocals muted) made", os.path.getsize(inst) > 100000)
 print("\n%d/%d passed" % (sum(res), len(res))); sys.exit(0 if all(res) else 1)

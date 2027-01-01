@@ -20,7 +20,7 @@ STUDIOS_ROUTERS = {
     "routes.easyedit_routes", "routes.editing_fusion_routes", "routes.enhancement_routes",
     "routes.evolution_memory_routes", "routes.export_routes", "routes.fusion_routes", "routes.gpu_rotation_routes",
     "routes.heartmula_routes", "routes.image_fusion_routes", "routes.longform_routes", "routes.magahuman_routes",
-    "routes.media_routes", "routes.minimax_routes", "routes.motion_engine_routes", "routes.movie_mode_routes",
+    "routes.media_routes", "routes.minimax_routes", "routes.music_routes", "routes.motion_engine_routes", "routes.movie_mode_routes",
     "routes.omnianime_routes", "routes.omnirender_routes", "routes.onboarding_routes", "routes.orchestrator_routes",
     "routes.panelverse_routes", "routes.pictureboardus_routes", "routes.pictureme_routes", "routes.pipeline_routes",
     "routes.reality_show_routes", "routes.sacarr_routes", "routes.sacarr_orchestration_routes",

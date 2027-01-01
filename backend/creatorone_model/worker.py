@@ -82,6 +82,18 @@ def _held(b, start_rgb, n_frames, caption, ref, hole, req):
         return b.decode(torch.stack(frames[:n_frames], 1))[:n_frames]
 
 
+def _mix(video, tracks, seconds):
+    """Lay the given music / dialogue / ambience / effects under the finished video (the model makes no sound of its own)."""
+    args, parts = [], []
+    for i, a in enumerate(tracks):
+        args += ["-i", a["path"]]; d = int(1000 * float(a.get("start", 0)))
+        parts.append("[%d]adelay=%d|%d,volume=%gdB[a%d]" % (i + 1, d, d, float(a.get("gain_db", 0)), i))
+    flt = ";".join(parts) + ";" + "".join("[a%d]" % i for i in range(len(tracks))) + "amix=inputs=%d:normalize=0,atrim=0:%g[m]" % (len(tracks), seconds)
+    t = video + ".mix.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video] + args + ["-filter_complex", flt, "-map", "0:v", "-map", "[m]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", t], check=True)
+    os.replace(t, video); return "mixed in (%d tracks: %s); the model itself makes no sound" % (len(tracks), ", ".join(a.get("kind", "audio") for a in tracks))
+
+
 def run(req):
     import cv2
     import numpy as np
@@ -109,7 +121,9 @@ def run(req):
     if req.guide_hold or req.guide_pool != 2: frames = _held(b, start, n, words, guide, hole, req)
     else: frames = _plain(b, start, n, words, guide, hole, strength=req.guide_strength, seed=req.seed, steps=req.steps)
     if guide is not None: used["guide_video"].update(hold=req.guide_hold, pool=req.guide_pool)
-    t2 = time.time(); ow, oh = _write(frames, req.output, fps, req.out_width, req.out_height); t3 = time.time()
+    t2 = time.time(); ow, oh = _write(frames, req.output, fps, req.out_width, req.out_height)
+    if req.audio: used["audio"] = _mix(req.output, req.audio, (len(frames) - 1) / fps)
+    t3 = time.time()
     return dict(status="ok", video=os.path.abspath(req.output), frames=int(len(frames)), fps=fps, seconds=round((len(frames) - 1) / fps, 3), width=ow, height=oh,
                 native_width=w, native_height=h, frame_times=[round(i / fps, 4) for i in range(len(frames))],
                 timings=dict(load=round(t1 - t0, 2), generate=round(t2 - t1, 2), write=round(t3 - t2, 2), per_second_of_video=round((t2 - t1) / max((len(frames) - 1) / fps, 1e-6), 2)),

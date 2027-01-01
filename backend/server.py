@@ -860,6 +860,7 @@ set_workflow_mongo(client)
 
 # Blender 3D Engine Integration
 _include_router_module("routes.blender_routes")
+_include_router_module("routes.music_routes")
 # CreatorOne v4.0 — Final System (replaces older creatorone routes)
 _include_router_module("routes.creatorone_v4_routes")
 # PanelVerse — STATIC / MULTIMEDIA mode system

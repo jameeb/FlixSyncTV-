@@ -27,6 +27,7 @@ class Request:
     camera: str = ""                              # camera instruction, words
     motion: str = ""                              # motion requirement, words
     dialogue: str = ""                            # lines, words
+    audio: list = field(default_factory=list)       # [{"path", "start": s, "gain_db": 0, "kind": "music|dialogue|ambience|sfx"}]: mixed into the video
     seed: int = 0
     steps: int = 20
     out_width: int = 0                            # 0 = the model's own size
@@ -47,6 +48,8 @@ class Request:
         for r in self.references:
             if r.get("kind") not in REF_KINDS: raise ContractError("reference kind must be one of %s" % ", ".join(REF_KINDS))
             if r.get("path") and not os.path.isfile(r["path"]): raise ContractError("reference %s does not exist" % r["path"])
+        for a in self.audio:
+            if not os.path.isfile(a.get("path", "")): raise ContractError("audio %s does not exist" % a.get("path"))
         if not self.output.endswith(".mp4"): raise ContractError("output must be an .mp4 path")
         return self
 

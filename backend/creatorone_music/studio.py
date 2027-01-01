@@ -61,6 +61,17 @@ class MusicStudio:
             r = self.generate(self.cue_for(s), name="cue_" + s["id"], playlist=playlist); out.append(dict(scene=s["id"], **{k: r.get(k) for k in ("status", "audio", "timings", "error")}))
         return out
 
+    def stems(self, tid):
+        """Split a library track into vocals / drums / bass / other (Demucs); stored beside it and recorded in the library."""
+        from .stems import separate
+        t = self.d["tracks"][tid]; t["stems"] = separate(t["file"], os.path.join(self.dir, tid + "_stems")); self._save(); return t["stems"]
+
+    def edit(self, tid, steps, name=None):
+        """A new library track made from an edit of another (the source stays)."""
+        from .edit import edit
+        nid = name or "%s_edit%d" % (tid, sum(1 for k in self.d["tracks"] if k.startswith(tid + "_edit")) + 1); out = os.path.join(self.dir, nid + ".wav")
+        edit(self.d["tracks"][tid]["file"], out, steps); self.d["tracks"][nid] = dict(req={"edit_of": tid, "steps": steps}, file=out, engine="ffmpeg edit", made=time.time()); self._save(); return nid
+
     def join(self, playlist, out, crossfade=1.5):
         fs = [self.d["tracks"][t]["file"] for t in self.d["playlists"][playlist]]
         if len(fs) == 1: subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", fs[0], out], check=True); return out
