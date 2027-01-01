@@ -154,3 +154,6 @@ Previews only: Blender and MoonRay still make the films.
 
 ## 3D Builder stage (Jan 1 2027)
 `backend/studio3d/builder3d.py` drives Topview 3D Builder (topview-3d-cli, Apache-2.0; built-in assets CC BY 4.0, (c) Topview), installed as a package and unmodified. It builds the scene (characters, poses, props, cameras with keyframed moves), checks it (in frame, grounded, valid numbers) and renders a camera as the guide video for the CreatorOne model; the guide's length is the scene's timeline. Its cloud video step is not used. Limits of the builder: static poses and root slides only, no limb animation (rigged motion stays in studio.py). Test: `tests/test_builder3d.py` 5/5.
+
+## Auto-Rigging Core (Jan 1 2027)
+`backend/studio3d/autorig.py` (+ `autorig_blender.py`): UniRig skeleton model (VAST-AI-Research, MIT code and weights) run unmodified with a CPU shim (38 s, 3.6 GB peak, 2 cores), own CPU skinning in Blender, checks (weights, joints inside mesh, test pose deforms), .glb export; the original mesh is only read. UniRig 4.4 GB skinning model not used (does not fit 8 GB). Drakehorse: 22 bones, spine + four legs found; the long neck/head got no bones of its own. Test: `tests/test_autorig.py` 6/6.
