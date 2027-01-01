@@ -43,7 +43,12 @@ class VoiceLibrary:
 
     def speak(self, character, text, out, engines, scene=None, line=None):
         """One line of dialogue or narration in the character's cast voice. Every line is recorded with the voice it used."""
-        spec = self.voice_for(character); eng, _ = pick(spec, engines); r = eng.speak(spec, text, out)
+        spec = self.voice_for(character); eng, _ = pick(spec, engines)
+        key = "%s_voice" % eng.name
+        if hasattr(eng, "voice") and not spec.get(key):              # pin the engine's voice for this character once, distinct from the rest of the cast
+            taken = [s.get(key) for c, s in self.d["cast"].items() if c != character.upper() and s.get(key)]
+            spec[key] = eng.voice(dict(spec, avoid=taken))[0]; self._save()
+        r = eng.speak(spec, text, out)
         self.d["lines"].append(dict(character=character.upper(), voice=spec.get("id"), recipe=spec.get("recipe"), engine=r["engine"], scene=scene, line=line, text=text, audio=out)); self._save()
         return r
 

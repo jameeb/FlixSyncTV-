@@ -2,7 +2,7 @@
 import json, os, shutil, subprocess, sys, tempfile, wave
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from creatorone_voice import Gallery, GalleryError, VoiceLibrary
-from creatorone_voice.engines import EspeakNG, UniThroat, EngineError, pick
+from creatorone_voice.engines import EspeakNG, Kokoro, UniThroat, EngineError, pick
 res = []
 def check(n, ok): res.append(bool(ok)); print("[%s] %s" % ("PASS" if ok else "FAIL", n))
 d = tempfile.mkdtemp(dir=os.environ.get("TMPDIR")); g = Gallery(os.path.join(d, "gallery"))
@@ -38,6 +38,9 @@ if eng:
     pt = g.search(language="Portuguese", type="preset") or [{"id": a}]
     lib.recipe("PT", pt[0]["id"], language="Portuguese"); lib.cast("Narrator", "PT")
     r = lib.speak("Narrator", "Olá! Hoje acordei animada.", os.path.join(d, "pt.wav"), [EspeakNG()]); check("multilingual line", os.path.getsize(r["audio"]) > 1000)
+if os.environ.get("KOKORO_PATH"):
+    k = Kokoro(); lib.cast("Hero", next(i["id"] for i in fem if i["language"] == "English")); r1 = lib.speak("Hero", "We leave at dawn.", os.path.join(d, "k1.wav"), [k]); r2 = lib.speak("Hero", "Nobody gets left behind.", os.path.join(d, "k2.wav"), [k])
+    check("Kokoro: natural voice rendered, same built-in voice for both lines", os.path.getsize(r1["audio"]) > 10000 and r1["voice"] == r2["voice"])
 try: UniThroat(binary="x").speak({"clip": "/a.wav", "name": "A"}, "hi", "/tmp/x.wav"); check("a cloning request is never silently given a different voice", False)
 except EngineError as e: check("a cloning request is never silently given a different voice", "cannot clone" in str(e))
 print("\n%d/%d passed" % (sum(res), len(res))); sys.exit(0 if all(res) else 1)

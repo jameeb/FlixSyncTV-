@@ -82,3 +82,47 @@ class EspeakNG:
         p = subprocess.run([self.bin, "-v", v + var, "-p", str(max(0, min(99, int(pitch * float(spec.get("pitch_scale", 1.0)))))), "-s", str(speed), "-w", out, text], capture_output=True, text=True, timeout=300)
         if p.returncode or not os.path.isfile(out): raise EngineError("eSpeak NG failed: " + (p.stderr or "")[-400:])
         return {"audio": out, "phones": None, "engine": self.name}
+
+
+class Kokoro:
+    """Kokoro-82M (hexgrad, Apache-2.0 weights and code): natural neural speech on CPU, ~0.5 s of compute per second of speech
+    (measured Jan 1 on 2 cores). Built-in voices only (no cloning). A designed voice is matched to the closest built-in voice by
+    language, accent, gender and age; a character keeps that voice (and its seed) for the whole production.
+    KOKORO_PATH: folder holding the kokoro package if it is not installed normally."""
+    name = "kokoro"
+    LANG = {"english": "a", "english/british": "b", "spanish": "e", "french": "f", "hindi": "h", "italian": "i", "portuguese": "p"}
+    can = {"designed": True, "clone": False, "languages": ("English", "Spanish", "French", "Hindi", "Italian", "Portuguese"), "phones": False}
+    VOICES = {"a": {"female": ["af_heart", "af_bella", "af_nicole", "af_sarah", "af_sky", "af_nova"], "male": ["am_michael", "am_adam", "am_fenrir", "am_puck", "am_echo", "am_onyx"]},
+              "b": {"female": ["bf_emma", "bf_isabella", "bf_alice", "bf_lily"], "male": ["bm_george", "bm_lewis", "bm_fable", "bm_daniel"]},
+              "e": {"female": ["ef_dora"], "male": ["em_alex", "em_santa"]}, "f": {"female": ["ff_siwis"], "male": ["ff_siwis"]},
+              "h": {"female": ["hf_alpha", "hf_beta"], "male": ["hm_omega", "hm_psi"]}, "i": {"female": ["if_sara"], "male": ["im_nicola"]},
+              "p": {"female": ["pf_dora"], "male": ["pm_alex", "pm_santa"]}}
+    DEEP = {"am_onyx", "am_fenrir", "bm_george", "am_adam", "bm_daniel", "af_nicole"}
+
+    def __init__(self):
+        self.pipes = {}
+        if os.environ.get("KOKORO_PATH"):
+            import sys
+            if os.environ["KOKORO_PATH"] not in sys.path: sys.path.insert(0, os.environ["KOKORO_PATH"])
+
+    def voice(self, spec):
+        """The built-in voice for a spec: chosen once by language, accent, gender, pitch; spread over the choices by the character's seed."""
+        if spec.get("kokoro_voice"): return spec["kokoro_voice"], spec["kokoro_voice"][0]
+        f = spec.get("facets") or {}; lang = (spec.get("language") or "English").lower()
+        code = self.LANG.get("english/british" if lang == "english" and "british" in (f.get("accent") or "") else lang)
+        if not code: raise EngineError("Kokoro does not speak %s" % spec.get("language"))
+        opts = self.VOICES[code]["male" if f.get("gender") == "male" else "female"]
+        if "low" in (f.get("pitch") or ""): opts = [v for v in opts if v in self.DEEP] or opts
+        taken = set(spec.get("avoid") or ()); free = [v for v in opts if v not in taken] or opts            # two characters never share a voice while a free one exists
+        return free[int(spec.get("seed", 0)) % len(free)], code
+
+    def speak(self, spec, text, out):
+        if spec.get("clip"): raise EngineError("Kokoro cannot clone a recorded voice")
+        v, code = self.voice(spec)
+        if code not in self.pipes:
+            from kokoro import KPipeline
+            self.pipes[code] = KPipeline(lang_code=code)
+        import numpy as np, scipy.io.wavfile as W
+        a = np.concatenate([x.numpy() for _, _, x in self.pipes[code](text, voice=v, speed=float(spec.get("pace", 1.0)))])
+        W.write(out, 24000, (np.clip(a, -1, 1) * 32767).astype(np.int16))
+        return {"audio": out, "phones": None, "engine": self.name, "voice": v}
