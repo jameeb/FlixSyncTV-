@@ -151,3 +151,6 @@ Saved presets live in `STUDIO3D_PRESET_DIR` (default `$STUDIO3D_DIR/render_prese
 - `POST /api/blender/interactive` `{view: model|splat|theater}` — the page never receives an address from the server; the browser fills in the one it already has
 
 Previews only: Blender and MoonRay still make the films.
+
+## 3D Builder stage (Jan 1 2027)
+`backend/studio3d/builder3d.py` drives Topview 3D Builder (topview-3d-cli, Apache-2.0; built-in assets CC BY 4.0, (c) Topview), installed as a package and unmodified. It builds the scene (characters, poses, props, cameras with keyframed moves), checks it (in frame, grounded, valid numbers) and renders a camera as the guide video for the CreatorOne model; the guide's length is the scene's timeline. Its cloud video step is not used. Limits of the builder: static poses and root slides only, no limb animation (rigged motion stays in studio.py). Test: `tests/test_builder3d.py` 5/5.
