@@ -1,0 +1,48 @@
+# CreatorOne C1: test a saved stage of the c1-main run while the run keeps going (Jamee Jan 1: "Keep testing").
+# Exports the stage named in backend/cvision/c1model/main_check_request.json and runs the face, body and prompt tests
+# plus a results sheet. It reads the stage's saved copy only, so the training run is not touched.
+name: c1-main-check
+on:
+  push:
+    branches: [cvision]
+    paths: ["backend/cvision/c1model/main_check_request.json"]
+permissions:
+  contents: read
+  actions: read
+env:
+  TORCH: "torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu"
+  C1_STORE: "272"
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          f=backend/cvision/c1model/main_check_request.json
+          for k in run_id stage data_run people_run version; do v=$(jq -r ".$k" $f); echo "$k=$v" >> "$GITHUB_OUTPUT"; echo "$k=$v"; done
+          sudo mkdir -p /mnt/c1/data /mnt/c1/people /mnt/c1/run && sudo chown -R $USER /mnt/c1
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-data, path: /mnt/c1/data, run-id: "${{ steps.r.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "c1-data-*", path: /mnt/c1/people, merge-multiple: true, run-id: "${{ steps.r.outputs.people_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: c1-autoencoder, path: /mnt/c1/run, run-id: "${{ steps.r.outputs.data_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "c1-main-${{ steps.r.outputs.stage }}", path: /mnt/c1/run, run-id: "${{ steps.r.outputs.run_id }}", github-token: "${{ github.token }}" }
+      - name: Export this stage and test it
+        working-directory: backend
+        run: |
+          pip install -q $TORCH && pip install -q numpy pillow "opencv-python-headless<5"
+          SHARDS=$(for d in /mnt/c1/data/*/ /mnt/c1/people/*/; do [ -f "$d/images.npy" ] && echo -n "$d "; done)
+          V="${{ steps.r.outputs.version }}"
+          python -m cvision.c1model.export --run /mnt/c1/run --data $SHARDS --version "$V" --out /mnt/c1/models | tail -5
+          python -m cvision.c1model.prompt_test --models "/mnt/c1/models/$V" | tee /mnt/c1/models/prompt_test.txt
+          python -m cvision.c1model.results_sheet --models "/mnt/c1/models/$V" --out /mnt/c1/models/sheet.jpg --per 4 | tail -3
+          echo "CVIMG sheet.jpg $(base64 -w0 /mnt/c1/models/sheet.jpg)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "c1-check-${{ steps.r.outputs.version }}", path: /mnt/c1/models, retention-days: 30 }
