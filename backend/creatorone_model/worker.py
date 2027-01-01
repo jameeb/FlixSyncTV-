@@ -62,7 +62,11 @@ def run(req):
     import numpy as np
     t0 = time.time(); b, bundle = _load(); t1 = time.time()
     from studio_pipeline import generate
-    w, h, fps = b.vc.frame_width, b.vc.frame_height, b.fps; n = int(round(req.seconds * fps)) + 1
+    w, h, fps = b.vc.frame_width, b.vc.frame_height, b.fps
+    if req.task == "video_to_video" and not req.seconds:                              # the 3D scene's own length
+        import cv2 as _c; c = _c.VideoCapture(req.guide_video); dur = c.get(_c.CAP_PROP_FRAME_COUNT) / (c.get(_c.CAP_PROP_FPS) or fps) - req.guide_start
+        n = int(dur * fps) + 1
+    else: n = int(round(req.seconds * fps)) + 1
     used, ignored = {"prompt": bool(req.prompt)}, {}
     words = ". ".join(x for x in (req.prompt, req.camera, req.motion) if x)
     if req.camera: used["camera"] = "as words in the prompt (the model has no camera input)"

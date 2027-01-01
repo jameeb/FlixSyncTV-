@@ -16,7 +16,7 @@ class Request:
     output: str                                   # where the .mp4 goes
     task: str = "image_to_video"
     prompt: str = ""                              # scene description
-    seconds: float = 4.0
+    seconds: float = 4.0                          # video_to_video: 0 = the whole guide (the 3D scene's timeline sets the length)
     start_image: str = ""                         # image_to_video: the first frame
     guide_video: str = ""                         # video_to_video: motion and structure to follow frame by frame (e.g. a 3D Studio render)
     guide_strength: float = 0.5                   # how hard the guide pulls (0 = ignore, 1 = strongest)
@@ -34,7 +34,8 @@ class Request:
     def check(self):
         if self.version != VERSION: raise ContractError("contract version %s, this side speaks %s" % (self.version, VERSION))
         if self.task not in TASKS: raise ContractError("task must be one of %s" % ", ".join(TASKS))
-        if not (0 < float(self.seconds) <= 600): raise ContractError("seconds must be above 0 and at most 600")
+        if self.task == "video_to_video" and float(self.seconds) == 0: pass          # 0 = as long as the 3D guide: the scene's own timeline sets the length
+        elif not (0 < float(self.seconds) <= 7200): raise ContractError("seconds must be above 0 and at most 7200 (or 0 with a guide video: the guide's length)")
         if not (0 <= float(self.guide_strength) <= 1): raise ContractError("guide_strength must be 0..1")
         if not (1 <= int(self.steps) <= 200): raise ContractError("steps must be 1..200")
         if self.task == "image_to_video" and not os.path.isfile(self.start_image): raise ContractError("image_to_video needs start_image that exists")

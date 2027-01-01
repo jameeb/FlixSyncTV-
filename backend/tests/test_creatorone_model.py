@@ -18,6 +18,7 @@ check("image_to_video without a picture is refused", refused(lambda: Request(out
 check("video_to_video without a guide is refused", refused(lambda: Request(output="a.mp4", task="video_to_video").check()))
 check("unknown reference kind is refused", refused(lambda: Request(output="a.mp4", start_image=img, references=[dict(kind="smell")]).check()))
 check("strength out of range is refused", refused(lambda: Request(output="a.mp4", start_image=img, guide_strength=2).check()))
+check("a guided request may take its length from the 3D scene (seconds=0)", Request(output="a.mp4", task="video_to_video", guide_video=img, seconds=0).check() is not None)
 check("good request passes", Request(output="a.mp4", start_image=img, references=[dict(kind="character", path=img)]).check() is not None)
 check("error reply must say why", refused(lambda: check_reply(dict(status="error"))))
 check("ok reply with a missing video is refused", refused(lambda: check_reply(dict(status="ok", video=os.path.join(d, "none.mp4"), frames=1, fps=8, seconds=0, width=1, height=1, frame_times=[0], timings={}, model={}, used={}, ignored={}))))
