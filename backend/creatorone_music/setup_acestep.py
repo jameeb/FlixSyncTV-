@@ -29,8 +29,10 @@ def main():
             if a not in s: raise SystemExit("ACE-Step changed upstream: %s no longer has the line we patch" % f)
             open(p, "w").write(s.replace(a, b))
     if not os.path.isdir(os.path.join(PKG, "diffusers")):
-        sh(sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "--target", PKG, "--no-deps", "diffusers>=0.37", "accelerate",
-           "vector-quantize-pytorch", "einx", "loguru", "toml", "diskcache", "soundfile", "cffi", env=env)
+        sh(sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "--target", PKG, "--no-deps", "accelerate",
+           "vector-quantize-pytorch", "einx", "loguru", "toml", "diskcache", "soundfile", "cffi", "frozendict", "torch_einops_utils", env=env)
+        sh(sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "--target", PKG, "--no-deps", "--upgrade", "diffusers==0.35.2", env=env)   # newer diffusers needs a newer huggingface_hub
+        sh(sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "--target", PKG, "--no-deps", "torchaudio==2.9.0", "--index-url", "https://download.pytorch.org/whl/cpu", env=env)
     ck = os.path.join(ROOT, "checkpoints"); os.makedirs(ck, exist_ok=True)
     files = ["vae/config.json", "vae/diffusion_pytorch_model.safetensors"] + ["Qwen3-Embedding-0.6B/" + f for f in
              ("added_tokens.json", "chat_template.jinja", "config.json", "merges.txt", "model.safetensors", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json", "vocab.json")] + \

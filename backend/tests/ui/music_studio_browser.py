@@ -1,0 +1,25 @@
+import time, sys
+from playwright.sync_api import sync_playwright
+import os; shots = os.environ.get("SHOTS", "/tmp")
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1280, "height": 1000}); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto("http://127.0.0.1:8765/creator/music-studio"); pg.wait_for_selector('[data-testid="music-studio"]', timeout=60000)
+    pg.fill('[data-testid="music-project"]', "ui-film"); time.sleep(1)
+    pg.get_by_label("Style and mood").fill("calm cinematic piano and soft strings, hopeful")
+    for lab, v in (("Seconds", "10"), ("BPM", "76"), ("Key", "C major")): pg.get_by_label(lab, exact=True).fill(v)
+    pg.click('[data-testid="music-generate"]'); t = time.time()
+    pg.wait_for_selector('[data-testid="music-jobs"] >> text=done', timeout=1200000); print("generate job done in", round(time.time() - t), "s")
+    pg.wait_for_selector('[data-testid="music-library"] li', timeout=30000)
+    pg.get_by_role("button", name="Listen").first.click(); pg.wait_for_selector("audio", timeout=30000); print("player shown")
+    pg.get_by_role("button", name="Split stems").first.click(); t = time.time()
+    pg.wait_for_function("document.querySelectorAll('[data-testid=music-jobs] li').length >= 2 && [...document.querySelectorAll('[data-testid=music-jobs] li')][0].innerText.includes('done')", timeout=900000)
+    print("stems job done in", round(time.time() - t), "s"); time.sleep(6)
+    pg.get_by_role("button", name="vocals").first.click(); time.sleep(2)
+    pg.get_by_role("button", name="Edit").first.click(); pg.get_by_role("button", name="+ Trim").click(); pg.get_by_role("button", name="+ Fade out").click()
+    pg.get_by_role("button", name="Save as a new track").click(); pg.wait_for_selector("text=_edit1", timeout=60000); print("edit saved as a new track")
+    pg.get_by_role("button", name="Score the film").first.click(); time.sleep(1)
+    pg.screenshot(path=shots + "/music_studio_page.png", full_page=False)
+    pg.get_by_role("button", name="Song or cue").click(); time.sleep(1); pg.evaluate("window.scrollTo(0, 400)"); pg.screenshot(path=shots + "/music_studio_library.png")
+    n = pg.locator('[data-testid="music-library"] > li').count(); print("library tracks:", n, "| page errors:", errs or "none")
+    b.close()
