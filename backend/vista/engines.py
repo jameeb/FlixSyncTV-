@@ -89,6 +89,30 @@ class SceneCode:
         return {"carry": {"scene_script": r["script"], "rounds": r["rounds"], "unplaced": plan.get("unplaced", [])}}
 
 
+
+class CreatorOneModel:
+    """CreatorOne's own video model through its contract (creatorone_model): VISTA sends the shot, the model sends back the video,
+    its frame times, what it used and what it could not use. A shot with a 3D Studio render ("guide_video") is followed frame by frame."""
+    name = "creatorone_model"
+    knobs = {"guide_strength": [.5, .7, .85], "steps": [20, 30]}
+
+    def can(self, packet):
+        if not os.path.isfile(os.environ.get("CREATORONE_MODEL_BUNDLE", "")): return "CREATORONE_MODEL_BUNDLE does not point at a trained model"
+        if not (packet.get("first_frame_anchor") or (packet.get("environment") or {}).get("plate") or packet.get("guide_video")): return "the model needs a first picture or a guide video"
+        return None
+
+    def generate(self, packet, output):
+        from creatorone_model import generate
+        st = packet.get("settings") or {}; guide = packet.get("guide_video")
+        start = packet.get("first_frame_anchor") or (packet.get("environment") or {}).get("plate") or ""
+        refs = [dict(kind="character", path=p, name=c) for c, p in (packet.get("character_refs") or {}).items() if p and os.path.isfile(p)]
+        r = generate(dict(output=output, task="video_to_video" if guide else "image_to_video", prompt=packet.get("prompt", ""), seconds=float(packet["seconds"]),
+                          start_image=start if not guide else "", guide_video=guide or "", guide_strength=float(st.get("guide_strength", .5)), steps=int(st.get("steps", 20)),
+                          seed=int(packet.get("seed", 0)), camera=str(packet.get("camera") or ""), motion=str(packet.get("direction") or ""), references=refs,
+                          out_width=int(packet.get("width", 0) or 0), out_height=int(packet.get("height", 0) or 0)))
+        if r["status"] != "ok": raise RuntimeError("CreatorOne model: %s" % r["error"])
+        return {"model_reply": {k: r[k] for k in ("frames", "fps", "seconds", "native_width", "native_height", "timings", "model", "used", "ignored")}}
+
 class Router:
     """Best engine first, by how its takes have done in reviews of this production; ties keep the given order."""
     def __init__(self, engines, memory): self.engines, self.memory = list(engines), memory
