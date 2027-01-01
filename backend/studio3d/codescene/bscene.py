@@ -393,6 +393,8 @@ def _in_view():
 def render(out, frames=None, preview=False):
     """draw the scene to out/####.png; frames = [f, ...] draws only those (a preview); writes out/report.json"""
     os.makedirs(out, exist_ok=True)
+    if not preview and os.environ.get("CREATORONE_RENDER_PRESET"):   # render preset from the job (studio3d/render_presets.py)
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import render_presets; render_presets.install()
     if S.rigidbody_world:
         S.rigidbody_world.point_cache.frame_end = S.frame_end
         try: bpy.ops.ptcache.bake_all(bake=True)

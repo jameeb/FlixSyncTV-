@@ -31,6 +31,11 @@ def problem(scene):
     for k, lo, hi in (("frames", 1, MAX_FRAMES), ("width", 160, MAX_WIDTH), ("samples", 1, MAX_SAMPLES), ("hairs", 1000, MAX_HAIRS)):
         if k in scene and not (isinstance(scene[k], int) and not isinstance(scene[k], bool) and lo <= scene[k] <= hi): return f"{k} must be a whole number from {lo} to {hi}"
     if a and scene.get("frames", 1) > SHOTS[scene["act"]]: return f"'{scene['act']}' lasts {SHOTS[scene['act']]} frames at most"
+    if "render" in scene:   # a render preset (render_presets.py): every setting known and in range
+        from . import render_presets
+        clean, bad = render_presets.check(scene["render"])
+        if bad: return "render preset: " + bad
+        if set(render_presets.BUILTIN["standard"]) - set(clean): return "render preset: incomplete settings"
     return None
 
 
@@ -43,6 +48,10 @@ def plan_problem(plan):
     if n > MAX_FRAMES: return f"a film is {MAX_FRAMES} frames at most"
     if not (160 <= plan.get("width", 1280) <= MAX_WIDTH): return f"width must be from 160 to {MAX_WIDTH}"
     if not (1 <= plan.get("samples", 16) <= MAX_SAMPLES): return f"samples must be from 1 to {MAX_SAMPLES}"
+    if "render" in plan:
+        from . import render_presets
+        clean, bad = render_presets.check(plan["render"])
+        if bad: return "render preset: " + bad
     for t in plan.get("things", []):
         f = t.get("file")
         if t.get("kind") == "model" and (not str(f).lower().endswith(KINDS + (".fbx",)) or not os.path.isfile(str(f))): return f"the 3D model file for {t.get('id', 'a model')} is missing"
@@ -77,7 +86,10 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
         if scene.get("actor"): cmd = [os.path.join(HERE, "render3d.py"), scene["act"], "0", str(n), "1", d, str(W), str(scene.get("samples", 12)), str(scene.get("hairs", 200000))]; name = scene["act"]
         else: cmd = [os.path.join(HERE, "model3d.py"), os.path.abspath(scene["model"]), scene.get("move", "orbit"), str(n), d, str(W), str(scene.get("samples", 12))]; name = "model"
         with open(os.path.join(d, "log"), "w+") as log:
-            p = subprocess.Popen([sys.executable] + cmd, env=_env(), cwd=d, stdout=log, stderr=log)
+            env = _env()
+            if isinstance(scene.get("render"), dict):   # render preset (render_presets.py), already checked by the route
+                from . import render_presets; env.update(render_presets.env_for(scene["render"]))
+            p = subprocess.Popen([sys.executable] + cmd, env=env, cwd=d, stdout=log, stderr=log)
             while p.poll() is None:
                 if stop(): p.kill(); p.wait(); raise RuntimeError("stopped")
                 progress(len(glob.glob(d + f"/{name}_*.png")), n); time.sleep(.5)

@@ -389,12 +389,67 @@ class Render3DRequest(BaseModel):
     frames: int = Field(default=48, ge=1, le=240)
     width: int = Field(default=640, ge=160, le=1280)
     samples: int = Field(default=12, ge=1, le=32)
+    preset: Optional[str] = Field(default=None, max_length=40)       # draft / standard / final or one of the person's own
+    settings: Optional[Dict] = None                                    # one-off changes on top of the preset
+
+
+# ---- render presets (studio3d/render_presets.py, after BetterRender): built-in draft/standard/final plus each
+# person's own saved presets. Every preset is checked and held to the same caps as before (samples <= 32 from the site).
+SITE_MAX_SAMPLES = 32
+
+
+def _preset_dir():
+    return os.environ.get("STUDIO3D_PRESET_DIR", os.path.join(os.environ.get("STUDIO3D_DIR", "/tmp/studio3d"), "render_presets"))
+
+
+def _resolve_preset(user, name, settings):
+    from studio3d import render_presets
+    if not name and not settings: return None
+    try:
+        return render_presets.resolve(name, settings, render_presets.load(_preset_dir(), str(user["id"])), max_samples=SITE_MAX_SAMPLES)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/render-presets")
+def list_render_presets(user: Dict = Depends(current_user)):
+    from studio3d import render_presets
+    return {"builtin": [{"name": k, "label": render_presets.LABELS[k], "settings": v} for k, v in render_presets.BUILTIN.items()],
+            "mine": [{"name": k, "settings": v} for k, v in sorted(render_presets.load(_preset_dir(), str(user["id"])).items())],
+            "fields": {k: ("bool" if v is bool else list(v)) for k, v in render_presets.FIELDS.items()}, "site_max_samples": SITE_MAX_SAMPLES}
+
+
+class SavePresetRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    settings: Dict
+
+
+@router.post("/render-presets")
+def save_render_preset(b: SavePresetRequest, user: Dict = Depends(current_user)):
+    from studio3d import render_presets
+    try:
+        mine = render_presets.save(_preset_dir(), str(user["id"]), b.name, b.settings)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"saved": b.name, "mine": sorted(mine)}
+
+
+@router.delete("/render-presets/{name}")
+def delete_render_preset(name: str, user: Dict = Depends(current_user)):
+    from studio3d import render_presets
+    if not render_presets.delete(_preset_dir(), str(user["id"]), name):
+        raise HTTPException(status_code=404, detail="no saved preset by that name")
+    return {"deleted": name}
 
 
 @router.post("/render")
 def render_3d(b: Render3DRequest, user: Dict = Depends(current_user)):
+    job = b.model_dump(exclude={"preset", "settings"})
+    r = _resolve_preset(user, b.preset, b.settings)
+    if r:
+        job["render"] = r; job["samples"] = min(r["samples"], SITE_MAX_SAMPLES)
     try:
-        return studio_queue().add(str(user["id"]), b.model_dump())
+        return studio_queue().add(str(user["id"]), job)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -411,6 +466,9 @@ def render_3d_plan(b: Plan3DRequest, user: Dict = Depends(current_user)):
     if any(t.get("kind") == "model" or "file" in t for t in plan.get("things", []) if isinstance(t, dict)):
         raise HTTPException(status_code=400, detail="models are added from your asset library, not by file path")
     plan["width"] = min(int(plan.get("width", 640)), 1280); plan["samples"] = min(int(plan.get("samples", 12)), 32)
+    plan.pop("render", None)   # presets come only through the checked fields below, never raw from the plan
+    r = _resolve_preset(user, plan.pop("preset", None), plan.pop("render_settings", None))
+    if r: plan["render"] = r
     if plan.get("seconds", 4) * plan.get("fps", 24) > 240:
         raise HTTPException(status_code=400, detail="a film from the site is 240 frames at most")
     try:

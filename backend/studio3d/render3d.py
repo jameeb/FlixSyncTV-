@@ -65,7 +65,7 @@ def stage(wide,samples):
     bpy.ops.mesh.primitive_plane_add(size=60); g=bpy.context.object; g.is_shadow_catcher=True; C=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',C); S.collection.objects.link(co); S.camera=co; S.render.engine='CYCLES'; S.cycles.samples=samples; S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=.03; S.cycles.use_denoising=True; S.cycles.max_bounces=5; S.cycles.transparent_max_bounces=8; S.render.film_transparent=True; S.render.use_motion_blur=True; S.render.motion_blur_shutter=.45; S.render.fps=24; S.render.resolution_x=wide; S.render.resolution_y=wide*9//16; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.render.image_settings.file_format='PNG'; S.render.image_settings.color_mode='RGBA'; S.render.use_persistent_data=False; return co,R,g
 if __name__=='__main__':
     a=sys.argv[1:]; shot,f0,f1,st,out=a[0],int(a[1]),int(a[2]),int(a[3]),a[4]; wide=int(a[5]) if len(a)>5 else 1280; sp=int(a[6]) if len(a)>6 else 32; hairs=int(a[7]) if len(a)>7 else 420000
-    bpy.ops.wm.read_factory_settings(use_empty=True); co,L,g=stage(wide,sp); T=Tiger(hairs); os.makedirs(out,exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True); co,L,g=stage(wide,sp); T=Tiger(hairs); import render_presets; render_presets.install(); os.makedirs(out,exist_ok=True)
     for f in range(f0,min(f1,acts.SHOTS[shot]),st):
         q=time.time(); cam,X=T.set(shot,f); co.location=cam['at']; co.data.lens=cam['mm']; co.rotation_euler=(Vector(cam['to'])-Vector(cam['at'])).to_track_quat('-Z','Y').to_euler(); g.location=(X,0,0)
         for l in L: l.location=Vector(l['o'])+Vector((X,0,0))

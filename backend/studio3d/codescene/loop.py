@@ -32,10 +32,11 @@ def _env():
     return e
 
 
-def run(script_path, out, frames="report", timeout=3600):
-    """draw (or only measure, frames='report') one scene script; returns its report"""
+def run(script_path, out, frames="report", timeout=3600, extra_env=None):
+    """draw (or only measure, frames='report') one scene script; returns its report. extra_env: e.g. a render preset"""
     os.makedirs(out, exist_ok=True)
-    p = subprocess.run([sys.executable, script_path, "--", out, json.dumps(frames)], env=_env(), capture_output=True, text=True, timeout=timeout)
+    env = _env(); env.update(extra_env or {})
+    p = subprocess.run([sys.executable, script_path, "--", out, json.dumps(frames)], env=env, capture_output=True, text=True, timeout=timeout)
     rp = os.path.join(out, "report.json")
     rep = json.load(open(rp)) if os.path.isfile(rp) else {"errors": []}
     if p.returncode:
@@ -148,7 +149,11 @@ def make(plan, out_dir, tries=3, preview=4, preview_scale=.25, preview_samples=4
     left = rounds[-1]["issues"] if rounds else []
     res = {"video": None, "script": p, "plan": plan, "rounds": rounds, "issues_left": left}
     if final:
-        fd = os.path.join(out_dir, "frames"); rep = run(p, fd, None, timeout=6 * 3600)
+        fd = os.path.join(out_dir, "frames")
+        pre = None
+        if isinstance(plan.get("render"), dict):   # a render preset chosen for the film (studio3d/render_presets.py)
+            sys.path.insert(0, os.path.dirname(HERE)); import render_presets; pre = render_presets.env_for(plan["render"])
+        rep = run(p, fd, None, timeout=6 * 3600, extra_env=pre)
         files = sorted(glob.glob(os.path.join(fd, "[0-9][0-9][0-9][0-9].png")))
         if files:
             v = os.path.join(out_dir, "shot.mp4"); fps = rep.get("fps", 24)

@@ -13,6 +13,7 @@ first, last = (map(int, sys.argv[7].split(':')) if len(sys.argv) > 7 else (0, n 
 fov = float(sys.argv[8]) if len(sys.argv) > 8 else 50.0
 SET = move.startswith('set_')
 bpy.ops.wm.read_factory_settings(use_empty=True); co, L, g = stage(wide, sp)
+import render_presets; render_presets.install()   # the job's render preset, if it chose one
 # The stage lights are set for the tiger's dark fur; a painted model needs a plain view one stop down.
 # Checked Dec 30 against the source picture, with glTF colours stored as linear light (as the format requires).
 V = bpy.context.scene.view_settings; V.view_transform, V.look, V.exposure = 'Standard', 'None', -1.0

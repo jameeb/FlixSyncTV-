@@ -125,3 +125,14 @@ and paid chat APIs to 3D Blender and CreatorOne's own parts. No Code2Video code 
   Idea after AssetFurnace (Apache-2.0); its GPU auto-rigging is not used.
 - Not taken: ThreeStudio (each model is hours of a large image model on a GPU). Hunyuan3D-2.1 and HunyuanWorld-Voyager (Tencent community
   licence) and Make-It-3D (no licence) are covered by CreatorOne's own picture->3D and picture/video->set adapters.
+
+## Render presets (after BetterRender)
+
+`backend/studio3d/render_presets.py` — one-click **draft / standard / final** presets and each person's own saved presets for the Blender RenderBridge (render3d.py, model3d.py and the scene builder all pick them up; no separate app). Ideas from [BetterRender](https://github.com/Tzutzu42/BetterRender) (MIT license file): sampling/denoising routed to the final render, the viewport or both; denoiser fallback; camera culling, persistent data and tile size. Written for our headless, processor-first renderer: CPU by default, a graphics card only when the server sets `CREATORONE_RENDER_GPU=1` and Blender finds one. Presets sized for processors; the website still caps samples at 32.
+
+- `GET /api/blender/render-presets` — built-in and your saved presets, plus the allowed settings
+- `POST /api/blender/render-presets` `{name, settings}` — save yours (checked: known settings, fixed ranges)
+- `DELETE /api/blender/render-presets/{name}`
+- `POST /api/blender/render` and `/render-plan` take `preset` (and one-off `settings` / `render_settings`)
+
+Saved presets live in `STUDIO3D_PRESET_DIR` (default `$STUDIO3D_DIR/render_presets`), one file per person.
