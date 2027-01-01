@@ -58,6 +58,19 @@ class Vista(Learned):
         if v is not None: self.memory.person(name.upper(), v)
         return {"shows": models.caption([im], self.cfg)[0], "face_found": v is not None}
 
+    # ------------------------------------------------------------ voices (creatorone_voice)
+    def voices(self, gallery_root=None):
+        """The production's voice library: one place every scene asks for a character's voice."""
+        from creatorone_voice import Gallery, VoiceLibrary
+        return VoiceLibrary(self.root, Gallery(gallery_root or os.environ.get("CREATORONE_VOICE_GALLERY") or os.path.join(self.root, "voice_gallery")))
+
+    def cast_voice(self, character, voice, **kw):
+        """Cast a voice to a character for the whole film; written into the film bible so every shot's packet carries it."""
+        lib = self.voices(kw.pop("gallery_root", None)); proj = P.Project.load(self.film) if os.path.isdir(self.film) else None
+        spec = lib.cast(character, voice, bible=proj.data["bible"] if proj else None, **kw)
+        if proj: proj.save()
+        self.memory.note("cast_voice", character=character.upper(), voice=spec.get("id"), license=spec.get("license"), author=spec.get("author")); return spec
+
     # ------------------------------------------------------------ self-review
     def self_review(self, project, video, film, intent, track, take=1, page=None, **about):
         """Watch a finished film against what was planned, put it on record, and write the progress page. about: script, hear, edit_problems, fps for watch(); scene, settings, models, refs, intended for the record.
