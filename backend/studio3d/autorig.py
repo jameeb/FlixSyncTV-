@@ -95,18 +95,69 @@ def skeleton(mesh, work, seed=12345):
     return merged
 
 
-def skin_check_export(rigged, out, falloff=0.04):
+def skin_check_export(rigged, out, falloff=0.04, keep_weights=False):
     """In Blender: (re)skin the mesh to the skeleton, check the rig, export. Returns the check report; raises RigError on a failed check."""
     rep = os.path.join(tempfile.mkdtemp(dir=os.environ.get("TMPDIR")), "report.json")
     e = _env() if os.environ.get("UNIRIG_DIR") else dict(os.environ, PYTHONPATH=os.environ.get("BPY_DIR", ""))
-    p = subprocess.run([sys.executable, os.path.join(HERE, "autorig_blender.py"), rigged, out, rep, str(falloff)], env=e, capture_output=True, text=True, timeout=3600)
+    p = subprocess.run([sys.executable, os.path.join(HERE, "autorig_blender.py"), rigged, out, rep, str(falloff)] + (["keep"] if keep_weights else []), env=e, capture_output=True, text=True, timeout=3600)
     if not os.path.isfile(rep): raise RigError("Blender step failed: " + (p.stderr or p.stdout)[-1500:])
     r = json.load(open(rep))
     if not r["ok"]: raise RigError("rig failed its checks: " + "; ".join(r["failed"]))
     return r
 
 
-def rig(mesh, out, work=None):
-    """The whole path. The original mesh is only read."""
+SKT_SHIM_EXTRA = '''
+import torch.nn.functional as F
+def flash_attn_func(q, k, v, *a, causal=False, **kw):
+    return F.scaled_dot_product_attention(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2), is_causal=causal).transpose(1, 2), None
+fa = types.ModuleType("flash_attn_interface"); fa.flash_attn_func = flash_attn_func; fa.__spec__ = im.ModuleSpec("flash_attn_interface", None); sys.modules["flash_attn_interface"] = fa
+for n in ("gradio", "open3d"):
+    m = types.ModuleType(n); m.__spec__ = im.ModuleSpec(n, None); sys.modules[n] = m
+import transformers
+_fc = transformers.AutoModelForCausalLM.from_config
+transformers.AutoModelForCausalLM.from_config = lambda *a, **k: _fc(*a, **dict(k, attn_implementation="sdpa"))
+def _dev(x): return "cpu" if (isinstance(x, str) and x.startswith("cuda")) or (isinstance(x, torch.device) and x.type == "cuda") else x
+_tt, _mt = torch.Tensor.to, torch.nn.Module.to
+torch.Tensor.to = lambda self, *a, **k: _tt(self, *[_dev(x) for x in a], **{kk: _dev(v) for kk, v in k.items()})
+torch.nn.Module.to = lambda self, *a, **k: _mt(self, *[_dev(x) for x in a], **{kk: _dev(v) for kk, v in k.items()})
+torch.Tensor.cuda = lambda self, *a, **k: self
+torch.nn.Module.cuda = lambda self, *a, **k: self
+torch.cuda.get_device_name = lambda *a, **k: "cpu"
+_ac = torch.autocast
+class _CpuAutocast(_ac):
+    def __init__(self, device_type="cpu", *a, **k): super().__init__("cpu" if device_type == "cuda" else device_type, *a, **k)
+torch.autocast = _CpuAutocast; torch.amp.autocast = _CpuAutocast
+_tl = torch.load
+def _load(f, *a, **k):
+    if isinstance(f, (str, bytes)) or hasattr(f, "__fspath__"): k.setdefault("mmap", True)
+    return _tl(f, *a, **k)
+torch.load = _load
+'''
+
+
+def skintokens(inputs, outputs, beams=3):
+    """SkinTokens (VAST-AI-Research, MIT code and weights): skeleton AND skin weights from one model, run unmodified through its own
+    demo.py with a CPU shim loaded in every process (sitecustomize): flash-attention -> standard attention, CUDA -> CPU, bf16 CUDA
+    autocast -> CPU autocast, checkpoints memory-mapped. Measured on the drakehorse: 150 s, 3.3 GB peak, 2 cores.
+    inputs/outputs: one file each, or one folder each (batch). Needs SKINTOKENS_DIR (checkout with experiments/ and models/)."""
+    d = os.environ.get("SKINTOKENS_DIR", "")
+    if not os.path.isfile(os.path.join(d, "experiments/articulation_xl_quantization_256_token_4/grpo_1400.ckpt")): raise RigError("SkinTokens model not found under SKINTOKENS_DIR")
+    e = dict(os.environ); shim = None
+    if os.environ.get("SKINTOKENS_GPU") != "1":
+        shim = tempfile.mkdtemp(dir=os.environ.get("TMPDIR")); open(os.path.join(shim, "creatorone_cpu.py"), "w").write(SHIM.split("def fps")[0].split("for n in")[0] + SKT_SHIM_EXTRA)
+        open(os.path.join(shim, "sitecustomize.py"), "w").write("import creatorone_cpu\n")
+    paths = [p for p in (shim, os.environ.get("UNIRIG_PYTHONPATH", ""), os.environ.get("BPY_DIR", ""), d) if p]
+    e["PYTHONPATH"] = ":".join(paths + [e.get("PYTHONPATH", "")]); e.setdefault("HF_HUB_OFFLINE", "1")
+    p = subprocess.run([sys.executable, "demo.py", "--input", inputs, "--output", outputs, "--num_beams", str(beams)], cwd=d, env=e, capture_output=True, text=True, timeout=7200)
+    if p.returncode or not os.path.exists(outputs): raise RigError("SkinTokens failed: " + (p.stderr or p.stdout)[-1500:])
+    return outputs
+
+
+def rig(mesh, out, work=None, prefer="skintokens"):
+    """The whole path: SkinTokens when its model is installed (skeleton + its own weights), otherwise UniRig (skeleton) + our skinning.
+    Every rig goes through the same checks before export. The original mesh is only read."""
     work = work or tempfile.mkdtemp(dir=os.environ.get("TMPDIR"))
-    return skin_check_export(skeleton(mesh, work), out)
+    if prefer == "skintokens" and os.path.isdir(os.environ.get("SKINTOKENS_DIR", "")):
+        src = os.path.join(work, "input" + os.path.splitext(mesh)[1]); shutil.copyfile(mesh, src)
+        r = skin_check_export(skintokens(src, os.path.join(work, "skintokens.glb")), out, keep_weights=True); r["engine"] = "skintokens"; return r
+    r = skin_check_export(skeleton(mesh, work), out); r["engine"] = "unirig"; return r

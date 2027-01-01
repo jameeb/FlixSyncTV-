@@ -157,3 +157,4 @@ Previews only: Blender and MoonRay still make the films.
 
 ## Auto-Rigging Core (Jan 1 2027)
 `backend/studio3d/autorig.py` (+ `autorig_blender.py`): UniRig skeleton model (VAST-AI-Research, MIT code and weights) run unmodified with a CPU shim (38 s, 3.6 GB peak, 2 cores), own CPU skinning in Blender, checks (weights, joints inside mesh, test pose deforms), .glb export; the original mesh is only read. UniRig 4.4 GB skinning model not used (does not fit 8 GB). Drakehorse: 22 bones, spine + four legs found; the long neck/head got no bones of its own. Test: `tests/test_autorig.py` 6/6.
+SkinTokens (VAST-AI-Research, MIT code and weights; Qwen3-0.6B config Apache-2.0) is the preferred engine: skeleton and skin weights from one model, CPU shim, 150 s and 3.3 GB peak on the drakehorse, 41 bones including neck and head. UniRig stays as the fallback. Test 7/7.

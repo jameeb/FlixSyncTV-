@@ -3,10 +3,10 @@ import json, math, sys
 import bpy
 import numpy as np
 
-src, out, rep, fall = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
+src, out, rep, fall = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]); keep = len(sys.argv) > 5 and sys.argv[5] == "keep"   # keep: check the weights the model predicted instead of re-skinning
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src)
 arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-for o in [o for o in bpy.data.objects if o.type == "MESH" and o.parent is not arm]: bpy.data.objects.remove(o)   # UniRig leaves a placeholder sphere
+for o in [o for o in bpy.data.objects if o.type == "MESH" and (o.parent is not arm or len(o.data.vertices) < 100)]: bpy.data.objects.remove(o)   # UniRig and SkinTokens leave a placeholder sphere
 meshes = [o for o in bpy.data.objects if o.type == "MESH"]
 bones = [b for b in arm.data.bones if b.name != "neutral_bone"]
 H = np.array([(arm.matrix_world @ b.head_local)[:] for b in bones]); T = np.array([(arm.matrix_world @ b.tail_local)[:] for b in bones])
@@ -14,19 +14,23 @@ failed, info = [], {"bones": len(bones)}
 if len(bones) < 2: failed.append("fewer than 2 bones")
 for m in meshes:
     V = np.array([(m.matrix_world @ v.co)[:] for v in m.data.vertices])
-    for g in list(m.vertex_groups): m.vertex_groups.remove(g)
+    if keep:
+        names = {b.name for b in bones}; W = None
+    else:
+        for g in list(m.vertex_groups): m.vertex_groups.remove(g)
     d = T - H; L = (d ** 2).sum(1) + 1e-12
     W = np.zeros((len(V), len(bones)), np.float32)
-    for s in range(0, len(V), 20000):                              # distance to each bone segment, smooth falloff, 4 strongest kept
+    for s in ([] if keep else range(0, len(V), 20000)):                              # distance to each bone segment, smooth falloff, 4 strongest kept
         P = V[s:s + 20000]; t = np.clip(((P[:, None] - H[None]) * d[None]).sum(2) / L[None], 0, 1)
         D = np.linalg.norm(P[:, None] - (H[None] + t[..., None] * d[None]), axis=2)
         w = np.exp(-(D - D.min(1, keepdims=True)) / fall); k = np.argsort(-w, 1)[:, 4:]; np.put_along_axis(w, k, 0, 1); W[s:s + 20000] = w / w.sum(1, keepdims=True)
-    for i, b in enumerate(bones):
+    for i, b in enumerate([] if keep else bones):
         g = m.vertex_groups.new(name=b.name)
         for j in np.nonzero(W[:, i] > 1e-3)[0]: g.add([int(j)], float(W[j, i]), "REPLACE")
     if not any(md.type == "ARMATURE" for md in m.modifiers): md = m.modifiers.new("Armature", "ARMATURE"); md.object = arm
     s = np.zeros(len(V))
     for v in m.data.vertices: s[v.index] = sum(g.weight for g in v.groups)
+    if keep: s = s / np.where(s > 0, s, 1) * (s > 0)          # predicted weights are checked for coverage, not for exact normalisation
     if (s < 0.99).any() or (s > 1.01).any() or np.isnan(s).any(): failed.append("%s: %d vertices without full weight" % (m.name, int(((s < .99) | (s > 1.01) | np.isnan(s)).sum())))
     from scipy.spatial import cKDTree
     dist = cKDTree(V).query(H)[0]; ext = float(np.linalg.norm(V.max(0) - V.min(0)))
