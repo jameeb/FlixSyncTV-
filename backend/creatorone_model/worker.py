@@ -57,11 +57,36 @@ def _write(frames, path, fps, w, h):
     return frames.shape[2], frames.shape[1]
 
 
+def _held(b, start_rgb, n_frames, caption, ref, hole, req):
+    """studio_pipeline.generate with the guide's pull kept through every step (floor) and a choice of how fine it steers (pool)."""
+    import cv2
+    import numpy as np
+    import torch
+    from studio_reference import StudioReferenceConditioner
+    from position_policy import PositionPolicy
+    from services.creatorone_video.long_video import sample_chunk, patchify, depatchify
+    enc = lambda fr: b.vae.encode(torch.from_numpy(np.ascontiguousarray(fr)).permute(0, 3, 1, 2).float() / 127.5 - 1) / b.latent_scale
+    with torch.no_grad():
+        first = enc(start_rgb[None]).unsqueeze(0); C, H, W = first.shape[-3:]; vc = b.model.config; rl = rv = None
+        if ref is not None:
+            rl = torch.cat([enc(ref[i:i + 32]) for i in range(0, len(ref), 32)])
+            rv = torch.from_numpy(1 - cv2.resize(hole.transpose(1, 2, 0).astype(np.float32), (W, H), interpolation=cv2.INTER_AREA).reshape(H, W, -1).transpose(2, 0, 1))
+        hook = StudioReferenceConditioner(first[0, 0], C, H, W, vc.spatial_patch_size, req.steps, depatchify, patchify, rl, rv,
+                                          strength=req.guide_strength, floor=req.guide_strength * req.guide_hold, pool=req.guide_pool)
+        m, lv = b.model, b.lv; g = torch.Generator().manual_seed(req.seed); pp = PositionPolicy('absolute'); frames = [first[:, 0]]; emb = b.embed(caption)
+        while len(frames) < n_frames:
+            s0 = len(frames); h_from = max(0, s0 - lv.history_window); fidx, keep, hidx = pp.apply(s0, lv.chunk_frames, h_from)
+            anchor = frames[0].unsqueeze(1) if (lv.use_anchor_frame and h_from > 0) else None
+            ht = m.encode_history(torch.stack(frames[keep:s0], 1), hidx, anchor); hook.reset()
+            frames.extend(sample_chunk(m, emb, b.ns, fidx, ht, req.steps, g, b.latent_clip, None, 1.0, 0.0, None, None, hook).unbind(1))
+        return b.decode(torch.stack(frames[:n_frames], 1))[:n_frames]
+
+
 def run(req):
     import cv2
     import numpy as np
     t0 = time.time(); b, bundle = _load(); t1 = time.time()
-    from studio_pipeline import generate
+    from studio_pipeline import generate as _plain
     w, h, fps = b.vc.frame_width, b.vc.frame_height, b.fps
     if req.task == "video_to_video" and not req.seconds:                              # the 3D scene's own length
         import cv2 as _c; c = _c.VideoCapture(req.guide_video); dur = c.get(_c.CAP_PROP_FRAME_COUNT) / (c.get(_c.CAP_PROP_FPS) or fps) - req.guide_start
@@ -81,7 +106,9 @@ def run(req):
     if req.start_image: start = cv2.resize(cv2.cvtColor(cv2.imread(req.start_image), cv2.COLOR_BGR2RGB), (w, h), interpolation=cv2.INTER_AREA); used["start_image"] = True
     elif guide is not None: start = guide[0]; used["start_image"] = "the guide video's first frame"
     else: raise RuntimeError("this model cannot start without a picture: give start_image or guide_video (text_to_video is not supported yet)")
-    frames = generate(b, start, n, words, guide, hole, strength=req.guide_strength, seed=req.seed, steps=req.steps)
+    if req.guide_hold or req.guide_pool != 2: frames = _held(b, start, n, words, guide, hole, req)
+    else: frames = _plain(b, start, n, words, guide, hole, strength=req.guide_strength, seed=req.seed, steps=req.steps)
+    if guide is not None: used["guide_video"].update(hold=req.guide_hold, pool=req.guide_pool)
     t2 = time.time(); ow, oh = _write(frames, req.output, fps, req.out_width, req.out_height); t3 = time.time()
     return dict(status="ok", video=os.path.abspath(req.output), frames=int(len(frames)), fps=fps, seconds=round((len(frames) - 1) / fps, 3), width=ow, height=oh,
                 native_width=w, native_height=h, frame_times=[round(i / fps, 4) for i in range(len(frames))],

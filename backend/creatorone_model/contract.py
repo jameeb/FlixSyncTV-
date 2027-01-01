@@ -21,6 +21,8 @@ class Request:
     guide_video: str = ""                         # video_to_video: motion and structure to follow frame by frame (e.g. a 3D Studio render)
     guide_strength: float = 0.5                   # how hard the guide pulls (0 = ignore, 1 = strongest)
     guide_start: float = 0.0                      # seconds into the guide video to start from
+    guide_hold: float = 0.0                       # share of the guide's pull kept to the END of every denoising step (0 = fades out, the old C1/C6 behaviour; higher = less drift and melting)
+    guide_pool: int = 2                           # 2 = the guide steers broad shapes only; 1 = finer shapes too
     references: list = field(default_factory=list)   # [{"kind": one of REF_KINDS, "path": ..., "name": ...}]
     camera: str = ""                              # camera instruction, words
     motion: str = ""                              # motion requirement, words
@@ -37,6 +39,8 @@ class Request:
         if self.task == "video_to_video" and float(self.seconds) == 0: pass          # 0 = as long as the 3D guide: the scene's own timeline sets the length
         elif not (0 < float(self.seconds) <= 7200): raise ContractError("seconds must be above 0 and at most 7200 (or 0 with a guide video: the guide's length)")
         if not (0 <= float(self.guide_strength) <= 1): raise ContractError("guide_strength must be 0..1")
+        if not (0 <= float(self.guide_hold) <= 1): raise ContractError("guide_hold must be 0..1")
+        if int(self.guide_pool) not in (1, 2, 4): raise ContractError("guide_pool must be 1, 2 or 4")
         if not (1 <= int(self.steps) <= 200): raise ContractError("steps must be 1..200")
         if self.task == "image_to_video" and not os.path.isfile(self.start_image): raise ContractError("image_to_video needs start_image that exists")
         if self.task == "video_to_video" and not os.path.isfile(self.guide_video): raise ContractError("video_to_video needs guide_video that exists")

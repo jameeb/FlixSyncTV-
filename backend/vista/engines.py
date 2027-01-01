@@ -94,7 +94,7 @@ class CreatorOneModel:
     """CreatorOne's own video model through its contract (creatorone_model): VISTA sends the shot, the model sends back the video,
     its frame times, what it used and what it could not use. A shot with a 3D Studio render ("guide_video") is followed frame by frame."""
     name = "creatorone_model"
-    knobs = {"guide_strength": [.5, .7, .85], "steps": [20, 30]}
+    knobs = {"guide_strength": [.85, .7, .5], "guide_hold": [1., .6, 0.], "guide_pool": [1, 2], "steps": [20, 30]}      # first of each is the default: held guide, fine steering (measured Jan 1: end-of-video drift 14.1 -> 6.8, sharper 35 -> 56)
 
     def can(self, packet):
         if not os.path.isfile(os.environ.get("CREATORONE_MODEL_BUNDLE", "")): return "CREATORONE_MODEL_BUNDLE does not point at a trained model"
@@ -107,7 +107,7 @@ class CreatorOneModel:
         start = packet.get("first_frame_anchor") or (packet.get("environment") or {}).get("plate") or ""
         refs = [dict(kind="character", path=p, name=c) for c, p in (packet.get("character_refs") or {}).items() if p and os.path.isfile(p)]
         r = generate(dict(output=output, task="video_to_video" if guide else "image_to_video", prompt=packet.get("prompt", ""), seconds=float(packet["seconds"]),
-                          start_image=start if not guide else "", guide_video=guide or "", guide_strength=float(st.get("guide_strength", .5)), steps=int(st.get("steps", 20)),
+                          start_image=start if not guide else "", guide_video=guide or "", guide_strength=float(st.get("guide_strength", .85)), guide_hold=float(st.get("guide_hold", 1.)), guide_pool=int(st.get("guide_pool", 1)), steps=int(st.get("steps", 20)),
                           seed=int(packet.get("seed", 0)), camera=str(packet.get("camera") or ""), motion=str(packet.get("direction") or ""), references=refs,
                           out_width=int(packet.get("width", 0) or 0), out_height=int(packet.get("height", 0) or 0)))
         if r["status"] != "ok": raise RuntimeError("CreatorOne model: %s" % r["error"])
