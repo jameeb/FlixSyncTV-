@@ -29,6 +29,7 @@ const READY = {
 
 export default function SceneBuilder({ api }) {
   const [name, setName] = useState(Object.keys(READY)[0]);
+  const [engine, setEngine] = useState('threejs');   // browser preview: Three.js or PlayCanvas (WebGPU / WebGL2)
   const [text, setText] = useState(JSON.stringify(READY[Object.keys(READY)[0]], null, 1));
   const [jobs, setJobs] = useState([]);
   const [error, setError] = useState('');
@@ -59,7 +60,7 @@ export default function SceneBuilder({ api }) {
     try { plan = JSON.parse(text); } catch (e) { return setError('The plan is not valid JSON: ' + e.message); }
     const win = window.open('', '_blank');
     try {
-      const r = await api.post('/blender/plan-preview', { plan });
+      const r = await api.post('/blender/plan-preview', { plan, engine });
       if (r.data.problems.length) setError('Check: ' + r.data.problems.map((p) => `${p.what.replace(/_/g, ' ')} ${p.id || ''}${p.other ? ' / ' + p.other : ''}`).join('; '));
       const url = URL.createObjectURL(new Blob([r.data.html], { type: 'text/html' }));
       if (win) win.location = url; else window.location.assign(url);
@@ -90,6 +91,10 @@ export default function SceneBuilder({ api }) {
         className="w-full font-mono text-xs bg-slate-950 border border-white/10 rounded p-2" />
       <div className="flex gap-2">
         <button onClick={preview} data-testid="scene-preview" className="rounded border border-white/20 hover:border-white/50 px-4 py-2">Play it in the browser</button>
+        <select value={engine} onChange={(e) => setEngine(e.target.value)} data-testid="scene-preview-engine" className="rounded bg-slate-800 border border-white/20 px-2 py-2 text-sm">
+          <option value="threejs">Three.js</option>
+          <option value="playcanvas">PlayCanvas (WebGPU / WebGL2, VR)</option>
+        </select>
         <button onClick={draw} data-testid="scene-draw" className="rounded bg-fuchsia-600 hover:bg-fuchsia-500 px-4 py-2 font-semibold">Draw this scene</button>
       </div>
       {error && <div className="text-sm text-rose-400">{error}</div>}

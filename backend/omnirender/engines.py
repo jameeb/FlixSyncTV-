@@ -136,7 +136,8 @@ class ModelShot:
                         out = (rgb * a_).clip(0, 255).astype(np.uint8)
                         emit(i, cv2.inpaint(out, cv2.dilate(hole, np.ones((3, 3), np.uint8)), 7, cv2.INPAINT_TELEA) if hole.any() else out)
                     else:
-                        emit(i, (rgb * a_ + g * (1 - a_)).clip(0, 255).astype(np.uint8))
+                        import graphics_core   # CreatorOne Graphics Core: card when allowed, else NumPy
+                        emit(i, graphics_core.over(np.dstack([rgb, a_[..., 0] * 255]), g) if im.shape[2] == 4 else rgb.clip(0, 255).astype(np.uint8))
 
 
 def ffmpeg():

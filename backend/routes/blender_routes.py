@@ -411,6 +411,13 @@ def _resolve_preset(user, name, settings):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@router.get("/graphics-core")
+def graphics_core_info(user: Dict = Depends(current_user)):
+    """which hardware CreatorOne Graphics Core (wgpu) is using on this server: a graphics card, a software adapter or NumPy"""
+    import graphics_core
+    return graphics_core.info()
+
+
 @router.get("/render-presets")
 def list_render_presets(user: Dict = Depends(current_user)):
     from studio3d import render_presets
@@ -458,6 +465,7 @@ class Plan3DRequest(BaseModel):
     """A scene plan made in 3D Studio's scene editor (studio3d/codescene). From the web: no file paths and no code;
     people's own models come in through the asset library, not as paths."""
     plan: Dict = Field(...)
+    engine: str = Field(default="threejs", pattern="^(threejs|playcanvas)$")   # preview page: Three.js or PlayCanvas
 
 
 @router.post("/render-plan")
@@ -483,7 +491,32 @@ def plan_preview(b: Plan3DRequest, user: Dict = Depends(current_user)):
     from studio3d.codescene import threejs, writer
     plan = dict(b.plan); bad = writer.check(plan)
     if bad: raise HTTPException(status_code=400, detail=bad[0])
+    if b.engine == "playcanvas":
+        from studio3d.codescene import playcanvas
+        return {"html": playcanvas.to_html(plan), "problems": threejs.problems(plan), "engine": "playcanvas"}
     return {"html": threejs.to_html(plan), "problems": threejs.problems(plan)}
+
+
+# ---- CreatorOne Interactive Graphics Engine (studio3d/codescene/playcanvas.py, PlayCanvas, MIT): live pages for a
+# model or splat from the asset library and for the CineVerse 3D theater. The page never gets a web address from the
+# server: it carries ASSET_TOKEN, and the browser puts in the blob/stream address it already has for the person.
+ASSET_TOKEN = "__CREATORONE_ASSET_URL__"
+
+
+class InteractiveRequest(BaseModel):
+    view: str = Field(pattern="^(model|splat|theater)$")
+    start: float = Field(default=0.0, ge=0, le=86400)
+    title: str = Field(default="CreatorOne 3D", max_length=80)
+
+
+@router.post("/interactive")
+def interactive_page(b: InteractiveRequest, user: Dict = Depends(current_user)):
+    from studio3d.codescene import playcanvas
+    if b.view == "theater":
+        html = playcanvas.theater_html(ASSET_TOKEN, b.start, b.title)
+    else:
+        html = playcanvas.asset_html(ASSET_TOKEN, b.view, b.title)
+    return {"html": html, "token": ASSET_TOKEN, "engine": "playcanvas", "version": playcanvas.VERSION}
 
 
 @router.get("/render/{job_id}")

@@ -136,3 +136,18 @@ and paid chat APIs to 3D Blender and CreatorOne's own parts. No Code2Video code 
 - `POST /api/blender/render` and `/render-plan` take `preset` (and one-off `settings` / `render_settings`)
 
 Saved presets live in `STUDIO3D_PRESET_DIR` (default `$STUDIO3D_DIR/render_presets`), one file per person.
+
+## CreatorOne Graphics Core (after wgpu)
+
+`backend/graphics_core` — frame compositing, colour matching and blur through [wgpu](https://github.com/gfx-rs/wgpu) (MIT or Apache-2.0; Python binding wgpu-py, BSD-2-Clause). Any graphics card (Vulkan, Metal, DirectX 12, OpenGL — no NVIDIA/CUDA needed) when the server sets `CREATORONE_GPU=1`; a software adapter (Mesa llvmpipe) with `CREATORONE_GRAPHICS=software`; plain NumPy otherwise (the default on machines without a card, and the fastest there). Every shader has a NumPy twin and the tests hold them to the same picture. Used by 3D Studio's film compositing (RenderBridge) and OmniRender's `model_shot`. `GET /api/blender/graphics-core` says which backend a server is using. Blender and MoonRay are untouched.
+
+## CreatorOne Interactive Graphics Engine (after PlayCanvas)
+
+`backend/studio3d/codescene/playcanvas.py` — live pages on [PlayCanvas](https://github.com/playcanvas/engine) (MIT, pinned 2.24.4 from jsDelivr): WebGPU when the browser has it, WebGL2 otherwise (also draws without a graphics card), physically based materials, soft shadows, Gaussian splats, glTF models with their animations, VR/AR buttons via WebXR.
+
+- 3D Studio scene builder: "Play it in the browser" can use PlayCanvas (`POST /api/blender/plan-preview` with `engine: "playcanvas"`)
+- 3D generation results: **View in 3D** (GLB) / **View splat** (PLY), from the signed-in download
+- CineVerse theater: **3D / VR** puts the film on the screen of a 3D theater
+- `POST /api/blender/interactive` `{view: model|splat|theater}` — the page never receives an address from the server; the browser fills in the one it already has
+
+Previews only: Blender and MoonRay still make the films.

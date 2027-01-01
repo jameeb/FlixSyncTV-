@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/App';
 import StudiosNav from '@/pages/ecosystem/StudiosNav';
 import SceneBuilder from '@/pages/SceneBuilder';
+import { openInteractive } from '@/lib/interactive3d';
 
 const TASKS = [
   { task: 'image_to_asset', label: 'Picture → 3D object', accept: 'image/png,image/jpeg,image/webp', many: false,
@@ -96,6 +97,14 @@ export default function Generate3DStudio() {
 
   async function cancel(id) {
     try { await api.post(`${BASE}/jobs/${id}/cancel`); await loadJobs(); } catch (e) { say(e); }
+  }
+
+  // live 3D view (PlayCanvas) of a finished model or splat, from the signed-in download - nothing leaves the browser
+  async function view3d(job, name, view) {
+    try {
+      const r = await api.get(`${BASE}/jobs/${job.job_id}/files/${name}`, { responseType: 'blob' });
+      await openInteractive(api, '/blender/interactive', { view, url: URL.createObjectURL(r.data), title: name });
+    } catch (e) { say(e); }
   }
 
   async function download(job, name) {
@@ -209,6 +218,10 @@ export default function Generate3DStudio() {
                       <button key={a.name} onClick={() => download(j, a.name)} className="text-xs rounded border border-white/15 px-2 py-1 hover:border-white/40">
                         {a.name} · {bytes(a.bytes)}
                       </button>
+                    ))}
+                    {j.artifacts.filter((a) => a.type === 'glb' || /\.(glb|ply)$/i.test(a.name)).slice(0, 2).map((a) => (
+                      <button key={'v' + a.name} onClick={() => view3d(j, a.name, /\.ply$/i.test(a.name) ? 'splat' : 'model')} data-testid="view-3d"
+                        className="text-xs rounded bg-slate-700 hover:bg-slate-600 px-2 py-1">View {/\.ply$/i.test(a.name) ? 'splat' : 'in 3D'}</button>
                     ))}
                     {j.artifacts.some((a) => a.type === 'glb') && (
                       <button onClick={() => film(j)} disabled={!!f && f.status !== 'failed'} data-testid="film-job"

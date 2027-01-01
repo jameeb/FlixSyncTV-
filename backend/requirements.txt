@@ -126,3 +126,4 @@ httpx==0.28.1
 cryptography
 emergentintegrations
 psd-tools==1.17.0
+wgpu==0.21.1   # CreatorOne Graphics Core (optional graphics card; falls back to NumPy)

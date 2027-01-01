@@ -9,6 +9,7 @@ import {
   ArrowLeft, Users, Crown, Volume2, VolumeX, Armchair, Radio, Lock, Film
 } from 'lucide-react';
 import { THEATER_ICONS } from '@/pages/CineVersePlaza';
+import { openInteractive } from '@/lib/interactive3d';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const api = withSession(axios.create({ baseURL: API }));
@@ -210,7 +211,22 @@ export default function CineVerseTheater() {
                 </>
               )}
             </div>
-            <Button
+            <div className="flex gap-2">
+            {nowPlaying && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => openInteractive(api, '/api/blender/interactive', {
+                  view: 'theater', url: new URL(nowPlaying.video_url, API || window.location.origin).href,
+                  start: videoRef.current?.currentTime || 0, title: nowPlaying.title,
+                }).catch(() => toast.error('Could not open the 3D theater'))}
+                className="border-slate-700 bg-black/50 backdrop-blur text-xs"
+                data-testid="theater-3d-btn"
+              >
+                3D / VR
+              </Button>
+            )}
+              <Button
               variant="outline"
               size="sm"
               onClick={() => {
@@ -223,6 +239,7 @@ export default function CineVerseTheater() {
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </Button>
+            </div>
           </div>
         </div>
 

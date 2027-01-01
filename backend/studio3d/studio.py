@@ -97,7 +97,8 @@ def draw(scene, output, progress=lambda done, total: None, stop=lambda: False):
         F = [d + f"/{name}_{i:04d}.png" for i in range(n)]
         if p.returncode or not all(os.path.exists(f) for f in F): raise RuntimeError(f"3D Studio drew {sum(os.path.exists(f) for f in F)} of {n} frames: {tail}")
         g = np.array(scene.get("ground", [66, 80, 70])[::-1], np.float32); q = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "24", "-i", "-", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", output], stdin=subprocess.PIPE)
-        for f in F: im = cv2.imread(f, -1).astype(np.float32); im = cv2.resize(im, (W, H)) if im.shape[:2] != (H, W) else im; a = im[..., 3:] / 255; q.stdin.write((im[..., :3] * a + g * (1 - a)).clip(0, 255).astype(np.uint8).tobytes())
+        import graphics_core   # compositing on a graphics card when the server allows it, else NumPy (same picture)
+        for f in F: im = cv2.imread(f, -1).astype(np.float32); im = cv2.resize(im, (W, H)) if im.shape[:2] != (H, W) else im; q.stdin.write(graphics_core.over(im, g).tobytes())
         q.stdin.close()
         if q.wait(): raise RuntimeError("the frames could not be written as a film")
     progress(n, n); return {"engine": "studio3d", "frames": n}
