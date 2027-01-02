@@ -27,8 +27,8 @@ def bvh_info(path):
     return {"frames": fr, "frame_time": ft, "seconds": round(fr * ft, 2)}
 
 
-def retarget(bvh, character, out_glb, fps=30, start=0, end=None, preview_dir=None, size=(640, 360), timeout=3600):
-    info = bvh_info(bvh); job = dict(bvh=bvh, bvh_frame_time=info["frame_time"], character=character, fps=fps, start=start, glb=out_glb, size=list(size))
+def retarget(bvh, character, out_glb, fps=30, start=0, end=None, preview_dir=None, size=(640, 360), timeout=3600, foot_lock=True):
+    info = bvh_info(bvh); job = dict(bvh=bvh, bvh_frame_time=info["frame_time"], character=character, fps=fps, start=start, glb=out_glb, size=list(size), foot_lock=bool(foot_lock))
     if end: job["end"] = end
     if preview_dir: job["preview"] = preview_dir
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:

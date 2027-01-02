@@ -89,6 +89,52 @@ for i, J in enumerate(S):
     for pb in arm.pose.bones:
         pb.keyframe_insert("rotation_quaternion", frame=i + 1)
         if pb == hips: pb.keyframe_insert("location", frame=i + 1)
+# ---------- foot locking: while a foot is on the ground it stays where it landed (two-bone leg IK, knee keeps its own bend plane)
+def _ik(arm, up, lo, ft, T):
+    H, K, A = up.head.copy(), lo.head.copy(), ft.head.copy(); l1, l2 = (K - H).length, (A - K).length
+    fm = ft.matrix.copy(); d = T - H; L = min(max(d.length, abs(l1 - l2) + 1e-4), (l1 + l2) * 0.9995); u = d.normalized()
+    n = (K - H).cross(A - H)
+    if n.length < 1e-8: n = up.matrix.to_3x3() @ Vector((1, 0, 0))
+    side = n.cross(u).normalized()
+    if side.dot(K - H) < 0: side = -side
+    a = (l1 * l1 - l2 * l2 + L * L) / (2 * L); h = math.sqrt(max(l1 * l1 - a * a, 0)); K2 = H + u * a + side * h; T2 = H + u * L
+    for pb, tgt in ((up, K2), (lo, T2)):
+        m = pb.matrix.copy(); c = (m.to_3x3() @ Vector((0, 1, 0))).normalized(); q = c.rotation_difference((tgt - m.translation).normalized())
+        pb.matrix = Matrix.Translation(m.translation) @ (q @ m.to_quaternion()).to_matrix().to_4x4(); bpy.context.view_layer.update()
+    ft.matrix = Matrix.Translation(ft.head) @ fm.to_quaternion().to_matrix().to_4x4(); bpy.context.view_layer.update()
+locked = 0
+if job.get("foot_lock", True):
+    n_f = len(S); legs = []
+    for s_ in ("Left", "Right"):
+        ks = [s_ + k for k in ("UpLeg", "Leg", "Foot", "ToeBase")]
+        if all(k in mapping for k in ks): legs.append([arm.pose.bones[mapping[k][0]] for k in ks])
+    for up, lo, ft, toe in legs:
+        A, Tw = [], []                                                                                    # world space: ankle and toe
+        for i in range(n_f):
+            sc.frame_set(i + 1); bpy.context.view_layer.update(); A.append(arm_W @ ft.head); Tw.append(arm_W @ toe.head)
+        floor = min(t.z for t in Tw); hip_h = rest_tar[up.name][0].z - tar_ground
+        spd = [0.0] + [(Tw[i] - Tw[i - 1]).xy.length for i in range(1, n_f)]
+        on = [Tw[i].z < floor + 0.04 * hip_h and spd[i] < 0.035 * hip_h for i in range(n_f)]               # toe low and nearly still
+        tgt = list(A); w = [0.0] * n_f; i = 0
+        while i < n_f:                                                                                    # each contact: pin the toe where it landed
+            if not on[i]: i += 1; continue
+            j = i
+            while j + 1 < n_f and on[j + 1]: j += 1
+            if j - i >= 2:
+                P = Tw[i].copy()
+                def pin(k, t): d = Vector((P.x - Tw[k].x, P.y - Tw[k].y, 0)); return A[k] + d * t
+                for k in range(i, j + 1): tgt[k] = pin(k, 1.0); w[k] = 1.0
+                for e in range(1, 4):                                                                     # ease in / out over 3 frames
+                    for k in (i - e, j + e):
+                        t = 1 - e / 4
+                        if 0 <= k < n_f and w[k] < t: tgt[k] = pin(k, t); w[k] = t
+            i = j + 1
+        tgt = [inv @ v for v in tgt]
+        for i in range(n_f):
+            if w[i] <= 0: continue
+            sc.frame_set(i + 1); bpy.context.view_layer.update(); _ik(arm, up, lo, ft, tgt[i]); locked += 1
+            for pb in (up, lo, ft): pb.keyframe_insert("rotation_quaternion", frame=i + 1)
+rep["foot_lock_frames"] = locked
 bpy.ops.object.mode_set(mode="OBJECT")
 # ---------- measurements
 def tw(n): return arm_W @ arm.pose.bones[n].head
