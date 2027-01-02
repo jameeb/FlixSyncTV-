@@ -85,6 +85,14 @@ class Vista(Learned):
         self.memory.note("mocap", character=os.path.basename(character_glb), motion=r["source"]["bvh"], frames=r["frames"], foot_slide_mm=r["planted_foot_slide_mm_per_frame"], length_change=r["bone_length_change_max"])
         return r
 
+    def perform_from_video(self, video, character_glb, out_glb, work, **kw):
+        """Motion capture from a video of one person (fixed camera): MediaPipe pose -> Bloodshot body fit -> our retarget with foot lock."""
+        from studio3d.video_mocap import from_video
+        r = from_video(video, character_glb, out_glb, work, **kw)
+        self.memory.note("video_mocap", video=os.path.basename(video), character=os.path.basename(character_glb), found=r["observe"]["found_share"],
+                         kept=r["observe"]["kept_pictures"], frames=r["frames"], foot_slide_mm=r["planted_foot_slide_mm_per_frame"])
+        return r
+
     # ------------------------------------------------------------ Bloodshot (code-first films, timeline, sound mastering)
     def film_check(self, film, params=None):
         """Bloodshot's own pre-render check of a film (motion, layout, contrast, sound). Goes to memory."""

@@ -19,6 +19,11 @@ SYN = {"hips": ["hips", "pelvis", "root"], "spine": ["spine", "spine_01", "lower
        "neck": ["neck", "neck_01"], "head": ["head"]}
 
 
+# source joint names the chains use (CMU) -> the same joint in other capture skeletons. Bloodshot: Hips>Spine>Chest>Head.
+SRC_ALIAS = {"LowerBack": ["Spine"], "Spine": ["Chest"], "Spine1": ["Chest"], "Neck": ["Head"], "LeftShoulder": ["LeftClavicle"], "RightShoulder": ["RightClavicle"]}
+if job.get("skeleton") != "bloodshot": SRC_ALIAS = {k: v for k, v in SRC_ALIAS.items() if k in ("LeftShoulder", "RightShoulder")}
+
+
 def find(arm, name):
     """Target bone for a canonical name: exact (with any 'prefix:'), then common synonyms, then side words (l/left, r/right)."""
     bn = {b.name.split(":")[-1].lower(): b.name for b in arm.data.bones}
@@ -55,6 +60,10 @@ frames = list(range(max(a0, f0 + 1), a1 + 1, step))        # frame 1 of the CMU 
 def joints(f):
     sc.frame_set(f); W = src.matrix_world; out = {}
     for pb in src.pose.bones: out[pb.name] = (W @ pb.head, W @ pb.tail, (W @ pb.matrix).to_quaternion())
+    for cmu, alts in SRC_ALIAS.items():                       # other skeletons (e.g. Bloodshot's 20-joint capture) under CMU names
+        if cmu not in out:
+            for a in alts:
+                if a in out: out[cmu] = out[a]; break
     return out
 sc.frame_set(0); src.data.pose_position = "REST"; bpy.context.view_layer.update(); R = joints(0); src.data.pose_position = "POSE"
 src_hip_h = R["Hips"][0].z - min(R[k][0].z for k in ("LeftToeBase", "RightToeBase") if k in R)
@@ -114,14 +123,16 @@ if job.get("foot_lock", True):
             sc.frame_set(i + 1); bpy.context.view_layer.update(); A.append(arm_W @ ft.head); Tw.append(arm_W @ toe.head)
         floor = min(t.z for t in Tw); hip_h = rest_tar[up.name][0].z - tar_ground
         spd = [0.0] + [(Tw[i] - Tw[i - 1]).xy.length for i in range(1, n_f)]
-        on = [Tw[i].z < floor + 0.04 * hip_h and spd[i] < 0.035 * hip_h for i in range(n_f)]               # toe low and nearly still
-        tgt = list(A); w = [0.0] * n_f; i = 0
+        win = int(job.get("fps", 30))                                                                     # local floor: lowest toe within +-1 s
+        lf = [min(t.z for t in Tw[max(0, i - win):i + win + 1]) for i in range(n_f)]
+        start = [Tw[i].z < lf[i] + 0.04 * hip_h and spd[i] < 0.035 * hip_h for i in range(n_f)]          # toe low and nearly still
+        tgt = list(A); w = [0.0] * n_f; i = 0; contacts = 0
         while i < n_f:                                                                                    # each contact: pin the toe where it landed
-            if not on[i]: i += 1; continue
-            j = i
-            while j + 1 < n_f and on[j + 1]: j += 1
+            if not start[i]: i += 1; continue
+            P = Tw[i].copy(); j = i
+            while j + 1 < n_f and Tw[j + 1].z < lf[j + 1] + 0.06 * hip_h and (Tw[j + 1] - P).xy.length < 0.10 * hip_h: j += 1   # stays down near where it landed
             if j - i >= 2:
-                P = Tw[i].copy()
+                contacts += 1
                 def pin(k, t): d = Vector((P.x - Tw[k].x, P.y - Tw[k].y, 0)); return A[k] + d * t
                 for k in range(i, j + 1): tgt[k] = pin(k, 1.0); w[k] = 1.0
                 for e in range(1, 4):                                                                     # ease in / out over 3 frames
@@ -129,6 +140,7 @@ if job.get("foot_lock", True):
                         t = 1 - e / 4
                         if 0 <= k < n_f and w[k] < t: tgt[k] = pin(k, t); w[k] = t
             i = j + 1
+        rep.setdefault("foot_contacts", 0); rep["foot_contacts"] += contacts
         tgt = [inv @ v for v in tgt]
         for i in range(n_f):
             if w[i] <= 0: continue
@@ -154,7 +166,7 @@ rep.update(frames=len(frames), fps=int(job.get("fps", 30)), seconds=round((len(f
            bone_length_change_max=round(float(max(lens_ok)), 6), planted_foot_slide_mm_per_frame=round(1000 * float(np.mean(slide)) if slide else 0.0, 2), planted_samples=len(slide),
            hips_travel_m=round(float(np.linalg.norm(np.array(hips_path[-1][:2]) - np.array(hips_path[0][:2]))), 3), has_nan=bool(np.isnan(np.array(hips_path)).any()))
 # ---------- export, preview
-bpy.data.objects.remove(src)
+bpy.data.objects.remove(src); bpy.data.actions.remove(act)            # only the character's own animation goes into the .glb
 if job.get("glb"): bpy.ops.export_scene.gltf(filepath=job["glb"], export_format="GLB", export_animations=True, export_force_sampling=True); rep["glb"] = job["glb"]
 if job.get("preview"):
     for o in meshes: o.hide_render = False
