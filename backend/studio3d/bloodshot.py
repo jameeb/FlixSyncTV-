@@ -26,6 +26,8 @@ def _bin():
 def _env():
     e = dict(os.environ); b = _bin(); lib = os.path.join(os.path.dirname(os.path.abspath(b)), "lib") if os.sep in b else ""
     if lib and os.path.isdir(lib): e["LD_LIBRARY_PATH"] = lib + (":" + e["LD_LIBRARY_PATH"] if e.get("LD_LIBRARY_PATH") else "")
+    ff = os.environ.get("BLOODSHOT_FFMPEG_DIR")                      # timeline export needs FFmpeg 8+ (scale reset_sar)
+    if ff: e["PATH"] = ff + os.pathsep + e.get("PATH", "")
     return e
 
 
@@ -81,6 +83,28 @@ def timeline(media, out_json, rate="30", size=None):
 
 def project_render(project_json, out, engine="vulkan"):
     _, s = run("project", "render", project_json, "-o", out, "--engine", engine); return {"video": out, "seconds_to_render": s}
+
+
+def master(project_json, out_json, target=-16, ceiling=-1):
+    """Set clip gain so the whole timeline meets the loudness target without passing the true-peak ceiling."""
+    o, _ = run("project", "loudness", project_json, "--target", str(target), "--ceiling", str(ceiling), "--emit-ops")
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f: f.write(o)
+    try: run("project", "apply", project_json, "--ops", f.name, "-o", out_json, "--replace")
+    finally: os.remove(f.name)
+    return json.load(open(out_json))
+
+
+def setup_ffmpeg(prefix):
+    """FFmpeg 8 from conda-forge via micromamba (the system FFmpeg 6.1 is too old for timeline export). Returns the bin folder."""
+    import tarfile, urllib.request
+    os.makedirs(prefix + "_mm", exist_ok=True); mm = os.path.join(prefix + "_mm", "bin", "micromamba")
+    if not os.path.exists(mm):
+        a = os.path.join(prefix + "_mm", "mm.tar.bz2")
+        urllib.request.urlretrieve("https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-1.tar.bz2", a)
+        tarfile.open(a).extract("bin/micromamba", prefix + "_mm"); os.remove(a)
+    subprocess.run([mm, "create", "-y", "-q", "-p", prefix, "-c", "conda-forge", "--override-channels", "ffmpeg=8.0.1=gpl*"],
+                   check=True, env=dict(os.environ, MAMBA_ROOT_PREFIX=prefix + "_mm/root"))
+    return os.path.join(prefix, "bin")
 
 
 def loudness(project_json):

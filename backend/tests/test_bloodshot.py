@@ -33,5 +33,15 @@ class T(unittest.TestCase):
             B.stills("not_a_film", [0], tempfile.mkdtemp())
 
 
+    @unittest.skipUnless(os.environ.get("BLOODSHOT_FFMPEG_DIR") and os.environ.get("TEST_CLIPS"), "needs FFmpeg 8 and TEST_CLIPS")
+    def test_timeline_picture_and_sound(self):
+        import subprocess
+        d = tempfile.mkdtemp(dir=os.environ.get("TMPDIR")); pj = os.path.join(d, "p.json"); mj = os.path.join(d, "m.json"); out = os.path.join(d, "cut.mp4")
+        B.timeline(os.environ["TEST_CLIPS"].split(":"), pj); B.master(pj, mj)
+        r = B.project_render(mj, out, engine="ffmpeg")
+        s = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", out], capture_output=True, text=True, env=B._env()).stdout
+        self.assertIn("video", s); self.assertIn("audio", s)
+
+
 if __name__ == "__main__":
     unittest.main()
