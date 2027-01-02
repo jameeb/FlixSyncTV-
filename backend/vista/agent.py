@@ -78,6 +78,13 @@ class Vista(Learned):
         if theme or not ms.d["theme"]: ms.set_theme(**(theme or {}))
         r = ms.score_film(scenes); self.memory.note("score", theme=ms.d["theme"], cues=[(x["scene"], x["status"]) for x in r]); return r
 
+    def perform(self, character_glb, motion_bvh, out_glb, **kw):
+        """Put recorded motion on a character (3D Studio mocap). The measured report (proportions kept, foot slide) goes to memory."""
+        from studio3d.mocap import retarget
+        r = retarget(motion_bvh, character_glb, out_glb, **kw)
+        self.memory.note("mocap", character=os.path.basename(character_glb), motion=r["source"]["bvh"], frames=r["frames"], foot_slide_mm=r["planted_foot_slide_mm_per_frame"], length_change=r["bone_length_change_max"])
+        return r
+
     # ------------------------------------------------------------ self-review
     def self_review(self, project, video, film, intent, track, take=1, page=None, **about):
         """Watch a finished film against what was planned, put it on record, and write the progress page. about: script, hear, edit_problems, fps for watch(); scene, settings, models, refs, intended for the record.
