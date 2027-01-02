@@ -142,3 +142,28 @@ class ModelShot:
 
 def ffmpeg():
     return os.environ.get('CREATORONE_FFMPEG', 'ffmpeg')
+
+
+@register
+class BloodshotFilm:
+    """A Bloodshot film (built-in, or a compiled film executable). Frames are deterministic and independent, so each render
+    machine draws only its own frames. Runs on the CPU (path tracer falls back to a software adapter); a GPU is used when present."""
+    name = 'bloodshot'
+
+    def check(self):
+        from studio3d import bloodshot
+        return bloodshot.check()
+
+    def render(self, scene, settings, assets, wanted, emit, stop):
+        import tempfile
+        import cv2
+        from studio3d import bloodshot
+        W, H = settings['width'], settings['height']; todo = sorted(wanted); chunk = int(settings.get('chunk', 4))
+        with tempfile.TemporaryDirectory() as d:
+            for k in range(0, len(todo), chunk):
+                if stop():
+                    return
+                got, _ = bloodshot.stills(scene['film'], todo[k:k + chunk], d, size=(W, H), params=scene.get('params'))
+                for f, p in got.items():
+                    im = cv2.imread(p)
+                    emit(f, cv2.cvtColor(im, cv2.COLOR_BGR2RGB)); os.remove(p)
