@@ -163,7 +163,7 @@ class BloodshotFilm:
             for k in range(0, len(todo), chunk):
                 if stop():
                     return
-                got, _ = bloodshot.stills(scene['film'], todo[k:k + chunk], d, size=(W, H), params=scene.get('params'))
+                got, _ = bloodshot.stills(scene['film'], todo[k:k + chunk], d, size=(W, H), params=scene.get('params'), fps=settings.get('fps'))
                 for f, p in got.items():
                     im = cv2.imread(p)
                     emit(f, cv2.cvtColor(im, cv2.COLOR_BGR2RGB)); os.remove(p)

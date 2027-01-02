@@ -114,6 +114,18 @@ class Manager:
                 raise Denied('Each scene needs a start frame and its depth', 422)
             if spec['engine'] == 'model_shot' and 'model' not in c:
                 raise Denied('Each scene needs a 3D model (.glb)', 422)
+            if spec['engine'] == 'bloodshot':
+                # only films installed on the render machines; a user never sends a program to run
+                from studio3d.bloodshot import BUILTIN
+                if sc.get('film') not in BUILTIN:
+                    raise Denied('Each scene needs one of the installed Bloodshot films: ' + ', '.join(BUILTIN), 422)
+                c['film'] = sc['film']
+                pr = sc.get('params') or {}
+                if not isinstance(pr, dict) or len(pr) > 16 or not all(isinstance(k, str) and _ID.match(k) and isinstance(v, (int, float, str)) and not isinstance(v, bool)
+                                                                       and len(str(v)) <= 40 and re.match(r'^[A-Za-z0-9_.#:-]*$', str(v)) for k, v in pr.items()):
+                    raise Denied('params must be up to 16 simple name=value settings', 422)
+                if pr:
+                    c['params'] = pr
             if sc.get('move') is not None:
                 c['move'] = str(sc['move'])[:40]
             c['seed'] = int(_num(sc.get('seed', 0), 0, 2 ** 31, 'seed'))
@@ -130,7 +142,7 @@ class Manager:
                 if not isinstance(gr, list) or len(gr) != 3:
                     raise Denied('ground must be three numbers 0-255', 422)
                 c['ground'] = [int(_num(x, 0, 255, 'ground')) for x in gr]
-            extra = set(sc) - {'id', 'frames', 'image', 'depth', 'model', 'move', 'seed', 'subject', 'ground'}
+            extra = set(sc) - {'id', 'frames', 'image', 'depth', 'model', 'move', 'seed', 'subject', 'ground', 'film', 'params'}
             if extra:
                 raise Denied('Unknown scene setting: ' + ', '.join(sorted(map(str, extra)))[:200], 422)
             clean.append(c); total += c['frames']

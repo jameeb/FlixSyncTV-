@@ -85,6 +85,46 @@ class Vista(Learned):
         self.memory.note("mocap", character=os.path.basename(character_glb), motion=r["source"]["bvh"], frames=r["frames"], foot_slide_mm=r["planted_foot_slide_mm_per_frame"], length_change=r["bone_length_change_max"])
         return r
 
+    # ------------------------------------------------------------ Bloodshot (code-first films, timeline, sound mastering)
+    def film_check(self, film, params=None):
+        """Bloodshot's own pre-render check of a film (motion, layout, contrast, sound). Goes to memory."""
+        from studio3d import bloodshot as B
+        r = B.lint(film, params)
+        self.memory.note("bloodshot_check", film=os.path.basename(film), clean=r.get("clean"), frames=r.get("frames"), defects=len(r.get("defects") or []),
+                         sound_ok=(r.get("audio_qa") or {}).get("passed")); return r
+
+    def render_film(self, film, out, size=(1920, 1080), params=None, check=True):
+        """(Built-in films are laid out for 1920x1080; Bloodshot's own verifier refuses other sizes for whole-film renders.)"""
+        """Render a Bloodshot film with its own sound on this machine (CPU works, a GPU is used when there is one).
+        Checked first; a film that fails its check is not rendered."""
+        from studio3d import bloodshot as B
+        if check:
+            c = self.film_check(film, params)
+            if not c.get("clean"): raise RuntimeError("the film failed its check: %s" % (c.get("first_defect") or c.get("defects"))[:300])
+        r = B.render(film, out, size=size, params=params); self.memory.note("bloodshot_render", film=os.path.basename(film), video=out, seconds=r["seconds_to_render"]); return r
+
+    def render_job(self, film, frames=None, width=1280, height=720, fps=30, preset="draft", params=None, chunk=24):
+        """The OmniRender job for a Bloodshot film, split across render machines (submit it through /api/omnirender/<mode>/jobs).
+        frames: the film's own length at this frame rate unless given."""
+        from studio3d import bloodshot as B
+        if frames is None: frames = B.lint(film, params, fps=fps)["frames"]
+        sc = {"id": "film", "frames": int(frames), "film": film}
+        if params: sc["params"] = dict(params)
+        return {"title": "Bloodshot " + film, "engine": "bloodshot", "preset": preset, "width": width, "height": height, "fps": fps, "chunk": chunk, "scenes": [sc]}
+
+    def assemble(self, clips, out, master=True, rate="30", target_lufs=-16, engine="ffmpeg"):
+        """Put finished shots (movies, with their sound) on one Bloodshot timeline in order, balance the loudness of the
+        whole timeline, and export one movie. What was measured goes to memory."""
+        import tempfile
+        from studio3d import bloodshot as B
+        d = tempfile.mkdtemp(dir=os.path.dirname(os.path.abspath(out)))
+        pj = os.path.join(d, "timeline.json"); B.timeline(list(clips), pj, rate=rate)
+        if master:
+            mj = os.path.join(d, "mastered.json"); B.master(pj, mj, target=target_lufs); pj = mj
+        before = B.loudness(pj); r = B.project_render(pj, out, engine=engine)
+        lo = B._json(before); r.update(project=pj, predicted_lufs=lo.get("predicted_lufs", lo.get("integrated_lufs")), true_peak_dbtp=lo.get("predicted_project_dbtp", lo.get("true_peak_dbtp")))
+        self.memory.note("assemble", clips=[os.path.basename(c) for c in clips], video=out, seconds=r["seconds_to_render"], lufs=r["predicted_lufs"]); return r
+
     # ------------------------------------------------------------ self-review
     def self_review(self, project, video, film, intent, track, take=1, page=None, **about):
         """Watch a finished film against what was planned, put it on record, and write the progress page. about: script, hear, edit_problems, fps for watch(); scene, settings, models, refs, intended for the record.

@@ -57,10 +57,29 @@ def _call(film, *args, timeout=7200):
     return run(*pre, *args, timeout=timeout)
 
 
-def stills(film, frames, out_dir, size=None, params=None):
+def _json(out):
+    return json.loads(out[out.index("{"):])
+
+
+def info(film, fps=None):
+    """Editable parameters of a film, and how many frames it has at this frame rate (from Bloodshot's CPU verifier)."""
+    p, _ = _call(film, "--params", "--json"); l = lint(film, fps=fps)
+    return {"params": _json(p)["params"], "frames": l["frames"]}
+
+
+def lint(film, params=None, fps=None):
+    """Bloodshot's own CPU pre-render check: motion, layout, contrast and sound (LUFS, peaks, clicks). 'clean' is the verdict."""
+    a = ["--lint", "--json"] + (["--fps", str(int(fps))] if fps else [])
+    for k, v in (params or {}).items(): a += ["--set", "%s=%s" % (k, v)]
+    p = subprocess.run(([_bin()] + _film(film) if _film(film) else [film]) + a, capture_output=True, text=True, timeout=3600, env=_env())
+    return _json(p.stdout or p.stderr)
+
+
+def stills(film, frames, out_dir, size=None, params=None, fps=None):
     """frames: frame numbers. Returns {frame: png path}, seconds."""
     os.makedirs(out_dir, exist_ok=True); a = ["--stills", out_dir, "--at", ",".join("f%d" % f for f in frames)]
     if size: a += ["--size", "%dx%d" % tuple(size)]
+    if fps: a += ["--fps", str(int(fps))]
     for k, v in (params or {}).items(): a += ["--set", "%s=%s" % (k, v)]
     _, s = _call(film, *a)
     out = {f: os.path.join(out_dir, "f%d.png" % f) for f in frames}
